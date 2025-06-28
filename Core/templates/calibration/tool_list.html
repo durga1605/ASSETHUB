@@ -1,0 +1,103 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+<style>
+    .btn {
+        text-decoration: none;
+        padding: 0.375rem 0.75rem;
+        background-color: #6c757d;
+        color: white;
+        border-radius: 0.375rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .btn {
+        background-color: #5a6268;
+        color: #fff;
+        text-decoration: none;
+    }
+</style>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, #001f3f, #003366);">
+                    <h4 class="mb-0">Calibration Tools</h4>
+                    <a href="{% url 'add_tool' %}" class="btn">
+                        Add Tool
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="toolTable" class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th class="fs-6">Tool Name</th>
+                                    <th class="fs-6">Tool ID</th>
+                                    <th class="fs-6">Purchase Date</th>
+                                    <th class="fs-6">Calibration Frequency</th>
+                                    <th class="fs-6">Planned Calibration</th>
+                                    <th class="fs-6">Actual Calibrated</th>
+                                    <th class="fs-6">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for tool in tools %}
+                                <tr>
+                                    <td>{{ tool.tool_name }}</td>
+                                    <td>{{ tool.tool_id }}</td>
+                                    <td>{{ tool.purchase_date }}</td>
+                                    <td>{{ tool.calibration_frequency }} {{ tool.calibration_unit }}</td>
+                                    <td>{{ tool.next_calibration_date}}</td>
+                                    <td>{{ tool.actual_calibration_date|default:"-" }}</td>
+
+                                    <td class="text-nowrap">
+                                        <a href="{% url 'view_tool' tool.id %}" class="btn btn-info btn-sm me-1" title="View">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
+                                        <a href="{% url 'edit_tool' tool.id %}" class="btn btn-warning btn-sm me-1" title="Edit">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'delete_tool' tool.id %}" class="btn btn-danger btn-sm" title="Delete" onclick="return confirm('Are you sure you want to delete this tool?');">
+                                            <i class="fa fa-trash"></i>
+                                        </a>
+                                        <a href="{% url 'add_calibration' tool.id %}" class="btn btn-secondary btn-sm" title="Add Calibration">
+                                            <i class="fa fa-plus"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
+
+
+<script>
+    $(document).ready(function () {
+        $('#toolTable').DataTable();
+    });
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'))
+        tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+            new bootstrap.Tooltip(tooltipTriggerEl)
+        });
+    });
+</script>
+
+{% endblock body %}

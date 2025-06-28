@@ -1,0 +1,139 @@
+{% load static %}
+<!-- Bootstrap & FontAwesome -->
+<link rel="stylesheet" href="{% static 'assets/css/bootstrap.min.css' %}">
+<link rel="stylesheet" href="https://netdna.bootstrapcdn.com/font-awesome/4.0.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="{% static 'assets/css/kaiadmin.min.css' %}">
+<link rel="icon" href="{% static 'assets/img/LGB_Logo.png' %}" type="image/x-icon">
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    html,
+    body {
+        background: #3498db;
+        height: 100%;
+        margin: 0;
+        font-family: sans-serif;
+    }
+
+    .login {
+        background: rgba(0, 0, 0, 0.6);
+        border-radius: 50%;
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin: auto;
+        height: 25rem;
+        width: 25rem;
+        padding: 3rem;
+        box-shadow: inset 0 0 0.4rem 0.1rem rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .login input {
+        border: 0;
+        border-radius: 2rem;
+        height: 3rem;
+        margin: 0.5rem 0;
+        padding: 0.5rem 1rem;
+        width: 80%;
+        display: none;
+        /* hidden by default */
+    }
+
+    .login input[type="submit"] {
+        background: #f39c12;
+        color: white;
+        font-weight: bold;
+    }
+
+    .login.show-inputs input {
+        display: block;
+    }
+
+    .login .circle {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: 100%;
+        background: #ecf0f1;
+        border-radius: 50%;
+        z-index: 5;
+        transition: transform 1s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .login .circle h3 {
+        color: rgba(0, 0, 0, 0.2);
+        font-size: 3rem;
+        text-align: center;
+        text-transform: uppercase;
+        text-shadow: 0.1rem 0.1rem 0.1rem rgba(255, 255, 255, 0.5),
+            -0.1rem -0.1rem 0.1rem rgba(0, 0, 0, 0.5);
+        margin: 0;
+    }
+
+    .login .circle h3::before {
+        content: '\f023';
+        display: block;
+        font-family: FontAwesome;
+        font-size: 5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .login-frame {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 50%;
+        box-shadow: 0 0 4px rgba(0, 0, 0, 0.4),
+            inset 0 0 4px rgba(0, 0, 0, 0.4);
+        height: 27rem;
+        width: 27rem;
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin: auto;
+        z-index: 3;
+    }
+</style>
+
+<div class="div">
+    <form method="post" class="login" id="loginForm">
+        {% csrf_token %}
+        <div class="circle" id="loginCircle">
+            <h3>Login</h3>
+        </div>
+        <div class="text-center mb-4">
+            <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="Logo" width="100" />
+        </div>
+        <input type="text" name="username" placeholder="Username" autocomplete="off" required>
+        <input type="password" name="password" placeholder="Password" autocomplete="off" required>
+        <input type="submit" value="Submit">
+    </form>
+    <div class="login-frame"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#loginCircle').on('click', function () {
+            $('#loginForm .circle').addClass('clicked');
+            $('#loginForm input').fadeIn();
+            $('#loginForm .circle').css('transform', 'translateX(30rem) rotate(180deg)');
+        });
+    });
+</script>

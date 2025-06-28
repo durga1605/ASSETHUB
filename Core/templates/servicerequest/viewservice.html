@@ -1,0 +1,161 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+
+<style>
+    .readonly-label {
+        font-weight: 600;
+        color: #212529;
+    }
+
+    .readonly-value {
+        color: #495057;
+        font-size: 1rem;
+    }
+
+    .service-image {
+        max-width: 220px;
+        border-radius: 0.75rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 0 8px rgb(13 110 253 / 0.2);
+    }
+
+    .card-details {
+        border-left: 4px solid #0d6efd;
+        padding-left: 1rem;
+    }
+
+    .back-button {
+        text-decoration: none;
+        padding: 0.375rem 0.75rem;
+        background-color: #6c757d;
+        color: white;
+        border-radius: 0.375rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .back-button:hover {
+        background-color: #5a6268;
+        color: #fff;
+        text-decoration: none;
+    }
+</style>
+
+<div class="container ">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5 shadow-sm rounded">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center " style="background: linear-gradient(90deg, #001f3f, #003366);  ">
+                    <h4 class="page-title text-white m-1">Service Request Details</h4>
+                    <a href="{% url 'service_request_list' %}" class="back-button">
+                        Back
+                    </a>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-10 ">
+                        <div class="card-body">
+                            <div class="text-center">
+                                {% if service.image %}
+                                <img src="{{ service.image.url }}" class="service-image" alt="Machine Image">
+                                {% else %}
+                                <img src="https://cdn-icons-png.flaticon.com/512/3011/3011270.png" class="service-image" alt="Default Image">
+                                {% endif %}
+                            </div>
+
+                            <div class="row card-details">
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Service Number:</div>
+                                    <div class="readonly-value">{{ service.service_number }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Machine ID:</div>
+                                    <div class="readonly-value">{{ service.machine_id }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Machine Name:</div>
+                                    <div class="readonly-value">{{ service.machine_name }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Error Date:</div>
+                                    <div class="readonly-value">{{ service.error_date }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Requested Date:</div>
+                                    <div class="readonly-value">{{ service.requested_date }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Scheduled Date:</div>
+                                    <div class="readonly-value">{{ service.schedule_date }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Completed Date:</div>
+                                    <div class="readonly-value">{{ service.completed_date }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Duration:</div>
+                                    <div class="readonly-value">{{ service.duration }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Priority:</div>
+                                    <div class="readonly-value">{{ service.priority }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Status:</div>
+                                    <span class="badge bg-success">{{ service.status }}</span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Machine Status:</div>
+                                    <div class="readonly-value">{{ service.machine_status }}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="readonly-label">Media:</div>
+                                    <div class="readonly-value">{{ service.image }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
+<script>
+    $("#displayNotif").on("click", function () {
+        var placementFrom = $("#notify_placement_from option:selected").val();
+        var placementAlign = $("#notify_placement_align option:selected").val();
+        var state = $("#notify_state option:selected").val();
+        var style = $("#notify_style option:selected").val();
+        var content = {};
+
+        content.message =
+            'Turning standard Bootstrap alerts into "notify" like notifications';
+        content.title = "Bootstrap notify";
+        if (style == "withicon") {
+            content.icon = "fa fa-bell";
+        } else {
+            content.icon = "none";
+        }
+        content.url = "index.html";
+        content.target = "_blank";
+
+        $.notify(content, {
+            type: state,
+            placement: {
+                from: placementFrom,
+                align: placementAlign,
+            },
+            time: 1000,
+            delay: 0,
+        });
+    });
+</script>
+
+{% endblock body%}

@@ -1,0 +1,59 @@
+<!-- failure prediction -->
+
+<div class="col-md-4">
+    <!-- Failure Prediction Chart Card -->
+    <div class="card card-round">
+        <div class="card-header">
+            <div class="card-head-row">
+                <div class="card-title" style="color: black;">Machine Failure Prediction</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="failurePredictionChart" style="height: 250px;"></div>
+        </div>
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const failureData = [
+                    {% for p in predictions %}
+    {
+                    name: '{{ p.machine_id }}',
+                    y: {{ p.days_left }},
+                color: '{% if p.days_left <= 7 %}#dc3545{% elif p.days_left <= 14 %}#ffc107{% else %}#28a745{% endif %}'
+    },
+                {% endfor %}
+];
+
+
+            Highcharts.chart('failurePredictionChart', {
+                chart: {
+                    type: 'bar',
+                    backgroundColor: 'transparent'
+                },
+                title: {
+                    text: 'Days Until Predicted Failure'
+                },
+                xAxis: {
+                    type: 'category',
+                    title: { text: 'Machine ID' }
+                },
+                yAxis: {
+                    min: 0,
+                    title: { text: 'Days Remaining' }
+                },
+                tooltip: {
+                    pointFormat: '<b>{point.y} days remaining</b>'
+                },
+                plotOptions: {
+                    bar: {
+                        dataLabels: { enabled: true }
+                    }
+                },
+                series: [{
+                    name: 'Remaining Life (days)',
+                    data: failureData
+                }]
+            });
+        });
+        </script>
+    </div>
+</div>

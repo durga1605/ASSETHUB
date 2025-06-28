@@ -1,0 +1,105 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block body %}
+<style>
+    .accordion-button:not(.collapsed) {
+        background-color: #c8e289;
+        color: black;
+    }
+
+    .accordion-button {
+        background-color: #1e1e2f;
+        color: #fff;
+    }
+
+    .badge-na {
+        background-color: #ffc107;
+        color: #000;
+        font-weight: 500;
+    }
+
+    .answer-box {
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #555;
+    }
+</style>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header text-white rounded d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, #001f3f, #003366);">
+                    <h4 class="mb-0">Edit Checklist :{{ s.machine_qr }}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-3">
+                            <p><strong>Operator:</strong> {{ s.operator_qr }}</p>
+                        </div>
+                        <div class="col-3">
+                            <p><strong>Submitted At:</strong> {{ s.submitted_at }}</p>
+                        </div>
+                    </div>
+                    <hr>
+
+                    <form method="post" enctype="multipart/form-data" action="{% url 'edit_checklist' s.id %}">
+                        {% csrf_token %}
+                        <div class="accordion" id="accordionChecklist">
+                            {% for item in items %}
+                            <div class="accordion-item">
+                                <h2 class="accordion-header" id="heading{{ forloop.counter }}">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ forloop.counter }}" aria-expanded="false" aria-controls="collapse{{ forloop.counter }}">
+                                        Parameter {{ forloop.counter }}
+                                    </button>
+                                </h2>
+                                <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse" aria-labelledby="heading{{ forloop.counter }}" data-bs-parent="#accordionChecklist">
+                                    <div class="accordion-body">
+                                        <input type="hidden" name="item_id_{{ forloop.counter }}" value="{{ item.id }}">
+                                        <div class="mb-2">
+                                            <label class="text-info fw-bold">Check Item:</label>
+                                            <input type="text" class="form-control" value="{{ item.label }}" disabled>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="text-info fw-bold">Value:</label>
+                                            <input type="text" class="form-control" name="value_{{ forloop.counter }}" value="{{ item.value }}">
+                                        </div>
+                                        <!-- <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" name="is_na_{{ forloop.counter }}" id="na_{{ forloop.counter }}" {% if item.is_na %}checked{% endif %}>
+                                            <label class="form-check-label" for="na_{{ forloop.counter }}">Mark as N/A</label>
+                                        </div> -->
+                                        <div class="mb-2">
+                                            <label class="form-label text-info fw-bold">Replace Image:</label>
+                                            <input class="form-control" type="file" name="image_{{ forloop.counter }}">
+                                            {% if item.image %}
+                                            <img src="{{ item.image.url }}" class="img-thumbnail" style="max-width: 200px; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal{{ forloop.counter }}">
+                                            {% endif %}
+                                            <div class="modal fade" id="imageModal{{ forloop.counter }}" tabindex="-1" aria-labelledby="imageModalLabel{{ forloop.counter }}" aria-hidden="true">
+                                                <div class="modal-dialog modal-dialog-centered modal-lg">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title" id="imageModalLabel{{ forloop.counter }}">Image Preview</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        </div>
+                                                        <div class="modal-body text-center">
+                                                            <img src="{{ item.image.url }}" class="img-fluid rounded">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="text-end mt-4">
+                            <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock body %}

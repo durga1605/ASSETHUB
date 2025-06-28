@@ -1,0 +1,81 @@
+{% load static%}
+<!-- Bootstrap 5 (with Popper included) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
+<div class="main-header">
+    <div class="main-header-logo">
+        <!-- Logo Header -->
+        <div class="logo-header" data-background-color="dark">
+            <a href="index.html" class="logo">
+                <img src="{% static 'assets/img/LGB_Logo.png' %} " alt="navbar brand" class="navbar-brand" height="20" style="width: 95px; height:45px;" />
+            </a>
+            <div class="nav-toggle">
+                <button class="btn btn-toggle toggle-sidebar">
+                    <i class="gg-menu-right"></i>
+                </button>
+                <button class="btn btn-toggle sidenav-toggler">
+                    <i class="gg-menu-left"></i>
+                </button>
+            </div>
+            <button class="topbar-toggler more">
+                <i class="gg-more-vertical-alt"></i>
+            </button>
+        </div>
+        <!-- End Logo Header -->
+    </div>
+    <!-- Navbar Header -->
+    <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <!-- Left: Logo/Menu Button -->
+            <div class="d-flex align-items-center">
+                <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="Logo" class="me-3" style="height: 40px;" />
+            </div>
+            <!-- Center: Title -->
+            <div class="text-center flex-grow-1">
+                <h4 class="mb-0 fw-bold">ASSET MANAGEMENT SYSTEM</h4>
+            </div>
+
+            <!-- Right Section: Navbar Items -->
+            <!-- RIGHT SECTION: NAVBAR ITEMS -->
+            <ul class="navbar-nav topbar-nav ms-auto align-items-center">
+                <!-- Home icon -->
+                <li class="nav-item">
+                    <a href="{% url 'index' %}" class="nav-link">
+                        <i class="fas fa-home"></i>
+                    </a>
+                </li>
+
+                <!-- User dropdown -->
+                <li class="nav-item topbar-user dropdown hidden-caret">
+                    <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                        <div class="avatar-sm">
+                            <img src="{% static 'assets/img/user.png' %}" alt="..." class="avatar-img rounded-circle" />
+                        </div>
+                        <span class="profile-username">
+                            <span class="op-7">Hi,</span>
+                            <span class="fw-bold">{{ request.user.first_name }}</span>
+                        </span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-user animated fadeIn">
+                        <li>
+                            <div class="user-box">
+                                <div class="avatar-lg">
+                                    <img src="{% static 'assets/img/user.png' %}" alt="image profile" class="avatar-img rounded" />
+                                </div>
+                                <div class="u-text">
+                                    <h4>{{ request.user.first_name }}</h4>
+                                    <p class="text-muted">{{ request.user.username }}</p>
+                                </div>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" href="{% url 'logout' %}">Logout</a>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- End Navbar -->
+</div>
