@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.db.models.functions import TruncMonth
-from django.db.models import Q, Sum, IntegerField, Max ,Count
+from django.db.models import Q, Sum, IntegerField, Max, Count
 from django.db.models.functions import Cast, Substr
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -165,7 +165,6 @@ def service_request_list(request):
     )
 
 
-
 def service_status_chart(request):
     # Get data grouped by month and status
     service_data = (
@@ -176,7 +175,7 @@ def service_status_chart(request):
     )
 
     # Initialize monthly data
-    months = [datetime(2025, m, 1).strftime('%b') for m in range(1, 13)]  # Jan to Dec
+    months = [datetime(2025, m, 1).strftime("%b") for m in range(1, 13)]  # Jan to Dec
     status_data = {
         "Created": [0] * 12,
         "In Progress": [0] * 12,
@@ -191,12 +190,17 @@ def service_status_chart(request):
         if status in status_data:
             status_data[status][month] = count
 
-    return render(request, "servicerequest/service_chart.html", {
-        "months": months,
-        "created_data": status_data["Created"],
-        "inprogress_data": status_data["In Progress"],
-        "completed_data": status_data["Completed"],
-    })
+    return render(
+        request,
+        "servicerequest/service_chart.html",
+        {
+            "months": months,
+            "created_data": status_data["Created"],
+            "inprogress_data": status_data["In Progress"],
+            "completed_data": status_data["Completed"],
+        },
+    )
+
 
 def view_service(request, service_id):
     """View details of a specific service request."""
@@ -215,7 +219,6 @@ def edit_service(request, service_id):
 
     # Change status to 'In Progress' when edit page is accessed
     if service.status == "Created":
-        service.status = "In Progress"
         service.save(update_fields=["status"])
 
     if service.status == "Completed":

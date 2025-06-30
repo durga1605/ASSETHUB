@@ -7,12 +7,12 @@
         <div class="col-md-10">
             <div class="card mt-5 shadow-sm">
                 <div class="card-header rounded d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, #001f3f, #003366); color: white;">
-                    <h4 class="mb-0">Yearly Service Status Summary - 2025</h4>
+                    <h4 class="mb-0">Yearly Service Status Summary - 2025 </h4>
                     <a href="{% url 'service_request_list' %}" class="btn btn-sm btn-light">
                         <i class="fa fa-arrow-left me-1"></i> Back
                     </a>
                 </div>
-                <div class="card-body">
+                <div class="card-body mt-4">
                     <canvas id="serviceStatusChart" height="120"></canvas>
                 </div>
             </div>
@@ -45,7 +45,7 @@
             color: '#ffc107',
             font: { weight: 'bold', size: 12 }
         },
-        tension: 0.3
+        tension: 0.2
                 },
         {
             label: 'In Progress',
@@ -61,7 +61,7 @@
             color: '#007bff',
             font: { weight: 'bold', size: 12 }
         },
-        tension: 0.3
+        tension: 0.2
                 },
         {
             label: 'Completed',
@@ -81,7 +81,7 @@
             anchor: 'end',
             formatter: (val) => val === 0 ? '0' : val
         },
-        tension: 0.3
+        tension: 0.2
                 }
     ]
         },
@@ -89,15 +89,11 @@
         responsive: true,
             plugins: {
             legend: { position: 'top' },
-            datalabels: {
-                display: true
-            },
+            datalabels: { display: true },
             title: {
                 display: true,
                     text: 'Monthly Service Request Status Trends',
-                        font: {
-                    size: 18
-                }
+                        font: { size: 18 }
             }
         },
         scales: {
@@ -113,7 +109,8 @@
             },
             y: {
                 beginAtZero: true,
-                    title: {
+                    max: 5,  // Adjust if needed
+                        title: {
                     display: true,
                         text: 'Counts',
                             font: { weight: 'bold', size: 14 }
@@ -128,4 +125,4 @@
     plugins: [ChartDataLabels]
     });
 </script>
-{% endblock body%}
+{% endblock body %}
