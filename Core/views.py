@@ -8,7 +8,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.files.storage import FileSystemStorage
 from django.db import models
-from django.db.models import Q, Sum, IntegerField, Max
+from django.db.models.functions import TruncMonth
+from django.db.models import Q, Sum, IntegerField, Max ,Count
 from django.db.models.functions import Cast, Substr
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -18,6 +19,7 @@ from django.utils.dateparse import parse_datetime, parse_date
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 
+from collections import defaultdict
 from dateutil.relativedelta import relativedelta  # Third-party packages after Django
 
 
@@ -162,6 +164,39 @@ def service_request_list(request):
         {"services": services, "selected_service": selected_service},
     )
 
+
+
+def service_status_chart(request):
+    # Get data grouped by month and status
+    service_data = (
+        ServiceRequest.objects.annotate(month=TruncMonth("requested_date"))
+        .values("month", "status")
+        .annotate(count=Count("id"))
+        .order_by("month")
+    )
+
+    # Initialize monthly data
+    months = [datetime(2025, m, 1).strftime('%b') for m in range(1, 13)]  # Jan to Dec
+    status_data = {
+        "Created": [0] * 12,
+        "In Progress": [0] * 12,
+        "Completed": [0] * 12,
+    }
+
+    # Populate the counts
+    for entry in service_data:
+        month = entry["month"].month - 1  # 0-indexed for list
+        status = entry["status"]
+        count = entry["count"]
+        if status in status_data:
+            status_data[status][month] = count
+
+    return render(request, "servicerequest/service_chart.html", {
+        "months": months,
+        "created_data": status_data["Created"],
+        "inprogress_data": status_data["In Progress"],
+        "completed_data": status_data["Completed"],
+    })
 
 def view_service(request, service_id):
     """View details of a specific service request."""

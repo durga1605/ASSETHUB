@@ -12,6 +12,7 @@ urlpatterns = [
     path("assets/<uuid:asset_id>/", views.view_asset, name="view_asset"),
     path("assets/<uuid:asset_id>/edit/", views.edit_asset, name="edit_asset"),
     path("assets/<uuid:asset_id>/delete/", views.delete_asset, name="delete_asset"),
+    path("service/chart/", views.service_status_chart, name="service_status_chart"),
     path("service/", views.service_request_list, name="service_request_list"),
     path("add_service_request/", views.add_service_request, name="addservicerequest"),
     path("service/view/<uuid:service_id>/", views.view_service, name="viewservice"),
