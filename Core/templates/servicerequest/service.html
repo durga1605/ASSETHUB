@@ -192,7 +192,7 @@
                                         <a href="{% url 'viewservice' selected_service.id %}" class="btn btn-sm btn-outline-primary me-1">
                                             <i class="fa fa-eye"></i> View
                                         </a>
-                                        {% if selected_service.status != "Cleared" %}
+                                        {% if selected_service.status != "Completed" %}
                                         <a href="{% url 'editservice' selected_service.id %}" class="btn btn-sm btn-outline-success me-1">
                                             <i class="fa fa-edit"></i> Edit
                                         </a>
@@ -207,9 +207,27 @@
                                             </button>
                                         </form>
                                     </div>
-
                                 </div>
-
+                            </div>
+                        </div>
+                        <div class="card mt-3">
+                            <div class="card-body">
+                                <h5>Status Durations</h5>
+                                {% with selected_service.get_all_status_durations as durations %}
+                                <p>🟡 Created:
+                                    {{ durations.created|default:"Not available" }}
+                                </p>
+                                <p>🔵 In Progress:
+                                    {{ durations.in_progress|default:"N/A" }}
+                                </p>
+                                <p>✅ Completed:
+                                    {% if durations.completed %}
+                                    {{ durations.completed }} ago
+                                    {% else %}
+                                    Not yet completed
+                                    {% endif %}
+                                </p>
+                                {% endwith %}
                             </div>
                         </div>
                     </div>

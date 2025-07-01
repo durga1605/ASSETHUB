@@ -2,127 +2,183 @@
 {% load static %}
 
 {% block body %}
+<style>
+    canvas {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+        margin-top: 16px;
+        height: 600px !important;
+    }
+</style>
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5 shadow-sm">
-                <div class="card-header rounded d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, #001f3f, #003366); color: white;">
-                    <h4 class="mb-0">Yearly Service Status Summary - 2025 </h4>
+                <div class="card-header d-flex justify-content-between align-items-center text-white" style="background: linear-gradient(90deg, #001f3f, #003366);">
+                    <h4 class="mb-0">📊 Yearly Service Status Summary - 2025</h4>
                     <a href="{% url 'service_request_list' %}" class="btn btn-sm btn-light">
                         <i class="fa fa-arrow-left me-1"></i> Back
                     </a>
                 </div>
-                <div class="card-body mt-4">
-                    <canvas id="serviceStatusChart" height="120"></canvas>
+                <div class="card-body mt-3">
+                    <canvas id="serviceStatusChart" height="10%"></canvas>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Inject JSON data safely -->
+{{ months|json_script:"months-data" }}
+{{ created_data|json_script:"created-data" }}
+{{ inprogress_data|json_script:"inprogress-data" }}
+{{ completed_data|json_script:"completed-data" }}
+
+<!-- Chart.js Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 
 <script>
+    const months = JSON.parse(document.getElementById('months-data').textContent);
+    const createdData = JSON.parse(document.getElementById('created-data').textContent);
+    const inProgressData = JSON.parse(document.getElementById('inprogress-data').textContent);
+    const completedData = JSON.parse(document.getElementById('completed-data').textContent);
+
     const ctx = document.getElementById('serviceStatusChart').getContext('2d');
 
-    const chart = new Chart(ctx, {
+    new Chart(ctx, {
         type: 'line',
         data: {
-            labels: {{ months| safe }},
-    datasets: [
-        {
-            label: 'Created',
-            data: {{ created_data| safe }},
-        borderColor: '#ffc107',
-        backgroundColor: 'rgba(255,193,7,0.15)',
-        pointBackgroundColor: '#ffc107',
-        borderWidth: 2,
-        pointStyle: 'rectRot',
-        datalabels: {
-            align: 'top',
-            anchor: 'end',
-            color: '#ffc107',
-            font: { weight: 'bold', size: 12 }
-        },
-        tension: 0.2
+            labels: months,
+            datasets: [
+                {
+                    label: 'Created',
+                    data: createdData,
+                    borderColor: '#FFA500',
+                    backgroundColor: 'rgba(255,165,0,0.15)',
+                    pointBackgroundColor: '#FFA500',
+                    borderWidth: 2.5,
+                    pointStyle: 'rectRot',
+                    datalabels: {
+                        backgroundColor: '#FFA500',
+                        borderRadius: 6,
+                        color: 'white',
+                        font: { weight: 'bold', size: 15 }
+                    },
+                    tension: 0.3
                 },
-        {
-            label: 'In Progress',
-            data: {{ inprogress_data| safe }},
-        borderColor: '#007bff',
-        backgroundColor: 'rgba(0,123,255,0.1)',
-        pointBackgroundColor: '#007bff',
-        borderWidth: 2,
-        pointStyle: 'circle',
-        datalabels: {
-            align: 'top',
-            anchor: 'end',
-            color: '#007bff',
-            font: { weight: 'bold', size: 12 }
-        },
-        tension: 0.2
+                {
+                    label: 'In Progress',
+                    data: inProgressData,
+                    borderColor: '#007bff',
+                    backgroundColor: 'rgba(0,123,255,0.1)',
+                    pointBackgroundColor: '#007bff',
+                    borderWidth: 2.5,
+                    pointStyle: 'circle',
+                    datalabels: {
+                        backgroundColor: '#007bff',
+                        borderRadius: 6,
+                        color: 'white',
+                        font: { weight: 'bold', size: 15 }
+                    },
+                    tension: 0.3
                 },
-        {
-            label: 'Completed',
-            data: {{ completed_data| safe }},
-        borderColor: '#28a745',
-        backgroundColor: 'rgba(40,167,69,0.1)',
-        pointBackgroundColor: '#28a745',
-        borderWidth: 2,
-        pointStyle: 'circle',
-        datalabels: {
-            backgroundColor: '#28a745',
-            borderRadius: 4,
-            color: 'white',
-            font: { size: 10 },
-            padding: 4,
-            align: 'top',
-            anchor: 'end',
-            formatter: (val) => val === 0 ? '0' : val
-        },
-        tension: 0.2
+                {
+                    label: 'Completed',
+                    data: completedData,
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40,167,69,0.1)',
+                    pointBackgroundColor: '#28a745',
+                    borderWidth: 2.5,
+                    pointStyle: 'rectRounded',
+                    datalabels: {
+                        backgroundColor: '#28a745',
+                        borderRadius: 6,
+                        color: 'white',
+                        font: { size: 15, weight: 'bold' },
+                        padding: 5,
+                        align: 'top',
+                        anchor: 'end',
+                        formatter: (val) => val === 0 ? '' : val
+                    },
+                    tension: 0.3
                 }
-    ]
+            ]
         },
-    options: {
-        responsive: true,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
             plugins: {
-            legend: { position: 'top' },
-            datalabels: { display: true },
-            title: {
-                display: true,
-                    text: 'Monthly Service Request Status Trends',
-                        font: { size: 18 }
-            }
-        },
-        scales: {
-            x: {
+                legend: {
+                    position: 'top',
+                    labels: {
+                        boxWidth: 20,
+                        font: { size: 13, weight: 'bold' },
+                        color: '#333'
+                    }
+                },
+                datalabels: {
+                    display: true,
+                    color: '#000',
+                    font: {
+                        weight: 'bold',
+                        size: 11
+                    },
+                    align: 'top'
+                },
                 title: {
                     display: true,
-                        text: 'Months',
-                            font: { weight: 'bold', size: 14 }
+                    text: 'Monthly Service Request Status Trends',
+                    font: { size: 18, weight: 'bold' },
+                    color: '#333',
+                    padding: { top: 10, bottom: 20 }
                 },
-                grid: {
-                    color: (ctx) => ctx.index % 2 ? 'rgba(255,0,0,0.05)' : null
+                tooltip: {
+                    backgroundColor: '#000',
+                    titleColor: '#fff',
+                    bodyColor: '#fff'
                 }
             },
-            y: {
-                beginAtZero: true,
-                    max: 5,  // Adjust if needed
-                        title: {
-                    display: true,
-                        text: 'Counts',
-                            font: { weight: 'bold', size: 14 }
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Months',
+                        font: { weight: 'bolder', size: 16 }
+                    },
+                    grid: {
+                        display: false
+                    },
+                    ticks: {
+                        color: '#333',
+                        font: { size: 12 },
+                        padding: 30
+                    }
                 },
-                ticks: {
-                    stepSize: 1,
-                        precision: 0
-                }
+                y: {
+                    beginAtZero: true,
+                    min: 1,
+                    max: 20,
+                    ticks: {
+                        stepSize: 1, // Force every value from 1 to 20
+                        color: '#333',
+                        font: { size: 12 }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Counts',
+                        font: { weight: 'bolder', size: 16 }
+                    },
+                    grid: {
+                        color: 'rgba(0,0,0,0.05)'
+                    }
+                },
             }
-        }
-    },
-    plugins: [ChartDataLabels]
+        },
+        plugins: [ChartDataLabels]
     });
 </script>
 {% endblock body %}

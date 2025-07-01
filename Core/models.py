@@ -1,10 +1,10 @@
 """Core app models for assets, services, machines, and calibration."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime, time
 from django.db import models
 from django.contrib.auth import get_user_model
-
+from django.utils.timezone import now, make_aware, is_naive
 
 User = get_user_model()
 
@@ -103,6 +103,52 @@ class ServiceRequest(models.Model):
     duration = models.DecimalField(
         max_digits=6, decimal_places=2, null=True, blank=True
     )
+    created_at = models.DateTimeField(auto_now_add=True)
+    in_progress_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    def get_all_status_durations(self):
+        current = now()
+        durations = {"created": None, "in_progress": None, "completed": None}
+
+        def format_duration(delta):
+            if not delta:
+                return None
+            total_minutes = delta.total_seconds() / 60
+            if total_minutes < 1:
+                return "less than a minute"
+            elif total_minutes < 60:
+                return f"{int(total_minutes)} minute(s)"
+            elif total_minutes < 1440:
+                return f"{total_minutes / 60:.1f} hour(s)"
+            else:
+                return f"{total_minutes / 1440:.1f} day(s)"
+
+        if self.created_at:
+            end_created = self.in_progress_at or self.completed_at or current
+            durations["created"] = format_duration(end_created - self.created_at)
+
+        if self.in_progress_at:
+            end_progress = self.completed_at or current
+            durations["in_progress"] = format_duration(
+                end_progress - self.in_progress_at
+            )
+
+        if self.completed_at:
+            durations["completed"] = format_duration(current - self.completed_at)
+
+        return durations
+
+    def save(self, *args, **kwargs):
+        if self.status.lower() == "in progress" and not self.in_progress_at:
+            self.in_progress_at = now()
+
+        if self.status.lower() == "completed":
+            if not self.completed_at:
+                self.completed_at = now()
+            if not self.completed_date:
+                self.completed_date = now().date()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Image  uploaded on {self.uploaded_at}"

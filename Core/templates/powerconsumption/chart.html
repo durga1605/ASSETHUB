@@ -3,13 +3,7 @@
 
 {% block body %}
 
-<!-- Highcharts CDN -->
-<script src="https://code.highcharts.com/highcharts.js"></script>
-<script src="https://code.highcharts.com/modules/exporting.js"></script>
-<script src="https://code.highcharts.com/modules/accessibility.js"></script>
-<script src="{% static 'assets/js/jquery.min.js' %}"></script>
 <link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
-<script src="{% static 'assets/js/plugin/slimselect/slimselect.min.js' %}"></script>
 
 <style>
     .center-card {
@@ -25,12 +19,11 @@
         gap: 10px;
     }
 
-    .controls button {
+    .btn {
         background-color: #bde268;
         color: black;
         cursor: pointer;
     }
-
 
     .card {
         border-radius: 1rem;
@@ -84,7 +77,6 @@
                             <button onclick="loadChart()" class="btn">Filter</button>
                         </div>
                     </div>
-
                 </div>
 
                 <!-- Charts Row -->
@@ -101,6 +93,13 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
+
+<!-- Highcharts CDN -->
+<script src="https://code.highcharts.com/highcharts.js"></script>
+<script src="https://code.highcharts.com/modules/exporting.js"></script>
+<script src="https://code.highcharts.com/modules/accessibility.js"></script>
+<script src="{% static 'assets/js/jquery.min.js' %}"></script>
+<script src="{% static 'assets/js/plugin/slimselect/slimselect.min.js' %}"></script>
 
 <script>
     $(document).ready(function () {

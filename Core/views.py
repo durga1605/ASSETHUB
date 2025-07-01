@@ -315,47 +315,49 @@ def update_service(request, service_id):
     service = get_object_or_404(ServiceRequest, id=service_id)
 
     if request.method == "POST":
-        # Extract updated form data
-
-        machine_id = request.POST.get("machine_id")
-        machine_name = request.POST.get("machine")
-        error_date_str = request.POST.get("error_date")
-        requested_date_str = request.POST.get("requested_date")
-        schedule_date_str = request.POST.get("schedule_date")
-        completed_date_str = request.POST.get("completed_date")
-        machine_status = request.POST.get("machine_status")
-        priority = request.POST.get("priority")
-        comments = request.POST.get("comments", "")
+        # Extract form data first
         status = request.POST.get("status")
-        uploaded_file = request.FILES.get("file")
 
-        # Parse date strings
-        error_date = parse_datetime(error_date_str) if error_date_str else None
-        requested_date = parse_date(requested_date_str) if requested_date_str else None
-        schedule_date = parse_datetime(schedule_date_str) if schedule_date_str else None
-        completed_date = parse_date(completed_date_str) if completed_date_str else None
-
-        # Update fields
-        service.machine_id = machine_id
-        service.machine_name = machine_name
-        service.error_date = error_date
-        service.requested_date = requested_date
-        service.schedule_date = schedule_date
-        service.completed_date = completed_date
-        service.machine_status = machine_status
-        service.priority = priority
-        service.comments = comments
+        # Set status BEFORE save to ensure timestamps are updated
         service.status = status
 
-        # Replace file if new file uploaded
-        if uploaded_file:
-            service.file = uploaded_file
+        # Now update other fields
+        service.machine_id = request.POST.get("machine_id")
+        service.machine_name = request.POST.get("machine")
+        service.error_date = (
+            parse_datetime(request.POST.get("error_date"))
+            if request.POST.get("error_date")
+            else None
+        )
+        service.requested_date = (
+            parse_date(request.POST.get("requested_date"))
+            if request.POST.get("requested_date")
+            else None
+        )
+        service.schedule_date = (
+            parse_datetime(request.POST.get("schedule_date"))
+            if request.POST.get("schedule_date")
+            else None
+        )
+        service.completed_date = (
+            parse_date(request.POST.get("completed_date"))
+            if request.POST.get("completed_date")
+            else None
+        )
+        service.machine_status = request.POST.get("machine_status")
+        service.priority = request.POST.get("priority")
+        service.comments = request.POST.get("comments", "")
 
+        uploaded_file = request.FILES.get("file")
+        if uploaded_file:
+            service.image = uploaded_file  # correct field name
+
+        # ✅ Save only after status is set and all fields updated
         service.save()
 
         return redirect(f"/servicepage/?selected={service.id}")
 
-    # GET: Pre-fill the form with existing service data
+    # GET request
     return render(request, "servicerequest/updateservice.html", {"service": service})
 
 
@@ -416,12 +418,13 @@ def clear_service_request(request, service_id):
             tasks = ServiceTask.objects.filter(service_request=service)
             total_duration = tasks.aggregate(total=Sum("total_hours"))["total"] or 0
             latest_end_date = tasks.aggregate(latest=Max("end_date"))["latest"]
-            service.duration = total_duration
-            service.completed_date = latest_end_date
-            service.status = "Completed"
-            service.save()
-            print("TASK COUNT:", tasks.count())
 
+            service.duration = total_duration
+            service.completed_date = latest_end_date.date() if latest_end_date else None
+            service.status = "Completed"
+            service.save()  # Let model auto-set completed_at
+
+            print("TASK COUNT:", tasks.count())
             messages.success(request, "Service request cleared and duration updated.")
             return redirect("clear_service_request", service_id=service.id)
 
