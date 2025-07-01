@@ -612,35 +612,90 @@ def checklist_operator(request):
 
 @csrf_exempt
 def submit_checklist(request):
-    """Handle checklist form submission from the operator side."""
     if request.method == "POST":
         operator_qr = request.POST.get("operatorQR")
         machine_qr = request.POST.get("machineQR")
+        clone_ids = request.POST.get("clone_machine_ids", "").split(",")
 
-        submission = ChecklistSubmission.objects.create(
-            operator_qr=operator_qr,
-            machine_qr=machine_qr,
-        )
-
+        checklist_data = []
         index = 0
         while f"label_{index}" in request.POST:
-            label = request.POST.get(f"label_{index}")
-            value = request.POST.get(f"value_{index}")
-            is_na = request.POST.get(f"na_{index}") == "true"
-            image_file = request.FILES.get(f"image_{index}")
-
-            ChecklistItem.objects.create(
-                submission=submission,
-                label=label,
-                value=value,
-                is_na=is_na,
-                image=image_file,
+            checklist_data.append(
+                {
+                    "label": request.POST.get(f"label_{index}"),
+                    "value": request.POST.get(f"value_{index}"),
+                    "is_na": request.POST.get(f"na_{index}") == "true",
+                    "image": request.FILES.get(f"image_{index}"),
+                }
             )
             index += 1
 
+        # Save for primary machine
+        submission = ChecklistSubmission.objects.create(
+            operator_qr=operator_qr, machine_qr=machine_qr
+        )
+        for item in checklist_data:
+            ChecklistItem.objects.create(submission=submission, **item)
+
+        # Clone to others
+        for machine_id in clone_ids:
+            if machine_id and machine_id != machine_qr:
+                clone_sub = ChecklistSubmission.objects.create(
+                    operator_qr=operator_qr, machine_qr=machine_id
+                )
+                for item in checklist_data:
+                    ChecklistItem.objects.create(
+                        submission=clone_sub,
+                        label=item["label"],
+                        value=item["value"],
+                        is_na=item["is_na"],
+                    )
+
         return redirect("checklist_operator")
 
-    return render(request, "checklistoperator/checklist_operator_screen.html")
+
+def get_machine_details(request):
+    qr = request.GET.get("qr")
+    try:
+        asset = Asset.objects.get(machine_id__iexact=qr)
+        return JsonResponse(
+            {
+                "success": True,
+                "machine_id": asset.machine_id,
+                "machine_type": asset.machine_type,
+            }
+        )
+    except Asset.DoesNotExist:
+        return JsonResponse({"success": False})
+
+
+def get_cnc_machines(request):
+    machine_type = request.GET.get("type", "")
+    print("GET param 'type' =", machine_type)  # Debug print
+
+    if not machine_type:
+        print("No type received.")
+        return JsonResponse([], safe=False)
+
+    machines = Asset.objects.filter(machine_type__icontains=machine_type)
+    response_data = [
+        {"machine_id": asset.machine_id, "machine_type": asset.machine_type}
+        for asset in machines
+    ]
+    print("Machines to return:", response_data)  # Debug print
+    return JsonResponse(response_data, safe=False)
+
+
+def get_machines_by_type(request):
+    machine_type = request.GET.get("type")
+    exclude_qr = request.GET.get("exclude")
+    machines = Asset.objects.filter(machine_type=machine_type).exclude(
+        machine_id=exclude_qr
+    )
+    data = [
+        {"machine_id": m.machine_id, "machine_type": m.machine_type} for m in machines
+    ]
+    return JsonResponse(data, safe=False)
 
 
 @login_required

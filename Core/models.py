@@ -1,10 +1,10 @@
 """Core app models for assets, services, machines, and calibration."""
 
 import uuid
-from datetime import date, datetime, time
+from datetime import date
 from django.db import models
 from django.contrib.auth import get_user_model
-from django.utils.timezone import now, make_aware, is_naive
+from django.utils.timezone import now
 
 User = get_user_model()
 

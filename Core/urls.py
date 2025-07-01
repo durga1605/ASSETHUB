@@ -57,6 +57,11 @@ urlpatterns = [
         views.delete_checklist,
         name="delete_checklist",
     ),
+    path("get_machine_details/", views.get_machine_details, name="get_machine_details"),
+    path("get_cnc_machines/", views.get_cnc_machines, name="get_cnc_machines"),
+    path(
+        "get-machines-by-type/", views.get_machines_by_type, name="get_machines_by_type"
+    ),
     path("tools/", views.tool_list, name="tool_list"),
     path("tools/add/", views.add_tool, name="add_tool"),
     path("get-tool-info/", views.get_tool_info, name="get_tool_info"),
