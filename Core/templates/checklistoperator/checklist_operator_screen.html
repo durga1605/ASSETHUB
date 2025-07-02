@@ -1,43 +1,18 @@
 {% extends 'layout.html' %}
 {% load static %}
 
+{% block title %}
+<title>Asset Hub | Daily Checklist </title>
+{% endblock title %}
+
 {% block body %}
-<style>
-    .custom-close {
-        background: none;
-        border: none;
-        font-size: 1.2rem;
-        font-weight: bold;
-        color: #333;
-        cursor: pointer;
-        z-index: 10;
-    }
-
-    .custom-close:hover {
-        color: #000;
-    }
-
-    .image-preview img {
-        display: block;
-        margin-top: 8px;
-        max-width: 150px;
-        /* You can adjust width */
-        max-height: 120px;
-        /* Limits tall images */
-        object-fit: contain;
-        /* Keeps aspect ratio without cropping */
-        border: 1px solid #ccc;
-        border-radius: 5px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    }
-</style>
-
+<link rel="stylesheet" href="internal/css/checklist_operator/checklist_operator.css">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header position-relative p-3">
-                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width: 75px; height: 40px;" />
+                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" class="imgwidth" />
                     <h4 class="position-absolute top-50 start-50 translate-middle fw-bold mb-0">
                         Daily Checklist
                     </h4>
@@ -62,7 +37,7 @@
                     </div>
 
                     <!-- Checklist Form Section (Initially Hidden) -->
-                    <form id="checklistForm" method="POST" enctype="multipart/form-data" style="display: none;" action="{% url 'submit_checklist' %}">
+                    <form id="checklistForm" method="POST" enctype="multipart/form-data" action="{% url 'submit_checklist' %}">
                         {% csrf_token %}
                         <input type="hidden" name="operatorQR" id="hiddenOperatorQR">
                         <input type="hidden" name="machineQR" id="hiddenMachineQR">
@@ -231,7 +206,7 @@
             return;
         }
 
-        
+
         checklistData[checklistIndex].value = valueInput.value;
 
         if (checklistIndex === checklistItems.length - 1) {

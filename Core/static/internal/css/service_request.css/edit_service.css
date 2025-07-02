@@ -1,0 +1,35 @@
+ .form-label {
+     font-weight: 600;
+     font-size: 0.95rem;
+ }
+
+ .form-required {
+     color: red;
+ }
+
+ .custom-card {
+     border-radius: 12px;
+     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+     padding: 2rem;
+ }
+
+ .btn {
+     background-color: #bde268;
+ }
+
+ .section-title {
+     font-size: 1.3rem;
+     font-weight: 600;
+     color: #1f4163;
+     margin-bottom: 1.5rem;
+ }
+
+ .Background {
+     background: linear-gradient(90deg, #001f3f, #003366);
+ }
+
+ .img-thumbnail {
+     max-width: 200px;
+     height: auto;
+     cursor: pointer;
+ }

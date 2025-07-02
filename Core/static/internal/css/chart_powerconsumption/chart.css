@@ -1,0 +1,41 @@
+.center-card {
+    max-width: 100%;
+    width: 95%;
+    margin: auto;
+}
+
+.controls {
+    margin-bottom: 20px;
+    padding: 30px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.btn {
+    background-color: #bde268;
+    color: black;
+    cursor: pointer;
+}
+
+.card {
+    border-radius: 1rem;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+    background: #fff;
+
+}
+
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+#machine {
+    width: 100%;
+}
+
+#chartContainer {
+    height: 450px;
+}
+
+#donutContainer {
+    height: 450px;
+}

@@ -1,12 +1,16 @@
 {% extends 'layout.html' %}
 
-{% block body %}
+{% block title %}
+<title>AssetHub | View Tool details </title>
+{% endblock title %}
 
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/calibration/viewtool.css' %}">
 <div class="container ">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
-                <div class=" card-header rounded text-white d-flex justify-content-between align-items-center " style=" background: linear-gradient(90deg, #001f3f, #003366); ">
+                <div class=" card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5>Tool & Calibration Details </h5>
                 </div>
                 <div class="card-body">

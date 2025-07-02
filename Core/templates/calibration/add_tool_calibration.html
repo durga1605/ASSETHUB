@@ -1,13 +1,19 @@
 {% extends "layout.html" %}
+
+{% block title %}
+<title>Asset Hub | Add Calibration</title>
+{% endblock title %}
+
 {% block body %}
 {% load static %}
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/calibration/addcalib.css' %}">
 
 <div class="container ">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
-                <div class="card-header rounded text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, #001f3f, #003366);">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h4>Add Calibration Tool</h4>
                 </div>
                 <div class="card-body">
@@ -37,7 +43,7 @@
                                     <label for="calibration_frequency" class="form-label fw-bolder">Calibration Frequency</label>
                                     <div class="input-group">
                                         <input type="number" name="calibration_frequency" id="calibration_frequency" class="form-control" required>
-                                        <select name="calibration_unit" id="calibration_unit" class="form-select" style="max-width: 120px;" required>
+                                        <select name="calibration_unit" id="calibration_unit" class="form-select Selectwidth" required>
                                             <option value="days">Days</option>
                                             <option value="months" selected>Months</option>
                                             <option value="years">Years</option>
@@ -54,7 +60,7 @@
                         </div>
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">
-                                <button type="submit" class="btn" style="background-color: #bde268; ">Add Tool</button>
+                                <button type="submit" class="btn addtool">Add Tool</button>
                                 <button type="reset" class="btn btn-danger">Cancel</button>
                             </div>
                         </div>
@@ -153,7 +159,6 @@
             if (el) el.addEventListener("change", calculateCalibrationDate);
         });
 
-        // Run once initially if values are already pre-filled
         calculateCalibrationDate();
     });
 </script>

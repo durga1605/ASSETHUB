@@ -1,0 +1,36 @@
+.custom-close {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #333;
+    cursor: pointer;
+    z-index: 10;
+}
+
+.custom-close:hover {
+    color: #000;
+}
+
+.image-preview img {
+    display: block;
+    margin-top: 8px;
+    max-width: 150px;
+    /* You can adjust width */
+    max-height: 120px;
+    /* Limits tall images */
+    object-fit: contain;
+    /* Keeps aspect ratio without cropping */
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.imgwidth {
+    width: 75px;
+    height: 40px;
+}
+
+#checklistForm {
+    display: none;
+}

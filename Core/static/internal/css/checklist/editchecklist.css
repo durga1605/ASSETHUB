@@ -1,0 +1,30 @@
+ .accordion-button:not(.collapsed) {
+     background-color: #c8e289;
+     color: black;
+ }
+
+ .accordion-button {
+     background-color: #1e1e2f;
+     color: #fff;
+ }
+
+ .badge-na {
+     background-color: #ffc107;
+     color: #000;
+     font-weight: 500;
+ }
+
+ .answer-box {
+     padding: 10px;
+     border-radius: 6px;
+     border: 1px solid #555;
+ }
+
+ .Background {
+     background: linear-gradient(90deg, #001f3f, #003366);
+ }
+
+ .imgwidth {
+     max-width: 200px;
+     cursor: pointer;
+ }

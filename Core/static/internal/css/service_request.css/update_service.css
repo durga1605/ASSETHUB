@@ -1,0 +1,55 @@
+.main-card {
+    width: 130vh;
+}
+
+.section-title {
+    font-weight: bold;
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+}
+
+.form-label {
+    font-weight: 500;
+}
+
+.btn-dark {
+
+    right: 40px;
+    background: #222;
+    color: #fff;
+    border-radius: 8px;
+    border: none;
+    padding: 6px 16px;
+    font-weight: 600;
+}
+
+.btn-back:hover {
+    background: #444;
+}
+
+.save-btn {
+    min-width: 110px;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 1.1rem;
+    margin-top: 20px;
+}
+
+.readonly-field {
+    background-color: #e9ecef;
+    border: 1px solid #ced4da;
+    padding: .375rem .75rem;
+    border-radius: .375rem;
+}
+
+.btn {
+    background-color: #bde268;
+}
+
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.section-title {
+    color: rgb(78, 37, 192);
+}

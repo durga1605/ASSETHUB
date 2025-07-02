@@ -1,15 +1,18 @@
 {% extends 'layout.html' %}
 {% load static %}
 
+{% block title %}
+<title>Asset Hub | Edit Asset </title>
+{% endblock title %}
+
 {% block body %}
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-
-
+<link rel="stylesheet" href="{% static 'internal/css/machine_asset/edit_asset.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
-                <div class="card-header rounded text-white" style="background: linear-gradient(90deg, #001f3f, #003366);">
+                <div class="card-header rounded text-white Background">
                     <h4 class="mb-0">Edit Asset</h4>
                 </div>
                 <div class="card-body">
@@ -60,7 +63,7 @@
                                 </div>
                             </div>
                         </div>
-                        <button type="submit" class="btn" style="background-color: #bde268;">Update</button>
+                        <button type="submit" class="btn Updatebutton">Update</button>
                         <a href="{% url 'asset_list' %}" class="btn btn-danger">Cancel</a>
                     </form>
                 </div>

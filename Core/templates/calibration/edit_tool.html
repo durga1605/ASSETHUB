@@ -1,12 +1,17 @@
 {% extends 'layout.html' %}
 {% load static %}
+
+{% block title %}
+<title>Asset Hub | Edit Calibration</title>
+{% endblock title %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/calibration/editcalib.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
-                <div class=" card-header rounded text-white d-flex justify-content-between align-items-center " style=" background: linear-gradient(90deg, #001f3f, #003366); ">
+                <div class=" card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5>Edit Tool - {{ tool.tool_name }}</h5>
                 </div>
                 <form method="POST">
@@ -35,7 +40,7 @@
                                 <label for="calibration_frequency" class="form-label fw-bolder">Calibration Frequency</label>
                                 <div class="input-group">
                                     <input type="number" name="calibration_frequency" id="calibration_frequency" class="form-control" value="{{ tool.calibration_frequency }}" required>
-                                    <select name="calibration_unit" id="calibration_unit" class="form-select" style="max-width: 120px;" required>
+                                    <select name="calibration_unit" id="calibration_unit" class="form-select calwidth" required>
                                         <option value="days">Days</option>
                                         <option value="months" selected>Months</option>
                                         <option value="years">Years</option>
@@ -49,7 +54,7 @@
                             </div>
                         </div>
                         <div class="text-center">
-                            <button type="submit" class="btn" style="background-color: #bde268;">Update Tool</button>
+                            <button type="submit" class="btn btcolour">Update Tool</button>
                             <a href="{% url 'tool_list' %}" class="btn btn-danger">Cancel</a>
                         </div>
                     </div>

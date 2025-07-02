@@ -1,18 +1,19 @@
 {% extends 'layout.html' %}
 {% load static %}
+
+{% block title %}
+<title>Asset Hub | Add Asset </title>
+{% endblock title %}
+
 {% block body %}
 
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
-<style>
-    .btn {
-        background-color: #bde268;
-    }
-</style>
+<link rel="stylesheet" href="{% static 'internal/css/machine_asset/addasset.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
-                <div class="card-header rounded text-white" style="background: linear-gradient(90deg, #001f3f, #003366);">
+                <div class="card-header rounded text-white Background">
                     <h4 class="mb-0">Add New Asset</h4>
                 </div>
                 <div class="card-body">
@@ -63,7 +64,7 @@
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-3">
-                <div class="card-header rounded text-white" style="background: linear-gradient(90deg, #001f3f, #003366);">
+                <div class="card-header rounded text-white Background">
                     <h4 class="mb-0">Assets List</h4>
                 </div>
                 <div class="card-body">

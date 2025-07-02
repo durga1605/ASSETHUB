@@ -1,0 +1,10 @@
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.calwidth {
+    max-width: 120px;
+}
+.btcolour{
+    background-color: #bde268;
+}

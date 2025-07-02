@@ -1,0 +1,26 @@
+  .readonly-label {
+      font-weight: 600;
+      color: #212529;
+  }
+
+  .readonly-value {
+      color: #495057;
+      font-size: 1rem;
+  }
+
+  .service-image {
+      max-width: 220px;
+      border-radius: 0.75rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid #dee2e6;
+      box-shadow: 0 0 8px rgb(13 110 253 / 0.2);
+  }
+
+  .card-details {
+      border-left: 4px solid #0d6efd;
+      padding-left: 1rem;
+  }
+
+  .Background {
+      background: linear-gradient(90deg, #001f3f, #003366);
+  }

@@ -1,43 +1,18 @@
 {% extends 'layout.html' %}
 {% load static %}
 
+{% block title %}
+<title>Asset Hub | Edit Asset </title>
+{% endblock title %}
+
 {% block body %}
-
 <link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
-
-<style>
-    .center-card {
-        max-width: 100%;
-        width: 95%;
-        margin: auto;
-    }
-
-    .controls {
-        margin-bottom: 20px;
-        padding: 30px;
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-
-    .btn {
-        background-color: #bde268;
-        color: black;
-        cursor: pointer;
-    }
-
-    .card {
-        border-radius: 1rem;
-        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
-        background: #fff;
-
-    }
-</style>
-
+<link rel="stylesheet" href="{% static 'internal/css/chart_powerconsumption/chart.css' %}">
 <div class="container ">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
-                <div class=" card-header rounded text-white d-flex justify-content-between align-items-center " style=" background: linear-gradient(90deg, #001f3f, #003366); ">
+                <div class=" card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h4>Daily Power Consumption Overview</h4>
                 </div>
                 <!-- Filter Controls -->
@@ -47,7 +22,7 @@
                         <div class="col-md-5 ">
                             <div class="field-group">
                                 <label for="machine">Machine ID:</label>
-                                <select id="machine" class="form-control select2" multiple style="width: 100%;">
+                                <select id="machine" class="form-control select2" multiple>
                                     {% for machine in machines %}
                                     <option value="{{ machine.machine_id }}">{{ machine.machine_id }}</option>
                                     {% endfor %}
@@ -82,10 +57,10 @@
                 <!-- Charts Row -->
                 <div class="row">
                     <div class="col-md-8 p-5">
-                        <div id="chartContainer" style="height: 450px;"></div>
+                        <div id="chartContainer"></div>
                     </div>
                     <div class="col-md-4 p-5">
-                        <div id="donutContainer" style="height: 450px;"></div>
+                        <div id="donutContainer"></div>
                     </div>
                 </div>
             </div>

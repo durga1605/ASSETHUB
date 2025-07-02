@@ -1,0 +1,101 @@
+    .left-panel {
+        background-color: #b3b6b9;
+        border-radius: 10px;
+        padding: 1rem;
+        color: black;
+    }
+
+    .left-panel a {
+        background-color: white;
+        color: #002f66;
+        margin-bottom: 0.5rem;
+        border-radius: 5px;
+    }
+
+    .left-panel a.active-service {
+        background-color: #cce5ff;
+        font-weight: bold;
+    }
+
+    .right-panel-header {
+        background-color: #002f66;
+        color: white;
+        padding: 1rem;
+        border-top-right-radius: 10px;
+        border-top-left-radius: 10px;
+    }
+
+    .right-panel-body {
+        background-color: #f7faff;
+        border-bottom-left-radius: 10px;
+        border-bottom-right-radius: 10px;
+        padding: 1rem 1.5rem;
+    }
+
+    .btn-sm {
+        padding: 0.3rem 0.6rem;
+        font-size: 0.75rem;
+    }
+
+    .status-badge {
+        padding: 2px 8px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+    }
+
+    .status-created {
+        background-color: #d4edda;
+        color: #155724;
+    }
+
+    .top-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .top-header h4 {
+        margin: 0;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: white;
+        display: inline-block;
+    }
+
+    .status-created {
+        background-color: #ffc107;
+        /* Yellow */
+    }
+
+    .status-inprogress {
+        background-color: #17a2b8;
+        /* Blue */
+    }
+
+    .status-completed {
+        background-color: #28a745;
+        /* Green */
+    }
+
+    .Background {
+        background: linear-gradient(90deg, #001f3f, #003366);
+    }
+
+    .imgwidth {
+        width: 100%;
+        max-width: 250px;
+        height: auto;
+        object-fit: contain;
+    }
+
+    .noimg {
+        width: 100%;
+        max-width: 250px;
+        height: auto;
+        object-fit: contain;
+    }
