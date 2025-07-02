@@ -1,4 +1,4 @@
-.accordion-button:not(.collapsed) {
+#accordionChecklist-button:not(.collapsed) {
     background-color: #c8e289;
     color: black;
 }
@@ -20,11 +20,18 @@
     border: 1px solid #555;
 }
 
-.Background {
-    background: linear-gradient(90deg, #001f3f, #003366);
-}
+
 
 .imgwidth {
     max-width: 200px;
     cursor: pointer;
+}
+
+#bgColors {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.accordion-button:not(.collapsed) {
+    background-color: #c8e289;
+    color: black;
 }
