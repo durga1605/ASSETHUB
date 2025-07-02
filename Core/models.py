@@ -196,21 +196,6 @@ class ServiceTaskImage(models.Model):
         return f"Image for task {self.service_task.id} uploaded on {self.uploaded_at}"
 
 
-class Machine(models.Model):
-    """Model representing a machine."""
-
-    id = models.UUIDField(
-        primary_key=True,
-        default=uuid.uuid4,
-        editable=False,
-    )
-    machine_id = models.CharField(max_length=50, unique=True)
-    name = models.CharField(max_length=100)
-
-    def __str__(self):
-        return self.name
-
-
 class PowerConsumption(models.Model):
     """Model representing power consumption for a machine."""
 
@@ -273,11 +258,9 @@ class WeeklyPowerUsage(models.Model):
 
 
 class ChecklistSubmission(models.Model):
-    """Model representing a submitted machine checklist."""
-
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     operator_qr = models.CharField(max_length=100)
-    machine_qr = models.CharField(max_length=100)
+    machine = models.ForeignKey(Asset, on_delete=models.CASCADE)
     submitted_at = models.DateTimeField(auto_now_add=True)
     approved_by = models.ForeignKey(
         User, null=True, blank=True, on_delete=models.SET_NULL
@@ -285,12 +268,10 @@ class ChecklistSubmission(models.Model):
     approved_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return f"{self.machine_qr} - {self.operator_qr} ({self.submitted_at})"
+        return f"{self.machine.machine_id} - {self.operator_qr} ({self.submitted_at})"
 
 
 class ChecklistItem(models.Model):
-    """Model representing an item in a checklist submission."""
-
     submission = models.ForeignKey(
         ChecklistSubmission, on_delete=models.CASCADE, related_name="items"
     )
@@ -301,3 +282,11 @@ class ChecklistItem(models.Model):
 
     def __str__(self):
         return self.label
+
+
+class ChecklistTemplate(models.Model):
+    machine_type = models.CharField(max_length=100)
+    label = models.CharField(max_length=255, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.machine_type} - {self.label}"

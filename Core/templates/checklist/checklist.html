@@ -16,7 +16,7 @@
                             <tr>
                                 <th>Checklist</th>
                                 <th>Operator</th>
-                                <th>Machine</th>
+                                <th>Machine </th>
                                 <th>Submitted</th>
                                 <th>Approved By</th>
                                 <th>Approved Date</th>
@@ -32,7 +32,7 @@
                                     </a>
                                 </td>
                                 <td>{{ s.operator_qr }}</td>
-                                <td>{{ s.machine_qr }}</td>
+                                <td>{{ s.machine_qr }} ({{ s.machine_type }})</td>
                                 <td>{{ s.submitted_at|date:"Y-m-d H:i" }}</td>
                                 <td>
                                     {% if s.approved_by %}

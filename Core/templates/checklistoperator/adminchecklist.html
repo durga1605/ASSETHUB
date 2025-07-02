@@ -1,0 +1,91 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block body %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, #001f3f, #003366);">
+                    Add checklist template
+                </div>
+                <div class="card-body">
+                    <form id="templateForm">
+                        <div class="mb-3">
+                            <label>Machine Type</label>
+                            <select class="form-select" id="machineType" name="machine_type" required>
+                                <option value="">-- Select Machine Type --</option>
+                                <option value="CNC">CNC</option>
+                                <option value="VMC">VMC</option>
+                                <option value="Grinding">Grinding</option>
+                                <option value="Welding">Welding</option>
+                                <option value="Lathe">Lathe</option>
+                            </select>
+                        </div>
+                        <div id="labelList">
+                            <div class="input-group mb-2">
+                                <input type="text" class="form-control" name="labels[]" placeholder="Checklist Label">
+                                <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">×</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-secondary" onclick="addLabel()">+ Add Label</button>
+
+                        <button type="submit" class="btn btn-primary">Save Template</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    function addLabel() {
+        const newInput = `
+            <div class="input-group mb-2">
+                <input type="text" class="form-control" name="labels[]" placeholder="Checklist Label" />
+                <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">×</button>
+            </div>
+        `;
+        document.getElementById("labelList").insertAdjacentHTML("beforeend", newInput);
+    }
+
+    document.getElementById("templateForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+
+        fetch("{% url 'save_checklist_template' %}", {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert('Template saved!');
+                    this.reset(); // optional: clears the form
+                    document.getElementById("labelList").innerHTML = ''; // remove all label fields
+                    addLabel(); // add one empty input back
+                } else {
+                    alert("Failed to save template.");
+                }
+            });
+    });
+    .then(data => {
+        if (data.status === 'success') {
+            alert('Template saved!');
+
+            // Reset form fields
+            document.getElementById("templateForm").reset();
+
+            // Clear all labels
+            document.getElementById("labelList").innerHTML = '';
+
+            // Optionally add one fresh input back
+            addLabel();
+        }
+    });
+
+    // Add one label input by default when page loads
+    window.onload = addLabel;
+</script>
+
+{% endblock body %}

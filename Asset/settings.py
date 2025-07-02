@@ -1,15 +1,23 @@
 """Django settings for the Asset Management project."""
 
+import sys
 from pathlib import Path
 from decouple import config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "django-insecure-s*rl$@ils5gdbaj@ph=b=*50y2@8&pew8)a)5t+ge8hsylln9h"
+SECRET_KEY = config("SecretKey")
 
-DEBUG = True
+DEBUG = False
+DOMAIN = config("DOMAIN")
+if sys.argv[1] == "runserver":
+    DEBUG = True
+    DOMAIN = config("DOMAIN_SERVER")
 
-ALLOWED_HOSTS = ["*"]
+if DEBUG:
+    ALLOWED_HOSTS = ["*"]
+else:
+    ALLOWED_HOSTS = [config("HOST")]
 
 
 INSTALLED_APPS = [
@@ -75,7 +83,6 @@ AUTH_PASSWORD_VALIDATORS = [
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
-
 
 
 LANGUAGE_CODE = "en-us"

@@ -34,6 +34,7 @@ from .models import (
     WeeklyPowerUsage,
     ChecklistSubmission,
     ChecklistItem,
+    ChecklistTemplate,
 )
 
 
@@ -581,6 +582,25 @@ def checklist_detail(request, checklist_id):
     )
 
 
+def get_machine_details(request):
+    qr = request.GET.get("qr")
+    try:
+        asset = Asset.objects.get(machine_id__iexact=qr)
+        templates = ChecklistTemplate.objects.filter(machine_type=asset.machine_type)
+        labels = [t.label for t in templates]
+
+        return JsonResponse(
+            {
+                "success": True,
+                "machine_id": asset.machine_id,
+                "machine_type": asset.machine_type,
+                "checklist_labels": labels,
+            }
+        )
+    except Asset.DoesNotExist:
+        return JsonResponse({"success": False})
+
+
 def edit_checklist(request, checklist_id):
     """Edit a submitted checklist, including its values, NA status, and images."""
     submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
@@ -610,92 +630,73 @@ def checklist_operator(request):
     return render(request, "checklistoperator/checklist_operator_screen.html")
 
 
+def checklist_template_admin(request):
+    return render(request, "checklistoperator/adminchecklist.html")
+
+
+def get_checklist_template(request):
+    machine_type = request.GET.get("machine_type")
+    labels = list(
+        ChecklistTemplate.objects.filter(machine_type=machine_type).values_list(
+            "label", flat=True
+        )
+    )
+    return JsonResponse({"success": True, "labels": labels})
+
+
+@csrf_exempt
+def save_checklist_template(request):
+    if request.method == "POST":
+        machine_type = request.POST.get("machine_type")
+        labels = request.POST.getlist("labels[]")  # JS sends array
+
+        ChecklistTemplate.objects.filter(
+            machine_type=machine_type
+        ).delete()  # optional reset
+        for label in labels:
+            ChecklistTemplate.objects.create(machine_type=machine_type, label=label)
+
+        return JsonResponse({"status": "success"})
+
+
 @csrf_exempt
 def submit_checklist(request):
+    """Handle checklist form submission from the operator side."""
     if request.method == "POST":
         operator_qr = request.POST.get("operatorQR")
         machine_qr = request.POST.get("machineQR")
-        clone_ids = request.POST.get("clone_machine_ids", "").split(",")
 
-        checklist_data = []
+        # Get the corresponding Asset object using machine_qr
+        try:
+            asset = Asset.objects.get(machine_id__iexact=machine_qr)
+        except Asset.DoesNotExist:
+            # Optional: return error or handle fallback
+            return redirect("checklist_operator")  # or show error page
+
+        submission = ChecklistSubmission.objects.create(
+            operator_qr=operator_qr,
+            machine=asset,  # Use FK here
+        )
+
         index = 0
         while f"label_{index}" in request.POST:
-            checklist_data.append(
-                {
-                    "label": request.POST.get(f"label_{index}"),
-                    "value": request.POST.get(f"value_{index}"),
-                    "is_na": request.POST.get(f"na_{index}") == "true",
-                    "image": request.FILES.get(f"image_{index}"),
-                }
+            label = request.POST.get(f"label_{index}")
+            value = request.POST.get(f"value_{index}")
+            is_na = request.POST.get(f"na_{index}") == "true"
+            image_file = request.FILES.get(f"image_{index}")
+
+            ChecklistItem.objects.create(
+                submission=submission,
+                label=label,
+                value=value,
+                is_na=is_na,
+                image=image_file,
             )
             index += 1
 
-        # Save for primary machine
-        submission = ChecklistSubmission.objects.create(
-            operator_qr=operator_qr, machine_qr=machine_qr
-        )
-        for item in checklist_data:
-            ChecklistItem.objects.create(submission=submission, **item)
-
-        # Clone to others
-        for machine_id in clone_ids:
-            if machine_id and machine_id != machine_qr:
-                clone_sub = ChecklistSubmission.objects.create(
-                    operator_qr=operator_qr, machine_qr=machine_id
-                )
-                for item in checklist_data:
-                    ChecklistItem.objects.create(
-                        submission=clone_sub,
-                        label=item["label"],
-                        value=item["value"],
-                        is_na=item["is_na"],
-                    )
-
         return redirect("checklist_operator")
 
-
-def get_machine_details(request):
-    qr = request.GET.get("qr")
-    try:
-        asset = Asset.objects.get(machine_id__iexact=qr)
-        return JsonResponse(
-            {
-                "success": True,
-                "machine_id": asset.machine_id,
-                "machine_type": asset.machine_type,
-            }
-        )
-    except Asset.DoesNotExist:
-        return JsonResponse({"success": False})
-
-
-def get_cnc_machines(request):
-    machine_type = request.GET.get("type", "")
-    print("GET param 'type' =", machine_type)  # Debug print
-
-    if not machine_type:
-        print("No type received.")
-        return JsonResponse([], safe=False)
-
-    machines = Asset.objects.filter(machine_type__icontains=machine_type)
-    response_data = [
-        {"machine_id": asset.machine_id, "machine_type": asset.machine_type}
-        for asset in machines
-    ]
-    print("Machines to return:", response_data)  # Debug print
-    return JsonResponse(response_data, safe=False)
-
-
-def get_machines_by_type(request):
-    machine_type = request.GET.get("type")
-    exclude_qr = request.GET.get("exclude")
-    machines = Asset.objects.filter(machine_type=machine_type).exclude(
-        machine_id=exclude_qr
-    )
-    data = [
-        {"machine_id": m.machine_id, "machine_type": m.machine_type} for m in machines
-    ]
-    return JsonResponse(data, safe=False)
+    return render(request, "checklistoperator/checklist_operator_screen.html")
 
 
 @login_required

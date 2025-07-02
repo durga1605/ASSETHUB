@@ -21,8 +21,11 @@
         display: block;
         margin-top: 8px;
         max-width: 150px;
+        /* You can adjust width */
         max-height: 120px;
+        /* Limits tall images */
         object-fit: contain;
+        /* Keeps aspect ratio without cropping */
         border: 1px solid #ccc;
         border-radius: 5px;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
@@ -41,16 +44,16 @@
                 </div>
 
                 <div class="card-body">
-                    <!-- QR Input Section -->
+                    <!-- QR Section -->
                     <div id="qrSection">
                         <div class="row">
                             <div class="col-md-4 mb-3">
-                                <label for="operatorQR" class="fw-bold">Operator QR Code</label>
+                                <label for="operatorQR" class="fw-extrabold">Operator QR Code</label>
                                 <input type="text" autocomplete="off" class="form-control" id="operatorQR" placeholder="Scan Operator QR" required />
                             </div>
                             <div class="col-md-4 mb-3">
-                                <label for="machineQR" class="fw-bold">Machine QR Code</label>
-                                <input type="text" autocomplete="off" class="form-control" id="machineQR" placeholder="Scan Machine QR" required />
+                                <label for="machineQR" class="fw-extrabold">Machine QR Code</label>
+                                <input type="text" autocomplete="off" class="form-control" id="machineQR" name="machineQR" placeholder="Scan Machine QR" required />
                             </div>
                             <div class="col-md-4 mb-3 d-flex align-items-end">
                                 <button class="btn btn-primary" onclick="showChecklistForm()">Proceed</button>
@@ -58,152 +61,117 @@
                         </div>
                     </div>
 
-                    <!-- Checklist Form -->
-                    <!-- Checklist Form -->
+                    <!-- Checklist Form Section (Initially Hidden) -->
                     <form id="checklistForm" method="POST" enctype="multipart/form-data" style="display: none;" action="{% url 'submit_checklist' %}">
                         {% csrf_token %}
                         <input type="hidden" name="operatorQR" id="hiddenOperatorQR">
                         <input type="hidden" name="machineQR" id="hiddenMachineQR">
-                        <input type="hidden" name="machineType" id="hiddenMachineType">
-                        <input type="hidden" name="clone_machine_ids" id="cloneMachinesHidden">
 
                         <hr>
                         <h4 id="machineHeader" class="text-center fw-bold mb-4"></h4>
 
+                        <!-- Status Dropdown 
+                        <div class="mb-3">
+                            <label class="fw-bold">Machine Status</label>
+                            <select class="form-select" name="machineStatus" required>
+                                <option value="">Select status</option>
+                                <option>Under Maintenance</option>
+                                <option>No Work</option>
+                                <option>Working</option>
+                                <option>Idle</option>
+                            </select>
+                        </div> -->
+
                         <!-- Checklist Container -->
-                        <div id="checklistContainer"></div>
-
-                        <!-- Add Item Button -->
-                        <button type="button" class="btn btn-secondary mt-3" onclick="addChecklistItem()">+ Add Checklist Item</button>
-
-                        <!-- Clone Button -->
-                        <button type="button" class="btn btn-warning mt-3" data-bs-toggle="modal" data-bs-target="#cloneModal">
-                            Clone Checklist to Other Machines
-                        </button>
-
+                        <div id="checklistStepper" class="mt-4"></div>
+                        <div class="d-flex justify-content-between mt-3">
+                            <button type="button" class="btn btn-secondary" id="prevBtn" onclick="prevChecklistItem()" disabled>Previous</button>
+                            <button type="button" class="btn btn-primary" id="nextBtn" onclick="nextChecklistItem()">Next</button>
+                        </div>
                         <!-- Submit -->
                         <div class="card-footer mt-3 d-flex justify-content-center">
                             <button class="btn btn-success" type="submit">Submit</button>
                         </div>
                     </form>
-
-                    <!-- Clone Modal -->
-                    <div class="modal fade" id="cloneModal" tabindex="-1" aria-labelledby="cloneModalLabel" aria-hidden="true">
-                        <div class="modal-dialog modal-dialog-scrollable">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h5 class="modal-title" id="cloneModalLabel">Select Machines to Clone Checklist</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                </div>
-                                <div class="modal-body" id="cncMachineList">
-                                    <p class="text-muted">Loading machines...</p>
-                                </div>
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Done</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
 <script>
-    let currentMachineType = "";
-
-    window.showChecklistForm = function () {
-        const operatorQR = $("#operatorQR").val().trim();
-        const machineQR = $("#machineQR").val().trim();
+    function showChecklistForm() {
+        const operatorQR = document.getElementById("operatorQR").value.trim();
+        const machineQR = document.getElementById("machineQR").value.trim();
 
         if (!operatorQR || !machineQR) {
-            alert("Please enter both QR codes.");
+            alert("Please fill in both QR codes.");
             return;
         }
 
-        $.ajax({
-            url: "{% url 'get_machine_details' %}",
-            method: "GET",
-            data: { qr: machineQR },
-            success: function (data) {
+        fetch(`/get_machine_details/?qr=${machineQR}`)
+            .then(response => response.json())
+            .then(data => {
                 if (data.success) {
-                    currentMachineType = data.machine_type;
-                    console.log("✅ Machine type set to:", currentMachineType);
+                    document.getElementById("qrSection").style.display = "none";
+                    document.getElementById("checklistForm").style.display = "block";
+                    document.getElementById("machineHeader").innerText = `Checklist for: ${data.machine_id} (${data.machine_type})`;
+                    document.getElementById("hiddenOperatorQR").value = operatorQR;
+                    document.getElementById("hiddenMachineQR").value = machineQR;
 
-                    $("#qrSection").hide();
-                    $("#checklistForm").show();
-                    $("#hiddenOperatorQR").val(operatorQR);
-                    $("#hiddenMachineQR").val(machineQR);
-                    $("#machineHeader").text(`Checklist for: ${data.machine_id} (${data.machine_type})`);
+                    const checklistStepper = document.getElementById("checklistStepper");
+                    checklistStepper.innerHTML = "";
 
-                    if ($(".checklist-item").length === 0) {
-                        addChecklistItem();
-                    }
-                } else {
-                    alert("Machine not found in Asset database.");
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error("Error fetching machine details:", error);
-                alert("Failed to fetch machine details.");
-            }
-        });
-    };
-
-    $("#cloneModal").on("show.bs.modal", function () {
-        if (!currentMachineType) {
-            alert("Machine type is not yet set.");
-            return;
-        }
-
-        console.log("Opening clone modal for:", currentMachineType);
-        const list = $("#cncMachineList");
-        list.html("<p class='text-muted'>Loading machines...</p>");
-
-        $.ajax({
-            url: "/get_cnc_machines/",
-            method: "GET",
-            data: { type: currentMachineType },
-            success: function (data) {
-                console.log("Received:", data);
-                list.empty();
-
-                if (data.length === 0) {
-                    list.html("<p>No machines found to clone.</p>");
-                } else {
-                    data.forEach(machine => {
-                        list.append(`
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="cloneMachines" value="${machine.machine_id}" id="clone_${machine.machine_id}">
-                            <label class="form-check-label" for="clone_${machine.machine_id}">
-                                ${machine.machine_id} (${machine.machine_type})
-                            </label>
-                        </div>
-                    `);
+                    data.checklist_labels.forEach((label, index) => {
+                        const item = `
+                    <div class="mb-3 border p-3 rounded bg-light">
+                        <label>Checklist Label</label>
+                        <input type="text" name="label_${index}" class="form-control" value="${label}" readonly />
+                        <label class="mt-2">Value</label>
+                        <input type="text" name="value_${index}" class="form-control" required />
+                        <label class="mt-2">Image</label>
+                        <input type="file" name="image_${index}" class="form-control" accept="image/*" />
+                    </div>`;
+                        checklistStepper.insertAdjacentHTML("beforeend", item);
                     });
+                } else {
+                    alert("Machine not found.");
                 }
-            },
-            error: function () {
-                list.html("<p>Error loading machines.</p>");
-            }
-        });
-    });
-</script>
-<script>
-    // Dynamically add checklist item block
+            });
+    }
+
     let checklistIndex = 0;
-    function addChecklistItem() {
-        const checklistId = `checklist-${Date.now()}`;
+    let checklistItems = [];
+    let checklistData = [];
+
+    function loadChecklistTemplate(machineType) {
+        fetch(`/get_checklist_template/?machine_type=${machineType}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.labels.length > 0) {
+                    checklistItems = data.labels;
+                    checklistIndex = 0;
+                    checklistData = new Array(checklistItems.length).fill({ value: "", image: null });
+                    renderChecklistItem();
+                } else {
+                    alert("No checklist template found for this machine type.");
+                }
+            })
+            .catch(error => {
+                console.error("Error loading checklist:", error);
+                alert("Failed to load checklist.");
+            });
+    }
+
+    checklistItems.forEach(label => {
+        const checklistId = `checklist-${Date.now()}-${checklistIndex}`;
         const template = `
         <div class="checklist-item position-relative mb-4 border p-3 rounded bg-light mt-4">
             <button type="button" class="custom-close position-absolute top-0 end-0 m-2" onclick="this.parentElement.remove()">×</button>
+
             <div class="form-group">
                 <label>Checklist Label</label>
-                <input type="text" name="label_${checklistIndex}" class="form-control" placeholder="Enter label" required />
+                <input type="text" name="label_${checklistIndex}" class="form-control" value="${label}" readonly />
             </div>
             <div class="form-group mt-2">
                 <label>Value</label>
@@ -214,41 +182,113 @@
                 <input type="file" name="image_${checklistIndex}" class="form-control-file" accept="image/*" onchange="previewImage(event, '${checklistId}')" />
             </div>
             <div id="${checklistId}" class="image-preview mt-2"></div>
-        </div>
-        `;
-        $("#checklistContainer").append(template);
+        </div>`;
+        container.insertAdjacentHTML("beforeend", template);
         checklistIndex++;
+    });
+    function renderChecklistItem() {
+        const container = document.getElementById("checklistStepper");
+        const label = checklistItems[checklistIndex];
+        const currentId = `checklist-${checklistIndex}`;
+        const saved = checklistData[checklistIndex];
+
+        container.innerHTML = `
+        <div class="checklist-item position-relative border p-3 rounded bg-light">
+            <div class="form-group">
+                <label>Checklist Label</label>
+                <input type="text" class="form-control" value="${label}" readonly />
+                <input type="hidden" name="label_${checklistIndex}" value="${label}" />
+            </div>
+            <div class="form-group mt-2">
+                <label>Value</label>
+                <input type="text" class="form-control" name="value_${checklistIndex}" value="${saved.value || ''}" required oninput="toggleNextBtn()" />
+            </div>
+            <div class="form-group mt-2">
+                <label>Upload Image</label>
+                <input type="file" class="form-control-file" name="image_${checklistIndex}" accept="image/*" onchange="previewImage(event, '${currentId}')" />
+            </div>
+            <div id="${currentId}" class="image-preview mt-2">
+                ${saved.image ? `<img src="${saved.image}" class="img-fluid rounded" />` : ""}
+            </div>
+        </div>
+    `;
+
+        // Enable/disable Prev
+        document.getElementById("prevBtn").disabled = checklistIndex === 0;
+
+        // Set text on Next
+        const nextBtn = document.getElementById("nextBtn");
+        nextBtn.textContent = checklistIndex === checklistItems.length - 1 ? "Submit" : "Next";
+
+        toggleNextBtn(); // Initial toggle for 'Next' button
     }
 
-    // Image preview for checklist items
-    function previewImage(event, previewId) {
-        const file = event.target.files[0];
-        const previewContainer = document.getElementById(previewId);
 
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                previewContainer.innerHTML = `
-<p class="mb-1"><strong>Selected File:</strong> ${file.name}</p>
-<img src="${e.target.result}" alt="Preview" style="max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 5px;" />
-`;
-            };
-            reader.readAsDataURL(file);
+    function nextChecklistItem() {
+        const valueInput = document.querySelector(`input[name="value_${checklistIndex}"]`);
+        if (!valueInput.value.trim()) {
+            alert("Please enter a value before continuing.");
+            return;
+        }
+
+        
+        checklistData[checklistIndex].value = valueInput.value;
+
+        if (checklistIndex === checklistItems.length - 1) {
+            document.getElementById("checklistForm").submit();
+            return;
+        }
+
+        checklistIndex++;
+        renderChecklistItem();
+    }
+
+    function toggleNextBtn() {
+        const valueInput = document.querySelector(`input[name="value_${checklistIndex}"]`);
+        const nextBtn = document.getElementById("nextBtn");
+
+        if (!valueInput || valueInput.value.trim() === "") {
+            nextBtn.disabled = true;
         } else {
-            previewContainer.innerHTML = "";
+            nextBtn.disabled = false;
         }
     }
 
-    // On submit, collect clone machine IDs
-    $(document).ready(function () {
-        $("#checklistForm").on("submit", function () {
-            const selected = $("input[name='cloneMachines']:checked")
-                .map(function () { return this.value; })
-                .get();
-            $("#cloneMachinesHidden").val(selected.join(","));
+    function prevChecklistItem() {
+        if (checklistIndex > 0) {
+            checklistIndex--;
+            renderChecklistItem();
+        }
+    }
+
+    function previewImage(event, previewId) {
+        const file = event.target.files[0];
+        const reader = new FileReader();
+
+        reader.onload = function (e) {
+            document.getElementById(previewId).innerHTML = `
+            <p class="mb-1"><strong>Selected File:</strong> ${file.name}</p>
+            <img src="${e.target.result}" alt="Preview" style="max-width: 100%; border: 1px solid #ccc; border-radius: 5px;" />
+        `;
+            checklistData[checklistIndex].image = e.target.result;
+        };
+
+        if (file) {
+            reader.readAsDataURL(file);
+        }
+    }
+
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.getElementById("assetForm");
+
+        form.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+                event.preventDefault(); // Prevent form submission on Enter
+            }
         });
     });
 </script>
-
 
 {% endblock %}

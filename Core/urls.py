@@ -23,6 +23,7 @@ urlpatterns = [
     path(
         "service/delete/<uuid:service_id>/", views.delete_service, name="deleteservice"
     ),
+    path("get_machine_details/", views.get_machine_details, name="get_machine_details"),
     path(
         "service/clear/<uuid:service_id>/",
         views.clear_service_request,
@@ -34,6 +35,22 @@ urlpatterns = [
         name="delete_service_task",
     ),
     path("chart", views.chart, name="powerconsumptionchart"),
+    # urls.py
+    path(
+        "checklist_template/",
+        views.checklist_template_admin,
+        name="checklist_template_admin",
+    ),
+    path(
+        "get_checklist_template/",
+        views.get_checklist_template,
+        name="get_checklist_template",
+    ),
+    path(
+        "save_checklist_template/",
+        views.save_checklist_template,
+        name="save_checklist_template",
+    ),
     path("checklist_report/", views.checklist_report, name="checklist_report"),
     path(
         "checklist_detail/<uuid:checklist_id>/",
@@ -56,11 +73,6 @@ urlpatterns = [
         "delete_checklist/<uuid:checklist_id>/",
         views.delete_checklist,
         name="delete_checklist",
-    ),
-    path("get_machine_details/", views.get_machine_details, name="get_machine_details"),
-    path("get_cnc_machines/", views.get_cnc_machines, name="get_cnc_machines"),
-    path(
-        "get-machines-by-type/", views.get_machines_by_type, name="get_machines_by_type"
     ),
     path("tools/", views.tool_list, name="tool_list"),
     path("tools/add/", views.add_tool, name="add_tool"),

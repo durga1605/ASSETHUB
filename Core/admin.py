@@ -13,7 +13,6 @@ from .models import (
     ChecklistItem,
 )
 
-
 class LogsAdmin(admin.ModelAdmin):
     """Admin for QmsLogs."""
 

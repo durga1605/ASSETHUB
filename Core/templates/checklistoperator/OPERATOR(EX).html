@@ -1,0 +1,277 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block body %}
+<style>
+    .custom-close {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #333;
+        cursor: pointer;
+        z-index: 10;
+    }
+
+    .custom-close:hover {
+        color: #000;
+    }
+
+    .image-preview img {
+        display: block;
+        margin-top: 8px;
+        max-width: 150px;
+        max-height: 120px;
+        object-fit: contain;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+</style>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header position-relative p-3">
+                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width: 75px; height: 40px;" />
+                    <h4 class="position-absolute top-50 start-50 translate-middle fw-bold mb-0">
+                        Daily Checklist
+                    </h4>
+                </div>
+
+                <div class="card-body">
+                    <!-- QR Input Section -->
+                    <div id="qrSection">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="operatorQR" class="fw-bold">Operator QR Code</label>
+                                <input type="text" autocomplete="off" class="form-control" id="operatorQR" placeholder="Scan Operator QR" required />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="machineQR" class="fw-bold">Machine QR Code</label>
+                                <input type="text" autocomplete="off" class="form-control" id="machineQR" placeholder="Scan Machine QR" required />
+                            </div>
+                            <div class="col-md-4 mb-3 d-flex align-items-end">
+                                <button class="btn btn-primary" onclick="showChecklistForm()">Proceed</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Checklist Form -->
+                    <!-- Checklist Form -->
+                    <form id="checklistForm" method="POST" enctype="multipart/form-data" style="display: none;" action="{% url 'submit_checklist' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="operatorQR" id="hiddenOperatorQR">
+                        <input type="hidden" name="machineQR" id="hiddenMachineQR">
+                        <input type="hidden" name="machineType" id="hiddenMachineType">
+                        <input type="hidden" name="clone_machine_ids" id="cloneMachinesHidden">
+
+                        <hr>
+                        <h4 id="machineHeader" class="text-center fw-bold mb-4"></h4>
+
+                        <!-- Checklist Container -->
+                        <div id="checklistContainer"></div>
+
+                        <!-- Add Item Button -->
+                        <button type="button" class="btn btn-secondary mt-3" onclick="addChecklistItem()">+ Add Checklist Item</button>
+
+                        <!-- Clone Button -->
+                        <button type="button" class="btn btn-warning mt-3" data-bs-toggle="modal" data-bs-target="#cloneModal">
+                            Clone Checklist to Other Machines
+                        </button>
+
+                        <!-- Submit -->
+                        <div class="card-footer mt-3 d-flex justify-content-center">
+                            <button class="btn btn-success" type="submit">Submit</button>
+                        </div>
+                        <!-- Clone Modal -->
+                        <div class="modal fade" id="cloneModal" tabindex="-1" aria-labelledby="cloneModalLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-scrollable">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="cloneModalLabel">Select Machines to Clone Checklist</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body" id="cncMachineList">
+                                        <p class="text-muted">Loading machines...</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Done</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    let currentMachineType = "";
+
+    window.showChecklistForm = function () {
+        const operatorQR = $("#operatorQR").val().trim();
+        const machineQR = $("#machineQR").val().trim();
+
+        if (!operatorQR || !machineQR) {
+            alert("Please enter both QR codes.");
+            return;
+        }
+
+        $.ajax({
+            url: "{% url 'get_machine_details' %}",
+            method: "GET",
+            data: { qr: machineQR },
+            success: function (data) {
+                if (data.success) {
+                    currentMachineType = data.machine_type;
+                    console.log("✅ Machine type set to:", currentMachineType);
+
+                    $("#qrSection").hide();
+                    $("#checklistForm").show();
+                    $("#hiddenOperatorQR").val(operatorQR);
+                    $("#hiddenMachineQR").val(machineQR);
+                    $("#hiddenMachineType").val(data.machine_type);
+                    $("#machineHeader").text(`Checklist for: ${data.machine_id} (${data.machine_type})`);
+
+                    if ($(".checklist-item").length === 0) {
+                        addChecklistItem();
+                    }
+                } else {
+                    alert("Machine not found in Asset database.");
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("❌ Error fetching machine details:", error);
+                alert("Failed to fetch machine details.");
+            }
+        });
+    };
+
+    // Attach modal event after DOM is fully ready
+    $(document).ready(function () {
+        $("#cloneModal").on("show.bs.modal", function () {
+            if (!currentMachineType) {
+                alert("Machine type not set.");
+                return;
+            }
+
+            console.log("🟡 Fetching machines of type:", currentMachineType);
+            const list = $("#cncMachineList");
+            list.html("<p class='text-muted'>Loading machines...</p>");
+
+            $.ajax({
+                url: "/get_cnc_machines/",
+                method: "GET",
+                data: { type: currentMachineType },
+                exclude: $("#hiddenMachineQR").val(),
+                dataType: "json",
+                success: function (data) {
+                    try {
+                        list.empty();
+
+                        if (!Array.isArray(data)) {
+                            console.warn("⚠️ Data not an array. Trying to parse.");
+                            data = JSON.parse(data);
+                        }
+
+                        if (data.length === 0) {
+                            list.html("<p>No machines found to clone.</p>");
+                        } else {
+                            console.log("✅ Loaded machines:", data);
+                            data.forEach(machine => {
+                                const item = `
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="cloneMachines" value="${machine.machine_id}" id="clone_${machine.machine_id}">
+                                        <label class="form-check-label" for="clone_${machine.machine_id}">
+                                            ${machine.machine_id} (${machine.machine_type})
+                                        </label>
+                                    </div>
+                                `;
+                                list.append(item);
+                            });
+                        }
+                    } catch (e) {
+                        console.error("❌ Error parsing or appending machines:", e);
+                        list.html("<p class='text-danger'>Failed to render machines.</p>");
+                    }
+                },
+                error: function (xhr, status, err) {
+                    console.error("❌ Error loading machines:", err);
+                    list.html("<p class='text-danger'>Failed to load machines.</p>");
+                }
+            });
+        });
+
+        // On submit, collect clone machine IDs
+        $("#checklistForm").on("submit", function () {
+            const selected = $("input[name='cloneMachines']:checked")
+                .map(function () { return this.value; })
+                .get();
+            $("#cloneMachinesHidden").val(selected.join(","));
+        });
+    });
+</script>
+
+<script>
+    // Dynamically add checklist item block
+    let checklistIndex = 0;
+    function addChecklistItem() {
+        const checklistId = `checklist-${Date.now()}`;
+        const template = `
+        <div class="checklist-item position-relative mb-4 border p-3 rounded bg-light mt-4">
+            <button type="button" class="custom-close position-absolute top-0 end-0 m-2" onclick="this.parentElement.remove()">×</button>
+            <div class="form-group">
+                <label>Checklist Label</label>
+                <input type="text" name="label_${checklistIndex}" class="form-control" placeholder="Enter label" required />
+            </div>
+            <div class="form-group mt-2">
+                <label>Value</label>
+                <input type="text" name="value_${checklistIndex}" class="form-control" placeholder="Enter value" required />
+            </div>
+            <div class="form-group mt-2">
+                <label>Upload Image</label>
+                <input type="file" name="image_${checklistIndex}" class="form-control-file" accept="image/*" onchange="previewImage(event, '${checklistId}')" />
+            </div>
+            <div id="${checklistId}" class="image-preview mt-2"></div>
+        </div>
+        `;
+        $("#checklistContainer").append(template);
+        checklistIndex++;
+    }
+
+    // Image preview for checklist items
+    function previewImage(event, previewId) {
+        const file = event.target.files[0];
+        const previewContainer = document.getElementById(previewId);
+
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                previewContainer.innerHTML = `
+                    <p class="mb-1"><strong>Selected File:</strong> ${file.name}</p>
+                    <img src="${e.target.result}" alt="Preview" style="max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 5px;" />
+                    `;
+            };
+            reader.readAsDataURL(file);
+        } else {
+            previewContainer.innerHTML = "";
+        }
+    }
+
+    // On submit, collect clone machine IDs
+    $(document).ready(function () {
+        $("#checklistForm").on("submit", function () {
+            const selected = $("input[name='cloneMachines']:checked")
+                .map(function () { return this.value; })
+                .get();
+            $("#cloneMachinesHidden").val(selected.join(","));
+        });
+    });
+</script>
+
+
+{% endblock %}

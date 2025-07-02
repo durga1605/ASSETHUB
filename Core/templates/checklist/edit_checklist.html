@@ -82,7 +82,11 @@
                                                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                         </div>
                                                         <div class="modal-body text-center">
+                                                            {% if item.image and item.image.name %}
                                                             <img src="{{ item.image.url }}" class="img-fluid rounded">
+                                                            {% else %}
+                                                            <p class="text-muted">No image available.</p>
+                                                            {% endif %}
                                                         </div>
                                                     </div>
                                                 </div>
