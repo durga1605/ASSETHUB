@@ -35,3 +35,8 @@
     background-color: #c8e289;
     color: black;
 }
+
+h5 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+}

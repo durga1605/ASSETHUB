@@ -35,7 +35,22 @@ urlpatterns = [
         name="delete_service_task",
     ),
     path("chart", views.chart, name="powerconsumptionchart"),
-    # urls.py
+    path("checklist/summary/", views.checklist_summary_view, name="checklist_summary"),
+    path(
+        "checklist/view-all/<uuid:machine_id>/",
+        views.view_all_checklists,
+        name="view_all_checklists",
+    ),
+    path(
+        "checklist/<uuid:checklist_id>/",
+        views.checklist_detail,
+        name="checklist_detail",
+    ),
+    path(
+        "checklist/machine/<str:machine_id>/",
+        views.machine_checklist_history,
+        name="machine_checklist_history",
+    ),
     path(
         "checklist_template/",
         views.checklist_template_admin,
@@ -50,12 +65,6 @@ urlpatterns = [
         "save_checklist_template/",
         views.save_checklist_template,
         name="save_checklist_template",
-    ),
-    path("checklist_report/", views.checklist_report, name="checklist_report"),
-    path(
-        "checklist_detail/<uuid:checklist_id>/",
-        views.checklist_detail,
-        name="checklist_detail",
     ),
     path(
         "checklist/<uuid:checklist_id>/edit/",

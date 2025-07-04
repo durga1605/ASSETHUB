@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block title %}
+<title>Checklists for {{ machine.machine_id }}</title>
+{% endblock %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/checklist/machine_checklist_detail.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header text-white rounded d-flex justify-content-between align-items-center bgcolor">
+                    <h4>All Checklists for {{ machine.machine_id }} ({{ machine.machine_type }})</h4>
+                </div>
+                <div class="card-body table-responsive">
+                    <table id="historyTable" class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date Submitted</th>
+                                <th>Operator</th>
+                                <th>Machine</th>
+                                <th>Approved By</th>
+                                <th>Approved Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in submissions %}
+                            <tr>
+                                <td>{{ s.submitted_at }}</td>
+                                <td>{{ s.operator_qr }}</td>
+                                <td>{{ machine.machine_id }} ({{ machine.machine_type }})</td>
+                                <td>{{ s.approved_by.first_name|default:"Pending" }}</td>
+                                <td>{{ s.approved_date|date:"Y-m-d H:i"|default:"N/A" }}</td>
+                                <td>
+                                    <a href="{% url 'checklist_detail' checklist_id=s.id %}" class="btn btn-sm btn-info" title="View">
+                                        <i class="fa fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'edit_checklist' s.id %}" class="btn btn-sm btn-warning" title="Edit">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'delete_checklist' s.id %}" class="btn btn-sm btn-danger" title="Delete" onclick="return confirm('Delete this checklist?')">
+                                        <i class="fa fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No submissions found for this machine.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <div class="text-end mt-3">
+                        <a href="{% url 'checklist_summary' %}" class="btn btn-secondary mt-3 ">Back to All Machines</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $('#historyTable').DataTable();
+    });
+</script>
+{% endblock %}

@@ -290,3 +290,4 @@ class ChecklistTemplate(models.Model):
 
     def __str__(self):
         return f"{self.machine_type} - {self.label}"
+    

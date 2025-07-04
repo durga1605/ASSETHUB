@@ -28,3 +28,8 @@
      max-width: 200px;
      cursor: pointer;
  }
+
+ h5 {
+     font-family: 'Inter', sans-serif;
+     font-weight: 600;
+ }

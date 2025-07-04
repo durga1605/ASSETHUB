@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.db.models.functions import TruncMonth
-from django.db.models import Q, Sum, IntegerField, Max, Count
+from django.db.models import Q, Sum, IntegerField, Max, Count, OuterRef
 from django.db.models.functions import Cast, Substr
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime, parse_date
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.cache import never_cache
 
 from collections import defaultdict
 from dateutil.relativedelta import relativedelta  # Third-party packages after Django
@@ -567,19 +568,91 @@ def chart(request):
     return render(request, "powerconsumption/chart.html", context)
 
 
-def checklist_report(request):
-    """Display all submitted checklists with their items."""
-    submissions = ChecklistSubmission.objects.prefetch_related("items").all()
-    return render(request, "checklist/checklist.html", {"submissions": submissions})
+def checklist_summary_view(request):
+    # Get latest submission date for each machine
+    latest_per_machine = ChecklistSubmission.objects.values("machine").annotate(
+        latest_date=Max("submitted_at")
+    )
+
+    # Build a subquery to get the latest ChecklistSubmission ID for each machine
+    subquery = ChecklistSubmission.objects.filter(
+        machine=OuterRef("machine"), submitted_at=OuterRef("latest_date")
+    ).values("id")[:1]
+
+    # Filter latest ChecklistSubmissions by their IDs
+    latest_ids = [
+        ChecklistSubmission.objects.filter(
+            machine_id=entry["machine"], submitted_at=entry["latest_date"]
+        )
+        .values_list("id", flat=True)
+        .first()
+        for entry in latest_per_machine
+    ]
+
+    latest_submissions = (
+        ChecklistSubmission.objects.filter(id__in=latest_ids)
+        .select_related("machine")
+        .order_by("-submitted_at")
+    )
+
+    return render(
+        request, "checklist/checklist.html", {"submissions": latest_submissions}
+    )
+
+
+@login_required
+def view_all_checklists(request, machine_id):
+    machine = get_object_or_404(Asset, id=machine_id)
+    submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
+        "-submitted_at"
+    )
+    return render(
+        request,
+        "checklist/machine_checklist_detail.html",
+        {"machine": machine, "submissions": submissions},
+    )
+
+
+def machine_checklist_history(request, machine_id):
+    machine = get_object_or_404(Asset, machine_id__iexact=machine_id)
+    submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
+        "-submitted_at"
+    )
+    return render(
+        request,
+        "checklist/machine_checklist_detail.html",
+        {
+            "machine": machine,
+            "submissions": submissions,
+        },
+    )
+
+
+@login_required
+def checklist_detail(request, checklist_id):
+    submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
+    items = ChecklistItem.objects.filter(submission=submission)
+    machine = submission.machine
+
+    return render(
+        request,
+        "checklist/checklist_detail.html",
+        {
+            "s": submission,
+            "items": items,
+            "machine": machine,
+        },
+    )
 
 
 def checklist_detail(request, checklist_id):
-    """Show detailed view of a specific checklist submission."""
     submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
-    items = submission.items.all()
-    return render(
-        request, "checklist/checklist_detail.html", {"s": submission, "items": items}
-    )
+    items = ChecklistItem.objects.filter(submission=submission)
+    return render(request, "checklist/checklist_detail.html", {
+        "s": submission,
+        "items": items,
+        "machine": submission.machine,
+    })
 
 
 def get_machine_details(request):
@@ -618,11 +691,12 @@ def edit_checklist(request, checklist_id):
                 item.image = image
             item.save()
 
-        return redirect("checklist_report")
+        return redirect("checklist_detail", checklist_id=submission.id)
 
-    return render(
-        request, "checklist/edit_checklist.html", {"s": submission, "items": items}
-    )
+    return render(request, "checklist/edit_checklist.html", {
+        "s": submission,
+        "items": items,
+    })
 
 
 def checklist_operator(request):

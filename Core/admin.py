@@ -11,7 +11,9 @@ from .models import (
     WeeklyPowerUsage,
     ChecklistSubmission,
     ChecklistItem,
+    ChecklistTemplate,
 )
+
 
 class LogsAdmin(admin.ModelAdmin):
     """Admin for QmsLogs."""
@@ -51,3 +53,4 @@ admin.site.register(ToolCalibration)
 admin.site.register(WeeklyPowerUsage)
 admin.site.register(ChecklistSubmission)
 admin.site.register(ChecklistItem)
+admin.site.register(ChecklistTemplate)
