@@ -43,11 +43,6 @@
         font-size: 0.75rem;
     }
 
-    .status-created {
-        background-color: #d4edda;
-        color: #155724;
-    }
-
     .top-header {
         display: flex;
         justify-content: space-between;
@@ -98,4 +93,71 @@
         max-width: 250px;
         height: auto;
         object-fit: contain;
+    }
+
+    .timelinebody {
+        background-color: #f7faff;
+        border-bottom-left-radius: 10px;
+        border-bottom-right-radius: 10px;
+        padding: 1rem 1.5rem;
+    }
+
+    .timeline-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: relative;
+        padding: 40px 0;
+        background-color: #f8fbff;
+        /* Light background */
+        border-radius: 10px;
+    }
+
+    .timeline-step {
+        position: relative;
+        flex: 1;
+        text-align: center;
+        z-index: 2;
+    }
+
+    .timeline-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        color: white;
+        font-size: 24px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 0 auto 10px;
+        position: relative;
+        z-index: 2;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .timeline-line {
+        position: absolute;
+        top: 38%;
+        left: 15%;
+        width: 70%;
+        height: 4px;
+        background-color: #ccc;
+        z-index: 1;
+        transform: translateY(-50%);
+        border-radius: 4px;
+    }
+
+    .timeline-label {
+        font-weight: 600;
+        color: #444;
+    }
+
+    .timeline-time {
+        font-size: 13px;
+        color: #888;
+    }
+
+    .bg-soft-gray {
+        background-color: #d6d6d6 !important;
+        color: #fff !important;
     }

@@ -208,9 +208,7 @@ def view_service(request, service_id):
     """View details of a specific service request."""
     service = get_object_or_404(ServiceRequest, id=service_id)
 
-    if service.status == "Created":
-        service.status = "In Progress"
-        service.save(update_fields=["status"])
+    service.mark_in_progress()
 
     return render(request, "servicerequest/viewservice.html", {"service": service})
 
@@ -218,10 +216,6 @@ def view_service(request, service_id):
 def edit_service(request, service_id):
     """Edit a service request."""
     service = get_object_or_404(ServiceRequest, id=service_id)
-
-    # Change status to 'In Progress' when edit page is accessed
-    if service.status == "Created":
-        service.save(update_fields=["status"])
 
     if service.status == "Completed":
         messages.warning(
@@ -315,6 +309,8 @@ def delete_service(request, service_id):
 def update_service(request, service_id):
     """Update a service request."""
     service = get_object_or_404(ServiceRequest, id=service_id)
+
+    service.mark_in_progress()
 
     if request.method == "POST":
         # Extract form data first
@@ -618,6 +614,7 @@ def machine_checklist_history(request, machine_id):
     submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
         "-submitted_at"
     )
+
     return render(
         request,
         "checklist/machine_checklist_detail.html",
@@ -648,11 +645,15 @@ def checklist_detail(request, checklist_id):
 def checklist_detail(request, checklist_id):
     submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
     items = ChecklistItem.objects.filter(submission=submission)
-    return render(request, "checklist/checklist_detail.html", {
-        "s": submission,
-        "items": items,
-        "machine": submission.machine,
-    })
+    return render(
+        request,
+        "checklist/checklist_detail.html",
+        {
+            "s": submission,
+            "items": items,
+            "machine": submission.machine,
+        },
+    )
 
 
 def get_machine_details(request):
@@ -693,10 +694,14 @@ def edit_checklist(request, checklist_id):
 
         return redirect("checklist_detail", checklist_id=submission.id)
 
-    return render(request, "checklist/edit_checklist.html", {
-        "s": submission,
-        "items": items,
-    })
+    return render(
+        request,
+        "checklist/edit_checklist.html",
+        {
+            "s": submission,
+            "items": items,
+        },
+    )
 
 
 def checklist_operator(request):

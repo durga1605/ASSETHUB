@@ -6,6 +6,7 @@
 {% endblock title %}
 
 {% block body %}
+
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <link rel="icon" href="{% static 'assets/img/kaiadmin/favicon.ico' %} " type="image/x-icon" />
 <script src="{% static 'assets/js/plugin/webfont/webfont.min.js' %} "></script>
@@ -14,9 +15,9 @@
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5 shadow-sm ">
-                <div class="card-header rounded text-white d-flex justify-content-between align-items-center mb-3 bgcolor">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center  bgcolor">
                     <h4>Service Request</h4>
-                    <a href="{% url 'addservicerequest' %}" class="btn btn-sm btn-light">
+                    <a href="{% url 'addservicerequest' %}" class="btn btn-md btn-light">
                         Add service request
                     </a>
                 </div>
@@ -25,12 +26,12 @@
                         <i class="fa fa-chart-bar me-1"></i> View Chart
                     </a>
                 </div>
-                <div class="row">
+                <div class="row px-4">
                     <!-- Left Panel: Service List -->
-                    <div class="col-md-4 p-4">
+                    <div class="col-md-4  pt-4">
                         <div class="left-panel">
                             <div class="left-panel-header">
-                                <h5 class="title mb-3">Service no - Machine</h5>
+                                <h5 class="title mb-3">Service No - Machine</h5>
                             </div>
                             {% for service in services %}
                             <div class="">
@@ -46,7 +47,7 @@
                     </div>
 
                     <!-- Right Panel: Service Detail -->
-                    <div class="col-md-8 p-4">
+                    <div class="col-md-8  pt-4 ">
                         {% if selected_service %}
                         <div class="right-panel-header">
                             <h5 class="mb-0">{{ selected_service.service_number }}</h5>
@@ -118,46 +119,97 @@
                                         <a href="{% url 'updateservice' selected_service.id %}" class="btn btn-sm btn-outline-warning me-1">
                                             <i class="fa fa-tools"></i> Service
                                         </a>
-                                        <form method="post" action="{% url 'deleteservice' selected_service.id %}" style="display:inline;" onsubmit="return confirm('Are you sure?');">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                <i class="fa fa-trash"></i> Delete
-                                            </button>
-                                        </form>
+                                        <!-- Delete Button -->
+                                        <button class="btn btn-sm btn-outline-danger delete-btn" data-url="{% url 'deleteservice' selected_service.id %}">
+                                            <i class="fa fa-trash"></i> Delete
+                                        </button>
+
+                                        <!-- CSRF token (hidden input, used in JS) -->
+                                        <input type="hidden" id="csrfToken" value="{{ csrf_token }}">
+
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="card mt-3">
-                            <div class="card-body">
-                                <h5>Status Durations</h5>
+                        {% with selected_service.get_all_status_durations as durations %}
+                        {% with selected_service.status as current_status %}
+                        <div class="card mt-4 shadow-sm">
+                            <div class="card-body timelinebody">
+                                <h5 class="text-black fw-bolder">Service Status Timeline</h5>
                                 {% with selected_service.get_all_status_durations as durations %}
-                                <p>🟡 Created:
-                                    {{ durations.created|default:"Not available" }}
-                                </p>
-                                <p>🔵 In Progress:
-                                    {{ durations.in_progress|default:"N/A" }}
-                                </p>
-                                <p>✅ Completed:
-                                    {% if durations.completed %}
-                                    {{ durations.completed }} ago
-                                    {% else %}
-                                    Not yet completed
-                                    {% endif %}
-                                </p>
+                                <div class="timeline-wrapper d-flex justify-content-between align-items-center position-relative">
+
+                                    <!-- Created -->
+                                    <div class="timeline-step text-center">
+                                        <div class="timeline-icon bg-warning shadow">
+                                            <i class="fas fa-calendar-plus"></i>
+                                        </div>
+                                        <div class="timeline-label ">Created</div>
+                                        <div class="timeline-time small text-muted">{{ durations.created|default:"N/A" }}</div>
+                                    </div>
+
+                                    <div class="timeline-line"></div>
+
+                                    <!-- In Progress -->
+                                    <div class="timeline-step text-center">
+                                        <div class="timeline-icon shadow 
+                    {% if current_status == 'In Progress' or current_status == 'Completed' %}
+                        bg-info
+                    {% else %}
+                        bg-soft-gray
+                    {% endif %}">
+                                            <i class="fas fa-spinner {% if current_status == 'In Progress' %}fa-spin{% endif %}"></i>
+                                        </div>
+                                        <div class="timeline-label ">In Progress</div>
+                                        <div class="timeline-time small text-muted">
+                                            {% if durations.in_progress %}
+                                            {{ durations.in_progress }}
+                                            {% else %}
+                                            Not yet started
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="timeline-line"></div>
+
+                                    <!-- Completed -->
+                                    <div class="timeline-step text-center">
+                                        <div class="timeline-icon shadow 
+                    {% if current_status == 'Completed' %}
+                        bg-success
+                    {% else %}
+                        bg-soft-gray
+                    {% endif %}">
+                                            <i class="fas fa-check-circle"></i>
+                                        </div>
+                                        <div class="timeline-label ">Completed</div>
+                                        <div class="timeline-time small text-muted">
+                                            {% if durations.completed %}
+                                            {{ durations.completed }}
+                                            {% else %}
+                                            Not yet completed
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                </div>
                                 {% endwith %}
                             </div>
                         </div>
                     </div>
-                    {% else %}
-                    <div class="right-panel-header">
-                        <h5>Select a service request to view details</h5>
-                    </div>
-                    {% endif %}
+                    {% endwith %}
+                    {% endwith %}
+
                 </div>
+                {% else %}
+                <div class="right-panel-header">
+                    <h5>Select a service request to view details</h5>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
+</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
@@ -193,14 +245,36 @@
 </script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        const form = document.getElementById("assetForm");
+        const deleteBtn = document.querySelector(".delete-btn");
+        const csrfToken = document.getElementById("csrfToken").value;
 
-        form.addEventListener("keydown", function (event) {
-            if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
-                event.preventDefault(); // Prevent form submission on Enter
-            }
-        });
+        if (deleteBtn) {
+            deleteBtn.addEventListener("click", function () {
+                const deleteUrl = this.dataset.url;
+
+                if (confirm("Are you sure you want to delete this service request?")) {
+                    fetch(deleteUrl, {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": csrfToken,
+                        },
+                    })
+                        .then(response => {
+                            if (response.redirected) {
+                                window.location.href = response.url;  // Django redirect
+                            } else {
+                                alert("Error deleting service request.");
+                            }
+                        })
+                        .catch(error => {
+                            console.error("Deletion error:", error);
+                            alert("Something went wrong.");
+                        });
+                }
+            });
+        }
     });
 </script>
+
 
 {% endblock %}

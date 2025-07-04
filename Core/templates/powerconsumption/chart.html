@@ -49,7 +49,7 @@
 
                         <!-- Filter Button -->
                         <div class="col-md-1 d-flex align-items-end">
-                            <button onclick="loadChart()" class="btn">Filter</button>
+                            <button id="filterBtn" class="btn">Filter</button>
                         </div>
                     </div>
                 </div>
@@ -227,6 +227,13 @@
             }]
         });
     }
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const filterBtn = document.getElementById("filterBtn");
+        filterBtn.addEventListener("click", loadChart);
+    });
+
 </script>
 <script>
     $(document).ready(function () {

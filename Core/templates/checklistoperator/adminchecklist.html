@@ -33,7 +33,7 @@
                                 <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">×</button>
                             </div>
                         </div>
-                        <button type="button" class="btn btn-secondary" onclick="addLabel()">+ Add Label</button>
+                        <button type="button" class="btn btn-secondary" id="addLabelBtn">+ Add Label</button>
                         <button type="submit" class="btn btn-primary">Save Template</button>
                     </form>
                 </div>
@@ -42,16 +42,35 @@
     </div>
 </div>
 <script>
+    // Function to add a new checklist label input group
     function addLabel() {
-        const newInput = `
-            <div class="input-group mb-2">
-                <input type="text" class="form-control" name="labels[]" placeholder="Checklist Label" />
-                <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">×</button>
-            </div>
-        `;
-        document.getElementById("labelList").insertAdjacentHTML("beforeend", newInput);
+        const container = document.createElement("div");
+        container.className = "input-group mb-2";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "form-control";
+        input.name = "labels[]";
+        input.placeholder = "Checklist Label";
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-danger remove-btn";
+        button.textContent = "×";
+
+        container.appendChild(input);
+        container.appendChild(button);
+        document.getElementById("labelList").appendChild(container);
     }
 
+    // Event delegation for dynamically added remove buttons
+    document.addEventListener("click", function (e) {
+        if (e.target && e.target.classList.contains("remove-btn")) {
+            e.target.closest(".input-group").remove();
+        }
+    });
+
+    // Form submission handler
     document.getElementById("templateForm").addEventListener("submit", function (e) {
         e.preventDefault();
         const formData = new FormData(this);
@@ -65,31 +84,18 @@
             .then(data => {
                 if (data.status === 'success') {
                     alert('Template saved!');
-                    this.reset(); // optional: clears the form
-                    document.getElementById("labelList").innerHTML = ''; // remove all label fields
-                    addLabel(); // add one empty input back
+                    this.reset();
+                    document.getElementById("labelList").innerHTML = '';
+                    addLabel();  // Add one fresh input after clearing
                 } else {
                     alert("Failed to save template.");
                 }
             });
     });
-    .then(data => {
-        if (data.status === 'success') {
-            alert('Template saved!');
 
-            // Reset form fields
-            document.getElementById("templateForm").reset();
-
-            // Clear all labels
-            document.getElementById("labelList").innerHTML = '';
-
-            // Optionally add one fresh input back
-            addLabel();
-        }
-    });
-
-    // Add one label input by default when page loads
+    // Add initial label on page load
     window.onload = addLabel;
 </script>
+
 
 {% endblock body %}

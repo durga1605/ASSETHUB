@@ -5,6 +5,7 @@ from datetime import date
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.utils.timezone import now
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -150,6 +151,13 @@ class ServiceRequest(models.Model):
                 self.completed_date = now().date()
         super().save(*args, **kwargs)
 
+    def mark_in_progress(self):
+        if self.status == "Created":
+            self.status = "In Progress"
+            if not self.in_progress_at:
+                self.in_progress_at = timezone.now()
+            self.save(update_fields=["status", "in_progress_at"])
+
     def __str__(self):
         return f"Image  uploaded on {self.uploaded_at}"
 
@@ -290,4 +298,3 @@ class ChecklistTemplate(models.Model):
 
     def __str__(self):
         return f"{self.machine_type} - {self.label}"
-    

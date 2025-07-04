@@ -20,31 +20,31 @@
                     <form method="POST" id="assetForm">
                         {% csrf_token %}
                         <div class="row g-3 align-items-end">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="machine_id" class="form-label fw-bolder">Asset ID</label>
                                 <input type="text" autocomplete="off" class="form-control" id="machine_id" name="machine_id" placeholder="Enter Machine ID" required />
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="machine_type" class="form-label fw-bolder">Asset Type</label>
                                 <input type="text" autocomplete="off" class="form-control" id="machine_type" name="machine_type" placeholder="Enter Machine Name" required />
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="install_date" class="form-label fw-bolder">Installation Date</label>
                                 <input type="text" autocomplete="off" class="form-control" id="install_date" placeholder="Select Installation Date" name="install_date" required />
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="maint_date" class="form-label fw-bolder">Initial Maintenance Date</label>
                                 <input type="date" autocomplete="off" class="form-control" id="maint_date" placeholder="Select Initial maintenance date" name="maint_date" required />
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="maintenance_date" class="form-label fw-bolder">Next Maintenance Date</label>
                                 <input type="date" autocomplete="off" class="form-control" id="maintenance_date" placeholder="Select Next maintenance date" name="maintenance_date" required />
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="min_power" class="form-label fw-bolder">Mininum power</label>
                                 <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="min_power" name="min_power" placeholder="Enter min power of Machine" required />
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="max_power" class="form-label fw-bolder">Maximum power</label>
                                 <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="max_power" name="max_power" placeholder="Enter min power of Machine" required />
                             </div>
@@ -99,7 +99,7 @@
                                         <a href="{% url 'edit_asset' asset.id %}" class="btn btn-warning btn-sm me-1" title="Edit">
                                             <i class="fa fa-edit"></i>
                                         </a>
-                                        <a href="{% url 'delete_asset' asset.id %}" class="btn btn-danger btn-sm" title="Delete" onclick="return confirm('Are you sure you want to delete this asset?');">
+                                        <a href="{% url 'delete_asset' asset.id %}" class="btn btn-danger btn-sm delete-btn" title="Delete" data-confirm-url="{% url 'delete_asset' asset.id %}">
                                             <i class="fa fa-trash"></i>
                                         </a>
                                     </td>
@@ -123,36 +123,7 @@
 <script src="{% static 'assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %} "></script>
 <script src="{% static 'assets/js/kaiadmin.min.js' %} "></script>
 <script src="{% static 'assets/js/setting-demo2.js' %} "></script>
-<!-- <script>
-    $("#displayNotif").on("click", function () {
-        var placementFrom = $("#notify_placement_from option:selected").val();
-        var placementAlign = $("#notify_placement_align option:selected").val();
-        var state = $("#notify_state option:selected").val();
-        var style = $("#notify_style option:selected").val();
-        var content = {};
 
-        content.message =
-            'Turning standard Bootstrap alerts into "notify" like notifications';
-        content.title = "Bootstrap notify";
-        if (style == "withicon") {
-            content.icon = "fa fa-bell";
-        } else {
-            content.icon = "none";
-        }
-        content.url = "index.html";
-        content.target = "_blank";
-
-        $.notify(content, {
-            type: state,
-            placement: {
-                from: placementFrom,
-                align: placementAlign,
-            },
-            time: 1000,
-            delay: 0,
-        });
-    });
-</script> -->
 <script>
     $(document).ready(function () {
         $('#assetsTable').DataTable();
@@ -195,6 +166,22 @@
             if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
                 event.preventDefault(); // Prevent form submission on Enter
             }
+        });
+    });
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const deleteButtons = document.querySelectorAll(".delete-btn");
+
+        deleteButtons.forEach(function (btn) {
+            btn.addEventListener("click", function (e) {
+                e.preventDefault();  // Stop immediate navigation
+                const url = btn.getAttribute("data-confirm-url");
+
+                if (confirm("Are you sure you want to delete this asset?")) {
+                    window.location.href = url;  // Proceed with deletion
+                }
+            });
         });
     });
 </script>
