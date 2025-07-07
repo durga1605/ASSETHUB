@@ -156,7 +156,7 @@
                     </div>
 
                     <!-- Clear Request Form -->
-                    {% if service.status != "Cleared" %}
+                    {% if service.status != "Completed" %}
                     <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
                         <input type="hidden" name="form_type" value="clear_request_form">
