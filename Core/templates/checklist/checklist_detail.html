@@ -4,7 +4,7 @@
 {% block body %}
 
 <link rel="stylesheet" href="{% static 'internal/css/checklist/checklistdetails.css' %}">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="{% static 'internal/css/googleapi/checklist_detail.css' %}" rel="stylesheet">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -133,16 +133,6 @@
 </div>
 <!-- Scripts -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-
-<script>
-    $(document).ready(function () {
-        if ($.fn.DataTable.isDataTable('#checklistTable')) {
-            $('#checklistTable').DataTable().clear().destroy();
-        }
-        $('#checklistTable').DataTable();
-    });
-</script>
-
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/checklist/checklistdetail.js' %}"></script>
 {% endblock %}

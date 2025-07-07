@@ -15,7 +15,8 @@
                     Add checklist template
                 </div>
                 <div class="card-body">
-                    <form id="templateForm" enctype="multipart/form-data">
+                    <form id="templateForm" enctype="multipart/form-data" data-save-url="{% url 'save_checklist_template' %}">
+                        {% csrf_token %}
                         <div class="mb-3">
                             <label>Machine Type</label>
                             <select class="form-select" id="machineType" name="machine_type" required>
@@ -38,83 +39,5 @@
         </div>
     </div>
 </div>
-
-<script>
-    function createLabelInput() {
-        const container = document.createElement("div");
-        container.className = "d-flex align-items-center mb-2 gap-2";
-
-        const input = document.createElement("input");
-        input.type = "text";
-        input.className = "form-control me-2";
-        input.name = "labels[]";
-        input.placeholder = "Checklist Label";
-
-        const fileInput = document.createElement("input");
-        fileInput.type = "file";
-        fileInput.className = "form-control me-2";
-        fileInput.name = "images[]";
-
-        const removeBtn = document.createElement("button");
-        removeBtn.type = "button";
-        removeBtn.className = "btn btn-danger btn-sm";
-        removeBtn.textContent = "×";
-
-        container.appendChild(input);
-        container.appendChild(fileInput);
-        container.appendChild(removeBtn);
-
-        return container;
-    }
-
-    document.addEventListener("DOMContentLoaded", function () {
-        const labelList = document.getElementById("labelList");
-        const addLabelBtn = document.getElementById("addLabelBtn");
-        const form = document.getElementById("templateForm");
-
-        // Add initial label on load
-        labelList.appendChild(createLabelInput());
-
-        // Handle + Add Label button
-        addLabelBtn.addEventListener("click", function () {
-            labelList.appendChild(createLabelInput());
-        });
-
-        // Event delegation to remove label input groups
-        labelList.addEventListener("click", function (e) {
-            if (e.target && e.target.classList.contains("remove-btn")) {
-                e.target.closest(".input-group").remove();
-            }
-        });
-
-        // Handle form submission
-        form.addEventListener("submit", function (e) {
-            e.preventDefault();
-            const formData = new FormData(form);
-
-            fetch("{% url 'save_checklist_template' %}", {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-CSRFToken': '{{ csrf_token }}'
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        alert('Template saved!');
-                        form.reset();
-                        labelList.innerHTML = '';
-                        labelList.appendChild(createLabelInput());
-                    } else {
-                        alert("Failed to save template.");
-                    }
-                })
-                .catch(err => {
-                    console.error("Error:", err);
-                    alert("An error occurred while saving.");
-                });
-        });
-    });
-</script>
+<script src="{% static 'internal/js/checklistoperator/adminchecklist.js' %}"></script>
 {% endblock body %}

@@ -1,11 +1,11 @@
 {% extends "layout.html" %}
+{% load static %}
 
 {% block title %}
 <title>Asset Hub | Add Calibration</title>
 {% endblock title %}
 
 {% block body %}
-{% load static %}
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/calibration/addcalib.css' %}">
 
@@ -17,7 +17,7 @@
                     <h4>Add Calibration Tool</h4>
                 </div>
                 <div class="card-body">
-                    <form method="post">
+                    <form method="post" id="assetForm">
                         {% csrf_token %}
                         <div class="row g-3 align-items-end">
                             <div class="col-md-4">
@@ -35,7 +35,7 @@
                             <div class="col-md-4">
                                 <div class="form-group mb-3">
                                     <label for="purchase_date" class="form-label fw-bolder">Purchase Date</label>
-                                    <input type="date" autocomplete="off" name="purchase_date" id="purchase_date" class="form-control" placeholder="Select Purchase date" required>
+                                    <input type="text" autocomplete="off" name="purchase_date" id="purchase_date" class="form-control" placeholder="Select Purchase date" required>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -71,96 +71,6 @@
     </div>
 </div>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const toolIdInput = document.getElementById("tool_id");
-        const purchaseDateInput = document.getElementById("purchase_date");
-
-        toolIdInput.addEventListener("blur", function () {
-            const toolId = toolIdInput.value.trim();
-            if (toolId) {
-                fetch(`/get-tool-info/?tool_id=${toolId}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.exists) {
-                            // Existing tool
-                            purchaseDateInput.value = data.purchase_date;
-                            purchaseDateInput.readOnly = true;
-
-                            // Set last calibration date
-                            document.getElementById("calibration_date").value = data.last_calibration_date || 'Not available';
-                        } else {
-                            // New tool
-                            purchaseDateInput.value = '';
-                            purchaseDateInput.readOnly = false;
-
-                            document.getElementById("calibration_date").value = '';
-                        }
-                    });
-            }
-        });
-    });
-</script>
-
-<script>
-    $(document).ready(function () {
-        $('#toolsTable').DataTable();
-    });
-</script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        flatpickr("#purchase_date", {
-            dateFormat: "Y-m-d", // Matches HTML5 'date' input format
-            allowInput: true
-        });
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const form = document.getElementById("assetForm");
-
-        form.addEventListener("keydown", function (event) {
-            if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
-                event.preventDefault(); // Prevent form submission on Enter
-            }
-        });
-    });
-</script>
-<script>
-    function calculateCalibrationDate() {
-        const purchaseDate = document.getElementById("purchase_date").value;
-        const frequency = parseInt(document.getElementById("calibration_frequency").value);
-        const unit = document.getElementById("calibration_unit").value;
-        const outputField = document.getElementById("calibration_date");
-
-        if (purchaseDate && frequency && !isNaN(frequency)) {
-            const date = new Date(purchaseDate);
-
-            if (unit === "days") {
-                date.setDate(date.getDate() + frequency);
-            } else if (unit === "months") {
-                date.setMonth(date.getMonth() + frequency);
-            } else if (unit === "years") {
-                date.setFullYear(date.getFullYear() + frequency);
-            }
-
-            const formatted = date.toISOString().split("T")[0];
-            outputField.value = formatted;
-        } else {
-            outputField.value = "";
-        }
-    }
-
-    document.addEventListener("DOMContentLoaded", function () {
-        ["purchase_date", "calibration_frequency", "calibration_unit"].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.addEventListener("change", calculateCalibrationDate);
-        });
-
-        calculateCalibrationDate();
-    });
-</script>
-
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/calibration/add_tool_calib.js' %}"></script>
 {% endblock body%}

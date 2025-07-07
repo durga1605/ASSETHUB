@@ -87,36 +87,7 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
-<script>
-    $("#displayNotif").on("click", function () {
-        var placementFrom = $("#notify_placement_from option:selected").val();
-        var placementAlign = $("#notify_placement_align option:selected").val();
-        var state = $("#notify_state option:selected").val();
-        var style = $("#notify_style option:selected").val();
-        var content = {};
-
-        content.message =
-            'Turning standard Bootstrap alerts into "notify" like notifications';
-        content.title = "Bootstrap notify";
-        if (style == "withicon") {
-            content.icon = "fa fa-bell";
-        } else {
-            content.icon = "none";
-        }
-        content.url = "index.html";
-        content.target = "_blank";
-
-        $.notify(content, {
-            type: state,
-            placement: {
-                from: placementFrom,
-                align: placementAlign,
-            },
-            time: 1000,
-            delay: 0,
-        });
-    });
-</script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}" integrity="sha384..." crossorigin="anonymous"></script>
+<script src="{% static 'internal/js/servicerequest/viewservice.js' %} %}"></script>
 
 {% endblock body%}

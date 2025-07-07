@@ -66,8 +66,8 @@
                                     <p><strong>Error Date:</strong> {{ selected_service.error_date|date:"Y-m-d " }}</p>
                                     <p><strong>Requested Date:</strong> {{ selected_service.requested_date }}</p>
                                     <p><strong>Scheduled Date:</strong> {{ selected_service.schedule_date|date:"Y-m-d --> H:i" }}</p>
-                                    <p><strong>Completed Date:</strong> {{ selected_service.completed_date }}</p>
-                                    <p><strong>Total Duration:</strong> {{ selected_service.duration }}</p>
+                                    <p><strong>Completed Date:</strong> {{ selected_service.completed_date|default:" --" }}</p>
+                                    <p><strong>Total Duration:</strong> {{ selected_service.duration|default:" -- " }}</p>
                                     <p><strong>Priority:</strong> {{ selected_service.priority }}</p>
                                     <p><strong>Image File:</strong>
                                         {% if selected_service.image %}
@@ -206,48 +206,6 @@
 </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        tooltipTriggerList.forEach(function (tooltipTriggerEl) {
-            new bootstrap.Tooltip(tooltipTriggerEl);
-        });
-
-        const deleteBtn = document.querySelector(".delete-btn");
-        const csrfToken = document.getElementById("csrfToken").value;
-        if (deleteBtn) {
-            deleteBtn.addEventListener("click", function () {
-                const deleteUrl = this.dataset.url;
-                if (confirm("Are you sure you want to delete this service request?")) {
-                    fetch(deleteUrl, {
-                        method: "POST",
-                        headers: {
-                            "X-CSRFToken": csrfToken,
-                        },
-                    })
-                        .then(response => {
-                            if (response.redirected) {
-                                window.location.href = response.url;
-                            } else {
-                                alert("Error deleting service request.");
-                            }
-                        })
-                        .catch(error => {
-                            console.error("Deletion error:", error);
-                            alert("Something went wrong.");
-                        });
-                }
-            });
-        }
-    });
-</script>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        tooltipTriggerList.map(function (tooltipTriggerEl) {
-            return new bootstrap.Tooltip(tooltipTriggerEl);
-        });
-    });
-</script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/servicerequest/service.js' %}"></script>
 {% endblock %}

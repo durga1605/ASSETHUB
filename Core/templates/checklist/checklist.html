@@ -45,14 +45,6 @@
 
 <!-- Scripts -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-
-<script>
-    $(document).ready(function () {
-        if ($.fn.DataTable.isDataTable('#checklistTable')) {
-            $('#checklistTable').DataTable().clear().destroy();
-        }
-        $('#checklistTable').DataTable();
-    });
-</script>
+<script src="{% static 'internal/js/checklist/checklist.js' %}"></script>
 
 {% endblock body %}

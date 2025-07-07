@@ -63,17 +63,5 @@
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script>
-    $(document).ready(function () {
-        $('#historyTable').DataTable();
-
-        // Confirmation for delete buttons
-        $('#historyTable').on('click', '.btn-delete-checklist', function (e) {
-            const confirmDelete = confirm("Delete this checklist?");
-            if (!confirmDelete) {
-                e.preventDefault();  // Stop navigation
-            }
-        });
-    });
-</script>
+<script src="{% static 'internal/js/checklist/machine_checklist_detail.js' %}"></script>
 {% endblock %}

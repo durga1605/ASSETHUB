@@ -54,41 +54,7 @@
                             </div>
                         </div>
                     </form>
-                    <script>
-                        document.addEventListener("DOMContentLoaded", function () {
-                            const toolIdInput = document.getElementById("tool_id");
-                            const nextCalibDateInput = document.getElementById("next_calibration_date");
-
-                            const toolId = toolIdInput.value.trim();
-                            if (toolId) {
-                                fetch(`/get-frequency/?tool_id=${toolId}`)
-                                    .then(response => response.json())
-                                    .then(data => {
-                                        if (data.frequency && data.unit) {
-                                            const freq = parseInt(data.frequency);
-                                            const unit = data.unit;
-                                            const today = new Date();
-
-                                            if (unit === "days") {
-                                                today.setDate(today.getDate() + freq);
-                                            } else if (unit === "months") {
-                                                today.setMonth(today.getMonth() + freq);
-                                            } else if (unit === "years") {
-                                                today.setFullYear(today.getFullYear() + freq);
-                                            }
-
-                                            const formattedDate = today.toISOString().split('T')[0];
-                                            nextCalibDateInput.value = formattedDate;
-                                        } else {
-                                            alert("Tool not found or incomplete frequency data.");
-                                        }
-                                    })
-                                    .catch(error => {
-                                        console.error("Error fetching calibration frequency:", error);
-                                    });
-                            }
-                        });
-                    </script>
+                    
                 </div>
             </div>
         </div>
@@ -151,54 +117,5 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-<script>
-    $(document).ready(function () {
-        $('#calibrationTable').DataTable();
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        flatpickr("#next_calibration_date", {
-            dateFormat: "Y-m-d", // Matches HTML5 'date' input format
-            allowInput: true
-        });
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        // Set today's date in YYYY-MM-DD format
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById("calibration_date").value = today;
-
-        // Optionally apply flatpickr
-        flatpickr("#calibration_date", {
-            dateFormat: "Y-m-d",
-            defaultDate: today
-        });
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const form = document.getElementById("assetForm");
-
-        form.addEventListener("keydown", function (event) {
-            if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
-                event.preventDefault(); // Prevent form submission on Enter
-            }
-        });
-    });
-    document.addEventListener("DOMContentLoaded", function () {
-        // Delegate delete button confirmation
-        document.getElementById("calibrationTable").addEventListener("click", function (e) {
-            const target = e.target.closest(".btn-delete-calib");
-            if (target) {
-                const confirmed = confirm("Are you sure you want to delete this calibration record?");
-                if (!confirmed) {
-                    e.preventDefault();
-                }
-            }
-        });
-    });
-</script>
-
+<script src="{% static 'internal/js/calibration/calibrationdetails.js' %}"></script>
 {% endblock body%}

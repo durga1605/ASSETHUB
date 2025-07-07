@@ -6,7 +6,7 @@
 {% endblock title %}
 
 {% block body %}
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="{% static 'internal/css/ajax/ajax_font.css' %}" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/machine_asset/edit_asset.css' %}">
 
@@ -20,38 +20,42 @@
                 <div class="card-body">
                     <form method="POST" id="assetForm">
                         {% csrf_token %}
-                        <div class="row">
+                        <div class="row g-3 ">
                             <div class="col-md-3">
-                                <label for="machine_id" class="form-label">Asset ID</label>
+                                <label for="machine_id" class="form-label fw-bolder">Asset ID</label>
                                 <input type="text" class="form-control" id="machine_id" name="machine_id" value="{{ asset.machine_id }}" required />
                             </div>
                             <div class="col-md-3">
-                                <label for="machine_type" class="form-label">Asset Type</label>
+                                <label for="machine_type" class="form-label fw-bolder">Asset Type</label>
                                 <input type="text" class="form-control" id="machine_type" name="machine_type" value="{{ asset.machine_type }}" required />
                             </div>
                             <div class="col-md-3">
-                                <label for="install_date" class="form-label">Installation Date</label>
+                                <label for="install_date" class="form-label fw-bolder">Installation Date</label>
                                 <input type="date" class="form-control" id="install_date" name="install_date" value="{{ asset.install_date|date:'Y-m-d' }}" required />
                             </div>
                             <div class="col-md-3">
-                                <label for="maint_date" class="form-label">Initial Maintenance Date</label>
+                                <label for="maint_date" class="form-label fw-bolder">Initial Maintenance Date</label>
                                 <input type="date" class="form-control" id="maint_date" name="maint_date" value="{{ asset.maint_date|date:'Y-m-d' }}" required />
                             </div>
                             <div class="col-md-3">
-                                <label for="maintenance_date" class="form-label">Next Maintenance Date</label>
+                                <label for="maintenance_date" class="form-label fw-bolder">Next Maintenance Date</label>
                                 <input type="date" class="form-control" id="maintenance_date" name="maintenance_date" value="{{ asset.maintenance_date|date:'Y-m-d' }}" required />
                             </div>
                             <div class="col-md-3">
-                                <label for="min_power" class="form-label">Minimum Power</label>
+                                <label for="min_power" class="form-label fw-bolder">Minimum Power</label>
                                 <input type="number" step="0.01" class="form-control" id="min_power" name="min_power" value="{{ asset.min_power }}" required />
                             </div>
                             <div class="col-md-3">
-                                <label for="max_power" class="form-label">Maximum Power</label>
+                                <label for="max_power" class="form-label fw-bolder">Maximum Power</label>
                                 <input type="number" step="0.01" class="form-control" id="max_power" name="max_power" value="{{ asset.max_power }}" required />
                             </div>
                         </div>
-                        <button type="submit" class="btn Updatebutton">Update</button>
-                        <a href="{% url 'asset_list' %}" class="btn btn-danger">Cancel</a>
+                        <div class="row mt-4 ">
+                            <div class="col-12 gap-3">
+                                <button type="submit" class="btn Updatebutton">Update</button>
+                                <a href="{% url 'asset_list' %}" class="btn btn-danger">Cancel</a>
+                            </div>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -60,53 +64,7 @@
 </div>
 
 <!-- JS Includes -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-
-<script>
-    flatpickr("#install_date", { dateFormat: "Y-m-d", allowInput: true });
-    flatpickr("#maint_date", { dateFormat: "Y-m-d", allowInput: true });
-    flatpickr("#maintenance_date", { dateFormat: "Y-m-d", allowInput: true });
-</script>
-
-<!-- Validation Script -->
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const form = document.getElementById("assetForm");
-
-        form.addEventListener("submit", function (e) {
-            const installDate = new Date(document.getElementById("install_date").value);
-            const maintDate = new Date(document.getElementById("maint_date").value);
-            const nextMaintDate = new Date(document.getElementById("maintenance_date").value);
-            const minPower = parseFloat(document.getElementById("min_power").value);
-            const maxPower = parseFloat(document.getElementById("max_power").value);
-
-            if (maintDate <= installDate) {
-                alert("Initial Maintenance Date must be after Installation Date.");
-                e.preventDefault();
-                return;
-            }
-
-            if (nextMaintDate <= maintDate) {
-                alert("Next Maintenance Date must be after Initial Maintenance Date.");
-                e.preventDefault();
-                return;
-            }
-
-            if (minPower >= maxPower) {
-                alert("Minimum Power must be less than Maximum Power.");
-                e.preventDefault();
-                return;
-            }
-        });
-
-        // Prevent accidental form submission via Enter
-        form.addEventListener("keydown", function (event) {
-            if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
-                event.preventDefault();
-            }
-        });
-    });
-</script>
-
+<script src="{% static 'internal/js/machineasset/editasset.js' %}"></script>
 {% endblock body %}
