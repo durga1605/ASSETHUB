@@ -1,9 +1,9 @@
 {% extends 'layout.html' %}
 {% load static %}
+{% load dict_extras %}
 
 {% block title %}
 <title>Asset Hub | Edit Checklist </title>
-
 {% endblock title %}
 
 {% block body %}
@@ -15,7 +15,7 @@
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header text-white rounded d-flex justify-content-between align-items-center bgcolor">
-                    <h5 class="mb-0">Edit Checklist : {{ s.machine }}</h5>
+                    <h5 class="mb-0">Edit Checklist: {{ s.machine }}</h5>
                 </div>
                 <div class="card-body">
                     <div class="row">
@@ -41,33 +41,55 @@
                                 <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse" aria-labelledby="heading{{ forloop.counter }}" data-bs-parent="#accordionChecklist">
                                     <div class="accordion-body">
                                         <input type="hidden" name="item_id_{{ forloop.counter }}" value="{{ item.id }}">
+
+                                        <!-- Label -->
                                         <div class="mb-2">
                                             <label class="text-info fw-bold">Check Item:</label>
                                             <input type="text" class="form-control" value="{{ item.label }}" disabled>
                                         </div>
+
+                                        <!-- Reference Image -->
+                                        <div class="mb-3">
+                                            {% with label_to_image|get_item:item.label as ref_img %}
+                                            {% if ref_img %}
+                                            <label class="text-info fw-bold">Reference Image:</label><br>
+                                            <img src="{{ ref_img }}" class="img-thumbnail shadow-sm" style="max-height: 150px;">
+                                            {% else %}
+                                            <label class="text-muted">No reference image available.</label>
+                                            {% endif %}
+                                            {% endwith %}
+                                        </div>
+
+                                        <!-- Value -->
                                         <div class="mb-2">
                                             <label class="text-info fw-bold">Value:</label>
                                             <input type="text" class="form-control" name="value_{{ forloop.counter }}" value="{{ item.value }}">
                                         </div>
+
+                                        <!-- N/A -->
                                         <div class="form-check mb-2">
                                             <input class="form-check-input" type="checkbox" name="is_na_{{ forloop.counter }}" id="na_{{ forloop.counter }}" {% if item.is_na %}checked{% endif %}>
                                             <label class="form-check-label" for="na_{{ forloop.counter }}">Mark as N/A</label>
                                         </div>
+
+                                        <!-- Replace Image -->
                                         <div class="mb-2">
                                             <label class="form-label text-info fw-bold">Replace Image:</label>
                                             <input class="form-control" type="file" name="image_{{ forloop.counter }}">
                                             {% if item.image %}
-                                            <img src="{{ item.image.url }}" class="img-thumbnail imgwidth" data-bs-toggle="modal" data-bs-target="#imageModal{{ forloop.counter }}">
+                                            <img src="{{ item.image.url }}" class="img-thumbnail imgwidth mt-2" data-bs-toggle="modal" data-bs-target="#imageModal{{ forloop.counter }}">
                                             {% endif %}
+
+                                            <!-- Modal -->
                                             <div class="modal fade" id="imageModal{{ forloop.counter }}" tabindex="-1" aria-labelledby="imageModalLabel{{ forloop.counter }}" aria-hidden="true">
                                                 <div class="modal-dialog modal-dialog-centered modal-lg">
                                                     <div class="modal-content">
                                                         <div class="modal-header">
                                                             <h5 class="modal-title" id="imageModalLabel{{ forloop.counter }}">Image Preview</h5>
-                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                         </div>
                                                         <div class="modal-body text-center">
-                                                            {% if item.image and item.image.name %}
+                                                            {% if item.image %}
                                                             <img src="{{ item.image.url }}" class="img-fluid rounded">
                                                             {% else %}
                                                             <p class="text-muted">No image available.</p>
@@ -77,14 +99,16 @@
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </div> <!-- accordion-body -->
                                 </div>
                             </div>
                             {% endfor %}
                         </div>
+
                         <div class="text-end mt-4">
-                            <button type="submit" class="btn" id="buttoncolour"><i class="fa fa-save"></i> Save Changes</button>
-                            
+                            <button type="submit" class="btn" id="buttoncolour">
+                                <i class="fa fa-save"></i> Save Changes
+                            </button>
                         </div>
                     </form>
                 </div>

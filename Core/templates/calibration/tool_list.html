@@ -7,6 +7,7 @@
 
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/calibration/toollist.css' %}">
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -38,7 +39,7 @@
                                     <td>{{ tool.tool_id }}</td>
                                     <td>{{ tool.purchase_date }}</td>
                                     <td>{{ tool.calibration_frequency }} {{ tool.calibration_unit }}</td>
-                                    <td>{{ tool.next_calibration_date}}</td>
+                                    <td>{{ tool.next_calibration_date }}</td>
                                     <td>{{ tool.actual_calibration_date|default:"-" }}</td>
 
                                     <td class="text-nowrap">
@@ -48,7 +49,7 @@
                                         <a href="{% url 'edit_tool' tool.id %}" class="btn btn-warning btn-sm me-1" title="Edit">
                                             <i class="fa fa-edit"></i>
                                         </a>
-                                        <a href="{% url 'delete_tool' tool.id %}" class="btn btn-danger btn-sm" title="Delete" onclick="return confirm('Are you sure you want to delete this tool?');">
+                                        <a href="{% url 'delete_tool' tool.id %}" class="btn btn-danger btn-sm btn-delete-tool me-1" title="Delete">
                                             <i class="fa fa-trash"></i>
                                         </a>
                                         <a href="{% url 'add_calibration' tool.id %}" class="btn btn-secondary btn-sm" title="Add Calibration">
@@ -67,20 +68,28 @@
 </div>
 
 <!-- Scripts -->
-<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
-
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 
 <script>
     $(document).ready(function () {
         $('#toolTable').DataTable();
     });
-</script>
-<script>
+
+    // Delete confirmation for tool delete buttons
     document.addEventListener("DOMContentLoaded", function () {
-        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'))
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
         tooltipTriggerList.forEach(function (tooltipTriggerEl) {
-            new bootstrap.Tooltip(tooltipTriggerEl)
+            new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        document.querySelector("#toolTable").addEventListener("click", function (e) {
+            if (e.target.closest(".btn-delete-tool")) {
+                const confirmDelete = confirm("Are you sure you want to delete this tool?");
+                if (!confirmDelete) {
+                    e.preventDefault(); // cancel the navigation
+                }
+            }
         });
     });
 </script>

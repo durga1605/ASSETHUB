@@ -182,6 +182,38 @@
             }
         });
     });
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.querySelector("form");
+
+        form.addEventListener("submit", function (e) {
+            const errorDate = new Date(document.getElementById("error_date").value);
+            const requestDate = new Date(document.getElementById("requested_date").value);
+            const scheduleDateInput = document.getElementById("scheduled_date");  // ✅ corrected ID
+            const scheduleDateStr = scheduleDateInput.value;
+            const scheduleDate = scheduleDateStr ? new Date(scheduleDateStr) : null;
+
+            // Validation 1: Error date must be on or before requested date
+            if (errorDate > requestDate) {
+                alert("Error Date cannot be after Request Date.");
+                e.preventDefault();
+                return;
+            }
+
+            // Validation 2: Schedule date must be after requested date (if filled)
+            if (scheduleDate && scheduleDate <= requestDate) {
+                alert("Schedule Date must be after Request Date.");
+                e.preventDefault();
+                return;
+            }
+        });
+
+        // Prevent accidental form submission via Enter
+        form.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+                event.preventDefault();
+            }
+        });
+    });
 </script>
 
 {% endblock body%}

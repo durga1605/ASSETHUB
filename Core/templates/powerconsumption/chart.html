@@ -8,6 +8,7 @@
 {% block body %}
 <link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/chart_powerconsumption/chart.css' %}">
+<link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <div class="container ">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -35,7 +36,7 @@
                         <div class="col-md-2">
                             <div class="field-group">
                                 <label for="fromDate">From:</label>
-                                <input type="date" id="fromDate" class="form-control">
+                                <input type="date" id="fromDate" class="form-control" placeholder="dd/mm/yy">
                             </div>
                         </div>
 
@@ -43,7 +44,7 @@
                         <div class="col-md-2">
                             <div class="field-group">
                                 <label for="toDate">To:</label>
-                                <input type="date" id="toDate" class="form-control">
+                                <input type="date" id="toDate" class="form-control" placeholder="dd/mm/yy">
                             </div>
                         </div>
 
@@ -67,6 +68,7 @@
         </div>
     </div>
 </div>
+<script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
 
 <!-- Highcharts CDN -->
@@ -83,7 +85,22 @@
         });
     });
 </script>
-
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        flatpickr("#fromDate", {
+            dateFormat: "Y-m-d",
+            allowInput: true
+        });
+    });
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        flatpickr("#toDate", {
+            dateFormat: "Y-m-d",
+            allowInput: true
+        });
+    });
+</script>
 <!-- Script -->
 <script>
     function loadChart() {

@@ -34,7 +34,8 @@
                                             <th>Label</th>
                                             <th>Value</th>
                                             <th>N/A</th>
-                                            <th>Image</th>
+                                            <th>Example Image</th>
+                                            <th>Submitted Image</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -51,10 +52,50 @@
                                                 {% endif %}
                                             </td>
                                             <td>
-                                                {% if item.image %}
-                                                <a href="{{ item.image.url }}" target="_blank">
-                                                    <img src="{{ item.image.url }}" alt="Preview" style="height: 60px; border-radius: 5px; border: 1px solid #ccc;">
+                                                {% with label_to_image|get_item:item.label as example_url %}
+                                                {% if example_url %}
+                                                <a href="#" data-bs-toggle="modal" data-bs-target="#exampleImageModal{{ forloop.counter }}">
+                                                    <img src="{{ example_url }}" alt="Reference" style="height: 60px; border-radius: 5px; border: 1px solid #ccc;">
                                                 </a>
+
+                                                <div class="modal fade" id="exampleImageModal{{ forloop.counter }}" tabindex="-1" aria-labelledby="exampleImageModalLabel{{ forloop.counter }}" aria-hidden="true">
+                                                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title" id="exampleImageModalLabel{{ forloop.counter }}">Reference Image</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body text-center">
+                                                                <img src="{{ example_url }}" class="img-fluid rounded" alt="Reference">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {% else %}
+                                                <span class="text-muted">No Reference</span>
+                                                {% endif %}
+                                                {% endwith %}
+                                            </td>
+
+                                            <td>
+                                                {% if item.image %}
+                                                <a href="#" data-bs-toggle="modal" data-bs-target="#submittedImageModal{{ forloop.counter }}">
+                                                    <img src="{{ item.image.url }}" alt="Submitted" style="height: 60px; border-radius: 5px; border: 1px solid #ccc;">
+                                                </a>
+
+                                                <div class="modal fade" id="submittedImageModal{{ forloop.counter }}" tabindex="-1" aria-labelledby="submittedImageModalLabel{{ forloop.counter }}" aria-hidden="true">
+                                                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title" id="submittedImageModalLabel{{ forloop.counter }}">Submitted Image</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body text-center">
+                                                                <img src="{{ item.image.url }}" class="img-fluid rounded" alt="Submitted">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                                 {% else %}
                                                 <span class="text-muted">No Image</span>
                                                 {% endif %}
@@ -92,6 +133,8 @@
 </div>
 <!-- Scripts -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
 
 <script>
     $(document).ready(function () {

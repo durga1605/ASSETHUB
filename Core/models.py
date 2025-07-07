@@ -295,6 +295,12 @@ class ChecklistItem(models.Model):
 class ChecklistTemplate(models.Model):
     machine_type = models.CharField(max_length=100)
     label = models.CharField(max_length=255, null=True, blank=True)
+    example_image = models.ImageField(
+        upload_to="checklist_examples/",
+        null=True,
+        blank=True,
+        help_text="Optional example image for operator reference",
+    )
 
     def __str__(self):
         return f"{self.machine_type} - {self.label}"

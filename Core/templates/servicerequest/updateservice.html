@@ -279,6 +279,42 @@
         });
     });
 </script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const taskForm = document.querySelector('form[action*="clear_service_request"] input[name="form_type"][value="task_form"]')?.closest("form");
+
+        if (taskForm) {
+            taskForm.addEventListener("submit", function (e) {
+                const startDate = new Date(document.getElementById("startDate").value);
+                const endDate = new Date(document.getElementById("endDate").value);
+                const totalHours = parseFloat(document.getElementById("total_hours").value);
+                const statusBefore = document.querySelector('[name="status_before"]').value.trim();
+                const statusAfter = document.querySelector('[name="status_after"]').value;
+
+                // Validation 1: End date must be after start date
+                if (isNaN(startDate) || isNaN(endDate) || endDate <= startDate) {
+                    alert("End Date must be after Start Date.");
+                    e.preventDefault();
+                    return;
+                }
+
+                // Validation 2: Status after should not be same as before
+                if (statusAfter === statusBefore) {
+                    alert("Machine Status After must be different from Machine Status Before.");
+                    e.preventDefault();
+                    return;
+                }
+
+                // Validation 3: Total hours must not be zero or blank
+                if (isNaN(totalHours) || totalHours <= 0) {
+                    alert("Total hours must be a positive number.");
+                    e.preventDefault();
+                    return;
+                }
+            });
+        }
+    });
+</script>
 
 
 {% endblock body %}

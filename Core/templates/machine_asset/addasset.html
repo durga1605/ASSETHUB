@@ -184,6 +184,28 @@
             });
         });
     });
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.getElementById("assetForm");
+
+        form.addEventListener("submit", function (e) {
+            const install = new Date(document.getElementById("install_date").value);
+            const maint = new Date(document.getElementById("maint_date").value);
+            const nextMaint = new Date(document.getElementById("maintenance_date").value);
+            const minPower = parseFloat(document.getElementById("min_power").value);
+            const maxPower = parseFloat(document.getElementById("max_power").value);
+
+            if (maint <= install) {
+                alert("Initial Maintenance Date must be after Installation Date.");
+                e.preventDefault();
+            } else if (nextMaint <= maint) {
+                alert("Next Maintenance Date must be after Initial Maintenance Date.");
+                e.preventDefault();
+            } else if (minPower >= maxPower) {
+                alert("Minimum Power must be less than Maximum Power.");
+                e.preventDefault();
+            }
+        });
+    });
 </script>
 
 {% endblock body %}

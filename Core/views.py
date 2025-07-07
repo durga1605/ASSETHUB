@@ -168,29 +168,31 @@ def service_request_list(request):
 
 
 def service_status_chart(request):
-    # Get data grouped by month and status
+    current_year = now().year  # or hardcode to 2025 if needed
+
+    # ✅ Filter by current year
     service_data = (
-        ServiceRequest.objects.annotate(month=TruncMonth("requested_date"))
+        ServiceRequest.objects.filter(requested_date__year=current_year)
+        .annotate(month=TruncMonth("requested_date"))
         .values("month", "status")
         .annotate(count=Count("id"))
         .order_by("month")
     )
 
-    # Initialize monthly data
-    months = [datetime(2025, m, 1).strftime("%b") for m in range(1, 13)]  # Jan to Dec
+    # Prepare chart data
+    months = [datetime(current_year, m, 1).strftime("%b") for m in range(1, 13)]
     status_data = {
         "Created": [0] * 12,
         "In Progress": [0] * 12,
         "Completed": [0] * 12,
     }
 
-    # Populate the counts
     for entry in service_data:
-        month = entry["month"].month - 1  # 0-indexed for list
+        month_index = entry["month"].month - 1
         status = entry["status"]
         count = entry["count"]
         if status in status_data:
-            status_data[status][month] = count
+            status_data[status][month_index] = count
 
     return render(
         request,
@@ -631,6 +633,14 @@ def checklist_detail(request, checklist_id):
     items = ChecklistItem.objects.filter(submission=submission)
     machine = submission.machine
 
+    # Create a dictionary of label → example image
+    templates = ChecklistTemplate.objects.filter(machine_type=machine.machine_type)
+    label_to_image = {
+        template.label: template.example_image.url
+        for template in templates
+        if template.example_image
+    }
+
     return render(
         request,
         "checklist/checklist_detail.html",
@@ -638,54 +648,66 @@ def checklist_detail(request, checklist_id):
             "s": submission,
             "items": items,
             "machine": machine,
-        },
-    )
-
-
-def checklist_detail(request, checklist_id):
-    submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
-    items = ChecklistItem.objects.filter(submission=submission)
-    return render(
-        request,
-        "checklist/checklist_detail.html",
-        {
-            "s": submission,
-            "items": items,
-            "machine": submission.machine,
+            "label_to_image": label_to_image,
         },
     )
 
 
 def get_machine_details(request):
     qr = request.GET.get("qr")
+
     try:
         asset = Asset.objects.get(machine_id__iexact=qr)
-        templates = ChecklistTemplate.objects.filter(machine_type=asset.machine_type)
-        labels = [t.label for t in templates]
-
-        return JsonResponse(
-            {
-                "success": True,
-                "machine_id": asset.machine_id,
-                "machine_type": asset.machine_type,
-                "checklist_labels": labels,
-            }
-        )
     except Asset.DoesNotExist:
         return JsonResponse({"success": False})
 
+    templates = ChecklistTemplate.objects.filter(machine_type=asset.machine_type)
+
+    labels_with_images = []
+    for template in templates:
+        image_url = (
+            request.build_absolute_uri(template.example_image.url)
+            if template.example_image
+            else None
+        )
+
+        labels_with_images.append(
+            {
+                "label": template.label,
+                "image_url": image_url,
+            }
+        )
+
+    return JsonResponse(
+        {
+            "success": True,
+            "machine_id": asset.machine_id,
+            "machine_type": asset.machine_type,
+            "checklist_labels": labels_with_images,
+        }
+    )
+
 
 def edit_checklist(request, checklist_id):
-    """Edit a submitted checklist, including its values, NA status, and images."""
     submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
     items = ChecklistItem.objects.filter(submission=submission)
+    machine = submission.machine
+
+    # Map label -> example image URL
+    templates = ChecklistTemplate.objects.filter(machine_type=machine.machine_type)
+    label_to_image = {
+        t.label: t.example_image.url
+        for t in ChecklistTemplate.objects.filter(
+            machine_type=submission.machine.machine_type
+        )
+        if t.example_image
+    }
 
     if request.method == "POST":
         for idx, item in enumerate(items, start=1):
             value = request.POST.get(f"value_{idx}", "")
             is_na = request.POST.get(f"is_na_{idx}") == "on"
             image = request.FILES.get(f"image_{idx}")
-
             item.value = value
             item.is_na = is_na
             if image:
@@ -700,6 +722,7 @@ def edit_checklist(request, checklist_id):
         {
             "s": submission,
             "items": items,
+            "label_to_image": label_to_image,
         },
     )
 
@@ -727,13 +750,17 @@ def get_checklist_template(request):
 def save_checklist_template(request):
     if request.method == "POST":
         machine_type = request.POST.get("machine_type")
-        labels = request.POST.getlist("labels[]")  # JS sends array
+        labels = request.POST.getlist("labels[]")
+        images = request.FILES.getlist("images[]")
 
-        ChecklistTemplate.objects.filter(
-            machine_type=machine_type
-        ).delete()  # optional reset
-        for label in labels:
-            ChecklistTemplate.objects.create(machine_type=machine_type, label=label)
+        # Optional: Reset old entries
+        ChecklistTemplate.objects.filter(machine_type=machine_type).delete()
+
+        for i, label in enumerate(labels):
+            image = images[i] if i < len(images) else None
+            ChecklistTemplate.objects.create(
+                machine_type=machine_type, label=label, example_image=image
+            )
 
         return JsonResponse({"status": "success"})
 

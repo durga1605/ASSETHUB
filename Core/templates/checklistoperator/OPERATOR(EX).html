@@ -53,7 +53,7 @@
                                 <input type="text" autocomplete="off" class="form-control" id="machineQR" placeholder="Scan Machine QR" required />
                             </div>
                             <div class="col-md-4 mb-3 d-flex align-items-end">
-                                <button class="btn btn-primary" onclick="showChecklistForm()">Proceed</button>
+                                <button class="btn btn-primary" id="proceedBtn">Proceed</button>
                             </div>
                         </div>
                     </div>
@@ -74,8 +74,7 @@
                         <div id="checklistContainer"></div>
 
                         <!-- Add Item Button -->
-                        <button type="button" class="btn btn-secondary mt-3" onclick="addChecklistItem()">+ Add Checklist Item</button>
-
+                        <button type="button" class="btn btn-secondary mt-3" id="addItemBtn">+ Add Checklist Item</button>
                         <!-- Clone Button -->
                         <button type="button" class="btn btn-warning mt-3" data-bs-toggle="modal" data-bs-target="#cloneModal">
                             Clone Checklist to Other Machines
@@ -112,7 +111,7 @@
 <script>
     let currentMachineType = "";
 
-    window.showChecklistForm = function () {
+    function showChecklistForm() {
         const operatorQR = $("#operatorQR").val().trim();
         const machineQR = $("#machineQR").val().trim();
 
@@ -128,15 +127,12 @@
             success: function (data) {
                 if (data.success) {
                     currentMachineType = data.machine_type;
-                    console.log("✅ Machine type set to:", currentMachineType);
-
                     $("#qrSection").hide();
                     $("#checklistForm").show();
                     $("#hiddenOperatorQR").val(operatorQR);
                     $("#hiddenMachineQR").val(machineQR);
                     $("#hiddenMachineType").val(data.machine_type);
                     $("#machineHeader").text(`Checklist for: ${data.machine_id} (${data.machine_type})`);
-
                     if ($(".checklist-item").length === 0) {
                         addChecklistItem();
                     }
@@ -145,85 +141,16 @@
                 }
             },
             error: function (xhr, status, error) {
-                console.error("❌ Error fetching machine details:", error);
                 alert("Failed to fetch machine details.");
             }
         });
-    };
+    }
 
-    // Attach modal event after DOM is fully ready
-    $(document).ready(function () {
-        $("#cloneModal").on("show.bs.modal", function () {
-            if (!currentMachineType) {
-                alert("Machine type not set.");
-                return;
-            }
-
-            console.log("🟡 Fetching machines of type:", currentMachineType);
-            const list = $("#cncMachineList");
-            list.html("<p class='text-muted'>Loading machines...</p>");
-
-            $.ajax({
-                url: "/get_cnc_machines/",
-                method: "GET",
-                data: { type: currentMachineType },
-                exclude: $("#hiddenMachineQR").val(),
-                dataType: "json",
-                success: function (data) {
-                    try {
-                        list.empty();
-
-                        if (!Array.isArray(data)) {
-                            console.warn("⚠️ Data not an array. Trying to parse.");
-                            data = JSON.parse(data);
-                        }
-
-                        if (data.length === 0) {
-                            list.html("<p>No machines found to clone.</p>");
-                        } else {
-                            console.log("✅ Loaded machines:", data);
-                            data.forEach(machine => {
-                                const item = `
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="cloneMachines" value="${machine.machine_id}" id="clone_${machine.machine_id}">
-                                        <label class="form-check-label" for="clone_${machine.machine_id}">
-                                            ${machine.machine_id} (${machine.machine_type})
-                                        </label>
-                                    </div>
-                                `;
-                                list.append(item);
-                            });
-                        }
-                    } catch (e) {
-                        console.error("❌ Error parsing or appending machines:", e);
-                        list.html("<p class='text-danger'>Failed to render machines.</p>");
-                    }
-                },
-                error: function (xhr, status, err) {
-                    console.error("❌ Error loading machines:", err);
-                    list.html("<p class='text-danger'>Failed to load machines.</p>");
-                }
-            });
-        });
-
-        // On submit, collect clone machine IDs
-        $("#checklistForm").on("submit", function () {
-            const selected = $("input[name='cloneMachines']:checked")
-                .map(function () { return this.value; })
-                .get();
-            $("#cloneMachinesHidden").val(selected.join(","));
-        });
-    });
-</script>
-
-<script>
-    // Dynamically add checklist item block
-    let checklistIndex = 0;
     function addChecklistItem() {
         const checklistId = `checklist-${Date.now()}`;
         const template = `
         <div class="checklist-item position-relative mb-4 border p-3 rounded bg-light mt-4">
-            <button type="button" class="custom-close position-absolute top-0 end-0 m-2" onclick="this.parentElement.remove()">×</button>
+            <button type="button" class="custom-close position-absolute top-0 end-0 m-2">×</button>
             <div class="form-group">
                 <label>Checklist Label</label>
                 <input type="text" name="label_${checklistIndex}" class="form-control" placeholder="Enter label" required />
@@ -237,13 +164,11 @@
                 <input type="file" name="image_${checklistIndex}" class="form-control-file" accept="image/*" onchange="previewImage(event, '${checklistId}')" />
             </div>
             <div id="${checklistId}" class="image-preview mt-2"></div>
-        </div>
-        `;
+        </div>`;
         $("#checklistContainer").append(template);
         checklistIndex++;
     }
 
-    // Image preview for checklist items
     function previewImage(event, previewId) {
         const file = event.target.files[0];
         const previewContainer = document.getElementById(previewId);
@@ -252,9 +177,9 @@
             const reader = new FileReader();
             reader.onload = function (e) {
                 previewContainer.innerHTML = `
-                    <p class="mb-1"><strong>Selected File:</strong> ${file.name}</p>
-                    <img src="${e.target.result}" alt="Preview" style="max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 5px;" />
-                    `;
+                <p class="mb-1"><strong>Selected File:</strong> ${file.name}</p>
+                <img src="${e.target.result}" alt="Preview" style="max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 5px;" />
+            `;
             };
             reader.readAsDataURL(file);
         } else {
@@ -262,16 +187,73 @@
         }
     }
 
-    // On submit, collect clone machine IDs
+    let checklistIndex = 0;
+
     $(document).ready(function () {
+        // Bind Proceed button
+        $("#proceedBtn").on("click", showChecklistForm);
+
+        // Bind Add Checklist Item button
+        $("#addItemBtn").on("click", addChecklistItem);
+
+        // Bind checklist close button
+        $(document).on("click", ".custom-close", function () {
+            $(this).closest(".checklist-item").remove();
+        });
+
+        // Bind form submit
         $("#checklistForm").on("submit", function () {
             const selected = $("input[name='cloneMachines']:checked")
                 .map(function () { return this.value; })
                 .get();
             $("#cloneMachinesHidden").val(selected.join(","));
         });
+
+        // Bind modal open
+        $("#cloneModal").on("show.bs.modal", function () {
+            if (!currentMachineType) {
+                alert("Machine type not set.");
+                return;
+            }
+
+            const list = $("#cncMachineList");
+            list.html("<p class='text-muted'>Loading machines...</p>");
+
+            $.ajax({
+                url: "/get_cnc_machines/",
+                method: "GET",
+                data: { type: currentMachineType },
+                exclude: $("#hiddenMachineQR").val(),
+                dataType: "json",
+                success: function (data) {
+                    list.empty();
+                    if (!Array.isArray(data)) {
+                        data = JSON.parse(data);
+                    }
+                    if (data.length === 0) {
+                        list.html("<p>No machines found to clone.</p>");
+                    } else {
+                        data.forEach(machine => {
+                            const item = `
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="cloneMachines" value="${machine.machine_id}" id="clone_${machine.machine_id}">
+                                <label class="form-check-label" for="clone_${machine.machine_id}">
+                                    ${machine.machine_id} (${machine.machine_type})
+                                </label>
+                            </div>`;
+                            list.append(item);
+                        });
+                    }
+                },
+                error: function () {
+                    list.html("<p class='text-danger'>Failed to load machines.</p>");
+                }
+            });
+        });
     });
+
 </script>
+
 
 
 {% endblock %}
