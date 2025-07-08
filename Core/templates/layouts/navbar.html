@@ -4,7 +4,7 @@
         display: flex;
         align-items: center;
         padding: 10px 14px;
-        border-radius: 8px;
+        border-radius: 2px;
         text-decoration: none;
         background-color: transparent;
         color: #adb5bd;
@@ -26,13 +26,13 @@
         background-color: transparent;
         color: #adb5bd;
         /* Light gray icon by default */
-        border-radius: 6px;
+        border-radius: 2px;
     }
 
     /* Hover and active state background */
     .sidebar-link:hover,
     .sidebar-link.active {
-        background-color: #c3dd86;
+        background-color: #f0eee9;
         /* Soft green */
         color: #000000 !important;
         /* Black text */
@@ -113,9 +113,9 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="{% url 'checklist_summary' %}" class="sidebar-link {% if request.resolver_match.url_name == 'checklist_summary' %}active{% endif %}">
-                                    <i class="fas fa-clipboard-check"></i> <!-- Checklist -->
-                                    <span class="sub-item">Checklist</span>
+                                <a href="{% url 'checklist_summary' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'checklist_summary' %}active{% endif %}">
+                                    <img src="{% static 'assets/img/nav/testing.png' %}" class="mr-3" style="width: 30px;" alt="">
+                                    <span class="sub-item ">Checklist</span>
                                 </a>
                             </li>
                             <li>
@@ -125,8 +125,9 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="{% url 'service_request_list' %}" class="sidebar-link {% if request.resolver_match.url_name == 'service_request_list' %}active{% endif %}">
-                                    <i class="fas fa-tools"></i> <!-- Service Request -->
+                                <a href="{% url 'service_request_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'service_request_list' %}active{% endif %}">
+                                    <img src="{% static 'assets/img/nav/customer-service.png' %}" class="mr-3" style="width: 30px;" alt="">
+
                                     <span class="sub-item">Service Request</span>
                                 </a>
                             </li>

@@ -469,7 +469,6 @@ def add_service_request(request):
         machine_id = request.POST.get("machine_id")
         machine_name = request.POST.get("machine_name")
         error_date = request.POST.get("error_date")
-        requested_date = request.POST.get("requested_date")
         schedule_date = request.POST.get("schedule_date")
         machine_status = request.POST.get("machine_status")
         priority = request.POST.get("priority")
@@ -502,7 +501,7 @@ def add_service_request(request):
                 machine_id=machine_id,
                 machine_name=machine_name,
                 error_date=error_date,
-                requested_date=requested_date,
+                requested_date=timezone.now().date(),
                 schedule_date=schedule_date,
                 priority=priority,
                 status="Created",
@@ -523,7 +522,11 @@ def add_service_request(request):
                 {"error_message": traceback.format_exc()},
             )
 
-    return render(request, "servicerequest/add_service_request.html")
+    return render(
+        request,
+        "servicerequest/add_service_request.html",
+        {"today_date": timezone.now().date().strftime("%Y-%m-%d")},
+    )
 
 
 def chart(request):

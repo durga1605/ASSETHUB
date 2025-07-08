@@ -37,7 +37,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label for="requested_date" class="form-label">Date of request <span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" name="requested_date" id="requested_date" class="form-control" placeholder="select the date of request" required value="{{ request.POST.requested_date|default:'' }}">
+                                <input type="text" autocomplete="off" name="requested_date" id="requested_date" class="form-control" value="{{ today_date }}" readonly>
                             </div>
                             <div class="col-md-4">
                                 <label for="schedule_date" class="form-label">Schedule Date</label>
@@ -83,7 +83,7 @@
     </div>
 </div>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}" integrity="sha384..." crossorigin="anonymous"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"  ></script>
 <script src="{% static 'internal/js/servicerequest/add_service_request.js' %}"></script>
 
 {% endblock %}

@@ -5,8 +5,9 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   flatpickr("#requested_date", {
-    dateFormat: "Y-m-d", // Matches HTML5 'date' input format
-    allowInput: true,
+    dateFormat: "Y-m-d",
+    defaultDate: "{{ today_date }}",
+    clickOpens: false,
   });
 
   flatpickr("#schedule_date", {
@@ -14,7 +15,6 @@ document.addEventListener("DOMContentLoaded", function () {
     dateFormat: "Y-m-d H:i", // Date and 24-hour time
     allowInput: true,
   });
-
 });
 
 $("#displayNotif").on("click", function () {

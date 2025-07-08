@@ -8,6 +8,7 @@
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/index/index.css' %}">
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> 
 
 <div class="container">
   <div class="page-inner">
@@ -399,6 +400,9 @@
                 }
 
                 Highcharts.chart('chartContainer', {
+                  accessibility: {
+                    enabled: false
+                  },
                   chart: {
                     type: 'column',
                     backgroundColor: 'transparent'
@@ -487,6 +491,9 @@
                 ];
 
                 Highcharts.chart('failurePredictionChart', {
+                  accessibility: {
+                    enabled: false
+                  },
                   chart: {
                     type: 'bar',
                     backgroundColor: 'transparent'
