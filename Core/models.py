@@ -2,12 +2,15 @@
 
 import uuid
 from datetime import date
+import qrcode
+from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.db import models
 from django.utils import timezone
 from django.utils.timezone import now
-
+from dateutil.relativedelta import relativedelta
+from django.core.files import File
 User = get_user_model()
 
 
@@ -56,13 +59,22 @@ class Asset(models.Model):
         editable=False,
     )
     machine_id = models.CharField(max_length=100, unique=True)
-
     machine_type = models.CharField(max_length=100)
     install_date = models.DateField()
     maint_date = models.DateField()
-    maintenance_date = models.DateField(null=True, blank=True)
-    min_power = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    max_power = models.DecimalField(max_digits=10, decimal_places=2)
+    maintenance_date = models.DateField()
+    min_power = models.IntegerField()
+    max_power = models.IntegerField()
+    qr_code = models.ImageField(upload_to='qr_codes/', blank=True, null=True)
+
+    def save(self, *args, **kwargs):
+        # Generate QR code if not exists
+        if not self.qr_code:
+            qr_img = qrcode.make(self.machine_id)
+            buffer = BytesIO()
+            qr_img.save(buffer, format='PNG')
+            self.qr_code.save(f'{self.machine_id}_qr.png', File(buffer), save=False)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.machine_id
@@ -382,11 +394,11 @@ class MetallurgyTicket(models.Model):
     spec_carbide = models.CharField(max_length=20, null=True, blank=True)
 
     part_image = models.ImageField(upload_to='part_images/', blank=True, null=True)
-    
+
     def __str__(self):
         """Return the report register number as string representation."""
         return self.report_register_no
-    
+
     def save(self, *args, **kwargs):
         if self.pk:  # Existing ticket
             old_status = MetallurgyTicket.objects.get(pk=self.pk).status
@@ -487,3 +499,69 @@ class ToolSet(models.Model):
 
     def __str__(self):
         return self.part_name
+
+class Instrument(models.Model):
+    STATUS_CHOICES = [
+        ('In Use', 'In Use'),
+        ('Sent', 'Sent for Calibration'),
+        ('Calibrated', 'Calibrated'),
+        ('Overdue', 'Overdue'),
+    ]
+
+    # ✅ Unique UUID field
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+
+    name = models.CharField(max_length=100)
+    instrument_id = models.CharField(max_length=50, unique=True)
+    location = models.CharField(max_length=100)
+    frequency_months = models.IntegerField(default=3)
+    last_calibration_date = models.DateField(null=True, blank=True)
+    next_calibration_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='In Use')
+
+    def save(self, *args, **kwargs):
+        if self.last_calibration_date:
+            self.next_calibration_date = self.last_calibration_date + relativedelta(months=self.frequency_months)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.instrument_id} - {self.name}"
+
+
+class CalibrationRequest(models.Model):
+    STATUS_CHOICES = [
+        ('Requested', 'Requested'),
+        ('Sent', 'Sent to Main Branch'),
+        ('Calibrated', 'Calibrated'),
+        ('Rejected', 'Rejected'),
+    ]
+
+    # ✅ Unique UUID field
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
+    requested_by = models.CharField(max_length=100)
+    requested_date = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Requested')
+    remarks = models.TextField(null=True, blank=True)
+    sent_date = models.DateField(null=True, blank=True)
+    return_date = models.DateField(null=True, blank=True)
+    calibration_report = models.FileField(upload_to='calibration_reports/', null=True, blank=True)
+
+    def __str__(self):
+        return f"Calibration Request for {self.instrument}"
+
+
+class CalibrationHistory(models.Model):
+    # ✅ Optional UUID for audit traceability
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
+    calibration_date = models.DateField(default=timezone.now)
+    calibrated_by = models.CharField(max_length=100)
+    result = models.CharField(max_length=50, choices=[('OK', 'OK'), ('NOT OK', 'NOT OK')])
+    report = models.FileField(upload_to='calibration_history_reports/', null=True, blank=True)
+    remarks = models.TextField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.instrument} - {self.calibration_date}"

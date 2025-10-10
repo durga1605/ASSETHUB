@@ -14,6 +14,7 @@ from .views import (
     service,
     tools,
     create_user,
+    instrumentcalib
 )
 
 urlpatterns = [
@@ -190,4 +191,8 @@ urlpatterns = [
     path('toolsets/', tools.toolset_list_view, name='toolset-list'),
     path("createuser/", create_user.createUser, name ="createuser"),
     path("assignrole/", create_user.change_employee_role, name ="assignrole"),
+    path('calibrationdashboard/', instrumentcalib.calibration_dashboard, name='calibration_dashboard'),
+    path('request/<uuid:instrument_uuid>/', instrumentcalib.create_calibration_request, name='create_calibration_request'),
+    path('complete/<uuid:request_uuid>/', instrumentcalib.complete_calibration, name='complete_calibration'),
+
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

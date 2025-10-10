@@ -7,7 +7,7 @@ from django.db.models import Max, OuterRef
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
-from django.contrib.auth import logout  
+from django.contrib.auth import logout
 
 from Accounts.models import Employee
 from ..models import ChecklistItem, ChecklistSubmission, ChecklistTemplate, Asset , AssetLogs
@@ -69,7 +69,7 @@ def view_all_checklists(request, machine_id):
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect('signin')
-    
+
 @login_required(login_url="signin")
 def machine_checklist_history(request, machine_id):
     """View checklist history for a machine."""
@@ -308,4 +308,4 @@ def delete_checklist(request, checklist_id):
     submission.delete()
     messages.success(request, "Checklist submission deleted successfully.")
     return redirect("view_all_checklists")
-        
+

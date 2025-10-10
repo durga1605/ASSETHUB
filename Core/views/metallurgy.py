@@ -19,11 +19,10 @@ from django.contrib.auth import logout
 from django.views.decorators.csrf import csrf_exempt
 from openpyxl.drawing.image import Image as XLImage
 from Accounts.models import Employee
-from PIL import Image as PILImage   
+from PIL import Image as PILImage
 from ..models import AssetLogs, MetallurgyReport, MetallurgyTicket
 
 logger = logging.getLogger(__name__)
-
 
 def qr_view(request, report_no):
     """Return QR image for the metallurgy report."""
@@ -81,7 +80,7 @@ def metallurgy_dashboard(request):
                 "dates": [d.strftime("%Y-%m-%d") for d in dates],
                 "report_counts_by_date": report_counts_by_date,
                 "recent_reports": recent_reports,
-                
+
             },
         )
     else:
@@ -89,13 +88,13 @@ def metallurgy_dashboard(request):
         logout(request)
         return redirect("signin")
 
-    
+
 @login_required(login_url="signin")
 def create_ticket(request):
     """Create a new metallurgy ticket if user is authorized."""
-    
+
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:  
+    if user_role  in ["1","2","3a","3b"]:
         if request.method == "POST":
             try:
                 date = request.POST["date"]
@@ -204,11 +203,11 @@ def generate_reference_no():
     new_number = last_number + 1
     return f"LGBmtgref{new_number:03d}"
 
-@login_required(login_url="signin")    
+@login_required(login_url="signin")
 def qr_reference_list(request):
     """Render list of tickets with QR codes for authorized users."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]: 
+    if user_role  in ["1","2","3a","3b"]:
         tickets = (
             MetallurgyTicket.objects.all()
             .only(
@@ -252,7 +251,7 @@ def qr_reference_list(request):
         logout(request)
         return redirect('signin')
 
-@login_required(login_url="signin")    
+@login_required(login_url="signin")
 def generate_qr_page(request, reference_no):
     """Render QR code page and generate QR if needed for authorized users."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
@@ -321,17 +320,17 @@ def edit_ticket(request, reference_no):
     return render(request, "metallurgy/edit_ticket.html", {"ticket": ticket})
 
 
-@login_required(login_url="signin")    
+@login_required(login_url="signin")
 def fill_metallurgy_form(request, report_register_no):
     """Handle filling out the metallurgy form for authorized users."""
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]: 
-        
+    if user_role  in ["1","2","3a","3b"]:
+
         ticket = get_object_or_404(
         MetallurgyTicket, report_register_no=report_register_no.strip()
-        ) 
-        
+        )
+
         if request.method == "POST":
             try:
                 case_depths = [
@@ -421,7 +420,7 @@ def fill_metallurgy_form(request, report_register_no):
             except :
                 AssetLogs.log(request, "2", f"Error saving metallurgy form {traceback.format_exc()}")
                 return HttpResponseBadRequest("Error saving data")
-        
+
         return render(
             request,
             "metallurgy_operator/metallurgy_operator.html",
@@ -443,7 +442,7 @@ def fill_metallurgy_form(request, report_register_no):
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect('signin')
-     
+
 def view_ticket(request, report_register_no):
     """View the ticket and its related reports."""
     ticket = get_object_or_404(MetallurgyTicket, report_register_no=report_register_no)
@@ -465,7 +464,7 @@ def view_metallurgy_report(request, report_register_no):
         ticket = report.ticket
 
         if request.method == "POST":
-            
+
             print("Received POST data:", request.POST)
             # Handle Verify-only submission
             if "verified_by" in request.POST:
@@ -473,7 +472,7 @@ def view_metallurgy_report(request, report_register_no):
                 report.save()
                 print("✅ Saved report.verified_by =", report.verified_by)
                 return redirect("view_metallurgy_report", report_register_no=report_register_no)
-                
+
             # Handle Approve-only submission
             if "approved_by" in request.POST:
                 report.approved_by = request.POST["approved_by"].strip()
@@ -822,11 +821,11 @@ def export_metallurgy_excel(request, report_register_no):
     wb.save(response)
     return response
 
-@login_required(login_url="signin")    
+@login_required(login_url="signin")
 def solve_metallurgy_ticket(request):
     """Display and handle selection of metallurgy tickets for solving."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]: 
+    if user_role  in ["1","2","3a","3b"]:
         tickets = MetallurgyTicket.objects.all().order_by("-id")
         tickets = MetallurgyTicket.objects.filter(status__in=['created', 'received'])
         if request.method == "POST":

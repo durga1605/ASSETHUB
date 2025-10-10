@@ -1593,10 +1593,10 @@
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'internal/plugin/npm.chart.js' %}"></script>
 <script src="{% static 'internal/js/pdf/html2canvas.min.js' %}"></script>
 <script src="{% static 'internal/js/pdf/jspdf.umd.min.js' %}"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="{% static 'internal/plugin/xlsx.full.min.js' %}"></script>
 
 {{ depth_labels|json_script:"depth-data" }}
 {{ pcd_values|json_script:"pcd-data" }}

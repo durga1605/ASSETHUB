@@ -6,7 +6,7 @@
 {% endblock title %}
 
 {% block body %}
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="{% static 'assets/plugins/font-awesome/all.min.css' %}" rel="stylesheet">
 <link rel="icon" href="{% static 'assets/img/kaiadmin/favicon.ico' %} " type="image/x-icon" />
 <script src="{% static 'assets/js/plugin/webfont/webfont.min.js' %} "></script>
 <link rel="stylesheet" href="{% static 'internal/css/service_request.css/service.css' %}">
@@ -31,7 +31,7 @@
                         <div class="left-panel">
                             <div class="left-panel-header">
                                 <h5 class="title mb-3">Service No - Machine</h5>
-                                <form method="get" class="mb-3">
+                                <form method="get" class="mb-3">                                    
                                     <input type="text" name="search" class="form-control" placeholder="Search by Machine ID" value="{{ request.GET.search }}">
                                 </form>
                             </div>

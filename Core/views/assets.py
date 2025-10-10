@@ -1,5 +1,7 @@
 """Views for asset creation, editing, viewing, and deletion."""
-
+import qrcode
+from io import BytesIO
+from django.core.files import File
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
@@ -11,7 +13,7 @@ from ..models import Asset,AssetLogs
 def asset_list(request):
     """Display and add assets."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role in ["1", "2", "3a", "3b"]:
         if request.method == "POST":
             machine_id = request.POST.get("machine_id")
             machine_type = request.POST.get("machine_type")
@@ -20,7 +22,6 @@ def asset_list(request):
             maintenance_date = request.POST.get("maintenance_date")
             min_power = request.POST.get("min_power")
             max_power = request.POST.get("max_power")
-            print("machine_id", machine_id)
 
             if not min_power or not max_power:
                 return render(
@@ -32,7 +33,8 @@ def asset_list(request):
                     },
                 )
 
-            Asset.objects.create(
+            # Create Asset instance without saving
+            asset = Asset(
                 machine_id=machine_id,
                 machine_type=machine_type,
                 install_date=install_date,
@@ -41,6 +43,16 @@ def asset_list(request):
                 min_power=min_power,
                 max_power=max_power,
             )
+
+            # Generate QR code
+            qr_img = qrcode.make(machine_id)
+            buffer = BytesIO()
+            qr_img.save(buffer, format='PNG')
+            asset.qr_code.save(f'{machine_id}_qr.png', File(buffer), save=False)
+
+            # Save asset
+            asset.save()
+
             return redirect("asset_list")
 
         assets = Asset.objects.all()

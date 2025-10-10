@@ -18,15 +18,15 @@ def Home(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role  in ["1","2","3a","3b"]:
         employee = Employee.objects.get(employee_code=request.user)
-        if employee.role.role_id in ["3b","3c"]: 
+        if employee.role.role_id in ["3a","3b"]:
             return redirect('metallurgy_dashboard')
         else:
             return redirect('index')
-    else:  
+    else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect('signin')
-    
+
 @login_required(login_url="signin")
 def Index(request):
     """Render dashboard with asset, calibration, and service due data."""
@@ -76,7 +76,7 @@ def Index(request):
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect('signin')
-    
+
 @login_required(login_url="signin")
 def predict_machine_failure(request):
     """Render machine failure prediction based on power usage."""

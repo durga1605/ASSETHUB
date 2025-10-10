@@ -129,3 +129,54 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
 });
+
+$(document).ready(function() {
+
+  // Show QR modal
+  $(document).on('click', '.qr-icon', function() {
+    const id = $(this).data('id');
+    const src = $(this).data('src');
+
+    // Update image and text
+    $('#qrImage').attr('src', src);
+    $('#qrAssetId').text(id);
+
+    // Update modal buttons dynamically
+    $('#printQR').data('asset-id', id);
+    $('#downloadQR').data('asset-id', id);
+    $('#downloadQR').data('filename', id + '_QR.png');
+
+    $('#qrModal').modal('show');
+  });
+
+  // Print QR with Asset ID
+  $('#printQR').click(function() {
+    const qrSrc = $('#qrImage').attr('src');
+    const assetId = $(this).data('asset-id');
+    const printWindow = window.open('', '', 'height=400,width=400');
+    printWindow.document.write(`
+      <div style="text-align:center; font-family:Arial;">
+        <img src="${qrSrc}" width="200" height="200"><br>
+        <span style="margin-top:10px; display:block; font-size:16px;">${assetId}</span>
+      </div>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  });
+
+  // Download QR with Asset ID as filename
+  $('#downloadQR').click(function() {
+    const qrSrc = $('#qrImage').attr('src');
+    const filename = $(this).data('filename');  // dynamic filename
+    const assetId = $(this).data('asset-id');  // can be used if needed
+
+    // Create temporary canvas to combine QR + Asset ID if you want text in image
+    // For now, we just download the QR image itself
+    const link = document.createElement('a');
+    link.href = qrSrc;
+    link.download = filename;
+    link.click();
+  });
+
+});

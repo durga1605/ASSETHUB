@@ -1,0 +1,89 @@
+{% extends 'layout.html' %}
+{% block body %}
+<div class="container mt-4">
+    <h2 class="fw-bold mb-4">Calibration Dashboard</h2>
+
+    <div class="row text-center mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white p-3 rounded-4 shadow-sm">
+                <h5>Total Instruments</h5>
+                <h3>{{ instruments.count }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark p-3 rounded-4 shadow-sm">
+                <h5>Due for Calibration</h5>
+                <h3>{{ due.count }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white p-3 rounded-4 shadow-sm">
+                <h5>Overdue</h5>
+                <h3>{{ overdue.count }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="fw-bold mt-4 mb-3">Instruments List</h4>
+    <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Location</th>
+                <th>Next Calibration</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for instrument in instruments %}
+            <tr>
+                <td>{{ instrument.instrument_id }}</td>
+                <td>{{ instrument.name }}</td>
+                <td>{{ instrument.location }}</td>
+                <td>{{ instrument.next_calibration_date }}</td>
+                <td>{{ instrument.status }}</td>
+                <td>
+                    {% if instrument.status == "In Use" %}
+                        <a href="{% url 'create_calibration_request' instrument.id %}" class="btn btn-sm btn-primary">Send for Calibration</a>
+                    {% else %}
+                        <span class="text-muted">--</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h4 class="fw-bold mt-5 mb-3">Calibration Requests</h4>
+    <table class="table table-bordered table-hover">
+        <thead class="table-secondary">
+            <tr>
+                <th>Instrument</th>
+                <th>Requested By</th>
+                <th>Status</th>
+                <th>Requested Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for req in requests %}
+            <tr>
+                <td>{{ req.instrument.name }}</td>
+                <td>{{ req.requested_by }}</td>
+                <td>{{ req.status }}</td>
+                <td>{{ req.requested_date|date:"d-M-Y H:i" }}</td>
+                <td>
+                    {% if req.status == "Sent" %}
+                        <a href="{% url 'complete_calibration' req.id %}" class="btn btn-sm btn-success">Complete</a>
+                    {% elif req.status == "Calibrated" %}
+                        <a href="{{ req.calibration_report.url }}" class="btn btn-sm btn-outline-primary" target="_blank">View Report</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

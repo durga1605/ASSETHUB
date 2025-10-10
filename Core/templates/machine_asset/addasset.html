@@ -51,7 +51,7 @@
                             </div>
                             <div class="row mt-4 ">
                                 <div class="col-12 d-flex justify-content-center gap-2">
-                                    <button type="submit" class="btn">Submit</button>
+                                    <button type="submit" class="btn button">Submit</button>
                                     <button type="reset" class="btn btn-danger">Cancel</button>
                                 </div>
                             </div>
@@ -86,7 +86,15 @@
                             <tbody>
                                 {% for asset in assets %}
                                 <tr>
-                                    <td>{{ asset.machine_id }}</td>
+                                    <td>
+                                      {% if asset.qr_code %}
+                                        <i class="fa fa-qrcode text-primary qr-icon" style="cursor:pointer;"
+                                           data-id="{{ asset.machine_id }}" data-src="{{ asset.qr_code.url }}" title="View QR"></i>
+                                      {% else %}
+                                        <i class="fa fa-qrcode text-muted" title="QR not generated"></i>
+                                      {% endif %}
+                                      {{ asset.machine_id }}
+                                    </td>
                                     <td>{{ asset.machine_type }}</td>
                                     <td>{{ asset.install_date }}</td>
                                     <td>{{ asset.maint_date }}</td>
@@ -110,6 +118,33 @@
                                 {% endfor %}
                             </tbody>
                         </table>
+                        <div class="modal fade" id="qrModal" tabindex="-1">
+                          <div class="modal-dialog modal-dialog-centered text-center">
+                            <div class="modal-content ">
+                              <div class="modal-header bg-danger-gradient text-white">
+                                <h5 class="modal-title">Machine QR Code</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                              </div>
+                              <div class="modal-body">
+                                <img id="qrImage" src="" alt="QR Code" width="200" height="200">
+                                <h5 id="qrAssetId" class="mt-2"></h5>
+                              </div>
+                                <div class="modal-footer justify-content-center">
+                                    <button type="button" class="btn btn-outline-primary btn-sm me-2"
+                                            id="printQR"
+                                            data-asset-id="{{ asset.machine_id }}">
+                                        <i class="fa fa-print me-2"></i>Print
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success btn-sm"
+                                            id="downloadQR"
+                                            data-asset-id="{{ asset.machine_id }}"
+                                            data-filename="{{ asset.machine_id }}_QR.png">
+                                        <i class="fa fa-download me-2"></i>Download
+                                    </button>
+                                </div>
+                            </div>
+                          </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -126,5 +161,4 @@
 <script src="{% static 'assets/js/setting-demo2.js' %} "></script>
 <script src="{% static 'internal/datatable/datatables.min.js' %}"></script>
 <script src="{% static 'internal/js/machineasset/addasset.js' %}"></script>
-
 {% endblock body %}
