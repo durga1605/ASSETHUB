@@ -1,0 +1,26 @@
+table,
+th,
+td {
+    border: 1px solid #000;
+    border-collapse: collapse;
+    padding: 4px;
+    font-size: 13px;
+}
+
+.excel-wrapper {
+    width: 90%;
+    margin: auto;
+    background: #fff;
+    padding: 20px;
+    box-shadow: 0 0 4px #999;
+}
+
+/* Custom class for smaller buttons */
+.btn-smaller {
+    padding: 0.2rem 0.4rem;
+    /* Adjust padding */
+    font-size: 0.7rem;
+    /* Adjust font size */
+    line-height: 1;
+    /* Adjust line height */
+}

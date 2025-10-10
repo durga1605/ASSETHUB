@@ -8,36 +8,35 @@
 {% block body %}
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/service_request.css/update_service.css' %}">
-<div class="container ">
+<div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5 shadow-sm rounded">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
-                    <h3>Clear Service Request</h3>
+                    <h5>Clear Service Request</h5>
                     <a href="{% url 'service_request_list' %}" class="btn btn-sm btn-light">Back</a>
                 </div>
                 <div class="card-body">
+
                     <!-- Device Failure Information -->
                     <div class="card custom-card shadow-lg">
                         <div class="card-body">
                             <div class="section-title">Device Failure Information</div>
                             <div class="row g-4">
-                                <!-- Fields (unchanged) -->
-                                <div class="col-md-4"><label class="form-label">Machine Name :-</label> {{ service.machine_name }}</div>
-                                <div class="col-md-4"><label class="form-label">Machine ID :-</label> {{ service.machine_id }}</div>
-                                <div class="col-md-4"><label class="form-label">Date of Error Occurred :-</label> {{ service.error_date }}</div>
-                                <div class="col-md-4"><label class="form-label">Date of Request :-</label> {{ service.requested_date }}</div>
-                                <div class="col-md-4"><label class="form-label">Machine Status :-</label> {{ service.machine_status }}</div>
-                                <div class="col-md-4"><label class="form-label">Priority :-</label> {{ service.priority }}</div>
-                                <div class="col-md-4"><label class="form-label">Scheduled date :-</label> {{ service.schedule_date }}</div>
-                                <div class="col-md-4"><label class="form-label">File upload :-</label> {{ service.image }}</div>
-                                <div class="col-md-4"><label class="form-label">Comments :-</label> {{ service.comments }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">Machine Name :-</label> {{ service.machine_name }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">Machine ID :-</label> {{ service.machine_id }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">Date of Error Occurred :-</label> {{ service.error_date }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">Date of Request :-</label> {{ service.requested_date }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">Machine Status :-</label> {{ service.machine_status }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">Priority :-</label> {{ service.priority }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">Scheduled date :-</label> {{ service.schedule_date }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">File upload :-</label> {{ service.image }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">Comments :-</label> {{ service.comments }}</div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Service Task Section -->
-                    <!-- Show this part always, regardless of status -->
                     <div class="card custom-card p-4 mt-4 shadow-lg">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h5 class="mb-0">Task Details</h5>
@@ -46,7 +45,6 @@
                             {% endif %}
                         </div>
 
-                        <!-- Only show the form if still in 'Created' state -->
                         {% if service.status == "Created" or service.status == "In Progress" %}
                         <div class="collapse mt-4" id="serviceTaskFormCard">
                             <form method="post" action="{% url 'clear_service_request' service.id %}" enctype="multipart/form-data">
@@ -54,23 +52,23 @@
                                 <input type="hidden" name="form_type" value="task_form">
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label class="form-label">Start Date *</label>
-                                        <input type="text" class="form-control" name="start_date" id="startDate" readonly>
+                                        <label class="form-label fw-bolder">Start Date *</label>
+                                        <input type="text" class="form-control" id="startDate" readonly value="{{ service.in_progress_at|date:'Y-m-d H:i' }}">
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">End Date *</label>
+                                        <label class="form-label fw-bolder">End Date *</label>
                                         <input type="datetime-local" class="form-control" name="end_date" id="endDate" placeholder="Select End Date" required>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Total Hours</label>
+                                        <label class="form-label fw-bolder">Total Hours</label>
                                         <input type="text" class="form-control" id="total_hours" name="total_hours" placeholder="Total hours" readonly>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Machine Status Before *</label>
+                                        <label class="form-label fw-bolder">Machine Status Before *</label>
                                         <input type="text" class="form-control" name="status_before" value="{{ service.machine_status }}" readonly>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Machine Status After *</label>
+                                        <label class="form-label fw-bolder">Machine Status After *</label>
                                         <select class="form-select" name="status_after" required>
                                             <option value="" selected disabled>Select</option>
                                             <option value="Working">Working</option>
@@ -78,15 +76,15 @@
                                         </select>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Description</label>
+                                        <label class="form-label fw-bolder">Description</label>
                                         <textarea class="form-control" name="description" rows="1"></textarea>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Comments</label>
+                                        <label class="form-label fw-bolder">Comments</label>
                                         <textarea class="form-control" name="comments" rows="1"></textarea>
                                     </div>
                                 </div>
-                                <div class="mt-4 ">
+                                <div class="mt-4">
                                     <button type="submit" class="btn me-2">Submit</button>
                                     <button type="reset" class="btn btn-danger">Cancel</button>
                                 </div>
@@ -94,7 +92,7 @@
                         </div>
                         {% endif %}
 
-                        <!-- ✅ Always show the table, regardless of status -->
+                        <!-- Task Table -->
                         <div class="table-responsive mt-3">
                             <table class="table table-bordered text-center align-middle">
                                 <thead class="table-secondary">
@@ -109,7 +107,6 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {% if tasks %}
                                     {% for task in tasks %}
                                     <tr>
                                         <td>{{ forloop.counter }}</td>
@@ -126,35 +123,46 @@
                                             </form>
                                         </td>
                                     </tr>
-                                    {% endfor %}
-                                    {% else %}
+                                    {% empty %}
                                     <tr>
-                                        <td colspan="8">
-                                            <div class="text-center py-4">
-                                                <img src="{% static 'assets/img/png/photo.png' %}" alt="No data" style="width: 60px;">
-                                            </div>
+                                        <td colspan="8" class="text-center py-4">
+                                            <img src="{% static 'assets/img/png/photo.png' %}" alt="No data" style="width: 60px;">
                                         </td>
                                     </tr>
-                                    {% endif %}
+                                    {% endfor %}
                                 </tbody>
                             </table>
                         </div>
                     </div>
 
-                    <!-- Image Upload Form -->
+                    <!-- Uploaded Images or Upload Form -->
                     <div class="card custom-card p-4 mt-4 shadow-lg">
-                        <h5 class="mb-3">Upload Images</h5>
+                        <h5 class="mb-3">Uploaded Images</h5>
+
+                        {% if images %}
+                        <div class="row">
+                            {% for image in images %}
+                            <div class="col-md-3 mb-3">
+                                <img src="{{ image.image.url }}" class="img-fluid rounded border" alt="Service Image">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No images uploaded.</p>
+                        {% endif %}
+
+                        {% if service.status != "Completed"%}
                         <form method="post" action="{% url 'clear_service_request' service.id %}" enctype="multipart/form-data">
                             {% csrf_token %}
                             <input type="hidden" name="form_type" value="image_form">
-                            <div class="mb-3">
-                                <label for="imageUpload" class="form-label">Select Image(s)</label>
-                                <input type="file" class="form-control" id="imageUpload" name="images" accept="image/*" multiple>
+                            <div class="col-3 mb-3">
+                                <input type="file" class="form-control" name="images" accept="image/*" multiple required>
                             </div>
-                            <button type="submit" class="btn btn-primary">Upload</button>
+                            <button type="submit" class="btn btn-primary">Upload Images</button> <!-- Add this -->
                         </form>
-                    </div>
 
+                        {% endif %}
+                    </div>
                     <!-- Clear Request Form -->
                     {% if service.status != "Completed" %}
                     <form method="post" enctype="multipart/form-data">
@@ -163,7 +171,7 @@
                         <div class="row d-flex justify-content-center mt-1">
                             <div class="col-md-6">
                                 <button type="submit" class="btn me-2">Clear Request</button>
-                                <button type="reset" class="btn btn-danger ">Cancel</button>
+                                <button type="reset" class="btn btn-danger">Cancel</button>
                             </div>
                         </div>
                     </form>
@@ -173,8 +181,7 @@
         </div>
     </div>
 </div>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %} "></script>
+
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'internal/js/servicerequest/updateservice.js' %}"></script>
-
 {% endblock body %}

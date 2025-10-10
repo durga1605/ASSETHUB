@@ -6,6 +6,7 @@
 {% endblock title %}
 
 {% block body %}
+{% load custom_filters %}
 
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/machine_asset/addasset.css' %}">
@@ -14,7 +15,7 @@
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded text-white bgcolor">
-                    <h4 class="mb-0">Add New Asset</h4>
+                    <h5 class="mb-0">Add New Asset</h5>
                 </div>
                 <div class="card-body">
                     <form method="POST" id="assetForm">
@@ -30,7 +31,7 @@
                             </div>
                             <div class="col-md-3">
                                 <label for="install_date" class="form-label fw-bolder">Installation Date</label>
-                                <input type="text" autocomplete="off" class="form-control" id="install_date" placeholder="Select Installation Date" name="install_date" required />
+                                <input type="date" autocomplete="off" class="form-control" id="install_date" placeholder="Select Installation Date" name="install_date" required />
                             </div>
                             <div class="col-md-3">
                                 <label for="maint_date" class="form-label fw-bolder">Initial Maintenance Date</label>
@@ -65,7 +66,7 @@
         <div class="col-md-10">
             <div class="card mt-3">
                 <div class="card-header rounded text-white bgcolor">
-                    <h4 class="mb-0">Assets List</h4>
+                    <h5 class="mb-0">Assets List</h5>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -99,9 +100,11 @@
                                         <a href="{% url 'edit_asset' asset.id %}" class="btn btn-warning btn-sm me-1" title="Edit">
                                             <i class="fa fa-edit"></i>
                                         </a>
+                                        {% if user_role|in_list:'2'%}
                                         <a href="{% url 'delete_asset' asset.id %}" class="btn btn-danger btn-sm delete-btn" title="Delete" data-confirm-url="{% url 'delete_asset' asset.id %}">
                                             <i class="fa fa-trash"></i>
                                         </a>
+                                        {% endif %}
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -114,15 +117,14 @@
     </div>
 </div>
 
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-
-<!--   Core JS Files   -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
 <script src="{% static 'assets/js/core/popper.min.js' %} "></script>
 <script src="{% static 'assets/js/core/bootstrap.min.js' %} "></script>
 <script src="{% static 'assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %} "></script>
-<script src="{% static 'assets/js/kaiadmin.min.js' %} "></script>
 <script src="{% static 'assets/js/setting-demo2.js' %} "></script>
+<script src="{% static 'internal/datatable/datatables.min.js' %}"></script>
 <script src="{% static 'internal/js/machineasset/addasset.js' %}"></script>
 
 {% endblock body %}

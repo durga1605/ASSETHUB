@@ -1,10 +1,9 @@
 {% load static %}
 <!-- Bootstrap & FontAwesome -->
 <link rel="stylesheet" href="{% static 'assets/css/bootstrap.min.css' %}">
-<link rel="stylesheet" href="https://netdna.bootstrapcdn.com/font-awesome/4.0.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="{% static 'assets/css/bootstrapcdn_fontawesome.min.css' %}">
 <link rel="stylesheet" href="{% static 'assets/css/kaiadmin.min.css' %}">
 <link rel="icon" href="{% static 'assets/img/LGB_Logo.png' %}" type="image/x-icon">
-
 <style>
     * {
         box-sizing: border-box;
@@ -12,10 +11,12 @@
 
     html,
     body {
-        background: #3498db;
         height: 100%;
         margin: 0;
-        font-family: sans-serif;
+        font-family: 'Segoe UI', sans-serif;
+        background: linear-gradient(-45deg, #1e3c72, #2a5298, #0f2027, #203a43);
+        background-size: 400% 400%;
+        animation: gradientShift 18s ease infinite;
     }
 
     .login {
@@ -47,13 +48,17 @@
         padding: 0.5rem 1rem;
         width: 80%;
         display: none;
-        /* hidden by default */
     }
 
     .login input[type="submit"] {
-        background: #f39c12;
+        background: #e48912;
         color: white;
         font-weight: bold;
+        transition: background 0.3s;
+    }
+
+    .login input[type="submit"]:hover {
+        background: #e48912;
     }
 
     .login.show-inputs input {
@@ -77,21 +82,22 @@
     }
 
     .login .circle h3 {
-        color: rgba(0, 0, 0, 0.2);
+        color: rgba(0, 0, 0, 0.25);
         font-size: 3rem;
         text-align: center;
         text-transform: uppercase;
-        text-shadow: 0.1rem 0.1rem 0.1rem rgba(255, 255, 255, 0.5),
-            -0.1rem -0.1rem 0.1rem rgba(0, 0, 0, 0.5);
+        text-shadow: 0 0 2px rgba(255, 255, 255, 0.3);
         margin: 0;
     }
 
     .login .circle h3::before {
-        content: '\f023';
+        content: '\f013';
+        /* Gear icon */
         display: block;
         font-family: FontAwesome;
         font-size: 5rem;
         margin-bottom: 0.5rem;
+        animation: spin 2s linear infinite;
     }
 
     .login-frame {
@@ -108,6 +114,38 @@
         right: 0;
         margin: auto;
         z-index: 3;
+    }
+
+    @keyframes gradientShift {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        25% {
+            background-position: 50% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        75% {
+            background-position: 50% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    @keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
     }
 </style>
 
@@ -127,7 +165,7 @@
     <div class="login-frame"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script>
     $(document).ready(function () {
         $('#loginCircle').on('click', function () {

@@ -13,38 +13,38 @@
         <div class="col-md-10">
             <div class="card mt-5 shadow-sm rounded">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
-                    <h3>Create Service Request</h3>
-                    <a href="{% url 'service_request_list' %}" class="btn btn-sm btn-light">Back</a>
+                    <h5 class="mb-0">Create Service Request</h5>
+                    <!-- <a href="{% url 'service_request_list' %}" class="btn btn-sm btn-light">Back</a> -->
                 </div>
                 <div class="card-body">
                     {% if error_message %}
                     <div class="alert alert-danger">{{ error_message }}</div>
                     {% endif %}
-                    <form method="post" enctype="multipart/form-data" action="{% url 'addservicerequest' %}">
+                    <form method="post" id="assetForm" enctype="multipart/form-data" action="{% url 'addservicerequest' %}">
                         {% csrf_token %}
                         <div class="row g-3 align-items-end">
                             <div class="col-md-4">
-                                <label for="machine_name" class="form-label">Machine Name <span class="form-required">*</span></label>
+                                <label for="machine_name" class="form-label fw-bolder">Machine Name <span class="form-required">*</span></label>
                                 <input type="text" autocomplete="off" name="machine_name" id="machine_name" class="form-control" placeholder="Machine name" required value="{{ request.POST.machine_name|default:'' }}">
                             </div>
                             <div class="col-md-4">
-                                <label for="machine_id" class="form-label">Machine ID <span class="form-required">*</span></label>
+                                <label for="machine_id" class="form-label fw-bolder">Machine ID <span class="form-required">*</span></label>
                                 <input type="text" autocomplete="off" name="machine_id" id="machine_id" class="form-control" placeholder="Machine ID" required value="{{ request.POST.machine_id|default:'' }}">
                             </div>
                             <div class="col-md-4">
-                                <label for="error_date" class="form-label">Date of error occurred <span class="form-required">*</span></label>
+                                <label for="error_date" class="form-label fw-bolder">Date of error occurred <span class="form-required">*</span></label>
                                 <input type="text" autocomplete="off" name="error_date" id="error_date" class="form-control" placeholder="select the error occured date" required value="{{ request.POST.error_date|default:'' }}">
                             </div>
                             <div class="col-md-4">
-                                <label for="requested_date" class="form-label">Date of request <span class="form-required">*</span></label>
+                                <label for="requested_date" class="form-label fw-bolder">Date of request <span class="form-required">*</span></label>
                                 <input type="text" autocomplete="off" name="requested_date" id="requested_date" class="form-control" value="{{ today_date }}" readonly>
                             </div>
                             <div class="col-md-4">
-                                <label for="schedule_date" class="form-label">Schedule Date</label>
-                                <input type="text" autocomplete="off" name="schedule_date" id="schedule_date" class="form-control" placeholder="select schedule date" value="{{ request.POST.schedule_date|default:'' }}">
+                                <label for="schedule_date" class="form-label fw-bolder">Schedule Date<span class="form-required">*</span></label>
+                                <input type="date" autocomplete="off" name="schedule_date" id="schedule_date" class="form-control" placeholder="select schedule date" value="{{ request.POST.schedule_date|default:'' }}">
                             </div>
                             <div class="col-md-4">
-                                <label for="machine_status" class="form-label">Machine Status <span class="form-required">*</span></label>
+                                <label for="machine_status" class="form-label fw-bolder">Machine Status <span class="form-required">*</span></label>
                                 <select class="form-select" name="machine_status" id="machine_status" required>
                                     <option value="" disabled {% if not request.POST.machine_status %}selected{% endif %}>Select Machine Status</option>
                                     <option value="Working" '{% if request.POST.machine_status == ' Working' %}' selected{% endif %}>Working</option>
@@ -53,7 +53,7 @@
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label for="priority" class="form-label">Priority Level <span class="form-required">*</span></label>
+                                <label for="priority" class="form-label fw-bolder">Priority Level <span class="form-required">*</span></label>
                                 <select class="form-select" name="priority" id="priority" required>
                                     <option value="" disabled {% if not request.POST.priority %} selected{% endif %}>Select priority level</option>
                                     <option value="Low" '{% if request.POST.priority == ' Low' %}' selected{% endif %}>Low</option>
@@ -62,17 +62,17 @@
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label for="image" class="form-label">Choose your file</label>
+                                <label for="image" class="form-label fw-bolder">Choose your file</label>
                                 <input type="file" name="image" id="image" class="form-control">
                             </div>
                             <div class="col-md-4">
-                                <label for="comments" class="form-label">Comments</label>
+                                <label for="comments" class="form-label fw-bolder">Comments</label>
                                 <input type="text" autocomplete="off" name="comments" id="comments" class="form-control" placeholder="Enter comments" value="{{ request.POST.comments|default:'' }}">
                             </div>
                         </div>
 
                         <div class="row mt-4">
-                            <div class="col-12 d-flex justify-content-center ">
+                            <div class="col-12 d-flex justify-content-center gap-2">
                                 <button type="submit" class="btn">Save</button>
                             </div>
                         </div>
@@ -83,7 +83,5 @@
     </div>
 </div>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"  ></script>
 <script src="{% static 'internal/js/servicerequest/add_service_request.js' %}"></script>
-
 {% endblock %}

@@ -1,107 +1,193 @@
 """URL configuration for the Core application."""
 
-from django.urls import path
 from django.conf import settings
 from django.conf.urls.static import static
-from . import views
+from django.urls import path
 
+from .views import (
+    assets,
+    base,
+    calibration,
+    chart,
+    checklist,
+    metallurgy,
+    service,
+    tools,
+    create_user,
+)
 
 urlpatterns = [
-    path("dashboard", views.Index, name="index"),
-    path("assets/", views.asset_list, name="asset_list"),
-    path("assets/<uuid:asset_id>/", views.view_asset, name="view_asset"),
-    path("assets/<uuid:asset_id>/edit/", views.edit_asset, name="edit_asset"),
-    path("assets/<uuid:asset_id>/delete/", views.delete_asset, name="delete_asset"),
-    path("service/chart/", views.service_status_chart, name="service_status_chart"),
-    path("service/", views.service_request_list, name="service_request_list"),
-    path("add_service_request/", views.add_service_request, name="addservicerequest"),
-    path("service/view/<uuid:service_id>/", views.view_service, name="viewservice"),
-    path("service/edit/<uuid:service_id>/", views.edit_service, name="editservice"),
+    path("home", base.Home, name="home"),
+    path("dashboard", base.Index, name="index"),
+    path("assets/", assets.asset_list, name="asset_list"),
+    path("assets/<uuid:asset_id>/", assets.view_asset, name="view_asset"),
+    path("assets/<uuid:asset_id>/edit/", assets.edit_asset, name="edit_asset"),
+    path("assets/<uuid:asset_id>/delete/", assets.delete_asset, name="delete_asset"),
+    path("service/chart/", service.service_status_chart, name="service_status_chart"),
+    path("service/", service.service_request_list, name="service_request_list"),
+    path("add_service_request/", service.add_service_request, name="addservicerequest"),
+    path("service/view/<uuid:service_id>/", service.view_service, name="viewservice"),
+    path("service/edit/<uuid:service_id>/", service.edit_service, name="editservice"),
     path(
-        "service/update/<uuid:service_id>/", views.update_service, name="updateservice"
+        "service/update/<uuid:service_id>/",
+        service.update_service,
+        name="updateservice",
     ),
     path(
-        "service/delete/<uuid:service_id>/", views.delete_service, name="deleteservice"
+        "service/delete/<uuid:service_id>/",
+        service.delete_service,
+        name="deleteservice",
     ),
-    path("get_machine_details/", views.get_machine_details, name="get_machine_details"),
+    path(
+        "get_machine_details/",
+        checklist.get_machine_details,
+        name="get_machine_details",
+    ),
     path(
         "service/clear/<uuid:service_id>/",
-        views.clear_service_request,
+        service.clear_service_request,
         name="clear_service_request",
     ),
     path(
         "service/task/delete/<uuid:task_id>/",
-        views.delete_service_task,
+        service.delete_service_task,
         name="delete_service_task",
     ),
-    path("chart", views.chart, name="powerconsumptionchart"),
-    path("checklist/summary/", views.checklist_summary_view, name="checklist_summary"),
+    path("chart", chart.chart, name="powerconsumptionchart"),
+    path(
+        "checklist/summary/", checklist.checklist_summary_view, name="checklist_summary"
+    ),
     path(
         "checklist/view-all/<uuid:machine_id>/",
-        views.view_all_checklists,
+        checklist.view_all_checklists,
         name="view_all_checklists",
     ),
     path(
         "checklist/<uuid:checklist_id>/",
-        views.checklist_detail,
+        checklist.checklist_detail,
         name="checklist_detail",
     ),
     path(
         "checklist/machine/<str:machine_id>/",
-        views.machine_checklist_history,
+        checklist.machine_checklist_history,
         name="machine_checklist_history",
     ),
     path(
         "checklist_template/",
-        views.checklist_template_admin,
+        checklist.checklist_template_admin,
         name="checklist_template_admin",
     ),
     path(
         "get_checklist_template/",
-        views.get_checklist_template,
+        checklist.get_checklist_template,
         name="get_checklist_template",
     ),
     path(
         "save_checklist_template/",
-        views.save_checklist_template,
+        checklist.save_checklist_template,
         name="save_checklist_template",
     ),
     path(
         "checklist/<uuid:checklist_id>/edit/",
-        views.edit_checklist,
+        checklist.edit_checklist,
         name="edit_checklist",
     ),
-    path("submit_checklist/", views.submit_checklist, name="submit_checklist"),
-    path("checklist_operator", views.checklist_operator, name="checklist_operator"),
+    path("submit_checklist/", checklist.submit_checklist, name="submit_checklist"),
+    path("checklist_operator", checklist.checklist_operator, name="checklist_operator"),
     path(
         "approve_checklist/<uuid:checklist_id>/",
-        views.approve_checklist,
+        checklist.approve_checklist,
         name="approve_checklist",
     ),
     path(
         "delete_checklist/<uuid:checklist_id>/",
-        views.delete_checklist,
+        checklist.delete_checklist,
         name="delete_checklist",
     ),
-    path("tools/", views.tool_list, name="tool_list"),
-    path("tools/add/", views.add_tool, name="add_tool"),
-    path("get-tool-info/", views.get_tool_info, name="get_tool_info"),
-    path("tools/<uuid:tool_id>/view/", views.view_tool, name="view_tool"),
-    path("tools/<uuid:tool_id>/edit/", views.edit_tool, name="edit_tool"),
-    path("tools/<uuid:tool_id>/delete/", views.delete_tool, name="delete_tool"),
+    path("tools/", calibration.tool_list, name="tool_list"),
+    path("tools/add/", calibration.add_tool, name="add_tool"),
+    path("get-tool-info/", calibration.get_tool_info, name="get_tool_info"),
+    path("tools/<uuid:tool_id>/view/", calibration.view_tool, name="view_tool"),
+    path("tools/<uuid:tool_id>/edit/", calibration.edit_tool, name="edit_tool"),
+    path("tools/<uuid:tool_id>/delete/", calibration.delete_tool, name="delete_tool"),
     path(
         "tools/<uuid:tool_id>/calibrate/",
-        views.add_calibration_detail,
+        calibration.add_calibration_detail,
         name="add_calibration",
     ),
     path(
         "get-frequency/",
-        views.get_calibration_frequency,
+        calibration.get_calibration_frequency,
         name="get_calibration_frequency",
     ),
     path(
         "calibrations/<uuid:cal_id>/delete/",
-        views.delete_calibration,
+        calibration.delete_calibration,
         name="delete_calibration",
     ),
+    path("metallurgy/create/", metallurgy.create_ticket, name="create_ticket"),
+    path("metallurgy/", metallurgy.metallurgy_dashboard, name="metallurgy_dashboard"),
+    path(
+        "metallurgy/fill/<str:report_register_no>/",
+        metallurgy.fill_metallurgy_form,
+        name="fill_metallurgy_form",
+    ),
+    path(
+        "metallurgy/view/<str:report_register_no>/",
+        metallurgy.view_ticket,
+        name="view_ticket",
+    ),
+    path("metallurgy/qr/<str:report_no>/", metallurgy.qr_view, name="qr_view"),
+    path(
+        "metallurgy/save-sheet/",
+        metallurgy.save_metallurgy_sheet,
+        name="save_metallurgy_sheet",
+    ),
+    path("metallurgy/qr-list/", metallurgy.qr_reference_list, name="qr_reference_list"),
+    path(
+        "metallurgy/qr-page/<str:reference_no>/",
+        metallurgy.generate_qr_page,
+        name="generate_qr_page",
+    ),
+    path(
+        "metallurgy/edit/<str:reference_no>/",
+        metallurgy.edit_ticket,
+        name="edit_ticket",
+    ),
+    path(
+        "metallurgy/report/<str:report_register_no>/",
+        metallurgy.view_metallurgy_report,
+        name="view_metallurgy_report",
+    ),
+    path(
+        "inspector/dashboard/",
+        metallurgy.inspector_dashboard,
+        name="inspector_dashboard",
+    ),
+    path(
+        "report/<str:report_register_no>/export-excel/",
+        metallurgy.export_metallurgy_excel,
+        name="export_metallurgy_excel",
+    ),
+    path(
+        "metallurgy/verify/<str:report_register_no>/",
+        metallurgy.verify_ticket,
+        name="verify_ticket",
+    ),
+    path(
+        "metallurgy/approve/<str:report_register_no>/",
+        metallurgy.approve_ticket,
+        name="approve_ticket",
+    ),
+    path(
+        "solve-ticket/",
+        metallurgy.solve_metallurgy_ticket,
+        name="solve_metallurgy_ticket",
+    ),
+    path("tools/create/", tools.tool_create, name="tool_create"),
+    path("tools/lists/", tools.list_tool, name="list_tools"),
+    path('toolset/create/', tools.create_toolset, name='create_toolset'),
+    path('toolsets/', tools.toolset_list_view, name='toolset-list'),
+    path("createuser/", create_user.createUser, name ="createuser"),
+    path("assignrole/", create_user.change_employee_role, name ="assignrole"),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

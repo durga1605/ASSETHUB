@@ -1,0 +1,31 @@
+.bgcolor {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.btn {
+    background-color: #bde268;
+}
+
+.form-required {
+    color: #d00;
+    margin-left: 2px;
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    .qr-section,
+    .qr-section * {
+        visibility: visible;
+    }
+
+    .qr-section {
+        position: absolute;
+        top: 30%;
+        left: 50%;
+        transform: translate(-50%, -30%);
+        text-align: center;
+    }
+}

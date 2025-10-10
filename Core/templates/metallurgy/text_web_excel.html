@@ -1,0 +1,36 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block body %}
+<meta charset="utf-8">
+<title>Luckysheet Demo</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/luckysheet@latest/dist/plugins/css/plugins.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/luckysheet@latest/dist/plugins/css/plugins.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/luckysheet@latest/dist/css/luckysheet.css" />
+<script src="https://cdn.jsdelivr.net/npm/luckysheet@latest/dist/plugins/js/plugin.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/luckysheet@latest/dist/luckysheet.umd.js"></script>
+
+<div id="luckysheet" style="margin:0;padding:0;position:absolute;width:100%;height:100%;left:0;top:0;"></div>
+
+<script>
+    luckysheet.create({
+        container: 'luckysheet',
+        data: [
+            {
+                name: "Sheet1",
+                celldata: [
+                    { r: 0, c: 0, v: { v: "Customer" } },
+                    { r: 0, c: 1, v: { v: "M/s REML" } },
+                    { r: 1, c: 0, v: { v: "Part Name" } },
+                    { r: 1, c: 1, v: { v: "FRONT SPROCKET" } },
+                    { r: 2, c: 0, v: { v: "Batch No" } },
+                    { r: 2, c: 1, v: { v: "2220 No5" } }
+                ],
+                row: 20,
+                column: 10
+            }
+        ]
+    });
+</script>
+
+{% endblock body %}

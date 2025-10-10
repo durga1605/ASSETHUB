@@ -1,19 +1,10 @@
 $(document).ready(function () {
-  new SlimSelect({
-    select: "#machine",
-  });
+  new SlimSelect({ select: "#machine" });
 });
 
 document.addEventListener("DOMContentLoaded", function () {
-  flatpickr("#toDate", {
-    dateFormat: "Y-m-d",
-    allowInput: true,
-  });
-
-  flatpickr("#fromDate", {
-    dateFormat: "Y-m-d",
-    allowInput: true,
-  });
+  flatpickr("#toDate", { dateFormat: "Y-m-d", allowInput: true });
+  flatpickr("#fromDate", { dateFormat: "Y-m-d", allowInput: true });
 });
 
 function loadChart() {
@@ -24,12 +15,25 @@ function loadChart() {
   const fromDate = document.getElementById("fromDate").value;
   const toDate = document.getElementById("toDate").value;
 
+  // ✅ Validation: Machine Selection
   if (!selectedMachines.length) {
-    alert("Please select at least one machine.");
+    Swal.fire({
+      icon: "error",
+      title: "No Machine Selected",
+      text: "Please select at least one machine to proceed.",
+      confirmButtonColor: "#d33",
+    });
     return;
   }
+
+  // ✅ Validation: Date Range
   if (!fromDate || !toDate || new Date(fromDate) > new Date(toDate)) {
-    alert("Please select a valid date range.");
+    Swal.fire({
+      icon: "error",
+      title: "Invalid Date Range",
+      text: "Please select a valid 'From Date' and 'To Date'.",
+      confirmButtonColor: "#d33",
+    });
     return;
   }
 
@@ -40,55 +44,56 @@ function loadChart() {
     dateList.push(start.toISOString().split("T")[0]);
     start.setDate(start.getDate() + 1);
   }
+
   const gradients = [
     {
       linearGradient: { x1: 0, y1: 0, x2: 1, y2: 1 },
       stops: [
         [0, "#00C9A7"],
         [1, "#92FE9D"],
-      ], // Teal → Light Green
+      ],
     },
     {
       linearGradient: { x1: 0, y1: 0, x2: 1, y2: 1 },
       stops: [
         [0, "#6A82FB"],
         [1, "#FC5C7D"],
-      ], // Blue → Pinkish (slight accent)
+      ],
     },
     {
       linearGradient: { x1: 0, y1: 0, x2: 1, y2: 1 },
       stops: [
         [0, "#43CEA2"],
         [1, "#185A9D"],
-      ], // Mint → Deep Blue
+      ],
     },
     {
       linearGradient: { x1: 0, y1: 0, x2: 1, y2: 1 },
       stops: [
         [0, "#38F9D7"],
         [1, "#43E97B"],
-      ], // Aqua → Fresh Green
+      ],
     },
     {
       linearGradient: { x1: 0, y1: 0, x2: 1, y2: 1 },
       stops: [
         [0, "#3CA55C"],
         [1, "#B5AC49"],
-      ], // Jungle Green → Olive Green
+      ],
     },
     {
       linearGradient: { x1: 0, y1: 0, x2: 1, y2: 1 },
       stops: [
         [0, "#2BC0E4"],
         [1, "#EAECC6"],
-      ], // Sky Blue → Pale
+      ],
     },
     {
       linearGradient: { x1: 0, y1: 0, x2: 1, y2: 1 },
       stops: [
         [0, "#00F260"],
         [1, "#0575E6"],
-      ], // Neon Green → Royal Blue
+      ],
     },
   ];
 
@@ -123,26 +128,11 @@ function loadChart() {
   Highcharts.chart("chartContainer", {
     chart: { backgroundColor: "#fcfcfc" },
     title: { text: "" },
-    xAxis: {
-      categories: dateList,
-      title: { text: "Date" },
-    },
-    yAxis: {
-      title: { text: "Power Consumption (Watts)" },
-    },
-    credits: {
-      enabled: false,
-    },
-    tooltip: {
-      shared: true,
-      valueSuffix: " W",
-    },
-    plotOptions: {
-      column: {
-        borderRadius: 5,
-        pointPadding: 0.1,
-      },
-    },
+    xAxis: { categories: dateList, title: { text: "Date" } },
+    yAxis: { title: { text: "Power Consumption (Watts)" } },
+    credits: { enabled: false },
+    tooltip: { shared: true, valueSuffix: " W" },
+    plotOptions: { column: { borderRadius: 5, pointPadding: 0.1 } },
     series: [...machineSeries, averageLine],
   });
 
@@ -153,17 +143,10 @@ function loadChart() {
   }));
 
   Highcharts.chart("donutContainer", {
-    chart: {
-      type: "pie",
-      backgroundColor: "#fcfcfc",
-    },
+    chart: { type: "pie", backgroundColor: "#fcfcfc" },
     title: { text: "" },
-    tooltip: {
-      pointFormat: "{series.name}: <b>{point.y} W</b>",
-    },
-    credits: {
-      enabled: false,
-    },
+    tooltip: { pointFormat: "{series.name}: <b>{point.y} W</b>" },
+    credits: { enabled: false },
     plotOptions: {
       pie: {
         innerSize: "70%",
@@ -174,12 +157,7 @@ function loadChart() {
         },
       },
     },
-    series: [
-      {
-        name: "Total",
-        data: donutData,
-      },
-    ],
+    series: [{ name: "Total", data: donutData }],
   });
 }
 
@@ -189,8 +167,5 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 $(document).ready(function () {
-  $("#machine").select2({
-    placeholder: "Select Machine(s)",
-    width: "resolve",
-  });
+  $("#machine").select2({ placeholder: "Select Machine(s)", width: "resolve" });
 });

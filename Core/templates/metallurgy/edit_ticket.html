@@ -1,0 +1,78 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/edit_ticket.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
+                    <h5>Edit Metallurgy Ticket</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Date</label>
+                                <input type="date" name="date" value="{{ ticket.date|date:'Y-m-d' }}" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Shift</label>
+                                <select name="shift" class="form-select" required>
+                                    <option value="I" '{% if ticket.shift == "I" %}selected{% endif %}'>I</option>
+                                    <option value="II" '{% if ticket.shift == "II" %}selected{% endif %}'>II</option>
+                                    <option value="III" '{% if ticket.shift == "III" %}selected{% endif %}'>III</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Received From</label>
+                                <input type="text" autocomplete="off" name="received_from" value="{{ ticket.received_from }}" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Part Number</label>
+                                <input type="text" autocomplete="off" name="part_number" value="{{ ticket.part_number }}" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Part Name</label>
+                                <input type="text" autocomplete="off" name="part_name" value="{{ ticket.part_name }}" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Sampling Qty</label>
+                                <input type="number" autocomplete="off" name="sampling_qty" value="{{ ticket.sampling_qty }}" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">IOM Ref No</label>
+                                <input type="text" autocomplete="off" name="iom_ref_no" value="{{ ticket.iom_ref_no }}" class="form-control">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Process</label>
+                                <input type="text" autocomplete="off" name="process" value="{{ ticket.process }}" class="form-control">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Vendor</label>
+                                <input type="text" autocomplete="off" name="vendor" value="{{ ticket.vendor_details }}" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Batch Number</label>
+                                <input type="text" autocomplete="off" name="batch_number" value="{{ ticket.batch_number }}" class="form-control">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Batch Qty</label>
+                                <input type="number" autocomplete="off" name="batch_qty" value="{{ ticket.batch_qty }}" class="form-control">
+                            </div>
+                        </div>
+
+                        <div class="mt-4 text-center">
+                            <a href="{% url 'qr_reference_list' %}" class="btn btn-danger">Cancel</a>
+                            <button type="submit" class="btn ">Update Ticket</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock body%}

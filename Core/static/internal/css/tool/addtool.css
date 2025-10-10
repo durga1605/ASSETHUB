@@ -1,0 +1,25 @@
+.btn {
+    background-color: #bde268;
+}
+
+.bgcolor {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.form-card {
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.form-inline input,
+.form-inline select {
+    width: 100%;
+}
+
+.remove-btn {
+    margin-top: 30px;
+}
+
+.add-process-btn {
+    float: right;
+}

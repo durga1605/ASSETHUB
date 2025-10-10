@@ -1,3 +1,75 @@
 .sidebar {
     background-color: #222b45;
 }
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 2px;
+    text-decoration: none;
+    background-color: transparent;
+    color: #adb5bd;
+    /* transition: all 0.2s ease; */
+    font-weight: 500;
+    width: 100;
+}
+
+.sidebar-link i,
+.sidebar-link .icon-box {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-right: 12px;
+    font-size: 16px;
+    background-color: transparent;
+    color: #adb5bd;
+    border-radius: 2px;
+}
+
+.sidebar-link:hover,
+.sidebar-link.active {
+    background-color: #f0eee9;
+    color: #000000 !important;
+}
+
+.sidebar-link:hover .sub-item,
+.sidebar-link.active .sub-item,
+.sidebar-link:hover .sidebar-label,
+.sidebar-link.active .sidebar-label {
+
+    color: #000000 !important;
+    font-weight: 800;
+}
+
+.sidebar-link:hover i,
+.sidebar-link.active i,
+.sidebar-link i,
+.sidebar-link .icon-box {
+    color: #adb5bd;
+    background-color: transparent;
+}
+
+.sidebar-link:hover i,
+.sidebar-link.active i,
+.sidebar-link:hover .icon-box,
+.sidebar-link.active .icon-box {
+    color: #000000;
+    background-color: transparent;
+}
+
+.submenu {
+    padding-left: 15px;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.caret {
+    transition: transform 0.3s ease;
+    display: inline-block;
+}
+
+.caret.rotate {
+    transform: rotate(90deg);
+}

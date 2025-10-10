@@ -18,7 +18,6 @@
                     </h4>
                 </div>
                 <div class="card-body">
-                    <!-- QR Section -->
                     <div id="qrSection">
                         <div class="row">
                             <div class="col-md-4 mb-3">
@@ -35,7 +34,6 @@
                         </div>
                     </div>
 
-                    <!-- Checklist Form -->
                     <form id="checklistForm" method="POST" enctype="multipart/form-data" action="{% url 'submit_checklist' %}" style="display: none;">
                         {% csrf_token %}
                         <input type="hidden" name="operatorQR" id="hiddenOperatorQR">
@@ -47,7 +45,6 @@
                     </form>
                 </div>
 
-                <!-- Submit Button in Footer -->
                 <div class="card-footer d-flex justify-content-center">
                     <button type="submit" form="checklistForm" id="submitBtn" class="btn btn-success" style="display: none;">
                         Submit
@@ -58,4 +55,4 @@
     </div>
 </div>
 <script src="{% static 'internal/js/checklistoperator/checklistoperator.js' %}"></script>
-{% endblock %}
+{% endblock body%}

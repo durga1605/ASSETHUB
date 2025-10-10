@@ -2,10 +2,11 @@
 
 import uuid
 from datetime import date
-from django.db import models
+
 from django.contrib.auth import get_user_model
-from django.utils.timezone import now
+from django.db import models
 from django.utils import timezone
+from django.utils.timezone import now
 
 User = get_user_model()
 
@@ -80,15 +81,10 @@ class ServiceRequest(models.Model):
         ("In Progress", "In Progress"),
         ("Completed", "Completed"),
     ]
-    id = models.UUIDField(
-        primary_key=True,
-        default=uuid.uuid4,
-        editable=False,
-    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     service_started = models.BooleanField(default=False)
-    service_number = models.CharField(
-        max_length=100, unique=True, blank=False, default="SR-0000"
-    )
+    service_number = models.CharField(max_length=100, unique=True, default="SR-0000")
     machine_id = models.CharField(max_length=100, default="UNKNOWN")
     machine_name = models.CharField(max_length=255)
     error_date = models.DateTimeField(null=True, blank=True)
@@ -109,6 +105,7 @@ class ServiceRequest(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
     def get_all_status_durations(self):
+        """Return a dictionary with durations for each status (created, in progress, completed)."""
         current = now()
         durations = {"created": None, "in_progress": None, "completed": None}
 
@@ -118,9 +115,9 @@ class ServiceRequest(models.Model):
             total_minutes = delta.total_seconds() / 60
             if total_minutes < 1:
                 return "less than a minute"
-            elif total_minutes < 60:
+            if total_minutes < 60:
                 return f"{int(total_minutes)} minute(s)"
-            elif total_minutes < 1440:
+            if total_minutes < 1440:
                 return f"{total_minutes / 60:.1f} hour(s)"
             else:
                 return f"{total_minutes / 1440:.1f} day(s)"
@@ -141,9 +138,7 @@ class ServiceRequest(models.Model):
         return durations
 
     def save(self, *args, **kwargs):
-        if self.status.lower() == "in progress" and not self.in_progress_at:
-            self.in_progress_at = now()
-
+        """Override save to set completed_at and completed_date if status is completed."""
         if self.status.lower() == "completed":
             if not self.completed_at:
                 self.completed_at = now()
@@ -152,14 +147,17 @@ class ServiceRequest(models.Model):
         super().save(*args, **kwargs)
 
     def mark_in_progress(self):
+        """Mark the service request as in progress and set in_progress_at."""
+        print("📌 mark_in_progress called")
         if self.status == "Created":
             self.status = "In Progress"
-            if not self.in_progress_at:
-                self.in_progress_at = timezone.now()
-            self.save(update_fields=["status", "in_progress_at"])
+        if not self.in_progress_at:
+            self.in_progress_at = now()
+        self.save(update_fields=["status", "in_progress_at"])
 
     def __str__(self):
-        return f"Image  uploaded on {self.uploaded_at}"
+        """String representation of the service request."""
+        return f"Image uploaded on {self.uploaded_at}"
 
 
 class ServiceTask(models.Model):
@@ -266,8 +264,10 @@ class WeeklyPowerUsage(models.Model):
 
 
 class ChecklistSubmission(models.Model):
+    """Model representing a checklist submission."""
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    operator_qr = models.CharField(max_length=100)
+    operator_qr = models.IntegerField()
     machine = models.ForeignKey(Asset, on_delete=models.CASCADE)
     submitted_at = models.DateTimeField(auto_now_add=True)
     approved_by = models.ForeignKey(
@@ -280,6 +280,8 @@ class ChecklistSubmission(models.Model):
 
 
 class ChecklistItem(models.Model):
+    """Model representing an item in a checklist submission."""
+
     submission = models.ForeignKey(
         ChecklistSubmission, on_delete=models.CASCADE, related_name="items"
     )
@@ -293,7 +295,9 @@ class ChecklistItem(models.Model):
 
 
 class ChecklistTemplate(models.Model):
-    machine_type = models.CharField(max_length=100)
+    """Model representing a checklist template for a machine type."""
+
+    machine_type = models.CharField(max_length=50)
     label = models.CharField(max_length=255, null=True, blank=True)
     example_image = models.ImageField(
         upload_to="checklist_examples/",
@@ -304,3 +308,182 @@ class ChecklistTemplate(models.Model):
 
     def __str__(self):
         return f"{self.machine_type} - {self.label}"
+
+
+def generate_report_no():
+    """Generate the next unique report register number for MetallurgyTicket."""
+    last = MetallurgyTicket.objects.order_by("id").last()
+    if not last:
+        return "OS-E-01"
+    last_no = int(last.report_register_no.split("-")[-1])
+    return f"OS-E-{str(last_no + 1).zfill(2)}"
+
+
+class MetallurgyTicket(models.Model):
+    """Model representing a metallurgy ticket/report."""
+
+    STATUS_CHOICES = [
+        ("created", "Created"),
+        ("received", "Received"),
+        ("solved", "Solved"),
+    ]
+    SURFACE_SCALE_CHOICES = [
+            ("HRC", "HRC"),
+            ("HV", "HV"),
+            ("HRA", "HRA"),
+    ]
+    CORE_SCALE_CHOICES = [
+        ("HRC", "HRC"),
+        ("HV", "HV"),
+    ]
+    BATCH_QTY_CHOICE =[
+        ("Kg's","Kg's"),
+        ("No's", "No's"),
+    ]
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="created")
+    date = models.DateField(default=timezone.now)
+    shift = models.CharField(max_length=1, default="I")
+    report_register_no = models.CharField(
+        max_length=20, default=generate_report_no, unique=True
+    )
+    received_from = models.CharField(max_length=100, default="GEAR INWARD")
+    part_number = models.CharField(max_length=50)
+    part_name = models.CharField(max_length=100, null=True)
+    sampling_qty = models.IntegerField()
+    # iom_ref_no = models.CharField(max_length=100)
+    process = models.CharField(max_length=100)
+    vendor_details = models.CharField(max_length=100)
+    batch_number = models.CharField(max_length=50)
+    batch_qty = models.IntegerField()
+    batch_qty_scale = models.CharField(max_length=5, choices=BATCH_QTY_CHOICE, default="Kg's")
+    result = models.CharField(max_length=20, default="OK")
+    inspected_by = models.CharField(max_length=100)
+    # inspected_date = models.DateField(default=timezone.now)
+    verified_by = models.CharField(max_length=100, null=True, blank=True)
+    approved_by = models.CharField(max_length=100, null=True, blank=True)
+    report_pdf = models.FileField(upload_to="met_reports/", null=True, blank=True)
+    remarks = models.TextField(blank=True)
+    sheet_json = models.JSONField(null=True, blank=True)
+    reference_no = models.CharField(max_length=50, unique=True, blank=True, null=True)
+    qr_generated = models.BooleanField(default=False)
+    qr_code_image = models.ImageField(upload_to="qr_codes/", null=True, blank=True)
+    spec_surface_min = models.CharField(max_length=20, null=True, blank=True)
+    spec_surface_max = models.CharField(max_length=20, null=True, blank=True)
+    spec_surface_scale = models.CharField(max_length=3, choices=SURFACE_SCALE_CHOICES , default="HRC")
+    spec_core_min = models.CharField(max_length=20, null=True, blank=True)
+    spec_core_max = models.CharField(max_length=20, null=True, blank=True)
+    spec_core_scale = models.CharField(max_length=3, choices=CORE_SCALE_CHOICES , default="HRC")
+    spec_casedepth_min = models.CharField(max_length=20, null=True, blank=True)
+    spec_casedepth_max = models.CharField(max_length=20, null=True, blank=True)
+    spec_casedepth_scale = models.CharField(max_length=2, default="mm")
+    case_micro_spec = models.CharField(max_length=20, null=True, blank=True)
+    core_micro_spec = models.CharField(max_length=20, null=True, blank=True)
+    spec_gbo = models.CharField(max_length=20, null=True, blank=True)
+    spec_carbide = models.CharField(max_length=20, null=True, blank=True)
+
+    part_image = models.ImageField(upload_to='part_images/', blank=True, null=True)
+    
+    def __str__(self):
+        """Return the report register number as string representation."""
+        return self.report_register_no
+    
+    def save(self, *args, **kwargs):
+        if self.pk:  # Existing ticket
+            old_status = MetallurgyTicket.objects.get(pk=self.pk).status
+            if old_status == "solved" and self.status in ["created", "received"]:
+                raise ValueError("Cannot change status from 'solved' to a previous state.")
+        super().save(*args, **kwargs)
+
+
+class MetallurgyReport(models.Model):
+    """Model representing the detailed metallurgical inspection report linked to a ticket."""
+
+    ticket = models.OneToOneField(
+        MetallurgyTicket, on_delete=models.CASCADE, related_name="report"
+    )
+    # Hardness values
+    surface_hardness = models.CharField(max_length=50)
+    core_hardness = models.CharField(max_length=50)
+    effective_case_depth = models.CharField(max_length=50)
+
+    # Traverse observation points like R1, R2, S1, S2...
+    traverse_values = models.JSONField(default=dict)  # {"R1": 61.5, "S1": 59.8, ...}
+    inspected_date = models.DateField(default=timezone.now)
+    # Microstructure photos
+    micro_photo_case = models.ImageField(
+        upload_to="metallurgy/photos/", null=True, blank=True
+    )
+    micro_photo_core = models.ImageField(
+        upload_to="metallurgy/photos/", null=True, blank=True
+    )
+    micro_other = models.ImageField(
+        upload_to="metallurgy/photos/", null=True, blank=True
+    )
+
+    observation_table = models.JSONField(blank=True, null=True)
+
+    # Final Judgement
+    disposition = models.CharField(
+        max_length=20, choices=[("Completed", "Completed"), ("In Progress", "In Progress") ,("Hold", "Hold")]
+    )
+    remarks = models.TextField(blank=True, null=True)
+    cut_off_value = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        default=500,
+        help_text="Cut off value for case depth graph",
+    )
+    instruments_used = models.JSONField(
+        default=list,
+        help_text="List of instruments used during inspection"
+    )
+    case_micro = models.CharField(max_length=255, null=True, blank=True)
+    core_micro = models.CharField(max_length=255, null=True, blank=True)
+    gbo = models.CharField(max_length=50, null=True, blank=True)
+    # Verification flow
+    checked_by = models.CharField(max_length=100, null=True, blank=True)
+    verified_by = models.CharField(max_length=100, null=True, blank=True)
+    approved_by = models.CharField(max_length=100, null=True, blank=True)
+
+    # Submission info
+    submitted_by = models.CharField(max_length=100)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Report for {self.ticket.report_register_no}"
+
+
+class Tool(models.Model):
+    """Model representing a tool."""
+
+    tool_no = models.CharField(
+        max_length=50, unique=True, null=True, blank=True
+    )  # Tool Number
+    tool_name = models.CharField(max_length=100, null=True, blank=True)  # Tool Name
+    tool_life_count = models.PositiveIntegerField(
+        null=True, blank=True
+    )  # Tool Life (Count)
+
+    STATUS_CHOICES = [
+        ("Available", "Available"),
+        ("In Use", "In Use"),
+        ("Damaged", "Damaged"),
+        ("Maintenance", "Maintenance"),
+    ]
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="Available",
+        null=True,
+        blank=True,
+    )
+
+    def __str__(self):
+        return f"{self.tool_no} - {self.tool_name}"
+
+class ToolSet(models.Model):
+    part_name = models.CharField(max_length=100)
+    child_tools = models.ManyToManyField(Tool)
+
+    def __str__(self):
+        return self.part_name

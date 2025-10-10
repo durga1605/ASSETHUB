@@ -8,3 +8,8 @@ register = template.Library()
 def my_upper(value):
     """Convert a string to uppercase."""
     return value.upper()
+
+@register.filter(name="in_list")
+def in_list(value, arg):
+    """Check if value is present in a comma-separated string arg."""
+    return value in arg.split(",")

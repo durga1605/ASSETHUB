@@ -6,17 +6,11 @@ document.addEventListener("DOMContentLoaded", function () {
     allowInput: true,
   });
 
-  // Set current datetime to startDate
-  const startInput = document.getElementById("startDate");
-  if (startInput) {
-    const now = new Date();
-    const formattedNow = now.toISOString().slice(0, 16).replace("T", " ");
-    startInput.value = formattedNow;
-  }
-
   // Calculate total hours
+  const startInput = document.getElementById("startDate");
   const endInput = document.getElementById("endDate");
   const totalHoursInput = document.getElementById("total_hours");
+
   if (endInput && totalHoursInput && startInput) {
     endInput.addEventListener("change", function () {
       const start = new Date(startInput.value);

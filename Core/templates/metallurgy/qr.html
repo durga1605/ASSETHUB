@@ -1,0 +1,207 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/qr.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5 shadow">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
+                    <h5 class="mb-0">Metallurgy Ticket Details</h5>
+                    <a href="{% url 'qr_reference_list' %}" class="btn btn-sm btn-light fw-extrabold">Back</a>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Date:</label>
+                            <p class="form-control-plaintext">{{ ticket.date|date:"d-m-Y" }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Shift:</label>
+                            <p class="form-control-plaintext">{{ ticket.shift }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Received From:</label>
+                            <p class="form-control-plaintext">{{ ticket.received_from }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Part Number:</label>
+                            <p class="form-control-plaintext">{{ ticket.part_number }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Part Name:</label>
+                            <p class="form-control-plaintext">{{ ticket.part_name }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Sampling Quantity:</label>
+                            <p class="form-control-plaintext">{{ ticket.sampling_qty }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">IOM Ref No:</label>
+                            <p class="form-control-plaintext">{{ ticket.reference_no }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Process:</label>
+                            <p class="form-control-plaintext">{{ ticket.process }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Vendor:</label>
+                            <p class="form-control-plaintext">{{ ticket.vendor_details }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Batch Number:</label>
+                            <p class="form-control-plaintext">{{ ticket.batch_number }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Batch Quantity:</label>
+                            <p class="form-control-plaintext">{{ ticket.batch_qty }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Report Register No:</label>
+                            <p class="form-control-plaintext">{{ ticket.report_register_no }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Reference No:</label>
+                            <p class="form-control-plaintext">{{ ticket.reference_no }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(Surface):</label>
+                            <p class="form-control-plaintext">{{ ticket.spec_surface_min }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(Core):</label>
+                            <p class="form-control-plaintext">{{ ticket.spec_surface_max }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(Effective Case depth):</label>
+                            <p class="form-control-plaintext">{{ ticket.spec_core_min }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(Case Micro):</label>
+                            <p class="form-control-plaintext">{{ ticket.spec_core_max }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(Core Micro):</label>
+                            <p class="form-control-plaintext">{{ ticket.spec_casedepth_min }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(GBO):</label>
+                            <p class="form-control-plaintext">{{ ticket.spec_casedepth_max }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(Case Micro):</label>
+                            <p class="form-control-plaintext">{{ ticket.case_micro_spec }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(Core Micro):</label>
+                            <p class="form-control-plaintext">{{ ticket.core_micro_spec }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(GBO):</label>
+                            <p class="form-control-plaintext">{{ ticket.spec_gbo }}</p>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bolder">Spec(Carbide):</label>
+                            <p class="form-control-plaintext">{{ ticket.spec_carbide }}</p>
+                        </div>
+                    </div>
+
+                </div>
+                {% if not qr_generated %}
+                <div class="text-center mt-3 mb-4">
+                    <a href="?generate=1" class="btn btn-success">
+                        <i class="fas fa-qrcode"></i> Generate QR
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if qr_generated %}
+                <div class="text-center mt-4">
+                    <div class="alert alert-success w-50 mx-auto fw-bold" role="alert">
+                        ✅ QR generated successfully.
+                    </div>
+                    <h6 class="fw-bold">QR Code:</h6>
+                    <img id="ticketQrImg" src="data:image/png;base64,{{ qr_base64 }}" alt="QR Code" class="img-fluid border p-1 bg-white" style="max-width:200px;">
+                    <div class="mt-3 mb-3">
+                        <button type="button" class="btn btn-outline-primary btn-sm me-2" id="printTicketQr" data-part-info="{{ ticket.part_number }} - {{ ticket.part_name }}">
+                            <i class="fas fa-print"></i> Print
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" id="downloadTicketQr" data-part-info="{{ ticket.part_number }} - {{ ticket.part_name }}" data-filename=" QR_{{ ticket.reference_no }}.png">
+                            <i class="fas fa-download"></i> Download
+                        </button>
+
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.getElementById("printTicketQr")?.addEventListener("click", function () {
+        const qrImage = document.getElementById("ticketQrImg");
+        const partInfo = this.getAttribute("data-part-info");
+
+        const win = window.open('', '_blank');
+        win.document.write(`
+        <html>
+        <head>
+            <title>Print QR</title>
+            <style>
+                @media print {
+                    body { text-align: center; margin: 0; padding: 0; }
+                    img { width: 5cm; height: 5cm; margin-top: 1cm; }
+                    .info { font-size: 14pt; margin-top: 0.5cm; }
+                }
+            </style>
+        </head>
+        <body>
+            <img src="${qrImage.src}" />
+            <div class="info"><strong>${partInfo}</strong></div>
+        </body>
+        </html>
+    `);
+        win.document.close();
+        win.focus();
+        win.print();
+        win.close();
+    });
+    document.getElementById("downloadTicketQr")?.addEventListener("click", function () {
+        const qrImage = document.getElementById("ticketQrImg");
+        const partInfo = this.getAttribute("data-part-info");
+
+        // File name (can stay same as before)
+        const fileName = `QR_{{ ticket.reference_no }}.png`;
+
+        // Canvas size (QR + text space)
+        const dpi = 96; // standard DPI
+        const cmToPx = cm => cm * dpi / 2.54;
+        const qrSize = cmToPx(4); // QR size = 4 cm
+        const textHeight = 40; // space for text
+        const canvas = document.createElement("canvas");
+
+        canvas.width = qrSize;
+        canvas.height = qrSize + textHeight;
+
+        const ctx = canvas.getContext("2d");
+
+        // Draw QR (centered horizontally)
+        ctx.drawImage(qrImage, 0, 0, qrSize, qrSize);
+
+        // Draw part info text below QR
+        ctx.font = "bold 12px Arial";
+        ctx.fillStyle = "black";
+        ctx.textAlign = "center";
+        ctx.fillText(partInfo, qrSize / 2, qrSize + 25);
+
+        // Download image
+        const link = document.createElement("a");
+        link.download = fileName;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+    });
+
+</script>
+
+{% endblock body%}

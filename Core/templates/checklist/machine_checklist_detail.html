@@ -12,7 +12,7 @@
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header text-white rounded d-flex justify-content-between align-items-center bgcolor">
-                    <h4>All Checklists for {{ machine.machine_id }} ({{ machine.machine_type }})</h4>
+                    <h5>All Checklists for {{ machine.machine_id }} ({{ machine.machine_type }})</h5>
                 </div>
                 <div class="card-body table-responsive">
                     <table id="historyTable" class="table table-striped table-hover">
@@ -38,7 +38,7 @@
                                     <a href="{% url 'checklist_detail' checklist_id=s.id %}" class="btn btn-sm btn-info" title="View">
                                         <i class="fa fa-eye"></i>
                                     </a>
-                                    <a href="{% url 'edit_checklist' s.id %}" class="btn btn-sm btn-warning" title="Edit">
+                                    <a href="{% url 'edit_checklist' checklist_id=s.id %}" class="btn btn-sm btn-warning" title="Edit">
                                         <i class="fa fa-edit"></i>
                                     </a>
                                     <a href="{% url 'delete_checklist' s.id %}" class="btn btn-sm btn-danger btn-delete-checklist" title="Delete">

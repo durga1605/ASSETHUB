@@ -13,18 +13,15 @@
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
-                    <h4 class="mb-0">Calibration Tools</h4>
-                    <a href="{% url 'add_tool' %}" class="btn">
-                        Add Tool
-                    </a>
+                    <h5 class="mb-0">Calibration Tools</h5>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table id="toolTable" class="table table-striped table-hover">
                             <thead>
                                 <tr>
-                                    <th class="fs-6">Tool Name</th>
-                                    <th class="fs-6">Tool ID</th>
+                                    <th class="fs-6">Instrument Name</th>
+                                    <th class="fs-6">Instrument ID</th>
                                     <th class="fs-6">Purchase Date</th>
                                     <th class="fs-6">Calibration Frequency</th>
                                     <th class="fs-6">Planned Calibration</th>
@@ -67,8 +64,6 @@
     </div>
 </div>
 
-<!-- Scripts -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/calibration/tool_list.js' %}"></script>
 {% endblock body %}

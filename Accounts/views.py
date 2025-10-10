@@ -32,15 +32,16 @@ def AuthSignIn(request):
     storage.used = True
 
     if request.user.is_authenticated:
-        return redirect(request.GET.get("next", "index"))
+        return redirect(request.GET.get("next", "home"))
 
-    employee_code = None
+    employee_code = False
 
     if request.method == "POST":
         try:
             employee_code = request.POST["username"]
             password = request.POST["password"]
 
+            # Step 1: Token generation
             loginApi = settings.LOGINAPI
             response = requests.post(
                 loginApi, json={"apitype": "accesstoken"}, timeout=10
@@ -48,43 +49,46 @@ def AuthSignIn(request):
 
             if response.status_code != 200:
                 messages.error(request, "AMS Api Failed")
-                CreateLog(request, 1, f"AMS API failed for {employee_code}")
-                return render(request, "auth/login.html")
+                CreateLog(request, 1, f"AMS Api failed for {employee_code}")
+                return render(request, "auth_signin.html")
 
-            token = response.json().get("token")
+            api_data = response.json()
+            token = api_data["token"]
 
+            # Step 2: Authentication with token
             auth_json = {
                 "apitype": "login",
                 "username": employee_code,
                 "password": password,
                 "token": token,
             }
+            auth_status = requests.post(loginApi, json=auth_json, timeout=10).json()
 
-            auth_datas = requests.post(loginApi, json=auth_json, timeout=10).json()
-
-            if auth_datas.get("result"):
+            if auth_status["result"]:
+                # Step 3: Extract user data
                 user_data = {
-                    "employeename": auth_datas["employeename"],
-                    "gender": auth_datas["gender"],
-                    "employee_doj": auth_datas["employee_doj"],
-                    "employee_dob": auth_datas["employee_dob"],
-                    "approver_id": auth_datas["approver_id"],
-                    "departmentcode": auth_datas["departmentcode"],
-                    "departmentname": auth_datas["departmentname"],
-                    "designationcode": auth_datas["designationcode"],
-                    "designationname": auth_datas["designationname"],
-                    "locationcode": auth_datas["locationcode"],
-                    "locationname": auth_datas["locationname"],
-                    "division_code": auth_datas["division_code"],
-                    "division_name": auth_datas["division_name"],
-                    "grade_code": auth_datas["grade_code"],
-                    "grade_name": auth_datas["grade_name"],
-                    "section_code": auth_datas["section_code"],
-                    "section_name": auth_datas["section_name"],
-                    "mobile": auth_datas["mobile"],
-                    "email_id": auth_datas["email_id"],
+                    "employeename": auth_status["employeename"],
+                    "gender": auth_status["gender"],
+                    "employee_doj": auth_status["employee_doj"],
+                    "employee_dob": auth_status["employee_dob"],
+                    "approver_id": auth_status["approver_id"],
+                    "departmentcode": auth_status["departmentcode"],
+                    "departmentname": auth_status["departmentname"],
+                    "designationcode": auth_status["designationcode"],
+                    "designationname": auth_status["designationname"],
+                    "locationcode": auth_status["locationcode"],
+                    "locationname": auth_status["locationname"],
+                    "division_code": auth_status["division_code"],
+                    "division_name": auth_status["division_name"],
+                    "grade_code": auth_status["grade_code"],
+                    "grade_name": auth_status["grade_name"],
+                    "section_code": auth_status["section_code"],
+                    "section_name": auth_status["section_name"],
+                    "mobile": auth_status["mobile"],
+                    "email_id": auth_status["email_id"],
                 }
 
+                # Step 4: Create related objects (plant, department, etc.)
                 plant = (
                     create_plant(user_data["locationcode"], user_data["locationname"])
                     if user_data["locationcode"]
@@ -122,105 +126,96 @@ def AuthSignIn(request):
                     else None
                 )
 
-                if User.objects.filter(username=employee_code).exists():
-                    user = User.objects.get(username=employee_code)
-                    login(request, user)
+                # Step 5: Ensure Django user exists
+                user, created = User.objects.get_or_create(
+                    username=employee_code,
+                    defaults={"first_name": user_data["employeename"]},
+                )
+                if created:
+                    user.set_unusable_password()
+                    user.save()
 
-                    try:
-                        amsUser = Employee.objects.get(employee_code=user)
-                    except Employee.DoesNotExist:
-                        amsUser = None
-
-                    if amsUser:
-                        fields_to_update = {
-                            "plant": plant,
-                            "department": department,
-                            "division": division,
-                            "designation": designation,
-                            "grade": grade,
-                            "section": section,
-                            "employee_name": user_data["employeename"],
-                            "gender": user_data["gender"],
-                            "doj": (
-                                timezone.datetime.strptime(
-                                    user_data["employee_doj"], "%Y-%m-%d"
-                                )
-                                if user_data["employee_doj"]
-                                else None
-                            ),
-                            "dob": (
-                                timezone.datetime.strptime(
-                                    user_data["employee_dob"], "%Y-%m-%d"
-                                )
-                                if user_data["employee_dob"]
-                                else None
-                            ),
-                        }
-                        for field, value in fields_to_update.items():
-                            if getattr(amsUser, field) != value:
-                                setattr(amsUser, field, value)
-                        amsUser.save()
-
-                    CreateLog(request, 0, "Logged On")
-                    response = redirect(request.GET.get("next", "index"))
-                    response.set_cookie(
-                        "prev_amsUser", employee_code, max_age=60 * 60 * 60
+                # Step 6: Ensure Employee exists
+                AssetUser = Employee.objects.filter(employee_code=user).first()
+                if not AssetUser:
+                    AssetUser = Employee.objects.create(
+                        employee_code=user,
+                        employee_name=user_data["employeename"],
+                        role=Role.objects.get(role_id="1"),
+                        plant=plant,
+                        department=department,
+                        division=division,
+                        designation=designation,
+                        grade=grade,
+                        section=section,
+                        gender=user_data["gender"] or None,
+                        mobile=user_data["mobile"] or None,
+                        email=(
+                            str(user_data["email_id"]).lower()
+                            if user_data["email_id"]
+                            else None
+                        ),
+                        dob=(
+                            timezone.datetime.strptime(
+                                user_data["employee_dob"], "%Y-%m-%d"
+                            )
+                            if user_data["employee_dob"]
+                            else None
+                        ),
+                        doj=(
+                            timezone.datetime.strptime(
+                                user_data["employee_doj"], "%Y-%m-%d"
+                            )
+                            if user_data["employee_doj"]
+                            else None
+                        ),
                     )
-                    return response
-
-                dj_user = User.objects.create(
-                    username=employee_code, first_name=user_data["employeename"]
-                )
-                dj_user.set_unusable_password()
-                dj_user.save()
-
-                amsUser = Employee.objects.create(
-                    employee_code=dj_user,
-                    employee_name=user_data["employeename"],
-                    role=Role.objects.get(role_id="1"),
-                    plant=plant,
-                    department=department,
-                    division=division,
-                    designation=designation,
-                    grade=grade,
-                    section=section,
-                    gender=user_data["gender"] or None,
-                    mobile=user_data["mobile"] or None,
-                    email=(
-                        str(user_data["email_id"]).lower()
-                        if user_data["email_id"]
-                        else None
-                    ),
-                    dob=(
-                        timezone.datetime.strptime(
+                else:
+                    # Update Employee data
+                    fields_to_update = {
+                        "plant": plant,
+                        "department": department,
+                        "division": division,
+                        "designation": designation,
+                        "grade": grade,
+                        "section": section,
+                        "employee_name": user_data["employeename"],
+                        "gender": user_data["gender"],
+                        "doj": (
+                            timezone.datetime.strptime(
+                                user_data["employee_doj"], "%Y-%m-%d"
+                            )
+                            if user_data["employee_doj"]
+                            else None
+                        ),
+                        "dob": timezone.datetime.strptime(
                             user_data["employee_dob"], "%Y-%m-%d"
-                        )
-                        if user_data["employee_dob"]
-                        else None
-                    ),
-                    doj=(
-                        timezone.datetime.strptime(
-                            user_data["employee_doj"], "%Y-%m-%d"
-                        )
-                        if user_data["employee_doj"]
-                        else None
-                    ),
-                )
+                        ),
+                    }
 
-                login(request, dj_user)
+                    for field, value in fields_to_update.items():
+                        if getattr(AssetUser, field) != value:
+                            setattr(AssetUser, field, value)
+                    AssetUser.save()
+
+                # Step 7: Login & redirect
+                login(request, user)
                 CreateLog(request, 0, "Logged On")
-                response = redirect(request.GET.get("next", "index"))
-                response.set_cookie("prev_amsUser", employee_code, max_age=60 * 60 * 60)
+
+                response = redirect(request.GET.get("next", "home"))
+                response.set_cookie(
+                    "prev_AssetUser", employee_code, max_age=60 * 60 * 60
+                )
                 return response
 
-            if auth_datas.get("message") == "Access Denied":
+            if auth_status.get("message") == "Access Denied":
                 messages.error(request, "Too Many Attempts. Try Again Later")
-
-            messages.error(request, "Invalid username or password")
+            else:
+                messages.error(request, "Invalid username or password")
 
         except:
             CreateLog(request, 2, traceback.format_exc())
-            messages.error(request, "Something went wrong")
+            messages.error(request, "Something Went Wrong")
 
     return render(
         request,

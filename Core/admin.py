@@ -1,56 +1,112 @@
 """Admin configuration for the Asset Management application."""
 
 from django.contrib import admin
+
 from .models import (
     Asset,
-    ServiceRequest,
-    ServiceTask,
     AssetLogs,
     CalibrationTool,
+    ChecklistItem,
+    ChecklistSubmission,
+    ChecklistTemplate,
+    MetallurgyReport,
+    MetallurgyTicket,
+    ServiceRequest,
+    ServiceTask,
+    ServiceTaskImage,
+    Tool,
+    ToolSet,
     ToolCalibration,
     WeeklyPowerUsage,
-    ChecklistSubmission,
-    ChecklistItem,
-    ChecklistTemplate,
 )
 
 
-class LogsAdmin(admin.ModelAdmin):
-    """Admin for QmsLogs."""
+class AssetAdmin(admin.ModelAdmin):
+    list_display = ("machine_id", "machine_type", "install_date", "maint_date", "maintenance_date", "min_power", "max_power")
+    list_filter = ("machine_type", "install_date", "maint_date", "maintenance_date")
 
-    list_display = (
-        "timestamp",
-        "ip",
-        "user",
-        "get_user_first_name",
-        "path",
-        "level",
-        "message",
-    )
-    list_filter = (
-        "user",
-        "ip",
-        "path",
-        "level",
-    )
-    search_fields = ("user__first_name", "user__username", "ip")
-    date_hierarchy = "timestamp"
 
-    def get_user_first_name(self, obj):
-        """Get user's first name."""
-        return obj.user.first_name if obj.user else "-"
+class ServiceRequestAdmin(admin.ModelAdmin):
+    list_display = ("service_number", "machine_id", "machine_name", "requested_date", "priority", "status", "uploaded_at")
+    list_filter = ("priority", "status", "requested_date", "uploaded_at")
 
-    get_user_first_name.short_description = "Name"
 
+class ServiceTaskAdmin(admin.ModelAdmin):
+    list_display = ("service_request", "start_date", "end_date", "status_before", "status_after", "total_hours")
+    list_filter = ("status_before", "status_after", "start_date", "end_date")
+
+
+class ServiceTaskImageAdmin(admin.ModelAdmin):
+    list_display = ("service_task", "uploaded_at")
+    list_filter = ("uploaded_at",)
+
+
+class AssetLogsAdmin(admin.ModelAdmin):
+    list_display = ("timestamp", "ip", "user", "path", "level", "message")
+    list_filter = ("user", "ip", "path", "level", "timestamp")
+
+
+class CalibrationToolAdmin(admin.ModelAdmin):
+    list_display = ("tool_name", "tool_id", "purchase_date", "calibration_frequency", "calibration_unit", "next_calibration_date", "actual_calibration_date")
+    list_filter = ("calibration_unit", "purchase_date", "next_calibration_date", "actual_calibration_date")
+
+
+class ToolCalibrationAdmin(admin.ModelAdmin):
+    list_display = ("tool", "calibrated_by", "calibration_date", "next_calibration_date", "location")
+    list_filter = ("calibration_date", "next_calibration_date", "location")
+
+
+class WeeklyPowerUsageAdmin(admin.ModelAdmin):
+    list_display = ("asset", "week_start", "average_power")
+    list_filter = ("week_start",)
+
+
+class ChecklistSubmissionAdmin(admin.ModelAdmin):
+    list_display = ("operator_qr", "machine", "submitted_at", "approved_by", "approved_date")
+    list_filter = ("machine", "submitted_at", "approved_by", "approved_date")
+
+
+class ChecklistItemAdmin(admin.ModelAdmin):
+    list_display = ("submission", "label", "value", "is_na")
+    list_filter = ("is_na", "label")
+
+
+class ChecklistTemplateAdmin(admin.ModelAdmin):
+    list_display = ("machine_type", "label")
+    list_filter = ("machine_type",)
+
+
+class MetallurgyTicketAdmin(admin.ModelAdmin):
+    list_display = ("report_register_no", "date", "part_number",  "process",   "status")
+    list_filter = ("status", "date", "shift", "process", "vendor_details")
+
+
+class MetallurgyReportAdmin(admin.ModelAdmin):
+    list_display = ("ticket", "surface_hardness", "core_hardness", "effective_case_depth", "disposition", "checked_by", "verified_by", "approved_by", "submitted_by", "submitted_at")
+    list_filter = ("disposition", "checked_by", "verified_by", "approved_by", "submitted_at")
+
+
+class ToolAdmin(admin.ModelAdmin):
+    list_display = ("tool_no", "tool_name", "tool_life_count", "status")
+    list_filter = ("status",)
+
+class ToolSetAdmin(admin.ModelAdmin):
+    list_display = ("part_name",)
+    list_filter = ("child_tools",)
 
 # Register your models here.
-admin.site.register(Asset)
-admin.site.register(ServiceRequest)
-admin.site.register(ServiceTask)
-admin.site.register(AssetLogs, LogsAdmin)
-admin.site.register(CalibrationTool)
-admin.site.register(ToolCalibration)
-admin.site.register(WeeklyPowerUsage)
-admin.site.register(ChecklistSubmission)
-admin.site.register(ChecklistItem)
-admin.site.register(ChecklistTemplate)
+admin.site.register(Asset, AssetAdmin)
+admin.site.register(ServiceRequest, ServiceRequestAdmin)
+admin.site.register(ServiceTask, ServiceTaskAdmin)
+admin.site.register(ServiceTaskImage, ServiceTaskImageAdmin)
+admin.site.register(AssetLogs, AssetLogsAdmin)
+admin.site.register(CalibrationTool, CalibrationToolAdmin)
+admin.site.register(ToolCalibration, ToolCalibrationAdmin)
+admin.site.register(WeeklyPowerUsage, WeeklyPowerUsageAdmin)
+admin.site.register(ChecklistSubmission, ChecklistSubmissionAdmin)
+admin.site.register(ChecklistItem, ChecklistItemAdmin)
+admin.site.register(ChecklistTemplate, ChecklistTemplateAdmin)
+admin.site.register(MetallurgyTicket, MetallurgyTicketAdmin)
+admin.site.register(MetallurgyReport, MetallurgyReportAdmin)
+admin.site.register(Tool, ToolAdmin)
+admin.site.register(ToolSet, ToolSetAdmin)

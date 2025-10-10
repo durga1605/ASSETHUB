@@ -3,63 +3,129 @@ $(document).ready(function () {
 });
 
 document.addEventListener("DOMContentLoaded", function () {
+  const installDateInput = document.getElementById("install_date");
+  const initialMaintDateInput = document.getElementById("maint_date");
+  const nextMaintDateInput = document.getElementById("maintenance_date");
+  const form = document.getElementById("assetForm");
+
+  // Flatpickr Initialization
   flatpickr("#install_date", {
-    dateFormat: "Y-m-d", // Matches HTML5 'date' input format
+    dateFormat: "Y-m-d",
     allowInput: true,
+    onChange: function (selectedDates, dateStr) {
+      initialMaintDateInput.min = dateStr;
+      nextMaintDateInput.min = "";
+    },
   });
 
   flatpickr("#maint_date", {
-    dateFormat: "Y-m-d", // Matches HTML5 'date' input format
+    dateFormat: "Y-m-d",
     allowInput: true,
+    onChange: function (selectedDates, dateStr) {
+      nextMaintDateInput.min = dateStr;
+    },
   });
 
   flatpickr("#maintenance_date", {
-    dateFormat: "Y-m-d", // Matches HTML5 'date' input format
+    dateFormat: "Y-m-d",
     allowInput: true,
   });
 
-  const form = document.getElementById("assetForm");
-
+  // Prevent Enter key submission
   form.addEventListener("keydown", function (event) {
     if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
-      event.preventDefault(); // Prevent form submission on Enter
+      event.preventDefault();
     }
   });
-  const deleteButtons = document.querySelectorAll(".delete-btn");
 
+  // Delete Confirmation
+  const deleteButtons = document.querySelectorAll(".delete-btn");
   deleteButtons.forEach(function (btn) {
     btn.addEventListener("click", function (e) {
-      e.preventDefault(); // Stop immediate navigation
+      e.preventDefault();
       const url = btn.getAttribute("data-confirm-url");
 
-      if (confirm("Are you sure you want to delete this asset?")) {
-        window.location.href = url; // Proceed with deletion
-      }
+      Swal.fire({
+        title: "Are you sure?",
+        text: "This asset will be permanently deleted.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d33",
+        cancelButtonColor: "#3085d6",
+        confirmButtonText: "Yes, delete it!",
+      }).then((result) => {
+        if (result.isConfirmed) {
+          window.location.href = url;
+        }
+      });
     });
   });
-});
 
-document.addEventListener("DOMContentLoaded", function () {
-  const form = document.getElementById("assetForm");
+  document
+    .querySelector('button[type="submit"]')
+    .addEventListener("click", function (e) {
+      e.preventDefault();
 
-  form.addEventListener("submit", function (e) {
-    const install = new Date(document.getElementById("install_date").value);
-    const maint = new Date(document.getElementById("maint_date").value);
-    const nextMaint = new Date(
-      document.getElementById("maintenance_date").value
-    );
-    const minPower = parseFloat(document.getElementById("min_power").value);
-    const maxPower = parseFloat(document.getElementById("max_power").value);
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
 
-    if (maint <= install) {
-      alert("Initial Maintenance Date must be after Installation Date.");
-      e.preventDefault();
-    } else if (nextMaint <= maint) {
-      alert("Next Maintenance Date must be after Initial Maintenance Date.");
-      e.preventDefault();
-    } else if (minPower >= maxPower) {
-      alert("Minimum Power must be less than Maximum Power.");
-      e.preventDefault();
-    }
-  });
+      const installStr = installDateInput.value;
+      const maintStr = initialMaintDateInput.value;
+      const nextStr = nextMaintDateInput.value;
+
+      const install = installStr ? new Date(installStr) : null;
+      const maint = maintStr ? new Date(maintStr) : null;
+      const nextMaint = nextStr ? new Date(nextStr) : null;
+
+      const minPower = parseFloat(document.getElementById("min_power").value);
+      const maxPower = parseFloat(document.getElementById("max_power").value);
+
+      if (maint && install && maint <= install) {
+        Swal.fire({
+          icon: "error",
+          title: "Invalid Date",
+          text: "Initial Maintenance Date must be after Installation Date.",
+          confirmButtonColor: "#d33",
+        });
+        return;
+      }
+
+      if (nextMaint && maint && nextMaint <= maint) {
+        Swal.fire({
+          icon: "error",
+          title: "Invalid Date",
+          text: "Next Maintenance Date must be after Initial Maintenance Date.",
+          confirmButtonColor: "#d33",
+        });
+        return;
+      }
+
+      if (!isNaN(minPower) && !isNaN(maxPower) && minPower >= maxPower) {
+        Swal.fire({
+          icon: "error",
+          title: "Invalid Power Values",
+          text: "Maximum Power must be greater than Minimum Power.",
+          confirmButtonColor: "#d33",
+        });
+        return;
+      }
+
+      // All checks passed — show confirmation
+      Swal.fire({
+        title: "Are you sure?",
+        text: "Do you want to submit this form?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#3085d6",
+        cancelButtonColor: "#d33",
+        confirmButtonText: "Yes, submit it!",
+        cancelButtonText: "Cancel",
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
 });

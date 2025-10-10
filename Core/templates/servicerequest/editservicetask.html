@@ -8,30 +8,30 @@
         <div class="col-md-10">
             <div class="card mt-5 main-card shadow-sm rounded mx-auto mt-5">
                 <div class="card-header text-white Background">
-                    <h4>Edit Service Task</h4>
+                    <h5>Edit Service Task</h5>
                 </div>
                 <div class="card-body">
                     <form method="post" enctype="multipart/form-data" id="editTaskForm">
                         {% csrf_token %}
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label">Start Date *</label>
+                                <label class="form-label fw-bolder">Start Date *</label>
                                 <input type="datetime-local" class="form-control" name="start_date" id="startDate" value="{{ task.start_date|default_if_none:''|date:'Y-m-d\\TH:i' }}" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">End Date *</label>
+                                <label class="form-label fw-bolder">End Date *</label>
                                 <input type="datetime-local" class="form-control" name="end_date" id="endDate" value="{{ task.end_date|default_if_none:''|date:'Y-m-d\\TH:i' }}" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Total Hours</label>
+                                <label class="form-label fw-bolder">Total Hours</label>
                                 <input type="text" class="form-control" name="total_hours" id="total_hours" value="{{ task.total_hours }}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Machine Status Before *</label>
+                                <label class="form-label fw-bolder">Machine Status Before *</label>
                                 <input type="text" class="form-control" name="status_before" value="{{ task.status_before }}" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Machine Status After *</label>
+                                <label class="form-label fw-bolder">Machine Status After *</label>
                                 <select class="form-select" name="status_after" id="statusAfter" required>
                                     <option value="Working" {% if task.status_after=="Working" %}selected{% endif %}>Working</option>
                                     <option value="Partially Working" {% if task.status_after=="Partially Working" %}selected{% endif %}>Partially Working</option>
@@ -39,11 +39,11 @@
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Description</label>
+                                <label class="form-label fw-bolder">Description</label>
                                 <textarea class="form-control" name="description">{{ task.description }}</textarea>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Comments</label>
+                                <label class="form-label fw-bolder">Comments</label>
                                 <textarea class="form-control" name="comments">{{ task.comments }}</textarea>
                             </div>
                         </div>
@@ -58,6 +58,6 @@
     </div>
 </div>
 
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}" ></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/servicerequest/editservicetask.js' %}"></script>
 {% endblock %}

@@ -1,0 +1,215 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+<title>Create Metallurgy Ticket</title>
+{% endblock title %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5 shadow rounded">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
+                    <h5 class="mb-0">Create Metallurgy Ticket</h5>
+                    <!-- <a href="{% url 'metallurgy_dashboard' %}" class="btn btn-sm btn-light fw-extrabold">Back</a> -->
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="row g-3 mb-5">
+                            <div class="col-md-3">
+                                <label for="date" class="form-label fw-bolder">Date <span class="form-required">*</span></label>
+                                <input type="date" autocomplete="off" id="date" name="date" class="form-control" placeholder="Select the date" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="shift" class="form-label fw-bolder"> Shift <span class="form-required">*</span></label>
+                                <select name="shift" class="form-select" required>
+                                    <option value="">Select Shift</option>
+                                    <option value="I">I</option>
+                                    <option value="II">II</option>
+                                    <option value="III">III</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder"> Received From <span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="received_from" placeholder="Enter the location" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder"> Part Number <span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="part_number" placeholder="Enter the part number" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Part Name<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" class="form-control" name="part_name" placeholder="Enter the Part Name" id="part_name" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder"> Sampling Qty <span class="form-required">*</span></label>
+                                <input type="number" autocomplete="off" name="sampling_qty" placeholder="Enter the amount of sample quantity" class="form-control" required>
+                            </div>
+                            <!-- <div class="col-md-3">
+                                <label class="form-label fw-bolder"> IOM Ref No <span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="iom_ref_no" placeholder="Enter the IOM reference no" class="form-control">
+                            </div> -->
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder"> Process <span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="process" placeholder="Enter the process to be done" class="form-control">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="vendor" class="form-label fw-bolder">Vendor/Supplier Details <span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" id="vendor" name="vendor" placeholder="Enter the vendor details" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder"> Batch Number <span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="batch_number" placeholder="Enter batch number" class="form-control">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder"> Batch Qty <span class="form-required">*</span></label>
+                                <input type="number" autocomplete="off" name="batch_qty" placeholder="Enter batch quantity" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Batch Qty Scale<span class="form-required">*</span></label>
+                                <select name="batch_qty_scale" class="form-select">
+                                    <option value="Kg's">Kg's</option>
+                                    <option value="No's">No's</option>
+                                </select>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row g-3 mt-3">
+                            <h5 class="fw-bolder"> <u>Specifications</u></h5>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec (Surface) Min<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="spec_surface_min" placeholder="Enter Surface Min value" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec (Surface) Max<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="spec_surface_max" placeholder="Enter Surface Max value" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">(Surface) Scale<span class="form-required">*</span></label>
+                                <select name="spec_surface_scale" class="form-select">
+                                    <option value="HRC">HRC</option>
+                                    <option value="HV">HV</option>
+                                    <option value="HRA">HRA</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec (Core) Min<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="spec_core_min" placeholder="Enter Core Min value" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec (Core) Max<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="spec_core_max" placeholder="Enter Core Max value" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">(Core) Scale<span class="form-required">*</span></label>
+                                <select name="spec_core_scale" class="form-select">
+                                    <option value="HRC">HRC</option>
+                                    <option value="HV">HV</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec (ECD) Min<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="spec_casedepth_min" placeholder="Enter ECD Min value" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec (ECD) Max<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="spec_casedepth_max" placeholder="Enter ECD Max value" class="form-control">
+                            </div>
+                            <div class="col-md-1">
+                                <label class="form-label fw-bolder">(ECD) Scale<span class="form-required">*</span></label>
+                                <select name="spec_ecd_scale" class="form-select">
+                                    <option value="mm">mm</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec(Case Micro) <span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="microcase_spec" placeholder="Enter Case Micro " class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec(Core Micro)<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="microcore_spec" placeholder="Enter Core Micro " class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec(GBO)<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="spec_gbo" placeholder="Enter GBO " class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bolder">Spec(carbide)<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="spec_carbide" placeholder="Enter Carbide " class="form-control">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="part_image" class="form-label fw-bolder">Part Image</label>
+                                <input type="file" id="part_image" name="part_image" class="form-control" accept="image/*">
+                            </div>
+                        </div>
+
+                        <div class="mt-4 mb-4 d-flex justify-content-center">
+                            <button type="submit" class="btn">Submit</button>
+                        </div>
+                        <div class="div">
+                            {% if ticket %}
+                            <div class="d-flex justify-content-center mt-4">
+                                <div class="alert alert-success text-center fw-bolder" role="alert" style="width: fit-content;">
+                                    ✅ Reference number generated successfully.
+                                    <div class="mt-2">
+                                        <strong>Reference No:</strong>
+                                        <span style="background-color: #ec8986; padding: 4px 8px; border-radius: 6px; color: #2b2b2b; font-weight: 600;">
+                                            {{ ticket.reference_no }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/createticket.js' %}"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.querySelector("form"); // Adjust if needed
+
+        form.addEventListener("submit", function (e) {
+            const surfaceMin = parseFloat(document.querySelector("[name='spec_surface_min']").value);
+            const surfaceMax = parseFloat(document.querySelector("[name='spec_surface_max']").value);
+            const coreMin = parseFloat(document.querySelector("[name='spec_core_min']").value);
+            const coreMax = parseFloat(document.querySelector("[name='spec_core_max']").value);
+            const ecdMin = parseFloat(document.querySelector("[name='spec_casedepth_min']").value);
+            const ecdMax = parseFloat(document.querySelector("[name='spec_casedepth_max']").value);
+
+            let errorMessage = "";
+
+            if (!isNaN(surfaceMin) && !isNaN(surfaceMax) && surfaceMin > surfaceMax) {
+                errorMessage += "Surface Min cannot be greater than Max.<br>";
+            }
+            if (!isNaN(coreMin) && !isNaN(coreMax) && coreMin > coreMax) {
+                errorMessage += "Core Min cannot be greater than Max.<br>";
+            }
+            if (!isNaN(ecdMin) && !isNaN(ecdMax) && ecdMin > ecdMax) {
+                errorMessage += "ECD Min cannot be greater than Max.<br>";
+            }
+
+            if (errorMessage) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: "error",
+                    title: "Invalid Spec Range",
+                    html: errorMessage,
+                    confirmButtonColor: "#d33"
+                });
+            }
+        });
+    });
+</script>
+
+{% endblock %}

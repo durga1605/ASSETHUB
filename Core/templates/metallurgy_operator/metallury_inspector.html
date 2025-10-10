@@ -1,0 +1,103 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+<title>Inspector | Metallurgy Reports</title>
+{% endblock title %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/dashboard.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-11">
+            <div class="card mt-5 shadow-sm">
+                <div class="card-header text-white rounded d-flex justify-content-between align-items-center bgcolor">
+                    <h5 class="mb-0">Solved Metallurgy Tickets</h5>
+                </div>
+                <div class="card-body table-responsive">
+                    <table id="ticketTable" class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Sl.No</th>
+                                <th>Date</th>
+                                <!-- <th>Shift</th> -->
+                                <th>Report No</th>
+                                <th>Received From</th>
+                                <th>Part Number</th>
+                                <th>Part Name</th>
+                                <th>Sampling Qty</th>
+                                <th>IOM Ref</th>
+                                <th>Process</th>
+                                <th>Vendor</th>
+                                <!-- <th>Batch No</th> -->
+                                <!-- <th>Batch Qty</th> -->
+                                <th>Result</th>
+                                <th>Checked By</th>
+                                <th>Verified By</th>
+                                <th>Approved</th>
+                                <th>Status</th>
+                                <th>Report</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ report.ticket.date }}</td>
+                                <!-- <td>{{ t.shift }}</td> -->
+                                <td>{{ report.ticket.report_register_no }}</td>
+                                <td>{{ report.ticket.received_from }}</td>
+                                <td>{{ report.ticket.part_number }}</td>
+                                <td>{{ report.ticket.part_name }}</td>
+                                <td>{{ report.ticket.sampling_qty }}</td>
+                                <td>{{ report.ticket.reference_no }}</td>
+                                <td>{{ report.ticket.process }}</td>
+                                <td>{{ report.ticket.vendor_details }}</td>
+                                <!-- <td>{{ report.ticket.batch_number }}</td> -->
+                                <!-- <td>{{ report.ticket.batch_qty }}</td> -->
+                                <td>{{ report.ticket.result }}</td>
+                                <td style="font-size: 12px; font-weight: bold;">{{ report.checked_by }}</td>
+                                <td>
+                                    {% if report.verified_by %}
+                                    <span class="badge bg-secondary">Verified by {{ report.verified_by }}</span>
+                                    {% else %}
+                                    <span class="text-muted">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if report.approved_by %}
+                                    <span class="badge bg-primary">Approved by {{ report.approved_by }}</span>
+                                    {% else %}
+                                    <span class="text-muted">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge text-bg-success">{{ report.ticket.status|title }}</span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'view_metallurgy_report' report.ticket.report_register_no %}" class="btn btn-sm btn-dark">
+                                        Report
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#ticketTable').DataTable({
+            scrollX: true,
+            responsive: true,
+            autoWidth: false
+        });
+    });
+</script>
+
+{% endblock body %}

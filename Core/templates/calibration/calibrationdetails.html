@@ -14,7 +14,10 @@
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
-                    <h4>Add Calibration - {{ tool.tool_name }} ({{ tool.tool_id }})</h4>
+                    <h5 class="mb-0">Add Calibration - {{ tool.tool_name }} ({{ tool.tool_id }})</h5>
+                    <a href="{% url 'tool_list' %}" class="btn btn-sm btn-light">
+                        Back
+                    </a>
                 </div>
                 <div class="card-body">
                     <form method="POST" enctype="multipart/form-data">
@@ -22,27 +25,27 @@
                         <input type="hidden" id="tool_id" value="{{ tool.tool_id }}">
 
                         <div class="row g-3 align-items-end">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="calibrated_by" class="form-label fw-bolder">Calibrated By</label>
                                 <input type="text" autocomplete="off" name="calibrated_by" id="calibrated_by" class="form-control" placeholder="" required>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="calibration_date" class="form-label fw-bolder">Calibration Date</label>
                                 <input type="date" autocomplete="off" name="calibration_date" id="calibration_date" class="form-control" required>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="next_calibration_date" class="form-label fw-bolder">Next Calibration Date</label>
                                 <input type="date" autocomplete="off" name="next_calibration_date" id="next_calibration_date" class="form-control" readonly required>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="location" class="form-label fw-bolder">Location</label>
                                 <input type="text" autocomplete="off" name="location" id="location" class="form-control" placeholder="Enter the tool location" required>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="remarks" class="form-label fw-bolder">Remarks</label>
                                 <textarea name="remarks" id="remarks" class="form-control" placeholder="Write your remarks here..."></textarea>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="calibration_image" class="form-label fw-bolder">Upload Image</label>
                                 <input type="file" autocomplete="off" name="calibration_image" id="calibration_image" class="form-control" placeholder="">
                             </div>
@@ -54,7 +57,7 @@
                             </div>
                         </div>
                     </form>
-                    
+
                 </div>
             </div>
         </div>
@@ -107,12 +110,6 @@
             </div>
         </div>
     </div>
-
-    <!-- DataTables JS and CSS -->
-    <!-- <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script> -->
-
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>

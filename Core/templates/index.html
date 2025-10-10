@@ -2,13 +2,11 @@
 {% load static %}
 
 {% block body %}
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-<!-- Select2 CSS -->
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="{% static 'assets/plugins/bootstrap icons/bootstrap-icons.min.css' %}" rel="stylesheet" />
+<link href="{% static 'assets/plugins/font-awesome/all.min.css' %}" rel="stylesheet">
+<link href="{% static 'assets/plugins/select2/select2.min.css' %}" rel="stylesheet" />
 <link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/index/index.css' %}">
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> 
 
 <div class="container">
   <div class="page-inner">
@@ -76,7 +74,7 @@
         </div>
 
         <div class="col-6 col-sm-6 col-md-4 col-lg-2">
-          <div class="card card-stats card-round card-bg-darkblue card-overdue" id="overdueCard" style="cursor: pointer;">
+          <div class="card card-stats card-round card-bg-darkblue card-overdue" id="overdueCard" data-bs-toggle="modal" data-bs-target="#overdueModal" style="cursor: pointer;">
             <div class="card-body">
               <div class="row align-items-center">
                 <div class="col-icon">
@@ -93,64 +91,60 @@
               </div>
             </div>
           </div>
+        </div>
 
-          <div class="collapse mt-3" id="overdueCollapse">
-            <div class="card shadow-sm" style="border-radius: 12px;">
-              <div class="card-body p-3">
-                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">Overdue Alerts</h6>
+        <div class="modal fade" id="overdueModal" tabindex="-1" aria-labelledby="overdueModalLabel" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content custom-modal-content">
+              <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold" id="overdueModalLabel">Overdue Alerts</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
 
-                {% if overdue_tools %}
-                {% for tool in overdue_tools %}
-                <div class="card card-stats card-round shadow-sm px-3 py-2 mb-2 overduetag">
-                  <div class="card-body p-2">
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-semibold text-dark text-truncate">{{ tool.tool_name }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="text-muted small text-truncate">ID: {{ tool.tool_id }}</span>
-                    </div>
-                    <div class="mt-2 text-center">
-                      <span class="badge rounded-pill bg-danger text-white px-2 py-1">
-                        Overdue Since: {{ tool.next_calibration_date|date:"M d, Y" }}
-                      </span>
+              <div class="modal-body">
+                {% if overdue_tools or overdue_services %}
+                <div class="row g-3">
+                  {% for tool in overdue_tools %}
+                  <div class="col-md-6 col-lg-4">
+                    <div class="bg-warning-subtle p-3 rounded border-start border-warning shadow-sm h-100">
+                      <div class="fw-semibold">{{ tool.tool_name }}</div>
+                      <div class="text-muted small">ID: {{ tool.tool_id }}</div>
+                      <div class="mt-2">
+                        <span class="badge bg-danger text-white">
+                          Overdue Since: {{ tool.next_calibration_date|date:"M d, Y" }}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                {% endfor %}
+                  {% endfor %}
 
-                {% for service in overdue_services %}
-                <div class="card card-stats card-round shadow-sm px-3 py-2 mb-2 serviceoverduetag">
-                  <div class="card-body p-2">
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-semibold text-dark text-truncate">{{ service.machine_name }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="text-muted small text-truncate">Machine ID: {{ service.machine_id }}</span>
-                    </div>
-                    <div class="mt-2 text-center">
-                      <span class="badge rounded-pill bg-danger text-white px-1 py-1">
-                        Overdue Since: {{ service.schedule_date|date:"M d, Y H:i" }}
-                      </span>
+                  {% for service in overdue_services %}
+                  <div class="col-md-6 col-lg-4">
+                    <div class="bg-danger-subtle p-3 rounded border-start border-danger shadow-sm h-100">
+                      <div class="fw-semibold">{{ service.machine_name }}</div>
+                      <div class="text-muted small">Machine ID: {{ service.machine_id }}</div>
+                      <div class="mt-2">
+                        <span class="badge bg-danger text-white">
+                          Overdue Since: {{ service.schedule_date|date:"M d, Y H:i" }}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  {% endfor %}
                 </div>
-                {% endfor %}
                 {% else %}
-                <div class="text-muted">No overdue tools.</div>
+                <div class="text-muted text-center">No overdue tools or services.</div>
                 {% endif %}
               </div>
             </div>
           </div>
         </div>
-
         <div class="col-6 col-sm-6 col-md-4 col-lg-2">
-          <div class="card card-stats card-round card-bg-darkblue card-calibration" id="calibrationCard" style="cursor: pointer;">
+          <div class="card card-stats card-round card-bg-darkblue card-calibration" data-bs-toggle="modal" data-bs-target="#calibrationModal" style="cursor: pointer;">
             <div class="card-body">
               <div class="row align-items-center">
                 <div class="col-icon">
-                  <div class="icon-big text-center">
-                    <i class="bi bi-exclamation-triangle"></i>
-                  </div>
+                  <div class="icon-big text-center"><i class="bi bi-exclamation-triangle"></i></div>
                 </div>
                 <div class="col col-stats ms-3 ms-sm-0">
                   <div class="numbers">
@@ -161,47 +155,46 @@
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Collapsible Details -->
-          <div class="collapse mt-3" id="calibrationCollapse">
-            <div class="card shadow-sm" style="border-radius: 12px;">
-              <div class="card-body p-3">
-                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">Upcoming Calibrations</h6>
+        <div class="modal fade" id="calibrationModal" tabindex="-1" aria-labelledby="calibrationModalLabel" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content custom-modal-content">
+              <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold" id="calibrationModalLabel">Upcoming Calibrations</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
                 {% if due_tools %}
-                {% for tool in due_tools %}
-                <div class="card card-stats card-round shadow-sm px-3 py-2 mb-2 calibdue">
-                  <div class="card-body p-2">
-                    <!-- Tool Name and ID in one line -->
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-semibold text-dark text-truncate">{{ tool.tool_name }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-semibold text-muted small text-truncate">{{ tool.tool_id }}</span>
-                    </div>
-                    <!-- Due Date Badge -->
-                    <div class="mt-2 text-center">
-                      <span class="badge rounded-pill bg-warning text-dark px-2 py-1">
-                        Due: {{ tool.next_calibration_date|date:"M d, Y" }}
-                      </span>
+                <div class="row g-3">
+                  {% for tool in due_tools %}
+                  <div class="col-md-6 col-lg-3">
+                    <div class="bg-warning-subtle p-3 rounded border-start border-warning shadow-sm h-100">
+                      <div class="fw-semibold">{{ tool.tool_name }}</div>
+                      <div class="text-muted small"> Tool ID: {{ tool.tool_id }}</div>
+                      <div class="mt-2">
+                        <span class="badge bg-warning text-dark">
+                          Due: {{ tool.next_calibration_date|date:"M d, Y" }}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  {% endfor %}
                 </div>
-                {% endfor %}
                 {% else %}
-                <div class="text-muted">No tools due for calibration.</div>
+                <div class="text-muted text-center">No tools due for calibration.</div>
                 {% endif %}
               </div>
             </div>
           </div>
         </div>
+
         <div class="col-6 col-sm-6 col-md-4 col-lg-2">
-          <div class="card card-stats card-round card-bg-darkblue card-inactive" id="serviceCard" style="cursor: pointer;">
+          <div class="card card-stats card-round card-bg-darkblue card-inactive" data-bs-toggle="modal" data-bs-target="#serviceModal" style="cursor: pointer;">
             <div class="card-body">
               <div class="row align-items-center">
                 <div class="col-icon">
-                  <div class="icon-big text-center">
-                    <i class="bi bi-tools"></i>
-                  </div>
+                  <div class="icon-big text-center"><i class="bi bi-tools"></i></div>
                 </div>
                 <div class="col col-stats ms-3 ms-sm-0">
                   <div class="numbers">
@@ -212,42 +205,39 @@
               </div>
             </div>
           </div>
-          <div class="collapse mt-3" id="serviceCollapse">
-            <div class="card shadow-sm" style="border-radius: 12px;">
-              <div class="card-body p-3">
-                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">Upcoming Services</h6>
+        </div>
 
+        <div class="modal fade" id="serviceModal" tabindex="-1" aria-labelledby="serviceModalLabel" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content custom-modal-content">
+              <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold" id="serviceModalLabel">Upcoming Service Requests</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
                 {% if due_services %}
-                {% for service in due_services %}
-                <div class="card card-stats card-round shadow-sm px-3 py-2 mb-2 upcomingdue">
-                  <div class="card-body p-2">
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-semibold text-dark text-truncate">
-                        {{ service.machine_name }}
-                      </span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-semibold text-muted small text-truncate">
-                        {{ service.machine_id }}
-                      </span>
-                    </div>
-                    <div class="mt-2 text-center">
-                      <span class="badge rounded-pill bg-info text-dark px-2 py-1">
-                        Due: {{ service.schedule_date|date:"M d, Y H:i" }}
-                      </span>
+                <div class="row g-3">
+                  {% for service in due_services %}
+                  <div class="col-md-6 col-lg-3">
+                    <div class="bg-info-subtle p-3 rounded border-start border-info shadow-sm h-100">
+                      <div class="fw-semibold">{{ service.machine_name }}</div>
+                      <div class="text-muted small">Machine ID: {{ service.machine_id }}</div>
+                      <div class="mt-2">
+                        <span class="badge bg-info text-dark">
+                          Due: {{ service.schedule_date|date:"M d, Y H:i" }}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  {% endfor %}
                 </div>
-                {% endfor %}
-
                 {% else %}
-                <div class="text-muted">No Service dues.</div>
+                <div class="text-muted text-center">No upcoming service requests.</div>
                 {% endif %}
               </div>
             </div>
           </div>
         </div>
-
       </div>
 
       <div class="row">
@@ -259,14 +249,14 @@
                   Power Consumption Chart
                 </div>
                 <div>
-                  <i class="fas fa-filter fa-sm text-primary ms-3" onclick="toggleFilter()" title="Show Filter" style="cursor: pointer;"></i>
+                  <i class="fas fa-filter fa-sm text-primary ms-3" id="filterToggleBtn" title="Show Filter" style="cursor: pointer;"></i>
                 </div>
               </div>
             </div>
             <div class="card-body">
               <!-- Filter Form -->
               <div id="filterSection" style="display: none;">
-                <form class="row g-3 mb-4 align-items-end" onsubmit="event.preventDefault(); loadChart();">
+                <form id="filterForm" class="row g-3 mb-4 align-items-end">
                   <div class="col-md-4">
                     <label for="machine" class="form-label">Machine ID:</label>
                     <select id="machine" class="form-select" multiple="multiple" style="width: 100%;">
@@ -278,7 +268,7 @@
 
                   <div class="col-md-3">
                     <label for="rangeType" class="form-label">Filter Type:</label>
-                    <select id="rangeType" class="form-select" onchange="handleRangeTypeChange()">
+                    <select id="rangeType" class="form-select">
                       <option value="today">Today</option>
                       <option value="weekly">This Week</option>
                       <option value="monthly">This Month</option>
@@ -305,152 +295,7 @@
               <div id="chartContainer" style="min-height: 400px;"></div>
             </div>
 
-            <!-- Scripts -->
-            <script>
-              function toggleFilter() {
-                const filterSection = document.getElementById("filterSection");
-                filterSection.style.display = filterSection.style.display === "none" ? "block" : "none";
-              }
 
-              function handleRangeTypeChange() {
-                const rangeType = document.getElementById("rangeType").value;
-                const fromDateInput = document.getElementById("fromDate");
-                const toDateInput = document.getElementById("toDate");
-                const fromContainer = document.getElementById("fromDateContainer");
-                const toContainer = document.getElementById("toDateContainer");
-
-                const today = new Date();
-                let fromDate, toDate;
-
-                if (rangeType === "today") {
-                  fromDate = toDate = today;
-                  fromContainer.style.display = "none";
-                  toContainer.style.display = "none";
-                } else if (rangeType === "weekly") {
-                  fromDate = new Date(today);
-                  fromDate.setDate(today.getDate() - 6);
-                  toDate = today;
-                  fromContainer.style.display = "none";
-                  toContainer.style.display = "none";
-                } else if (rangeType === "monthly") {
-                  fromDate = new Date(today.getFullYear(), today.getMonth(), 1);
-                  toDate = today;
-                  fromContainer.style.display = "none";
-                  toContainer.style.display = "none";
-                } else {
-                  fromContainer.style.display = "block";
-                  toContainer.style.display = "block";
-                  return;
-                }
-
-                fromDateInput.value = fromDate.toISOString().split("T")[0];
-                toDateInput.value = toDate.toISOString().split("T")[0];
-              }
-
-              function loadChart(machineList = []) {
-                const selectedMachines = machineList.length > 0
-                  ? machineList
-                  : Array.from(document.getElementById("machine").selectedOptions).map(opt => opt.value);
-
-                if (selectedMachines.length === 0) {
-                  alert("Please select at least one machine.");
-                  return;
-                }
-
-                const rangeType = document.getElementById("rangeType").value;
-                let fromDateStr, toDateStr;
-                const today = new Date();
-
-                if (rangeType === "today") {
-                  fromDateStr = toDateStr = today.toISOString().split("T")[0];
-                } else if (rangeType === "weekly") {
-                  const weekAgo = new Date(today);
-                  weekAgo.setDate(today.getDate() - 6);
-                  fromDateStr = weekAgo.toISOString().split("T")[0];
-                  toDateStr = today.toISOString().split("T")[0];
-                } else if (rangeType === "monthly") {
-                  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-                  fromDateStr = firstOfMonth.toISOString().split("T")[0];
-                  toDateStr = today.toISOString().split("T")[0];
-                } else {
-                  fromDateStr = document.getElementById("fromDate").value;
-                  toDateStr = document.getElementById("toDate").value;
-                }
-
-                const series = [{
-                  name: `Power Usage (${fromDateStr} to ${toDateStr})`,
-                  data: selectedMachines.map(machine => ({
-                    name: machine,
-                    y: Math.floor(Math.random() * 100) + 100,
-                    color: {
-                      linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-                      stops: [[0, '#001f3f'], [1, '#f9b233']]
-                    }
-                  }))
-                }];
-                let titleSuffix = "";
-                if (rangeType === "today") {
-                  titleSuffix = " - Today";
-                } else if (rangeType === "weekly") {
-                  titleSuffix = " - This Week";
-                } else if (rangeType === "monthly") {
-                  titleSuffix = " - This Month";
-                } else {
-                  titleSuffix = ` - From ${fromDateStr} to ${toDateStr}`;
-                }
-
-                Highcharts.chart('chartContainer', {
-                  accessibility: {
-                    enabled: false
-                  },
-                  chart: {
-                    type: 'column',
-                    backgroundColor: 'transparent'
-                  },
-                  title: {
-                    text: `Power Consumption${titleSuffix}`
-                  },
-                  credits: {
-                    enabled: false
-                  },
-                  xAxis: {
-                    type: 'category',
-                    title: { text: 'Machine ID' }
-                  },
-                  yAxis: {
-                    min: 0,
-                    title: { text: 'Power (Watts)' }
-                  },
-                  tooltip: {
-                    pointFormat: 'Power: <b>{point.y} W</b>'
-                  },
-                  plotOptions: {
-                    column: {
-                      pointPadding: 0.2,
-                      borderWidth: 0
-                    }
-                  },
-                  series: series
-                });
-              }
-
-              document.addEventListener("DOMContentLoaded", function () {
-                const machineSelect = document.getElementById("machine");
-                for (let i = 0; i < machineSelect.options.length; i++) {
-                  machineSelect.options[i].selected = true;
-                }
-
-                handleRangeTypeChange(); // Set default date
-                loadChart(Array.from(machineSelect.options).map(opt => opt.value));
-              });
-
-              $(document).ready(function () {
-                $('#machine').select2({
-                  placeholder: "Select Machine ID",
-                  width: 'resolve'
-                });
-              });
-            </script>
           </div>
         </div>
         <div class="col-md-4">
@@ -540,15 +385,13 @@
   </div>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jquery.counterup@2.1.0/jquery.counterup.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/waypoints/lib/jquery.waypoints.min.js"></script>
-<!-- Select2 JS -->
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="https://code.highcharts.com/highcharts.js"></script>
-<script src="{% static 'assets/js/jquery.min.js' %}"></script>
-<script src="{% static 'assets/js/plugin/slimselect/slimselect.min.js' %}"></script>
-
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/jquery.counterup.min.js' %}"></script>
+<script src="{% static 'assets/plugins/select2/select2.min.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
+<script src="{% static 'assets/plugins/SlimSelect/slimselect.min.js' %}"></script>
+<script src="{% static 'assets/plugins/bootstrap-bundle/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'assets/plugins/jquery.waypoints.js' %}"></script>
 <script>
   $(document).ready(function () {
     new SlimSelect({
@@ -583,45 +426,5 @@
 {% include 'layouts/scripts.html' %}
 <!-- Fonts and icons -->
 <script src="{% static 'assets/js/plugin/webfont/webfont.min.js'%} "></script>
-<script>
-  document.getElementById("calibrationCard").addEventListener("click", function () {
-    const collapseElement = document.getElementById("calibrationCollapse");
-    const bsCollapse = new bootstrap.Collapse(collapseElement, {
-      toggle: false,
-    });
-    if (collapseElement.classList.contains("show")) {
-      bsCollapse.hide();
-    } else {
-      bsCollapse.show();
-    }
-  });
-</script>
-<script>
-  document.getElementById("overdueCard").addEventListener("click", function () {
-    const collapseElement = document.getElementById("overdueCollapse");
-    const bsCollapse = new bootstrap.Collapse(collapseElement, {
-      toggle: false,
-    });
-    if (collapseElement.classList.contains("show")) {
-      bsCollapse.hide();
-    } else {
-      bsCollapse.show();
-    }
-  });
-</script>
-
-<script>
-  document.getElementById("serviceCard").addEventListener("click", function () {
-    const collapseElement = document.getElementById("serviceCollapse");
-    const bsCollapse = new bootstrap.Collapse(collapseElement, {
-      toggle: false,
-    });
-    if (collapseElement.classList.contains("show")) {
-      bsCollapse.hide();
-    } else {
-      bsCollapse.show();
-    }
-  });
-</script>
-
+<script src="{% static 'internal/js/index/index.js' %}"></script>
 {% endblock body %}

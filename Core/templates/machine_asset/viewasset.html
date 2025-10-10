@@ -5,43 +5,43 @@
 <title>Asset Hub | View Asset </title>
 {% endblock title %}
 {% block body %}
-<link href="{% static 'internal/css/ajax/ajax_font.css' %}" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 <link rel="stylesheet" href="{% static 'internal/css/machine_asset/view_asset.css' %}">
 <div class="container mt-7">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded text-white bgcolor">
-                    <h4 class="mb-0">View Asset Details</h4>
+                    <h5 class="mb-0">View Asset Details</h5>
                 </div>
                 <div class="card-body">
                     <div class="row text-start">
                         <div class="col-md-2">
-                            <label class="form-label fa-bolder"><strong>Asset ID:</strong></label>
+                            <label class="form-label fW-bolder"><strong>Asset ID:</strong></label>
                             <p class="form-control-plaintext">{{ asset.machine_id }}</p>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fa-bolder"><strong>Asset Type:</strong></label>
+                            <label class="form-label fW-bolder"><strong>Asset Type:</strong></label>
                             <p class="form-control-plaintext">{{ asset.machine_type }}</p>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fa-bolder"><strong>Installation Date:</strong></label>
+                            <label class="form-label fW-bolder"><strong>Installation Date:</strong></label>
                             <p class="form-control-plaintext">{{ asset.install_date }}</p>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fa-bolder"><strong>Maintenance Date:</strong></label>
+                            <label class="form-label fW-bolder"><strong>Maintenance Date:</strong></label>
                             <p class="form-control-plaintext">{{ asset.maint_date }}</p>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fa-bolder"><strong>Next Maintenance Date:</strong></label>
+                            <label class="form-label fW-bolder"><strong>Next Maintenance Date:</strong></label>
                             <p class="form-control-plaintext">{{ asset.maintenance_date }}</p>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fa-bolder"><strong>Minimum Power:</strong></label>
+                            <label class="form-label fW-bolder"><strong>Minimum Power:</strong></label>
                             <p class="form-control-plaintext">{{ asset.min_power }}</p>
                         </div>
                         <div class="col-md-2 mt-5">
-                            <label class="form-label fa-bolder"><strong>Maximum Power:</strong></label>
+                            <label class="form-label fW-bolder"><strong>Maximum Power:</strong></label>
                             <p class="form-control-plaintext">{{ asset.max_power }}</p>
                         </div>
                     </div>
@@ -53,6 +53,6 @@
         </div>
     </div>
 </div>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}" ></script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 
 {% endblock body %}

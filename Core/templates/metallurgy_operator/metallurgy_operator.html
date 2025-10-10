@@ -1,0 +1,940 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/metallurgy_operator.css' %}">
+<style>
+    /* Custom class for smaller buttons */
+    .btn-smaller {
+        padding: 0.2rem 0.4rem;
+        /* Adjust padding */
+        font-size: 0.7rem;
+        /* Adjust font size */
+        line-height: 1;
+        /* Adjust line height */
+    }
+</style>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="excel-wrapper mt-5 mb-5">
+                <div class="header d-flex align-items-center justify-content-between p-3">
+                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width: 75px; height: 40px;" />
+                    <div class="flex-grow-1 text-center">
+                        <h6 style="margin: 0;" class="fw-bold">
+                            L.G. BALAKRISHNAN & BROS LTD<br>
+                            METALLURGICAL REPORT<br>
+                        </h6>
+                    </div>
+                    <img src="{% static 'assets/img/Logo_rolon.png' %}" alt="Rolon Logo" style="width: 75px; height: 55px;" />
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" id="reportForm">
+                    {% csrf_token %}
+                    <table width="100%">
+                        <tr>
+                            <td><strong>Vendor</strong>: {{ ticket.vendor_details }}</td>
+                            <td><strong>Batch No</strong>: {{ ticket.batch_number }}</td>
+                            <td><strong>Report No</strong>: {{ ticket.report_register_no }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Part Number</strong>: {{ ticket.part_number }}</td>
+                            <td><strong>Batch Qty</strong>: {{ ticket.batch_qty }} ({{ticket.batch_qty_scale}})</td>
+                            <td><strong>HT Date</strong>: {{ ticket.date }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Part Name</strong>: {{ ticket.part_name }}</td>
+                            <td><strong>Sampling Qty</strong>: {{ ticket.sampling_qty }}</td>
+                            <td><strong>IOM Ref No</strong>: {{ ticket.reference_no }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Shift</strong>: {{ ticket.shift }}</td>
+                            <td><strong>Process</strong>: {{ ticket.process }}</td>
+                            <td><strong>Inspected Date</strong>: {{ today|date:"Y-m-d" }}</td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; text-align:center; width:100%; font-family:Arial, sans-serif; font-size:14px;">
+                        <tr style="background-color: #d9d9d9; font-weight: bold;">
+                            <td colspan="8">SUMMARY OF REPORT</td>
+                        </tr>
+                        <tr style="background-color: #f2f2f2; font-weight: bold;">
+                            <td rowspan="2">PARAMETER</td>
+                            <td colspan="3">HARDNESS</td>
+                            <td rowspan="2">CASE MICRO</td>
+                            <td rowspan="2">CORE MICRO</td>
+                            <td rowspan="2">GBO</td>
+                            <td rowspan="2">CARBIDE</td>
+                        </tr>
+                        <tr style="background-color: #f2f2f2; font-weight: bold;">
+                            <td>Surface Hardness</td>
+                            <td>Core Hardness</td>
+                            <td>Effective Case Depth(mm)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: bold;">SPECIFICATION</td>
+                            <td>{{ ticket.spec_surface_min }} - {{ ticket.spec_surface_max }} ({{ticket.spec_surface_scale}})</td>
+                            <td>{{ ticket.spec_core_min }} - {{ ticket.spec_core_max }} ({{ticket.spec_core_scale}})</td>
+                            <td>{{ ticket.spec_casedepth_min }} - {{ ticket.spec_casedepth_max }} ({{ticket.spec_casedepth_scale}})</td>
+                            <td>{{ ticket.case_micro_spec }}</td>
+                            <td>{{ ticket.core_micro_spec }}</td>
+                            <td>{{ ticket.spec_gbo }}</td>
+                            <td>{{ ticket.spec_carbide }}</td>
+                        </tr>
+
+                        <tr>
+                            <td style="font-weight: bold;">OBSERVATION</td>
+                            <td><input type="text" autocomplete="off" name="obs_surface" style="width: 100%; text-align:center;" readonly required></td>
+                            <td><input type="text" autocomplete="off" name="obs_core" style="width: 100%; text-align:center;" readonly required></td>
+                            <td><input type="text" autocomplete="off" name="obs_depth" style="width: 100%; text-align:center;" readonly required></td>
+                            <td><input type="text" autocomplete="off" name="obs_case_micro" style="width: 100%; text-align:center;" readonly required></td>
+                            <td><input type="text" autocomplete="off" name="obs_core_micro" style="width: 100%; text-align:center;" readonly required></td>
+                            <td><input type="text" autocomplete="off" name="obs_gbo" style="width: 100%; text-align:center;" readonly required></td>
+                            <td><input type="text" autocomplete="off" name="obs_carbide" style="width: 100%; text-align:center;" required></td>
+                        </tr>
+                    </table>
+                    <br>
+                    <table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; text-align:center;  font-family:Arial, sans-serif; font-size:14px;">
+                        <colgroup>
+                            <col style="width: 12%;"> <!-- Case Depth -->
+                            <col style="width: 8%;"> <!-- PCD -->
+                            <col style="width: 8%;"> <!-- Surface Hardness Label -->
+                            <col style="width: 8%;"> <!-- Surface Hardness Value -->
+                            <col style="width: 8%;"> <!-- Core Hardness Label -->
+                            <col style="width: 8%;"> <!-- Core Hardness Value -->
+                        </colgroup>
+
+                        <tr style="background-color: #d9d9d9; font-weight: bold;">
+                            <td colspan="6">OBSERVATION</td>
+                        </tr>
+                        <tr style="background-color: #f2f2f2; font-weight: bold;">
+                            <td>CASE DEPTH (mm)</td>
+                            <td>PCD</td>
+                            <td colspan="2">SURFACE HARDNESS </td>
+                            <td colspan="2">CORE HARDNESS </td>
+                        </tr>
+
+                        <tr>
+                            <td>0.05</td>
+                            <td><input type="text" autocomplete="off" name="pcd_005" style="width:100%; text-align:center;"></td>
+                            <td>S1</td>
+                            <td><input type="text" autocomplete="off" name="s1" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                            <td>R1</td>
+                            <td><input type="text" autocomplete="off" name="r1" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                        </tr>
+
+                        <tr>
+                            <td>0.1</td>
+                            <td><input type="text" autocomplete="off" name="pcd_010" style="width:100%; text-align:center;"></td>
+                            <td>S2</td>
+                            <td><input type="text" autocomplete="off" name="s2" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                            <td>R2</td>
+                            <td><input type="text" autocomplete="off" name="r2" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                        </tr>
+
+                        <tr>
+                            <td>0.2</td>
+                            <td><input type="text" autocomplete="off" name="pcd_020" style="width:100%; text-align:center;"></td>
+                            <td>S3</td>
+                            <td><input type="text" autocomplete="off" name="s3" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                            <td>R3</td>
+                            <td><input type="text" autocomplete="off" name="r3" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                        </tr>
+
+                        <tr>
+                            <td>0.3</td>
+                            <td><input type="text" autocomplete="off" name="pcd_030" style="width:100%; text-align:center;"></td>
+                            <td>S4</td>
+                            <td><input type="text" autocomplete="off" name="s4" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                            <td>R4</td>
+                            <td><input type="text" autocomplete="off" name="r4" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                        </tr>
+
+                        <tr>
+                            <td>0.4</td>
+                            <td><input type="text" autocomplete="off" name="pcd_040" style="width:100%; text-align:center;"></td>
+                            <td>S5</td>
+                            <td><input type="text" autocomplete="off" name="s5" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                            <td>R5</td>
+                            <td><input type="text" autocomplete="off" name="r5" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                        </tr>
+
+                        <tr>
+                            <td>0.5</td>
+                            <td><input type="text" autocomplete="off" name="pcd_050" style="width:100%; text-align:center;"></td>
+                            <td>S6</td>
+                            <td><input type="text" autocomplete="off" name="s6" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                            <td>R6</td>
+                            <td><input type="text" autocomplete="off" name="r6" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                        </tr>
+                        <tr>
+                            <td>0.6</td>
+                            <td><input type="text" autocomplete="off" name="pcd_060" style="width:100%; text-align:center;"></td>
+                            <td>S7</td>
+                            <td><input type="text" autocomplete="off" name="s7" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                            <td>R7</td>
+                            <td><input type="text" autocomplete="off" name="r7" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                        </tr>
+                        <tr>
+                            <td>0.7</td>
+                            <td><input type="text" autocomplete="off" name="pcd_070" style="width:100%; text-align:center;"></td>
+                            <td>S8</td>
+                            <td><input type="text" autocomplete="off" name="s8" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                            <td>R8</td>
+                            <td><input type="text" autocomplete="off" name="r8" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+                        </tr>
+                        <!-- <tr>
+                            <td>0.8</td>
+                            <td><input type="text" autocomplete="off" name="pcd_080" style="width:100%; text-align:center;"></td>
+                            <td>S9</td>
+                            <td><input type="text" autocomplete="off" name="s9" style="width:100%; text-align:center;"></td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>0.9</td>
+                            <td><input type="text" autocomplete="off" name="pcd_080" style="width:100%; text-align:center;"></td>
+                            <td>S10</td>
+                            <td><input type="text" autocomplete="off" name="s10" style="width:100%; text-align:center;"></td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>1.0</td>
+                            <td><input type="text" autocomplete="off" name="pcd_080" style="width:100%; text-align:center;"></td>
+                            <td>S11</td>
+                            <td><input type="text" autocomplete="off" name="s10" style="width:100%; text-align:center;"></td>
+                            <td></td>
+                            <td></td>
+                        </tr> -->
+                        <tr id="addDepthRowContainer">
+                            <td colspan="2" style="text-align:right;">
+                                <button type="button" id="addDepthRow" class="btn btn-sm btn-success btn-smaller">+</button>
+                            </td>
+                        </tr>
+
+                        <tr id="effectiveCaseRow" style="background-color:#f9f9f9; font-weight:bold;">
+                            <td colspan="1" style="text-align:left;">Effective Case Depth (mm)</td>
+                            <td colspan="1"><input type="text" autocomplete="off" name="effective_case_depth" style="width:100%; text-align:center;" readonly></td>
+                        </tr>
+                    </table>
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <label><strong>Cut Off Value</strong></label>
+                            <input type="number" step="1" name="cut_off_value" id="cutOffInput" value="{{ ticket.cut_off_value|default:500 }}" style="text-align:center;">
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="observation_table" id="observation_table_json">
+                    <div class="d-flex justify-content-around align-items-center mt-4">
+                        <div class="mt-4" style="width: 300px; height: 200px; margin: auto;">
+                            <canvas id="caseDepthChart"></canvas>
+                        </div>
+                        <div style="width: 300px; margin:auto">
+                            <h6 class="fw-bold">Part Image</h6>
+                            {% if ticket.part_image %}
+                            <img src="{{ ticket.part_image.url }}" alt="Part Image" style="max-width: 100%; height: auto;">
+                            {% else %}
+                            <p class="text-muted">No part image available.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <br>
+                    <h6 class="fw-bolder">Microstructure Observation</h6>
+                    <table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width:100%; text-align:center;">
+                        <tr style="background-color: #d9d9d9; font-weight:bold;">
+                            <td colspan="3">MICRO-PHOTOGRAPH</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <input type="file" id="micro_case" name="micro_photo_case" accept="image/*" style="width: 80%;"><button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                <img id="preview_case" src="#" class="mx-auto" style="display:none; width:100px; margin-top:10px; border:1px solid #ccc;">
+                                <br>
+                                <br>
+                            </td>
+                            <td>
+                                <input type="file" id="micro_core" name="micro_photo_core" accept="image/*" style="width: 80%;"><button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                <img id="preview_core" src="#" class="mx-auto" style="display:none; width:100px; margin-top:10px; border:1px solid #ccc;">
+                                <br>
+                                <br>
+                            </td>
+                            <td>
+                                <input type="file" id="micro_scale" name="micro_photo_scale" accept="image/*" style="width: 80%;"> <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                <img id="preview_scale" src="#" class="mx-auto" style="display:none; width:100px; margin-top:10px; border:1px solid #ccc;">
+                                <br>
+                                <br>
+                            </td>
+                        </tr>
+
+                        <tr style="font-style: italic;">
+                            <td>
+                                <input type="text" class="mx-auto" autocomplete="off" name="case_micro" class="form-control form-control-sm" style="text-align: center;" placeholder="Enter Case value" />
+                            </td>
+                            <td>
+                                <input type="text" class="mx-auto" autocomplete="off" name="core_micro" class="form-control form-control-sm" style="text-align: center;" placeholder="Enter Core value" />
+                            </td>
+                            <td>
+                                <input type="text" class="mx-auto" autocomplete="off" name="gbo_micro" class="form-control form-control-sm" style="text-align: center;" placeholder="Enter surface value" />
+                            </td>
+                        </tr>
+                    </table>
+                    <!-- Image Preview Modal -->
+                    <div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <!-- Close Button -->
+                                <div class="modal-header border-0">
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+
+                                <div class="modal-body text-center">
+                                    <img id="modalImage" src="#" alt="Preview" style="width:100%; max-height:80vh;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <table width="100%" style="border-collapse:collapse; margin-top:20px;">
+                        <tr style="background-color:#f2f2f2;">
+                            <td colspan="2" class="fw-bolder"><strong> Instruments Used for Metallurgical Inspection</strong></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">
+                                <table width="100%" style="border:1px solid #ccc; padding:10px;">
+                                    <tr>
+                                        {% for instrument in instrument_choices %}
+                                        {% if forloop.counter0|divisibleby:2 %}
+                                    </tr>
+                                    <tr>
+                                        {% endif %}
+                                        <td style="width:50%; padding:5px;">
+                                            <label>
+                                                <input type="checkbox" class="fw-bolder" name="instruments_used" value="{{ instrument }}" {% if instrument in report.instruments_used %}checked{% endif %}>
+                                                {{ instrument }}
+                                            </label>
+                                        </td>
+                                        {% endfor %}
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <table width="100%">
+                        <tr>
+                            <td><strong>Disposition:</strong></td>
+                            <td>
+                                <select name="disposition" required>
+                                    <option value="Completed" class="bg-success">Completed</option>
+                                    <option value="In Progress" class="bg-info">In Progress</option>
+                                    <option value="Hold" class="bg-warning">Hold</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Remarks:</strong></td>
+                            <td><textarea name="remarks" rows="3" style="width:100%;"></textarea></td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <table width="100%">
+                        <tr>
+                            <td>Checked By</td>
+                            <td>
+                                <input type="text" value="{{ request.user.get_full_name|default:request.user.username }}" readonly>
+                            </td>
+                            <td>Verified By</td>
+                            <td><input type="text" autocomplete="off" name="verified_by"></td>
+                            <td>Approved By</td>
+                            <td><input type="text" autocomplete="off" name="approved_by"></td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <div style="text-align:center;">
+                        <button type="submit" class="btn btn-primary">Save & Upload</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const inputs = [
+            { inputId: "micro_case", previewId: "preview_case" },
+            { inputId: "micro_core", previewId: "preview_core" },
+            { inputId: "micro_scale", previewId: "preview_scale" }
+        ];
+
+        inputs.forEach(({ inputId, previewId }) => {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+
+            input.addEventListener("change", function () {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        preview.src = e.target.result;
+                        preview.style.display = "block";
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            preview.addEventListener("click", function () {
+                const modalImg = document.getElementById("modalImage");
+                modalImg.src = this.src;
+                const modal = new bootstrap.Modal(document.getElementById("imageModal"));
+                modal.show();
+            });
+        });
+    });
+</script>
+
+<script>
+    function removeFile(inputId, previewId) {
+        const input = document.getElementById(inputId);
+        const preview = document.getElementById(previewId);
+        input.value = ""; // Clear the file input
+        preview.src = "#";
+        preview.style.display = "none"; // Hide the preview image
+    }
+
+    // Attach event listeners after DOM is loaded
+    document.addEventListener("DOMContentLoaded", function () {
+        document.getElementById("remove_case").addEventListener("click", function () {
+            removeFile("micro_case", "preview_case");
+        });
+        document.getElementById("remove_core").addEventListener("click", function () {
+            removeFile("micro_core", "preview_core");
+        });
+        document.getElementById("remove_scale").addEventListener("click", function () {
+            removeFile("micro_scale", "preview_scale");
+        });
+    });
+
+    document.getElementById('reportForm').addEventListener('submit', function (e) {
+        e.preventDefault(); // Prevent the default form submission
+
+        // Prepare observation data for submission
+        const observation = {};
+        document.querySelectorAll('.ob-point').forEach(input => {
+            observation[input.dataset.key] = input.value;
+        });
+        document.getElementById('observation_table_json').value = JSON.stringify(observation);
+
+        Swal.fire({
+            title: 'Confirm Submission',
+            text: 'Are you sure you want to save and upload this metallurgical report?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, Submit Report',
+            cancelButtonText: 'Cancel',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Remove the event listener to prevent infinite loop and submit the form
+                this.removeEventListener('submit', arguments.callee);
+                this.submit();
+            }
+        });
+    });
+
+    // Prevent form submission on Enter key and move to next field
+    document.querySelectorAll('input, textarea, select').forEach(function (element) {
+        element.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // Prevent form submission
+
+                // Get all form elements
+                const formElements = Array.from(document.querySelectorAll('input, textarea, select, button'));
+                const currentIndex = formElements.indexOf(this);
+
+                // Find the next focusable element
+                if (currentIndex > -1 && currentIndex < formElements.length - 1) {
+                    const nextElement = formElements[currentIndex + 1];
+
+                    // Skip file inputs and buttons (except the submit button)
+                    if (nextElement.type === 'file' || (nextElement.tagName === 'BUTTON' && nextElement.type !== 'submit')) {
+                        // Find the next non-file input element
+                        for (let i = currentIndex + 2; i < formElements.length; i++) {
+                            if (formElements[i].type !== 'file' && !(formElements[i].tagName === 'BUTTON' && formElements[i].type !== 'submit')) {
+                                formElements[i].focus();
+                                break;
+                            }
+                        }
+                    } else {
+                        nextElement.focus();
+                    }
+                }
+            }
+        });
+    });
+
+    // Original functionality remains unchanged
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const observation = {};
+        document.querySelectorAll('.ob-point').forEach(input => {
+            observation[input.dataset.key] = input.value;
+        });
+        document.getElementById('observation_table_json').value = JSON.stringify(observation);
+    });
+
+    // ✅ Add Case Depth Row
+    document.getElementById('addDepthRow').addEventListener('click', function () {
+        const addRow = document.getElementById('addDepthRowContainer');
+        // Find last numeric depth before Add button
+        let lastRow = addRow.previousElementSibling;
+        let lastDepth = parseFloat(lastRow?.cells[0]?.innerText) || 0.7; // Start from 0.7 since 0.7 is the last static row
+        // Calculate next depth value
+        let newDepth = (lastDepth + 0.1).toFixed(1);
+        const sampleIndex = Math.floor(newDepth * 10) + 1;
+        const newRow = document.createElement('tr');
+        newRow.innerHTML = `
+        <td>${newDepth}</td>
+        <td><input type="text" name="pcd_${newDepth.replace('.', '_')}" style="width:100%; text-align:center;"></td>
+        <td>S${sampleIndex}</td>
+        <td><input type="text" name="s${sampleIndex}" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
+        <td>R${sampleIndex}</td>
+        <td><input type="text" name="r${sampleIndex}" oninput="updateSummaryValues()" style="width:80%; text-align:center;"> <button type="button" class="btn btn-sm btn-danger btn-smaller remove-depth-row">x</button></td>
+        
+        `;
+        addRow.parentNode.insertBefore(newRow, addRow);
+        generateGraph(); // update chart
+    });
+
+    // ✅ Delegate remove button
+    document.addEventListener('click', function (e) {
+        if (e.target && e.target.classList.contains('remove-depth-row')) {
+            e.target.closest('tr').remove();
+            generateGraph(); // update chart
+        }
+    });
+
+    // ✅ Generate chart
+    function generateGraph() {
+        const depths = [];
+        const rootDia = [];
+        const cutOff = [];
+
+        document.getElementById('cutOffInput').addEventListener('input', generateGraph);
+        const addRow = document.getElementById('addDepthRowContainer');
+        const tableRows = addRow.parentNode.querySelectorAll('tr');
+        const cutOffVal = parseFloat(document.getElementById('cutOffInput').value) || 500;
+
+        tableRows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 2 && !isNaN(parseFloat(cells[0]?.innerText))) {
+                const depth = parseFloat(cells[0].innerText);
+                const pcdValue = parseFloat(cells[1].querySelector('input')?.value) || 0;
+
+                depths.push(depth);
+                rootDia.push(pcdValue);
+                cutOff.push(cutOffVal);
+            }
+        });
+
+
+        const ctx = document.getElementById('caseDepthChart').getContext('2d');
+
+        if (window.caseDepthChartInstance) {
+            window.caseDepthChartInstance.destroy();
+        }
+
+        window.caseDepthChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: depths,
+                datasets: [
+                    {
+                        label: 'Root Dia',
+                        data: rootDia,
+                        borderColor: 'blue',
+                        backgroundColor: 'blue',
+                        fill: false,
+                        tension: 0.3,
+                        pointStyle: 'circle',
+                        pointRadius: 5
+                    },
+                    {
+                        label: 'Cut Off Value',
+                        data: cutOff,
+                        borderColor: 'brown',
+                        backgroundColor: 'brown',
+                        fill: false,
+                        tension: 0.3,
+                        pointStyle: 'rect',
+                        pointRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: true },
+                },
+                scales: {
+                    x: { title: { display: true, text: 'Case Depth (mm)' } },
+                    y: { title: { display: true, text: 'Value' }, min: 200, max: 1000 }
+                }
+            }
+        });
+    }
+
+    // ✅ Update graph on input change
+    document.addEventListener('input', function (e) {
+        if (e.target.tagName === 'INPUT') {
+            generateGraph();
+        }
+    });
+
+    // ✅ Image preview
+    function previewImage(input, previewId) {
+        const file = input.files[0];
+        const preview = document.getElementById(previewId);
+
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        } else {
+            preview.style.display = 'none';
+        }
+    }
+
+    document.getElementById('micro_case').addEventListener('change', function () {
+        previewImage(this, 'preview_case');
+    });
+    document.getElementById('micro_core').addEventListener('change', function () {
+        previewImage(this, 'preview_core');
+    });
+    document.getElementById('micro_scale').addEventListener('change', function () {
+        previewImage(this, 'preview_scale');
+    });
+
+    // ✅ Initialize chart once
+    generateGraph();
+
+    function syncMicroToSummary() {
+        // Find the summary inputs
+        const summaryCaseMicro = document.querySelector('input[name="obs_case_micro"]');
+        const summaryCoreMicro = document.querySelector('input[name="obs_core_micro"]');
+        const summaryGbo = document.querySelector('input[name="obs_gbo"]');
+        // Find the microstructure observation inputs
+        const microCase = document.querySelector('input[name="case_micro"]');
+        const microCore = document.querySelector('input[name="core_micro"]');
+        const microGbo = document.querySelector('input[name="gbo_micro"]');
+        if (summaryCaseMicro && microCase) summaryCaseMicro.value = microCase.value;
+        if (summaryCoreMicro && microCore) summaryCoreMicro.value = microCore.value;
+        if (summaryGbo && microGbo) summaryGbo.value = microGbo.value;
+    }
+    // Sync on page load
+    window.addEventListener('load', syncMicroToSummary);
+    // Live update Summary inputs as Microstructure inputs change
+    ['case_micro', 'core_micro', 'gbo_micro'].forEach(name => {
+        const microInput = document.querySelector(`input[name="${name}"]`);
+        microInput?.addEventListener('input', syncMicroToSummary);
+    });
+
+    function updateEffectiveCaseDepth() {
+        const cutOffInput = document.getElementById('cutOffInput');
+        const cutOffVal = parseFloat(cutOffInput.value);
+        if (isNaN(cutOffVal)) return;
+
+        const addRow = document.getElementById('addDepthRowContainer');
+        const tableRows = Array.from(addRow.parentNode.querySelectorAll('tr'));
+
+        // Extract depths and values from table rows, ignoring empty values
+        const dataPoints = [];
+        for (let row of tableRows) {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 2) {
+                const depthText = cells[0].innerText.trim();
+                const inputElem = cells[1].querySelector('input');
+                if (!depthText || !inputElem) continue;
+
+                const depth = parseFloat(depthText);
+                const value = parseFloat(inputElem.value);
+                if (!isNaN(depth) && !isNaN(value)) {
+                    dataPoints.push({ depth, value });
+                }
+            }
+        }
+
+        if (dataPoints.length === 0) return;
+
+        // Sort data points by depth ascending (just in case)
+        dataPoints.sort((a, b) => a.depth - b.depth);
+
+        let effectiveDepth = null;
+
+        // If cutOffVal is outside the range of values, clamp to min or max depth
+        const values = dataPoints.map(p => p.value);
+        const depths = dataPoints.map(p => p.depth);
+        const maxVal = Math.max(...values);
+        const minVal = Math.min(...values);
+
+        if (cutOffVal >= maxVal) {
+            // Cut off is above max value, take depth of max value
+            const idx = values.indexOf(maxVal);
+            effectiveDepth = depths[idx];
+        } else if (cutOffVal <= minVal) {
+            // Cut off below min value, take depth of min value
+            const idx = values.indexOf(minVal);
+            effectiveDepth = depths[idx];
+        } else {
+            // Check if any value exactly equals cutOffVal
+            for (let i = 0; i < dataPoints.length; i++) {
+                if (dataPoints[i].value === cutOffVal) {
+                    effectiveDepth = dataPoints[i].depth;
+                    break;
+                }
+            }
+
+            if (effectiveDepth === null) {
+                // Find interval where cutOffVal lies between two values (regardless of order)
+                for (let i = 0; i < dataPoints.length - 1; i++) {
+                    const p1 = dataPoints[i];
+                    const p2 = dataPoints[i + 1];
+
+                    if ((cutOffVal >= p1.value && cutOffVal <= p2.value) || (cutOffVal <= p1.value && cutOffVal >= p2.value)) {
+                        const slope = (p2.value - p1.value) / (p2.depth - p1.depth);
+                        if (slope === 0) {
+                            effectiveDepth = (p1.depth + p2.depth) / 2;
+                        } else {
+                            effectiveDepth = p1.depth + (cutOffVal - p1.value) / slope;
+                        }
+                        effectiveDepth = parseFloat(effectiveDepth.toFixed(3));
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (effectiveDepth === null) return;
+
+        // Update Effective Case Depth input
+        const effectiveInput = document.querySelector('input[name="effective_case_depth"]');
+        if (effectiveInput) {
+            effectiveInput.value = effectiveDepth;
+        }
+
+        // Update summary observation input for case micro
+        const summaryCaseMicro = document.querySelector('input[name="obs_depth"]');
+        if (summaryCaseMicro) {
+            summaryCaseMicro.value = effectiveDepth;
+        }
+    }
+
+    // Attach event listeners to cut off input and all PCD inputs
+    function attachListeners() {
+        const cutOffInput = document.getElementById('cutOffInput');
+        if (cutOffInput) {
+            cutOffInput.addEventListener('input', () => {
+                updateEffectiveCaseDepth();
+                generateGraph();
+            });
+        }
+
+        const addRow = document.getElementById('addDepthRowContainer');
+        if (!addRow) return;
+
+        // Attach input listener to existing PCD inputs
+        const tableRows = addRow.parentNode.querySelectorAll('tr');
+        tableRows.forEach(row => {
+            const pcdInput = row.querySelector('td:nth-child(2) input[type="text"]');
+            if (pcdInput) {
+                pcdInput.addEventListener('input', () => {
+                    updateEffectiveCaseDepth();
+                    generateGraph();
+                });
+            }
+        });
+
+        // Also delegate for dynamically added rows (using event delegation)
+        addRow.parentNode.addEventListener('input', function (e) {
+            if (e.target && e.target.matches('td:nth-child(2) input[type="text"]')) {
+                updateEffectiveCaseDepth();
+                generateGraph();
+            }
+        });
+    }
+
+    // Initialize on page load
+    window.addEventListener('load', () => {
+        attachListeners();
+        updateEffectiveCaseDepth();
+    });
+
+    function highlightObservations() {
+        const rangeSpecs = {
+            obs_surface: {
+                min: parseFloat('{{ ticket.spec_surface_min |default:"" }}'),
+                max: parseFloat('{{ ticket.spec_surface_max |default:"" }}')
+            },
+            obs_core: {
+                min: parseFloat('{{ ticket.spec_core_min |default:"" }}'),
+                max: parseFloat('{{ ticket.spec_core_max |default:"" }}')
+            },
+            obs_depth: {
+                min: parseFloat('{{ ticket.spec_casedepth_min |default:"" }}'),
+                max: parseFloat('{{ ticket.spec_casedepth_max |default:"" }}')
+            }
+        };
+
+        const exactSpecs = {
+            obs_case_micro: parseFloat('{{ ticket.case_micro_spec |default:"" }}'),
+            obs_core_micro: parseFloat('{{ ticket.core_micro_spec |default:"" }}'),
+            obs_gbo: parseFloat('{{ ticket.spec_gbo |default:"" }}')
+        };
+
+        // Validate range-based fields
+        Object.keys(rangeSpecs).forEach(fieldName => {
+            const input = document.querySelector(`input[name="${fieldName}"]`);
+            if (!input) return;
+
+            const valText = input.value.trim();
+            let minVal, maxVal;
+
+            const { min, max } = rangeSpecs[fieldName];
+
+            if (valText.includes('-')) {
+                const parts = valText.split('-').map(p => parseFloat(p.trim()));
+                minVal = parts[0];
+                maxVal = parts[1];
+            } else {
+                const singleVal = parseFloat(valText);
+                minVal = maxVal = singleVal;
+            }
+
+            if (
+                isNaN(minVal) || isNaN(maxVal) ||
+                isNaN(min) || isNaN(max)
+            ) {
+                input.style.border = '';
+                input.style.backgroundColor = '';
+                return;
+            }
+
+            if (minVal < min || maxVal > max) {
+                input.style.border = '2px solid red';
+                input.style.backgroundColor = '#ffe6e6';
+            } else {
+                input.style.border = '';
+                input.style.backgroundColor = '';
+            }
+        });
+
+        // Validate exact-match fields
+        Object.keys(exactSpecs).forEach(fieldName => {
+            const input = document.querySelector(`input[name="${fieldName}"]`);
+            if (!input) return;
+
+            const val = parseFloat(input.value);
+            const spec = exactSpecs[fieldName];
+
+            if (isNaN(val) || isNaN(spec)) {
+                input.style.border = '';
+                input.style.backgroundColor = '';
+                return;
+            }
+
+            if (val !== spec) {
+                input.style.border = '2px solid red';
+                input.style.backgroundColor = '#ffe6e6';
+            } else {
+                input.style.border = '';
+                input.style.backgroundColor = '';
+            }
+        });
+    }
+
+    // Attach listeners to trigger validation
+    [
+        'obs_surface',
+        'obs_core',
+        'obs_depth',
+        'obs_case_micro',
+        'obs_core_micro',
+        'obs_gbo'
+    ].forEach(name => {
+        const input = document.querySelector(`input[name="${name}"]`);
+        if (input) {
+            input.addEventListener('input', highlightObservations);
+        }
+
+    });
+    highlightObservations();
+
+
+    function updateDispositionColor() {
+        const dispositionSelect = document.querySelector('select[name="disposition"]');
+        if (!dispositionSelect) return;
+
+        const value = dispositionSelect.value; // Use exact value, no toUpperCase()
+
+        // Reset styles first
+        dispositionSelect.style.backgroundColor = '';
+        dispositionSelect.style.color = '';
+
+        if (value === 'Completed') {
+            dispositionSelect.style.backgroundColor = '#28a745'; // Bootstrap green
+            dispositionSelect.style.color = 'white';
+        } else if (value === 'In Progress') {
+            dispositionSelect.style.backgroundColor = '#3782c0'; // Bootstrap red
+            dispositionSelect.style.color = 'white';
+        } else if (value === 'Hold') {
+            dispositionSelect.style.backgroundColor = '#ffc107'; // Bootstrap yellow
+            dispositionSelect.style.color = 'black';
+        }
+    }
+
+    // Attach event listener
+    const dispositionSelect = document.querySelector('select[name="disposition"]');
+    if (dispositionSelect) {
+        dispositionSelect.addEventListener('change', updateDispositionColor);
+        // Call once on page load
+        window.addEventListener('load', updateDispositionColor);
+    }
+    function updateSummaryValues() {
+        const surfaceInputs = document.querySelectorAll('input[name^="s"]');
+        const coreInputs = document.querySelectorAll('input[name^="r"]');
+
+        const getValues = (inputs) => Array.from(inputs)
+            .map(input => parseFloat(input.value))
+            .filter(val => !isNaN(val));
+
+        const surfaceValues = getValues(surfaceInputs);
+        const coreValues = getValues(coreInputs);
+
+        const surfaceSummary = document.getElementsByName('obs_surface')[0];
+        const coreSummary = document.getElementsByName('obs_core')[0];
+
+        surfaceSummary.value = surfaceValues.length > 0
+            ? `${Math.min(...surfaceValues)} - ${Math.max(...surfaceValues)}`
+            : '';
+
+        coreSummary.value = coreValues.length > 0
+            ? `${Math.min(...coreValues)} - ${Math.max(...coreValues)}`
+            : '';
+
+        // 🔥 Trigger highlight after updating summary
+        highlightObservations();
+    }
+
+</script>
+
+
+{% endblock body%}

@@ -1,0 +1,53 @@
+.employee-card {
+    background: #f8fdff;
+    border-radius: 15px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.4s ease;
+    border: none;
+    position: relative;
+}
+
+.employee-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+}
+
+.employee-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: #2c3e50;
+}
+
+.employee-card div {
+    margin-top: 8px;
+    font-size: 0.88rem;
+    color: #555;
+}
+
+.card-body span {
+    font-weight: 500;
+}
+
+.highlight-label {
+    color: #007bff;
+    font-weight: 600;
+}
+
+.cardPadding {
+    padding: 10px;
+}
+
+.floatRight {
+    float: right;
+}
+
+
+.empfloatseen {
+    float: right;
+    font-size: 0.75rem;
+}
+
+.userBtn {
+    width: 26px;
+    cursor: pointer;
+}

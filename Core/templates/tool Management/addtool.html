@@ -1,0 +1,123 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/tool/addtool.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white bgcolor">
+                    <h5 class="mb-0">Add Tool</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-end mb-2">
+                        <button type="button" class="btn btn-primary btn-sm add-process-btn">+ Add Process</button>
+                    </div>
+                    <form method="POST" class="form-card">
+                        {% csrf_token %}
+                        <div id="process-container">
+                            <div class="row g-3 align-items-end process-row mb-3">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bolder">Tool No</label>
+                                    <input type="text" autocomplete="off" name="tool_no" class="form-control" placeholder="Enter Tool No" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bolder">Tool Name</label>
+                                    <input type="text" autocomplete="off" name="tool_name" class="form-control" placeholder="Enter Tool Name" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bolder">Tool Life (Count)</label>
+                                    <input type="number" autocomplete="off" name="tool_life_count" class="form-control" placeholder="Enter Tool Life" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bolder">Status</label>
+                                    <select name="status" class="form-control" required>
+                                        <option value="">Select a Status</option>
+                                        <option value="Available">Available</option>
+                                        <option value="In Use">In Use</option>
+                                        <option value="Under Maintenance">Under Maintenance</option>
+                                        <option value="Discarded">Discarded</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-1 remove-btn">
+                                    <button type="button" class="btn btn-sm btn-danger remove-process-btn">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-5">
+                            <button type="submit" class="btn ">Submit</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const container = document.getElementById("process-container");
+
+        document.querySelector(".add-process-btn").addEventListener("click", function () {
+            let newRow = document.querySelector(".process-row").cloneNode(true);
+            newRow.querySelectorAll("input").forEach(input => input.value = ""); // clear values
+            container.appendChild(newRow);
+        });
+
+        container.addEventListener("click", function (e) {
+            if (e.target.classList.contains("remove-process-btn")) {
+                e.preventDefault();
+
+                const allRows = container.querySelectorAll(".process-row");
+                if (allRows.length === 1) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'At least one reference is required.',
+                        text: 'You cannot remove the last process row.',
+                        confirmButtonColor: '#3085d6',
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "This process row will be removed.",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Yes, remove it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        e.target.closest(".process-row").remove();
+                        Swal.fire('Removed!', 'The process row has been deleted.', 'success');
+                    }
+                });
+            }
+        });
+    });
+    document.querySelector(".form-card").addEventListener("submit", function (e) {
+        e.preventDefault(); // prevent default submission
+
+        Swal.fire({
+            title: 'Confirm Submission',
+            text: "Are you sure you want to submit this tool data?",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Yes, submit it!',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                e.target.submit(); // proceed with form submission
+            }
+        });
+    });
+
+</script>
+
+{% endblock body %}

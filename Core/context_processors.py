@@ -10,6 +10,7 @@ from Accounts.models import Employee
 
 def user_role(request):
     """Adds authenticated user's role, plant, and department to the template context."""
+    
     if not request.user.is_authenticated:
         return {
             "user_role": None,

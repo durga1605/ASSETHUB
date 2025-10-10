@@ -123,7 +123,7 @@ new Chart(ctx, {
       y: {
         beginAtZero: true,
         min: 1,
-        max: 20,
+        max: 15,
         ticks: {
           stepSize: 1, // Force every value from 1 to 20
           color: "#333",

@@ -9,36 +9,39 @@
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/calibration/addcalib.css' %}">
 
-<div class="container ">
+<div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
-                    <h4>Add Calibration Tool</h4>
+                    <h5 class="mb-0">Add Instrument</h5>
+                    <!-- <a href="{% url 'tool_list' %}" class="btn btn-sm btn-light">
+                        Back
+                    </a> -->
                 </div>
                 <div class="card-body">
                     <form method="post" id="assetForm">
                         {% csrf_token %}
                         <div class="row g-3 align-items-end">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label for="tool_name" class="form-label fw-bolder">Tool Name</label>
-                                    <input type="text" autocomplete="off" name="tool_name" id="tool_name" class="form-control" placeholder="Enter Tool Name" required>
+                                    <label for="tool_name" class="form-label fw-bolder">Instrument Name</label>
+                                    <input type="text" autocomplete="off" name="tool_name" id="tool_name" class="form-control" placeholder="Enter Instrument Name" required>
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label for="tool_id" class="form-label fw-bolder">Tool ID</label>
-                                    <input type="text" autocomplete="off" name="tool_id" id="tool_id" class="form-control" placeholder="Enter Tool ID" required>
+                                    <label for="tool_id" class="form-label fw-bolder">Instrument ID</label>
+                                    <input type="text" autocomplete="off" name="tool_id" id="tool_id" class="form-control" placeholder="Enter Instrument ID" required>
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label for="purchase_date" class="form-label fw-bolder">Purchase Date</label>
                                     <input type="text" autocomplete="off" name="purchase_date" id="purchase_date" class="form-control" placeholder="Select Purchase date" required>
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label for="calibration_frequency" class="form-label fw-bolder">Calibration Frequency</label>
                                     <div class="input-group">
@@ -51,16 +54,15 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label for="calibration_date" class="form-label fw-bolder">Calibration Date</label>
-                                    <input type="text" autocomplete="off" name="calibration_date" id="calibration_date" class="form-control" readonly>
+                                    <input type="hidden" autocomplete="off" name="calibration_date" id="calibration_date" class="form-control" readonly>
                                 </div>
                             </div>
                         </div>
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">
-                                <button type="submit" class="btn addtool">Add Tool</button>
+                                <button type="submit" class="btn addtool">Add Instrument</button>
                                 <button type="reset" class="btn btn-danger">Cancel</button>
                             </div>
                         </div>
@@ -71,6 +73,5 @@
     </div>
 </div>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/calibration/add_tool_calib.js' %}"></script>
 {% endblock body%}

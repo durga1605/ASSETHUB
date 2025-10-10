@@ -6,7 +6,7 @@
 {% endblock title %}
 
 {% block body %}
-<link href="{% static 'internal/css/ajax/ajax_font.css' %}" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/machine_asset/edit_asset.css' %}">
 
@@ -15,12 +15,12 @@
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded text-white bgcolor">
-                    <h4 class="mb-0">Edit Asset</h4>
+                    <h5 class="mb-0">Edit Asset</h5>
                 </div>
                 <div class="card-body">
                     <form method="POST" id="assetForm">
                         {% csrf_token %}
-                        <div class="row g-3 ">
+                        <div class="row g-3">
                             <div class="col-md-3">
                                 <label for="machine_id" class="form-label fw-bolder">Asset ID</label>
                                 <input type="text" class="form-control" id="machine_id" name="machine_id" value="{{ asset.machine_id }}" required />
@@ -51,7 +51,7 @@
                             </div>
                         </div>
                         <div class="row mt-4 ">
-                            <div class="col-12 gap-3">
+                            <div class="col-12 gap-3 text-center ">
                                 <button type="submit" class="btn Updatebutton">Update</button>
                                 <a href="{% url 'asset_list' %}" class="btn btn-danger">Cancel</a>
                             </div>
@@ -64,7 +64,7 @@
 </div>
 
 <!-- JS Includes -->
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'internal/js/machineasset/editasset.js' %}"></script>
 {% endblock body %}

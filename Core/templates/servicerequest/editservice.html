@@ -12,12 +12,11 @@
         <div class="col-md-10">
             <div class="card mt-5 shadow-sm rounded">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
-                    <h4 class="page-title text-white m-1">Edit Service Request</h4>
+                    <h5 class="mb-0">Edit Service Request</h5>
                     <a href="{% url 'service_request_list' %}" class="btn btn-sm btn-light">
                         Back
                     </a>
                 </div>
-
                 <div class="row">
                     <div class="col-md-12">
                         <div class="card-body">
@@ -26,29 +25,29 @@
                                 {% csrf_token %}
                                 <div class="row g-4">
                                     <div class="col-md-3">
-                                        <label class="form-label">Machine Name <span class="form-required">*</span></label>
+                                        <label class="form-label fw-bolder">Machine Name <span class="form-required">*</span></label>
                                         <input type="text" name="machine_name" class="form-control" value="{{ service.machine_name }}" required>
                                     </div>
                                     <div class="col-md-3">
-                                        <label class="form-label">Machine ID <span class="form-required">*</span></label>
+                                        <label class="form-label fw-bolder">Machine ID <span class="form-required">*</span></label>
                                         <input type="text" name="machine_id" class="form-control" value="{{ service.machine_id }}" required>
                                     </div>
                                     <div class="col-md-3">
-                                        <label class="form-label">Error Date <span class="form-required">*</span></label>
+                                        <label class="form-label fw-bolder">Error Date <span class="form-required">*</span></label>
                                         <input type="datetime-local" name="error_date" id="error_date" class="form-control" value="{{ service.error_date|date:'Y-m-d\\TH:i' }}" required>
                                     </div>
                                     <div class="col-md-3">
-                                        <label class="form-label">Requested Date <span class="form-required">*</span></label>
+                                        <label class="form-label fw-bolder">Requested Date <span class="form-required">*</span></label>
                                         <input type="date" name="requested_date" id="requested_date" class="form-control" value="{{ service.requested_date|date:'Y-m-d' }}" required>
                                     </div>
 
                                     <div class="col-md-3">
-                                        <label class="form-label">Schedule Date</label>
+                                        <label class="form-label fw-bolder">Schedule Date</label>
                                         <input type="datetime-local" name="schedule_date" id="scheduled_date" class="form-control" value="{{ service.schedule_date|date:'Y-m-d\\TH:i' }}">
                                     </div>
 
                                     <div class="col-md-3">
-                                        <label class="form-label">Machine Status <span class="form-required">*</span></label>
+                                        <label class="form-label fw-bolder">Machine Status <span class="form-required">*</span></label>
                                         <select class="form-select" name="machine_status" required>
                                             <option value="" disabled>Select Machine Status</option>
                                             <option value="Working" '{% if service.machine_status == "Working" %}' selected{% endif %}>Working</option>
@@ -58,7 +57,7 @@
                                     </div>
 
                                     <div class="col-md-3">
-                                        <label class="form-label">Priority <span class="form-required">*</span></label>
+                                        <label class="form-label fw-bolder">Priority <span class="form-required">*</span></label>
                                         <select class="form-select" name="priority" required>
                                             <option value="" disabled>Select Priority</option>
                                             <option value="Low" '{% if service.priority == "Low" %}' selected{% endif %}>Low</option>
@@ -68,7 +67,7 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label class="form-label">Upload Image</label>
+                                        <label class="form-label fw-bolder">Upload Image</label>
                                         <input type="file" name="image" class="form-control" accept="image/*">
 
                                         {% if service.image %}
@@ -112,9 +111,8 @@
         </div>
     </div>
 </div>
-</div>
 
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/servicerequest/editservice.js' %}"></script>
+
 {% endblock body%}
