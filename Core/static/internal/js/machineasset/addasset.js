@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // Flatpickr Initialization
   flatpickr("#install_date", {
     dateFormat: "Y-m-d",
+
     allowInput: true,
     onChange: function (selectedDates, dateStr) {
       initialMaintDateInput.min = dateStr;
@@ -167,16 +168,35 @@ $(document).ready(function() {
 
   // Download QR with Asset ID as filename
   $('#downloadQR').click(function() {
-    const qrSrc = $('#qrImage').attr('src');
-    const filename = $(this).data('filename');  // dynamic filename
-    const assetId = $(this).data('asset-id');  // can be used if needed
+    const qrImg = $('#qrImage')[0]; // your QR image element
+    const assetId = $(this).data('asset-id');
 
-    // Create temporary canvas to combine QR + Asset ID if you want text in image
-    // For now, we just download the QR image itself
+    if (!qrImg) {
+        alert("QR image not found!");
+        return;
+    }
+
+    // Create canvas
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = qrImg.naturalWidth;
+    canvas.height = qrImg.naturalHeight + 40; // extra space for text
+
+    // Draw QR image
+    ctx.drawImage(qrImg, 0, 0);
+
+    // Draw Machine ID below QR
+    ctx.fillStyle = "#000";
+    ctx.font = "20px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(assetId, canvas.width / 2, canvas.height - 10);
+
+    // Trigger download
     const link = document.createElement('a');
-    link.href = qrSrc;
-    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    link.download = `${assetId}_QR.png`;
     link.click();
-  });
+});
 
 });

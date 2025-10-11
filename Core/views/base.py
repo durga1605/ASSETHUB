@@ -16,9 +16,9 @@ from ..models import Asset, CalibrationTool, ServiceRequest, WeeklyPowerUsage ,A
 def Home(request):
     """Redirect user to metallurgy dashboard or index based on role."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role  in ["1","2","3a","3b","3c"]:
         employee = Employee.objects.get(employee_code=request.user)
-        if employee.role.role_id in ["3a","3b"]:
+        if employee.role.role_id in ["3a","3b","3c"]:
             return redirect('metallurgy_dashboard')
         else:
             return redirect('index')
@@ -31,7 +31,7 @@ def Home(request):
 def Index(request):
     """Render dashboard with asset, calibration, and service due data."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role  in ["1","2","3a","3b","3c"]:
         machine_ids = Asset.objects.values_list("machine_id", flat=True)
         asset_count = Asset.objects.count()
 
@@ -81,7 +81,7 @@ def Index(request):
 def predict_machine_failure(request):
     """Render machine failure prediction based on power usage."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role  in ["1","2","3a","3b","3c"]:
         assets = Asset.objects.all()
         predictions = []
 

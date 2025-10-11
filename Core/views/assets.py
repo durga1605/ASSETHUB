@@ -13,7 +13,7 @@ from ..models import Asset,AssetLogs
 def asset_list(request):
     """Display and add assets."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b","3c"]:
         if request.method == "POST":
             machine_id = request.POST.get("machine_id")
             machine_type = request.POST.get("machine_type")
@@ -71,7 +71,7 @@ def view_asset(request, asset_id):
 def edit_asset(request, asset_id):
     """Edit an existing asset."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b","3c"]:
         asset = get_object_or_404(Asset, pk=asset_id)
 
         if request.method == "POST":

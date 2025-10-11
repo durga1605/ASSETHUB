@@ -6,6 +6,7 @@
 {% endblock %}
 
 {% block body %}
+{% load custom_filters %}
 <link rel="stylesheet" href="{% static 'internal/css/checklist/machine_checklist_detail.css' %}">
 <div class="container">
     <div class="row justify-content-center">
@@ -41,9 +42,12 @@
                                     <a href="{% url 'edit_checklist' checklist_id=s.id %}" class="btn btn-sm btn-warning" title="Edit">
                                         <i class="fa fa-edit"></i>
                                     </a>
-                                    <a href="{% url 'delete_checklist' s.id %}" class="btn btn-sm btn-danger btn-delete-checklist" title="Delete">
-                                        <i class="fa fa-trash"></i>
-                                    </a>
+
+                                    {% if user_role|in_list:'2'%}
+                                        <a href="{% url 'delete_checklist' s.id %}" class="btn btn-sm btn-danger btn-delete-checklist" title="Delete">
+                                            <i class="fa fa-trash"></i>
+                                        </a>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% empty %}

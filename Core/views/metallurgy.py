@@ -92,7 +92,6 @@ def metallurgy_dashboard(request):
 @login_required(login_url="signin")
 def create_ticket(request):
     """Create a new metallurgy ticket if user is authorized."""
-
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role  in ["1","2","3a","3b"]:
         if request.method == "POST":

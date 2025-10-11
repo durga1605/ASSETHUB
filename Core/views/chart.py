@@ -13,7 +13,7 @@ from ..models import Asset, PowerConsumption ,AssetLogs
 def chart(request):
     """Display power consumption chart for selected assets."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role  in ["1","2","3a","3b","3c"]:
         machines = Asset.objects.all()  # ✅ use assets instead of Machine
         chart_data = []
         date_list = []

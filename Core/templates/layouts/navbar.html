@@ -122,7 +122,6 @@
                         <p class="sub-item">Calibration</p>
                     </a>
                 </li> -->
-
                 <li class="nav-item">
                     <a class="sidebar-link gap-3 " data-bs-toggle="collapse" data-bs-target="#metallurgyMenu" aria-expanded="false" aria-controls="metallurgyMenu">
                         <img src="{% static 'assets/img/nav/metallurgy.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
@@ -146,21 +145,27 @@
                                     <span class="sub-item fw-bolder">Metallurgy Operator</span>
                                 </a>
                             </li>
-                            <li>
-                                <a href="{% url 'qr_reference_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'qr_reference_list' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">QR generation</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{% url 'inspector_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'inspector_dashboard' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">Metallurgy Inspector</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{% url 'fill_metallurgy_form' 'OS-E-04' %}" target="_blank" class="sidebar-link {% if request.resolver_match.url_name == 'fill_metallurgy_form' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">Metallurgy Report</span>
-                                </a>
-                            </li>
+                            {% if user_role|in_list:'2,3c' %}
+                                <li>
+                                    <a href="{% url 'qr_reference_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'qr_reference_list' %}active{% endif %}">
+                                        <span class="sub-item fw-bolder">QR generation</span>
+                                    </a>
+                                </li>
+                            {% endif %}
+                            {% if user_role|in_list:'2,3a,3b' %}
+                                <li>
+                                    <a href="{% url 'inspector_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'inspector_dashboard' %}active{% endif %}">
+                                        <span class="sub-item fw-bolder">Metallurgy Inspector</span>
+                                    </a>
+                                </li>
+                            {% endif %}
+                            {% if user_role|in_list:'2' %}
+                                <li>
+                                    <a href="{% url 'fill_metallurgy_form' 'OS-E-04' %}" target="_blank" class="sidebar-link {% if request.resolver_match.url_name == 'fill_metallurgy_form' %}active{% endif %}">
+                                        <span class="sub-item fw-bolder">Metallurgy Report</span>
+                                    </a>
+                                </li>
+                            {% endif %}
                         </ul>
                     </div>
                 </li>
@@ -195,18 +200,21 @@
                         </ul>
                     </div>
                 </li>
+
                 <li class="nav-item">
                     <a href="{% url 'powerconsumptionchart' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'powerconsumptionchart' %}active{% endif %}">
                         <img src="{% static 'assets/img/nav/energy-consumption (1).png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
                         <p class="sub-item fw-bolder">Power Consumption</p>
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="{% url 'createuser' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'createuser' %}active{% endif %}">
-                        <img src="{% static 'assets/img/permission-management.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
-                        <p class="sub-item fw-bolder">Role Management</p>
-                    </a>
-                </li>
+                {% if user_role|in_list:'2' %}
+                    <li class="nav-item">
+                        <a href="{% url 'createuser' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'createuser' %}active{% endif %}">
+                            <img src="{% static 'assets/img/permission-management.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
+                            <p class="sub-item fw-bolder">Role Management</p>
+                        </a>
+                    </li>
+                {% endif %}
                 <!-- <li class="nav-item">
                     <a data-bs-toggle="collapse" href="#sidebarLayouts">
                         <i class="fas fa-th-list"></i>

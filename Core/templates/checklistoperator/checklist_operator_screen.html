@@ -7,46 +7,34 @@
 
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/checklist_operator/checklist_operator.css' %}">
-<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
 
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header position-relative p-3">
-                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width: 75px; height: 40px;">
+                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width: 75px; height: 40px;" />
                     <h4 class="position-absolute top-50 start-50 translate-middle fw-bold mb-0">
                         Daily Checklist
                     </h4>
                 </div>
 
                 <div class="card-body">
-                    <!-- QR Scanning Section -->
+                    <!-- QR Section -->
                     <div id="qrSection">
                         <div class="row">
-                            <div class="col-md-6 mb-3 text-center">
-                                <label class="fw-bold mb-2">Operator QR Code</label>
-                                <div id="operatorScanner" style="width:100%;"></div>
-                                <input type="hidden" id="operatorQR" required />
-                                <p id="operatorResult" class="mt-2 text-success fw-bold"></p>
-                                <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="startOperatorScan">
-                                    📷 Scan Operator QR
-                                </button>
+                            <div class="col-md-4 mb-3">
+                                <label for="operatorQR" class="fw-extrabold">Operator QR Code</label>
+                                <input type="text" class="form-control" id="operatorQR" placeholder="Scan Operator QR" required />
                             </div>
-
-                            <div class="col-md-6 mb-3 text-center">
-                                <label class="fw-bold mb-2">Machine QR Code</label>
-                                <div id="machineScanner" style="width:100%;"></div>
-                                <input type="hidden" id="machineQR" required />
-                                <p id="machineResult" class="mt-2 text-success fw-bold"></p>
-                                <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="startMachineScan">
-                                    📷 Scan Machine QR
-                                </button>
+                            <div class="col-md-4 mb-3">
+                                <label for="machineQR" class="fw-extrabold">Machine QR Code</label>
+                                <input type="text" class="form-control" id="machineQR" placeholder="Scan Machine QR" required />
                             </div>
-                        </div>
-
-                        <div class="text-center mt-3">
-                            <button class="btn btn-primary" id="proceedBtn">Proceed</button>
+                            <div class="col-md-4 mb-3 d-flex align-items-end">
+                                <button class="btn btn-primary" id="proceedBtn">Proceed</button>
+                            </div>
                         </div>
                     </div>
 
@@ -58,10 +46,24 @@
 
                         <hr>
                         <h4 id="machineHeader" class="text-center fw-bold mb-4"></h4>
-                        <div id="checklistStepper" class="mt-4"></div>
+
+                        <div id="checklistStepper" class="mt-4">
+                            <!-- Example Checklist Item (Dynamic Items will be appended via JS) -->
+                            <!--
+                            <div class="checklist-item" data-index="0">
+                                <label class="fw-bold">Item Name</label>
+                                <div class="d-flex align-items-center mt-2">
+                                    <button type="button" class="btn btn-outline-primary btn-sm me-2" id="captureBtn_0">📷 Take Photo</button>
+                                    <input type="file" name="image_0" accept="image/*" capture="environment" data-preview="preview_0" style="display: none;" />
+                                </div>
+                                <div id="preview_0" class="mt-2 image-preview"></div>
+                            </div>
+                            -->
+                        </div>
                     </form>
                 </div>
 
+                <!-- Submit Button in Footer -->
                 <div class="card-footer d-flex justify-content-center">
                     <button type="submit" form="checklistForm" id="submitBtn" class="btn btn-success" style="display: none;">
                         Submit
@@ -72,150 +74,7 @@
     </div>
 </div>
 
-<script>
-// ✅ QR Scanning and Checklist Loading Script
-document.addEventListener("DOMContentLoaded", function () {
-  let operatorScanner, machineScanner;
+<script src="{% static 'internal/js/checklistoperator/checklistoperator.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 
-  const operatorQRInput = document.getElementById("operatorQR");
-  const machineQRInput = document.getElementById("machineQR");
-  const operatorResult = document.getElementById("operatorResult");
-  const machineResult = document.getElementById("machineResult");
-
-  const startOperatorBtn = document.getElementById("startOperatorScan");
-  const startMachineBtn = document.getElementById("startMachineScan");
-  const proceedBtn = document.getElementById("proceedBtn");
-  const submitBtn = document.getElementById("submitBtn");
-
-  // ✅ Start Operator QR Scan
-  startOperatorBtn.addEventListener("click", () => {
-    if (operatorScanner) operatorScanner.stop();
-    operatorScanner = new Html5Qrcode("operatorScanner");
-    operatorScanner.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 250, height: 250 } },
-      qrCodeMessage => {
-        operatorQRInput.value = qrCodeMessage;
-        operatorResult.innerText = `Scanned Operator ID: ${qrCodeMessage}`;
-        operatorScanner.stop();
-      },
-      errorMessage => {}
-    );
-  });
-
-  // ✅ Start Machine QR Scan
-  startMachineBtn.addEventListener("click", () => {
-    if (machineScanner) machineScanner.stop();
-    machineScanner = new Html5Qrcode("machineScanner");
-    machineScanner.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 250, height: 250 } },
-      qrCodeMessage => {
-        machineQRInput.value = qrCodeMessage;
-        machineResult.innerText = `Scanned Machine ID: ${qrCodeMessage}`;
-        machineScanner.stop();
-      },
-      errorMessage => {}
-    );
-  });
-
-  // ✅ Proceed Button Logic
-  proceedBtn.addEventListener("click", function () {
-    const operatorQR = operatorQRInput.value.trim();
-    const machineQR = machineQRInput.value.trim();
-
-    if (!operatorQR || !machineQR) {
-      alert("Please scan both Operator and Machine QR codes.");
-      return;
-    }
-
-    fetch(`/get_machine_details/?qr=${machineQR}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          document.getElementById("qrSection").style.display = "none";
-          document.getElementById("checklistForm").style.display = "block";
-
-          document.getElementById("machineHeader").innerText =
-            `Checklist for: ${data.machine_id} (${data.machine_type})`;
-
-          document.getElementById("hiddenOperatorQR").value = operatorQR;
-          document.getElementById("hiddenMachineQR").value = machineQR;
-
-          renderChecklist(data.checklist_labels);
-        } else {
-          alert("Machine not found.");
-        }
-      })
-      .catch(err => alert("Error fetching machine details."));
-  });
-
-  // ✅ Render checklist dynamically
-  function renderChecklist(checklistLabels) {
-    const stepper = document.getElementById("checklistStepper");
-    stepper.innerHTML = "";
-    checklistLabels.forEach((item, index) => {
-      const isLast = index === checklistLabels.length - 1;
-
-      const div = document.createElement("div");
-      div.classList.add("checklist-step");
-      div.id = `checklist_${index}`;
-      div.style.display = index === 0 ? "block" : "none";
-
-      div.innerHTML = `
-        <div class="p-3 border rounded bg-light mb-3">
-          <label class="fw-bold">Checklist Label</label>
-          <input type="text" name="label_${index}" class="form-control mb-2" value="${item.label}" readonly />
-
-          ${
-            item.image_url
-              ? `<img src="${item.image_url}" class="img-fluid mb-3 rounded border" style="max-height:150px;">`
-              : ""
-          }
-
-          <label class="fw-bold">Value</label>
-          <input type="text" name="value_${index}" class="form-control mb-2" required />
-
-          <label class="fw-bold">Upload Image</label>
-          <input type="file" name="image_${index}" class="form-control" accept="image/*" capture="environment" />
-        </div>
-
-        <div class="d-flex justify-content-between">
-          ${index > 0 ? `<button type="button" class="btn btn-secondary prevBtn">Previous</button>` : "<div></div>"}
-          ${!isLast ? `<button type="button" class="btn btn-primary nextBtn">Next</button>` : "<div></div>"}
-        </div>
-      `;
-
-      stepper.appendChild(div);
-    });
-
-    attachStepperEvents(checklistLabels.length);
-  }
-
-  // ✅ Stepper Navigation
-  function attachStepperEvents(totalSteps) {
-    let currentIndex = 0;
-
-    document.querySelectorAll(".nextBtn").forEach((btn, index) => {
-      btn.addEventListener("click", () => {
-        const valueInput = document.querySelector(`input[name='value_${index}']`);
-        if (!valueInput.value.trim()) {
-          alert("Please enter a value before proceeding.");
-          return;
-        }
-        document.getElementById(`checklist_${index}`).style.display = "none";
-        document.getElementById(`checklist_${index + 1}`).style.display = "block";
-        if (index + 1 === totalSteps - 1) submitBtn.style.display = "block";
-      });
-    });
-
-    document.querySelectorAll(".prevBtn").forEach((btn, index) => {
-      btn.addEventListener("click", () => {
-        document.getElementById(`checklist_${index}`).style.display = "none";
-        document.getElementById(`checklist_${index - 1}`).style.display = "block";
-      });
-    });
-  }
-});
-</script>
-{% endblock body %}
+{% endblock body%}

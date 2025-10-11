@@ -23,14 +23,13 @@
                         <div class="col-md-4">
                             <div class="field-group">
                                 <label for="machine">Machine ID:</label>
-                                <select id="machine" class="form-control select2" multiple>
+                                <select id="machine" class="form-control" multiple>
                                     {% for machine in machines %}
                                     <option value="{{ machine.machine_id }}">{{ machine.machine_id }}</option>
                                     {% endfor %}
                                 </select>
                             </div>
                         </div>
-
                         <!-- From Date -->
                         <div class="col-md-2">
                             <div class="field-group">
@@ -38,7 +37,6 @@
                                 <input type="date" id="fromDate" class="form-control" placeholder="DD/MM/YYYY">
                             </div>
                         </div>
-
                         <!-- To Date -->
                         <div class="col-md-2">
                             <div class="field-group">
@@ -46,7 +44,6 @@
                                 <input type="date" id="toDate" class="form-control" placeholder="DD/MM/YYYY">
                             </div>
                         </div>
-
                         <!-- Filter Button -->
                         <div class="col-md-1 d-flex align-items-end">
                             <button id="filterBtn" class="btn">Filter</button>
@@ -72,7 +69,7 @@
 <script src="{% static 'internal/js/highcharts/highcharts_exporting.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.accessibility.js' %}"></script>
 <script src="{% static 'assets/js/jquery.min.js' %}"></script>
-<script src="{% static 'assets/js/plugin/slimselect/slimselect.min.js' %}"></script>
+<script src="{% static 'assets/js/plugin/slimselect/slimselectt.js' %}"></script>
 <script src="{% static 'internal/js/powerconsumption/chart.js' %}"></script>
 
 {% endblock %}
