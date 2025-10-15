@@ -62,9 +62,9 @@ class Asset(models.Model):
     machine_type = models.CharField(max_length=100)
     install_date = models.DateField()
     maint_date = models.DateField()
-    maintenance_date = models.DateField()
-    min_power = models.IntegerField()
-    max_power = models.IntegerField()
+    maintenance_date = models.DateField(null=True, blank=True)
+    min_power = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    max_power = models.DecimalField(max_digits=10, decimal_places=2)
     qr_code = models.ImageField(upload_to='qr_codes/', blank=True, null=True)
 
     def save(self, *args, **kwargs):
@@ -227,6 +227,22 @@ class PowerConsumption(models.Model):
     def __str__(self):
         return f"{self.machine.machine_id} - {self.date} - {self.power_kwh} kWh"
 
+class PowerConsumptionLiveData(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name='power_consumptions')
+    power_kwh = models.DecimalField(max_digits=10, decimal_places=2)
+    timestamp = models.DateTimeField(default=timezone.now)
+    cost_per_unit = models.DecimalField(max_digits=6, decimal_places=3, default=0.12)
+
+    class Meta:
+        ordering = ['-timestamp']
+
+    @property
+    def cost(self):
+        return float(self.power_kwh) * float(self.cost_per_unit)
+
+    def __str__(self):
+        return f"{self.asset.machine_id} - {self.power_kwh} kWh"
 
 class CalibrationTool(models.Model):
     """Model representing a calibration tool."""
@@ -273,7 +289,6 @@ class WeeklyPowerUsage(models.Model):
 
     def __str__(self):
         return f"{self.asset.machine_id} - {self.week_start}"
-
 
 class ChecklistSubmission(models.Model):
     """Model representing a checklist submission."""

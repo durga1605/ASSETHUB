@@ -1,0 +1,184 @@
+<!-- templates/dashboard/machine_detail.html -->
+{% extends 'layout.html' %}
+
+{% block title %}{{ machine.machine_id }} - Power Details{% endblock %}
+
+{% block body %}
+<div class="machine-header" style="display: flex; justify-content: between; align-items: start; margin-bottom: 2rem;">
+    <div>
+        <a href="{% url 'power_dashboard' %}" class="btn" style="margin-bottom: 1rem;">← Back to Dashboard</a>
+        <h2>🏭 {{ machine.machine_id }}</h2>
+        <p><strong>Type:</strong> {{ machine.machine_type }} | <strong>Installed:</strong> {{ machine.install_date }}</p>
+    </div>
+    {% if machine.qr_code %}
+    <div style="text-align: center;">
+        <img src="{{ machine.qr_code.url }}" alt="QR Code" style="width: 100px; height: 100px;">
+        <div style="font-size: 0.8rem; color: #666;">Scan QR Code</div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Machine Statistics -->
+<div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+    <div class="card">
+        <h4>Today's Usage</h4>
+        <div style="font-size: 1.5rem; font-weight: bold; color: #667eea;">
+            {{ today_units|floatformat:2 }} kWh
+        </div>
+        <div style="font-size: 0.9rem; color: #666;">
+            Avg: {{ today_avg_power|floatformat:2 }} kW
+        </div>
+    </div>
+
+    <div class="card">
+        <h4>Today's Cost</h4>
+        <div style="font-size: 1.5rem; font-weight: bold; color: #10b981;">
+            ${{ today_cost }}
+        </div>
+    </div>
+
+    <div class="card">
+        <h4>This Week</h4>
+        <div style="font-size: 1.5rem; font-weight: bold; color: #f59e0b;">
+            {{ week_units|floatformat:2 }} kWh
+        </div>
+    </div>
+
+    <div class="card">
+        <h4>This Month</h4>
+        <div style="font-size: 1.5rem; font-weight: bold; color: #ef4444;">
+            {{ month_units|floatformat:2 }} kWh
+        </div>
+        <div style="font-size: 0.9rem; color: #666;">
+            Cost: ${{ month_cost }}
+        </div>
+    </div>
+</div>
+
+<!-- Hourly Consumption Chart -->
+<div class="card">
+    <h3>📊 Hourly Consumption Today</h3>
+    <canvas id="hourlyChart" height="80"></canvas>
+</div>
+
+<!-- Machine Specifications -->
+<div class="card">
+    <h3>⚙️ Machine Specifications</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-top: 1rem;">
+        <div>
+            <p><strong>Machine ID:</strong> {{ machine.machine_id }}</p>
+            <p><strong>Type:</strong> {{ machine.machine_type }}</p>
+            <p><strong>Installation Date:</strong> {{ machine.install_date }}</p>
+        </div>
+        <div>
+            <p><strong>Power Range:</strong> {{ machine.min_power }} - {{ machine.max_power }} kW</p>
+            <p><strong>Last Maintenance:</strong> {{ machine.maint_date }}</p>
+            {% if machine.maintenance_date %}
+            <p><strong>Next Maintenance:</strong> {{ machine.maintenance_date }}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Consumption History -->
+<div class="card">
+    <h3>📈 Recent Consumption</h3>
+    <div id="recentConsumption" style="min-height: 100px; display: flex; align-items: center; justify-content: center; color: #666;">
+        Loading recent consumption data...
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Hourly Chart
+    const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+    const hourlyChart = new Chart(hourlyCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ hourly_data|safe }}.map(item => item.hour),
+            datasets: [{
+                label: 'Power Consumption (kWh)',
+                data: {{ hourly_data|safe }}.map(item => item.power_kwh),
+                backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                borderColor: 'rgba(102, 126, 234, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'kWh'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Hour of Day'
+                    }
+                }
+            }
+        }
+    });
+
+    // Load recent consumption data
+    async function loadRecentConsumption() {
+        try {
+            const response = await fetch(`{% url 'power_consumption_api' %}?machine_id={{ machine.machine_id }}&limit=10`);
+            const data = await response.json();
+            displayRecentConsumption(data.data);
+        } catch (error) {
+            console.error('Error loading recent consumption:', error);
+            document.getElementById('recentConsumption').innerHTML =
+                '<div style="color: #ef4444;">Error loading data</div>';
+        }
+    }
+
+    function displayRecentConsumption(data) {
+        const container = document.getElementById('recentConsumption');
+
+        if (!data || data.length === 0) {
+            container.innerHTML = '<div style="color: #6b7280;">No consumption data available</div>';
+            return;
+        }
+
+        const html = `
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f8f9fa;">
+                        <th style="padding: 0.75rem; text-align: left; border-bottom: 1px solid #e5e7eb;">Timestamp</th>
+                        <th style="padding: 0.75rem; text-align: right; border-bottom: 1px solid #e5e7eb;">Power (kWh)</th>
+                        <th style="padding: 0.75rem; text-align: right; border-bottom: 1px solid #e5e7eb;">Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.map(entry => `
+                        <tr>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #e5e7eb;">
+                                ${new Date(entry.timestamp).toLocaleString()}
+                            </td>
+                            <td style="padding: 0.75rem; text-align: right; border-bottom: 1px solid #e5e7eb;">
+                                ${parseFloat(entry.power_kwh).toFixed(2)}
+                            </td>
+                            <td style="padding: 0.75rem; text-align: right; border-bottom: 1px solid #e5e7eb;">
+                                $${(entry.power_kwh * entry.cost_per_unit).toFixed(2)}
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+
+        container.innerHTML = html;
+    }
+
+    // Load data when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        loadRecentConsumption();
+    });
+</script>
+{% endblock %}

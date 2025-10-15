@@ -1,4 +1,4 @@
-"""Utility functions for QR code generation and encoding."""
+"""Utility functions for QR code generation and power consumption calculations."""
 
 from io import BytesIO
 import base64
