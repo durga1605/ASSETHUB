@@ -10,7 +10,6 @@ from django.shortcuts import redirect, render
 from django.contrib.auth import logout
 
 from django.views.decorators.http import require_POST
-from rest_framework import status
 
 from Accounts.functions.masterCreation import get_or_create_user
 from Accounts.models import Department, Employee, Plant, Role
@@ -31,27 +30,27 @@ def UserCreation(request):
             AssetLogs.log(request, 0, f" Creating a User for {add_user}")
             return JsonResponse(
                 data={"user_created": False, "message": "User created successfully"},
-                status=status.HTTP_200_OK,
+                status=200,
                 safe=False,
             )
         except (KeyError, ValueError, TypeError) as e:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(
                 data={"user_created": False, "message": f"Error: {str(e)}"},
-                status=status.HTTP_400_BAD_REQUEST,
+                status=400,
                 safe=False,
             )
         except:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(
                 data={"user_created": False, "message": "Something Went Wrong"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status=500,
                 safe=False,
             )
     AssetLogs.log(request, 2, "Get Method for 'Creating User'")
     return JsonResponse(
         data={"message": "Method not allowed"},
-        status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        status=405,
         safe=False,
     )
 
@@ -142,28 +141,28 @@ def getEmployeeListData(request):
             except (KeyError, ValueError, TypeError) as e:
                 AssetLogs.log(request, 2, traceback.format_exc())
                 return JsonResponse(
-                    data=str(e), status=status.HTTP_404_NOT_FOUND, safe=False
+                    data=str(e), status=404, safe=False
                 )
-            return JsonResponse(data=empListJson, status=status.HTTP_200_OK)
+            return JsonResponse(data=empListJson, status=200)
         except (KeyError, ValueError, TypeError) as e:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(
-                data=str(e), status=status.HTTP_400_BAD_REQUEST, safe=False
+                data=str(e), status=400, safe=False
             )
         except requests.RequestException as e:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(
-                data=str(e), status=status.HTTP_503_SERVICE_UNAVAILABLE, safe=False
+                data=str(e), status=503, safe=False
             )
         except:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(
                 data="Something Went Wrong",
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status=500,
                 safe=False,
             )
     AssetLogs.log(request, 2, "Get Method for 'Fetching Employee List'")
-    return JsonResponse(data="", status=status.HTTP_405_METHOD_NOT_ALLOWED, safe=False)
+    return JsonResponse(data="", status=405, safe=False)
 
 
 @require_POST

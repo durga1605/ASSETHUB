@@ -65,7 +65,7 @@ def power_dashboard(request):
         'machine_count': machines.count(),
     }
 
-    return render(request, 'dashboard/power_dashboard.html', context)
+    return render(request, 'powerconsumption/power_dashboard.html', context)
 
 def live_chart_data(request):
     """API endpoint for live chart data"""
@@ -149,7 +149,7 @@ def machine_power_detail(request, machine_id):
         'hourly_data': hourly_data,
     }
 
-    return render(request, 'dashboard/machine_detail.html', context)
+    return render(request, 'powerconsumption/machine_detail.html', context)
 
 def generate_fake_data(request):
     """Generate fake data"""

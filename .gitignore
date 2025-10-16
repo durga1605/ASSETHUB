@@ -71,6 +71,8 @@ cover/
 # Translations
 *.mo
 
+sftp.json
+
 # Django stuff:
 
 # Flask stuff:
