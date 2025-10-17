@@ -21,6 +21,9 @@ else:
 
 
 INSTALLED_APPS = [
+    "jazzmin",
+        "csp",
+
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -107,3 +110,48 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 WELCOMEAPI = config("WELCOMEAPI")
 LOGINAPI = config("APILOGIN")
 EmployeeSearchList = config("EmployeeSearchList")
+
+
+
+CONTENT_SECURITY_POLICY = {
+    "DIRECTIVES": {
+        "base-uri": ["'self'"],
+        "connect-src": ["'self'"],
+        "default-src": ["'self'"],
+        "frame-src": ["'self'"],
+        "img-src": ["'self'", "data:"],
+        "object-src": ["'none'"],
+        "script-src": ["'self'"],
+        "style-src": ["'self'"],
+    }
+}
+
+
+JAZZMIN_UI_TWEAKS = {
+    "navbar_fixed": True,
+    "sidebar_fixed": True,
+    "theme": "lumen",
+    "brand_colour": "navbar-dark",
+    "accent": "accent-lightblue",
+    "navbar": "navbar-dark",
+    "sidebar": "sidebar-dark-primary",
+    "theme_switcher": True,
+}
+JAZZMIN_SETTINGS = {
+    "site_title": "AssetHub",
+    "site_header": "Shop Floor Project",
+    "site_brand": "Asset",
+    "welcome_sign": "Welcome to Asset Admin",
+    "site_logo": "External_files/images/LGB_Logo_top.png",
+    "site_logo_classes": "img-circle",
+    "custom_css": "External_files/css/jazzmin.css",
+    "default_icon_parents": "fa-solid fa-bars-staggered",
+    "default_icon_children": "fa-solid fa-bars-staggered",
+    "topmenu_links": [
+        {"name": "Home", "url": "admin:index", "permissions": ["auth.view_user"]},
+    ],
+            "icons": {
+                "auth": "fas fa-users",
+                "yourapp.ModelName": "fas fa-cogs",
+            },
+}
