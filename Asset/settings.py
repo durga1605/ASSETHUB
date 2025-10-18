@@ -21,9 +21,8 @@ else:
 
 
 INSTALLED_APPS = [
+    "csp",
     "jazzmin",
-        "csp",
-
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -32,6 +31,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "Accounts",
     "Core",
+    "single_session",
 ]
 
 MIDDLEWARE = [
@@ -39,6 +39,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    # "csp.middleware.CSPMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -64,6 +65,8 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "Asset.wsgi.application"
 
+
+X_FRAME_OPTIONS = "SAMEORIGIN"
 
 DATABASES = {
     "default": {
@@ -104,13 +107,25 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = f"{BASE_DIR}/media/"
 
 
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_SAVE_EVERY_REQUEST = True
+
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_IDLE_TIMEOUT = 14400
+
+LOGOUT_REDIRECT_URL = "/"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+SINGLE_USER_SESSION = False
+LOGOUT_ALL_SESSIONS = True
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 
 WELCOMEAPI = config("WELCOMEAPI")
 LOGINAPI = config("APILOGIN")
 EmployeeSearchList = config("EmployeeSearchList")
-
 
 
 CONTENT_SECURITY_POLICY = {
@@ -150,8 +165,29 @@ JAZZMIN_SETTINGS = {
     "topmenu_links": [
         {"name": "Home", "url": "admin:index", "permissions": ["auth.view_user"]},
     ],
-            "icons": {
-                "auth": "fas fa-users",
-                "yourapp.ModelName": "fas fa-cogs",
-            },
+    "icons": {
+        "auth": "fas fa-users",
+        "yourapp.ModelName": "fas fa-cogs",
+    },
 }
+
+
+if not DEBUG:
+    SECURE_HSTS_MAX_AGE = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Strict"
+    CSRF_COOKIE_SECURE = True
+    CSRF_COOKIE_HTTPONLY = True
+    CSRF_COOKIE_SAMESITE = "Strict"
+    SECURE_SSL_REDIRECT = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "strict-origin"
+    SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+    RL_KEY = "header:x-real-ip"
+    X_XSS_PROTECTION = "1; mode=block"
+
+    SECURE_CROSS_ORIGIN_RESOURCE_POLICY = "same-origin"
+    SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"

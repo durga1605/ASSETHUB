@@ -25,3 +25,50 @@ function printQR() {
   printWindow.print();
   printWindow.close();
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.querySelector("form"); // Adjust if needed
+
+  form.addEventListener("submit", function (e) {
+    const surfaceMin = parseFloat(
+      document.querySelector("[name='spec_surface_min']").value
+    );
+    const surfaceMax = parseFloat(
+      document.querySelector("[name='spec_surface_max']").value
+    );
+    const coreMin = parseFloat(
+      document.querySelector("[name='spec_core_min']").value
+    );
+    const coreMax = parseFloat(
+      document.querySelector("[name='spec_core_max']").value
+    );
+    const ecdMin = parseFloat(
+      document.querySelector("[name='spec_casedepth_min']").value
+    );
+    const ecdMax = parseFloat(
+      document.querySelector("[name='spec_casedepth_max']").value
+    );
+
+    let errorMessage = "";
+
+    if (!isNaN(surfaceMin) && !isNaN(surfaceMax) && surfaceMin > surfaceMax) {
+      errorMessage += "Surface Min cannot be greater than Max.<br>";
+    }
+    if (!isNaN(coreMin) && !isNaN(coreMax) && coreMin > coreMax) {
+      errorMessage += "Core Min cannot be greater than Max.<br>";
+    }
+    if (!isNaN(ecdMin) && !isNaN(ecdMax) && ecdMin > ecdMax) {
+      errorMessage += "ECD Min cannot be greater than Max.<br>";
+    }
+
+    if (errorMessage) {
+      e.preventDefault();
+      Swal.fire({
+        icon: "error",
+        title: "Invalid Spec Range",
+        html: errorMessage,
+        confirmButtonColor: "#d33",
+      });
+    }
+  });
+});
