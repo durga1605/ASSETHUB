@@ -14,8 +14,8 @@ from .views import (
     service,
     tools,
     create_user,
-    instrumentcalib,
-    powerconsumption
+    instcalib,
+    powerconsumption,
 )
 
 urlpatterns = [
@@ -188,18 +188,58 @@ urlpatterns = [
     ),
     path("tools/create/", tools.tool_create, name="tool_create"),
     path("tools/lists/", tools.list_tool, name="list_tools"),
-    path('toolset/create/', tools.create_toolset, name='create_toolset'),
-    path('toolsets/', tools.toolset_list_view, name='toolset-list'),
-    path("createuser/", create_user.createUser, name ="createuser"),
-    path("assignrole/", create_user.change_employee_role, name ="assignrole"),
-    path('calibrationdashboard/', instrumentcalib.calibration_dashboard, name='calibration_dashboard'),
-    path('request/<uuid:instrument_uuid>/', instrumentcalib.create_calibration_request, name='create_calibration_request'),
-    path('complete/<uuid:request_uuid>/', instrumentcalib.complete_calibration, name='complete_calibration'),
-    path('power_dashboard/', powerconsumption.power_dashboard, name='power_dashboard'),
-    path('live-chart-data/', powerconsumption.live_chart_data, name='live_chart_data'),
-    path('api/power-consumption/', powerconsumption.power_consumption_api, name='power_consumption_api'),
-    path('machine/<str:machine_id>/', powerconsumption.machine_power_detail, name='machine_power_detail'),
-    path('generate-fake-data/', powerconsumption.generate_fake_data, name='generate_fake_data'),
-    path('quick-generate/', powerconsumption.quick_generate_data, name='quick_generate_data'),
-    path('download-report/', powerconsumption.download_power_report, name='download_power_report'),
+    path("toolset/create/", tools.create_toolset, name="create_toolset"),
+    path("toolsets/", tools.toolset_list_view, name="toolset-list"),
+    path("createuser/", create_user.createUser, name="createuser"),
+    path("assignrole/", create_user.change_employee_role, name="assignrole"),
+    path("power_dashboard/", powerconsumption.power_dashboard, name="power_dashboard"),
+    path("live-chart-data/", powerconsumption.live_chart_data, name="live_chart_data"),
+    path(
+        "api/power-consumption/",
+        powerconsumption.power_consumption_api,
+        name="power_consumption_api",
+    ),
+    path(
+        "machine/<str:machine_id>/",
+        powerconsumption.machine_power_detail,
+        name="machine_power_detail",
+    ),
+    path(
+        "generate-fake-data/",
+        powerconsumption.generate_fake_data,
+        name="generate_fake_data",
+    ),
+    path(
+        "quick-generate/",
+        powerconsumption.quick_generate_data,
+        name="quick_generate_data",
+    ),
+    path(
+        "download-report/",
+        powerconsumption.download_power_report,
+        name="download_power_report",
+    ),
+    path("instruments/", instcalib.instrument_list, name="instrument_list"),
+    path("instruments/add/", instcalib.add_instrument, name="add_instrument"),
+    path(
+        "instruments/upcoming/",
+        instcalib.upcoming_calibration,
+        name="upcoming_calibration",
+    ),
+    path(
+        "instrument/<uuid:inst_id>/calibrate/",
+        instcalib.calibrate_instrument,
+        name="calibrate_instrument",
+    ),
+    path(
+        "instrument/<uuid:inst_id>/history/",
+        instcalib.instrument_history,
+        name="instrument_history",
+    ),
+    path("rejections/", instcalib.rejection_list, name="rejection_list"),
+    path(
+        "check-instrument-id/",
+        instcalib.check_instrument_id,
+        name="check_instrument_id",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -53,12 +53,11 @@
                             <h6 class="card-title text-muted">📊 Today's Usage</h6>
                             <h3 class="card-text text-primary">{{ today_usage }} kWh</h3>
                             {% if usage_trend > 0 %}
-                                <small class="text-danger">↑ {{ usage_trend|floatformat:2 }} kWh</small>
-                            {% elif usage_trend < 0 %}
-                                <small class="text-success">↓ {{ usage_trend|floatformat:2 }} kWh</small>
-                            {% else %}
+                            <small class="text-danger">↑ {{ usage_trend|floatformat:2 }} kWh</small>
+                            {% elif usage_trend < 0 %} <small class="text-success">↓ {{ usage_trend|floatformat:2 }} kWh</small>
+                                {% else %}
                                 <small class="text-muted">→ No change</small>
-                            {% endif %}
+                                {% endif %}
                         </div>
                     </div>
                 </div>
@@ -69,12 +68,11 @@
                             <h6 class="card-title text-muted">💰 Current Cost</h6>
                             <h3 class="card-text text-success">${{ current_cost }}</h3>
                             {% if cost_trend > 0 %}
-                                <small class="text-danger">↑ ${{ cost_trend|floatformat:2 }}</small>
-                            {% elif cost_trend < 0 %}
-                                <small class="text-success">↓ ${{ cost_trend|floatformat:2 }}</small>
-                            {% else %}
+                            <small class="text-danger">↑ ${{ cost_trend|floatformat:2 }}</small>
+                            {% elif cost_trend < 0 %} <small class="text-success">↓ ${{ cost_trend|floatformat:2 }}</small>
+                                {% else %}
                                 <small class="text-muted">→ No change</small>
-                            {% endif %}
+                                {% endif %}
                         </div>
                     </div>
                 </div>
@@ -151,8 +149,7 @@
                                     <p class="card-text small mb-2">
                                         <strong>Power Range:</strong> {{ machine_data.power_range }}
                                     </p>
-                                    <a href="{% url 'machine_power_detail' machine_data.machine.machine_id %}"
-                                       class="btn btn-primary btn-sm w-100">
+                                    <a href="{% url 'machine_power_detail' machine_data.machine.machine_id %}" class="btn btn-primary btn-sm w-100">
                                         View Details
                                     </a>
                                 </div>
@@ -265,7 +262,7 @@
                     legend: { position: 'top' },
                     tooltip: {
                         callbacks: {
-                            label: function(context) {
+                            label: function (context) {
                                 return `${context.dataset.label}: ${context.parsed.y} kWh`;
                             }
                         }
@@ -289,7 +286,7 @@
     }
 
     // Auto-load data
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         loadChartData(currentHours);
         setInterval(() => loadChartData(currentHours), 300000);
     });
@@ -300,6 +297,7 @@
         box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
         border: 1px solid rgba(0, 0, 0, 0.125);
     }
+
     .card:hover {
         box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
         transition: all 0.3s ease;

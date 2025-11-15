@@ -1,0 +1,124 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+<title>Asset Hub | Calibrate Instrument</title>
+{% endblock title %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/calibrate_instrument.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Calibrate {{ instrument.instrument_id }} - {{ instrument.name }}</h5>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" id="calibrateForm">
+                        {% csrf_token %}
+
+                        <div class="row g-3 align-items-end">
+
+                            <!-- Calibrated By -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Calibrated By</label>
+                                    <input type="text" name="calibrated_by" class="form-control" placeholder="Enter name" required>
+                                </div>
+                            </div>
+
+                            <!-- Location -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Location</label>
+                                    <input type="text" name="location" class="form-control" placeholder="Enter location" required>
+                                </div>
+                            </div>
+
+                            <!-- Master Details -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Master Details</label>
+                                    <input type="text" name="master_details" class="form-control" placeholder="Enter master details" required>
+                                </div>
+                            </div>
+
+                            <!-- Date -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Date</label>
+                                    <input type="text" name="date" id="calibration_date" class="form-control" placeholder="Select date" required>
+                                </div>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Status</label>
+                                    <select name="status" class="form-select" required>
+                                        <option value="PASS">Pass</option>
+                                        <option value="FAIL">Fail</option>
+                                        <option value="REWORK">Rework</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Certificate -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Certificate</label>
+                                    <input type="file" name="certificate" class="form-control">
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="row mt-4">
+                            <div class="col-md-12 d-flex justify-content-center gap-2">
+                                <button type="submit" class="btn">Submit Calibration</button>
+                                <button type="reset" class="btn btn-danger">Cancel</button>
+                            </div>
+                        </div>
+
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script>
+    // Flatpickr for calibration date
+    flatpickr("#calibration_date", {
+        dateFormat: "Y-m-d",
+        allowInput: true
+    });
+
+    // Optional: SweetAlert confirmation before submitting
+    document.getElementById("calibrateForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        Swal.fire({
+            title: "Confirm Calibration?",
+            text: "Do you want to submit this calibration record?",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Yes, Submit",
+            cancelButtonText: "Cancel"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                this.submit();
+            }
+        });
+    });
+</script>
+
+{% endblock body %}

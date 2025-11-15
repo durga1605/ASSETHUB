@@ -1,4 +1,5 @@
 """Views for asset creation, editing, viewing, and deletion."""
+
 import qrcode
 from io import BytesIO
 from django.core.files import File
@@ -7,13 +8,14 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
 from Accounts.models import Employee
 
-from ..models import Asset,AssetLogs
+from ..models import Asset, AssetLogs
+
 
 @login_required(login_url="signin")
 def asset_list(request):
     """Display and add assets."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         if request.method == "POST":
             machine_id = request.POST.get("machine_id")
             machine_type = request.POST.get("machine_type")
@@ -47,8 +49,8 @@ def asset_list(request):
             # Generate QR code
             qr_img = qrcode.make(machine_id)
             buffer = BytesIO()
-            qr_img.save(buffer, format='PNG')
-            asset.qr_code.save(f'{machine_id}_qr.png', File(buffer), save=False)
+            qr_img.save(buffer, format="PNG")
+            asset.qr_code.save(f"{machine_id}_qr.png", File(buffer), save=False)
 
             # Save asset
             asset.save()
@@ -60,18 +62,20 @@ def asset_list(request):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def view_asset(request, asset_id):
     """View details of a specific asset."""
     asset = get_object_or_404(Asset, pk=asset_id)
     return render(request, "machine_asset/viewasset.html", {"asset": asset})
 
+
 @login_required(login_url="signin")
 def edit_asset(request, asset_id):
     """Edit an existing asset."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         asset = get_object_or_404(Asset, pk=asset_id)
 
         if request.method == "POST":
@@ -89,7 +93,8 @@ def edit_asset(request, asset_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def delete_asset(request, asset_id):
     """Delete an asset."""

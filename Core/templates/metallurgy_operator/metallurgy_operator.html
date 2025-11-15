@@ -27,7 +27,6 @@
                     </div>
                     <img src="{% static 'assets/img/Logo_rolon.png' %}" alt="Rolon Logo" style="width: 75px; height: 55px;" />
                 </div>
-
                 <form method="POST" enctype="multipart/form-data" id="reportForm">
                     {% csrf_token %}
                     <table width="100%">
@@ -52,7 +51,6 @@
                             <td><strong>Inspected Date</strong>: {{ today|date:"Y-m-d" }}</td>
                         </tr>
                     </table>
-
                     <br>
                     <table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; text-align:center; width:100%; font-family:Arial, sans-serif; font-size:14px;">
                         <tr style="background-color: #d9d9d9; font-weight: bold;">
@@ -81,7 +79,6 @@
                             <td>{{ ticket.spec_gbo }}</td>
                             <td>{{ ticket.spec_carbide }}</td>
                         </tr>
-
                         <tr>
                             <td style="font-weight: bold;">OBSERVATION</td>
                             <td><input type="text" autocomplete="off" name="obs_surface" style="width: 100%; text-align:center;" readonly required></td>
@@ -319,7 +316,6 @@
                             </td>
                         </tr>
                     </table>
-
                     <br>
                     <table width="100%">
                         <tr>
@@ -337,7 +333,6 @@
                             <td><textarea name="remarks" rows="3" style="width:100%;"></textarea></td>
                         </tr>
                     </table>
-
                     <br>
                     <table width="100%">
                         <tr>
@@ -351,7 +346,6 @@
                             <td><input type="text" autocomplete="off" name="approved_by"></td>
                         </tr>
                     </table>
-
                     <br>
                     <div style="text-align:center;">
                         <button type="submit" class="btn btn-primary">Save & Upload</button>
@@ -362,7 +356,6 @@
     </div>
 </div>
 <script src="{% static 'internal/plugin/npm.chart.js' %}"></script>
-
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const inputs = [
@@ -376,7 +369,7 @@
             const preview = document.getElementById(previewId);
 
             input.addEventListener("change", function () {
-                const file = this.files[0];
+                const file = this.files[ 0 ];
                 if (file) {
                     const reader = new FileReader();
                     reader.onload = function (e) {
@@ -396,7 +389,6 @@
         });
     });
 </script>
-
 <script>
     function removeFile(inputId, previewId) {
         const input = document.getElementById(inputId);
@@ -425,7 +417,7 @@
         // Prepare observation data for submission
         const observation = {};
         document.querySelectorAll('.ob-point').forEach(input => {
-            observation[input.dataset.key] = input.value;
+            observation[ input.dataset.key ] = input.value;
         });
         document.getElementById('observation_table_json').value = JSON.stringify(observation);
 
@@ -460,14 +452,14 @@
 
                 // Find the next focusable element
                 if (currentIndex > -1 && currentIndex < formElements.length - 1) {
-                    const nextElement = formElements[currentIndex + 1];
+                    const nextElement = formElements[ currentIndex + 1 ];
 
                     // Skip file inputs and buttons (except the submit button)
                     if (nextElement.type === 'file' || (nextElement.tagName === 'BUTTON' && nextElement.type !== 'submit')) {
                         // Find the next non-file input element
                         for (let i = currentIndex + 2; i < formElements.length; i++) {
-                            if (formElements[i].type !== 'file' && !(formElements[i].tagName === 'BUTTON' && formElements[i].type !== 'submit')) {
-                                formElements[i].focus();
+                            if (formElements[ i ].type !== 'file' && !(formElements[ i ].tagName === 'BUTTON' && formElements[ i ].type !== 'submit')) {
+                                formElements[ i ].focus();
                                 break;
                             }
                         }
@@ -483,7 +475,7 @@
     document.querySelector('form').addEventListener('submit', function (e) {
         const observation = {};
         document.querySelectorAll('.ob-point').forEach(input => {
-            observation[input.dataset.key] = input.value;
+            observation[ input.dataset.key ] = input.value;
         });
         document.getElementById('observation_table_json').value = JSON.stringify(observation);
     });
@@ -493,7 +485,7 @@
         const addRow = document.getElementById('addDepthRowContainer');
         // Find last numeric depth before Add button
         let lastRow = addRow.previousElementSibling;
-        let lastDepth = parseFloat(lastRow?.cells[0]?.innerText) || 0.7; // Start from 0.7 since 0.7 is the last static row
+        let lastDepth = parseFloat(lastRow?.cells[ 0 ]?.innerText) || 0.7; // Start from 0.7 since 0.7 is the last static row
         // Calculate next depth value
         let newDepth = (lastDepth + 0.1).toFixed(1);
         const sampleIndex = Math.floor(newDepth * 10) + 1;
@@ -505,7 +497,7 @@
         <td><input type="text" name="s${sampleIndex}" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
         <td>R${sampleIndex}</td>
         <td><input type="text" name="r${sampleIndex}" oninput="updateSummaryValues()" style="width:80%; text-align:center;"> <button type="button" class="btn btn-sm btn-danger btn-smaller remove-depth-row">x</button></td>
-        
+
         `;
         addRow.parentNode.insertBefore(newRow, addRow);
         generateGraph(); // update chart
@@ -532,9 +524,9 @@
 
         tableRows.forEach(row => {
             const cells = row.querySelectorAll('td');
-            if (cells.length >= 2 && !isNaN(parseFloat(cells[0]?.innerText))) {
-                const depth = parseFloat(cells[0].innerText);
-                const pcdValue = parseFloat(cells[1].querySelector('input')?.value) || 0;
+            if (cells.length >= 2 && !isNaN(parseFloat(cells[ 0 ]?.innerText))) {
+                const depth = parseFloat(cells[ 0 ].innerText);
+                const pcdValue = parseFloat(cells[ 1 ].querySelector('input')?.value) || 0;
 
                 depths.push(depth);
                 rootDia.push(pcdValue);
@@ -599,7 +591,7 @@
 
     // ✅ Image preview
     function previewImage(input, previewId) {
-        const file = input.files[0];
+        const file = input.files[ 0 ];
         const preview = document.getElementById(previewId);
 
         if (file) {
@@ -643,7 +635,7 @@
     // Sync on page load
     window.addEventListener('load', syncMicroToSummary);
     // Live update Summary inputs as Microstructure inputs change
-    ['case_micro', 'core_micro', 'gbo_micro'].forEach(name => {
+    [ 'case_micro', 'core_micro', 'gbo_micro' ].forEach(name => {
         const microInput = document.querySelector(`input[name="${name}"]`);
         microInput?.addEventListener('input', syncMicroToSummary);
     });
@@ -661,8 +653,8 @@
         for (let row of tableRows) {
             const cells = row.querySelectorAll('td');
             if (cells.length >= 2) {
-                const depthText = cells[0].innerText.trim();
-                const inputElem = cells[1].querySelector('input');
+                const depthText = cells[ 0 ].innerText.trim();
+                const inputElem = cells[ 1 ].querySelector('input');
                 if (!depthText || !inputElem) continue;
 
                 const depth = parseFloat(depthText);
@@ -689,16 +681,16 @@
         if (cutOffVal >= maxVal) {
             // Cut off is above max value, take depth of max value
             const idx = values.indexOf(maxVal);
-            effectiveDepth = depths[idx];
+            effectiveDepth = depths[ idx ];
         } else if (cutOffVal <= minVal) {
             // Cut off below min value, take depth of min value
             const idx = values.indexOf(minVal);
-            effectiveDepth = depths[idx];
+            effectiveDepth = depths[ idx ];
         } else {
             // Check if any value exactly equals cutOffVal
             for (let i = 0; i < dataPoints.length; i++) {
-                if (dataPoints[i].value === cutOffVal) {
-                    effectiveDepth = dataPoints[i].depth;
+                if (dataPoints[ i ].value === cutOffVal) {
+                    effectiveDepth = dataPoints[ i ].depth;
                     break;
                 }
             }
@@ -706,8 +698,8 @@
             if (effectiveDepth === null) {
                 // Find interval where cutOffVal lies between two values (regardless of order)
                 for (let i = 0; i < dataPoints.length - 1; i++) {
-                    const p1 = dataPoints[i];
-                    const p2 = dataPoints[i + 1];
+                    const p1 = dataPoints[ i ];
+                    const p2 = dataPoints[ i + 1 ];
 
                     if ((cutOffVal >= p1.value && cutOffVal <= p2.value) || (cutOffVal <= p1.value && cutOffVal >= p2.value)) {
                         const slope = (p2.value - p1.value) / (p2.depth - p1.depth);
@@ -808,12 +800,12 @@
             const valText = input.value.trim();
             let minVal, maxVal;
 
-            const { min, max } = rangeSpecs[fieldName];
+            const { min, max } = rangeSpecs[ fieldName ];
 
             if (valText.includes('-')) {
                 const parts = valText.split('-').map(p => parseFloat(p.trim()));
-                minVal = parts[0];
-                maxVal = parts[1];
+                minVal = parts[ 0 ];
+                maxVal = parts[ 1 ];
             } else {
                 const singleVal = parseFloat(valText);
                 minVal = maxVal = singleVal;
@@ -843,7 +835,7 @@
             if (!input) return;
 
             const val = parseFloat(input.value);
-            const spec = exactSpecs[fieldName];
+            const spec = exactSpecs[ fieldName ];
 
             if (isNaN(val) || isNaN(spec)) {
                 input.style.border = '';
@@ -919,8 +911,8 @@
         const surfaceValues = getValues(surfaceInputs);
         const coreValues = getValues(coreInputs);
 
-        const surfaceSummary = document.getElementsByName('obs_surface')[0];
-        const coreSummary = document.getElementsByName('obs_core')[0];
+        const surfaceSummary = document.getElementsByName('obs_surface')[ 0 ];
+        const coreSummary = document.getElementsByName('obs_core')[ 0 ];
 
         surfaceSummary.value = surfaceValues.length > 0
             ? `${Math.min(...surfaceValues)} - ${Math.max(...surfaceValues)}`
@@ -935,6 +927,5 @@
     }
 
 </script>
-
 
 {% endblock body%}

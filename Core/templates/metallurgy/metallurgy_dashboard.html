@@ -197,7 +197,7 @@
         $("#ticketTable").DataTable({
             responsive: true,
             scrollX: true,
-            lengthMenu: [10, 25, 50, 100],
+            lengthMenu: [ 10, 25, 50, 100 ],
             language: {
                 search: "_INPUT_",
                 searchPlaceholder: "Search tickets..."
@@ -228,19 +228,19 @@
 
 {% autoescape off %}
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    Highcharts.chart('statusChart', {
-        chart: { type: 'pie' },
-        title: { text: 'Tickets by Status' },
-        colors: ['#460e57', '#63a1ca', '#FFB300'],
-        credits: { enabled: false },
-        series: [{
-            name: 'Tickets',
-            colorByPoint: true,
-            data: [
-                { name: 'Created', y: {{ created_count|default:"0"|floatformat:0 }} },
-                { name: 'Received', y: {{ received_count|default:"0"|floatformat:0 }} },
-                { name: 'Solved', y: {{ solved_tickets|default:"0"|floatformat:0 }} }
+    document.addEventListener("DOMContentLoaded", function () {
+        Highcharts.chart('statusChart', {
+            chart: { type: 'pie' },
+            title: { text: 'Tickets by Status' },
+            colors: [ '#460e57', '#63a1ca', '#FFB300' ],
+            credits: { enabled: false },
+            series: [ {
+                name: 'Tickets',
+                colorByPoint: true,
+                data: [
+                    { name: 'Created', y: {{ created_count|default: "0" | floatformat: 0 }} },
+        { name: 'Received', y: {{ received_count|default: "0" | floatformat: 0 }} },
+        { name: 'Solved', y: {{ solved_tickets|default: "0" | floatformat: 0 }} }
             ]
         }]
     });
@@ -248,22 +248,21 @@ document.addEventListener("DOMContentLoaded", function () {
     Highcharts.chart('trendChart', {
         chart: { type: 'line' },
         title: { text: 'Tickets Over Time' },
-        xAxis: { categories: {{ dates|default:"[]"|safe }} },
+        xAxis: { categories: {{ dates|default: "[]" | safe }} },
         yAxis: { title: { text: 'Number of Tickets' } },
-        series: [{
+        series: [ {
             name: 'Tickets',
-            data: {{ report_counts_by_date|default:"[]"|safe }},
-            color: '#FFC107',
-            marker: {
-                fillColor: '#FFD54F',
-                lineWidth: 2,
-                lineColor: '#FFA000'
-            }
-        }],
+            data: {{ report_counts_by_date|default: "[]" | safe }},
+        color: '#FFC107',
+        marker: {
+            fillColor: '#FFD54F',
+            lineWidth: 2,
+            lineColor: '#FFA000'
+        }
+        } ],
         credits: { enabled: false }
     });
 });
 </script>
 {% endautoescape %}
-
 {% endblock body%}

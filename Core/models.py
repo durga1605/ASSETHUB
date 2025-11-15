@@ -11,6 +11,8 @@ from django.utils import timezone
 from django.utils.timezone import now
 from dateutil.relativedelta import relativedelta
 from django.core.files import File
+from datetime import timedelta
+
 User = get_user_model()
 
 
@@ -65,15 +67,15 @@ class Asset(models.Model):
     maintenance_date = models.DateField(null=True, blank=True)
     min_power = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     max_power = models.DecimalField(max_digits=10, decimal_places=2)
-    qr_code = models.ImageField(upload_to='qr_codes/', blank=True, null=True)
+    qr_code = models.ImageField(upload_to="qr_codes/", blank=True, null=True)
 
     def save(self, *args, **kwargs):
         # Generate QR code if not exists
         if not self.qr_code:
             qr_img = qrcode.make(self.machine_id)
             buffer = BytesIO()
-            qr_img.save(buffer, format='PNG')
-            self.qr_code.save(f'{self.machine_id}_qr.png', File(buffer), save=False)
+            qr_img.save(buffer, format="PNG")
+            self.qr_code.save(f"{self.machine_id}_qr.png", File(buffer), save=False)
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -227,15 +229,18 @@ class PowerConsumption(models.Model):
     def __str__(self):
         return f"{self.machine.machine_id} - {self.date} - {self.power_kwh} kWh"
 
+
 class PowerConsumptionLiveData(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name='power_consumptions')
+    asset = models.ForeignKey(
+        Asset, on_delete=models.CASCADE, related_name="power_consumptions"
+    )
     power_kwh = models.DecimalField(max_digits=10, decimal_places=2)
     timestamp = models.DateTimeField(default=timezone.now)
     cost_per_unit = models.DecimalField(max_digits=6, decimal_places=3, default=0.12)
 
     class Meta:
-        ordering = ['-timestamp']
+        ordering = ["-timestamp"]
 
     @property
     def cost(self):
@@ -243,6 +248,7 @@ class PowerConsumptionLiveData(models.Model):
 
     def __str__(self):
         return f"{self.asset.machine_id} - {self.power_kwh} kWh"
+
 
 class CalibrationTool(models.Model):
     """Model representing a calibration tool."""
@@ -289,6 +295,7 @@ class WeeklyPowerUsage(models.Model):
 
     def __str__(self):
         return f"{self.asset.machine_id} - {self.week_start}"
+
 
 class ChecklistSubmission(models.Model):
     """Model representing a checklist submission."""
@@ -355,16 +362,16 @@ class MetallurgyTicket(models.Model):
         ("solved", "Solved"),
     ]
     SURFACE_SCALE_CHOICES = [
-            ("HRC", "HRC"),
-            ("HV", "HV"),
-            ("HRA", "HRA"),
+        ("HRC", "HRC"),
+        ("HV", "HV"),
+        ("HRA", "HRA"),
     ]
     CORE_SCALE_CHOICES = [
         ("HRC", "HRC"),
         ("HV", "HV"),
     ]
-    BATCH_QTY_CHOICE =[
-        ("Kg's","Kg's"),
+    BATCH_QTY_CHOICE = [
+        ("Kg's", "Kg's"),
         ("No's", "No's"),
     ]
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="created")
@@ -382,7 +389,9 @@ class MetallurgyTicket(models.Model):
     vendor_details = models.CharField(max_length=100)
     batch_number = models.CharField(max_length=50)
     batch_qty = models.IntegerField()
-    batch_qty_scale = models.CharField(max_length=5, choices=BATCH_QTY_CHOICE, default="Kg's")
+    batch_qty_scale = models.CharField(
+        max_length=5, choices=BATCH_QTY_CHOICE, default="Kg's"
+    )
     result = models.CharField(max_length=20, default="OK")
     inspected_by = models.CharField(max_length=100)
     # inspected_date = models.DateField(default=timezone.now)
@@ -396,10 +405,14 @@ class MetallurgyTicket(models.Model):
     qr_code_image = models.ImageField(upload_to="qr_codes/", null=True, blank=True)
     spec_surface_min = models.CharField(max_length=20, null=True, blank=True)
     spec_surface_max = models.CharField(max_length=20, null=True, blank=True)
-    spec_surface_scale = models.CharField(max_length=3, choices=SURFACE_SCALE_CHOICES , default="HRC")
+    spec_surface_scale = models.CharField(
+        max_length=3, choices=SURFACE_SCALE_CHOICES, default="HRC"
+    )
     spec_core_min = models.CharField(max_length=20, null=True, blank=True)
     spec_core_max = models.CharField(max_length=20, null=True, blank=True)
-    spec_core_scale = models.CharField(max_length=3, choices=CORE_SCALE_CHOICES , default="HRC")
+    spec_core_scale = models.CharField(
+        max_length=3, choices=CORE_SCALE_CHOICES, default="HRC"
+    )
     spec_casedepth_min = models.CharField(max_length=20, null=True, blank=True)
     spec_casedepth_max = models.CharField(max_length=20, null=True, blank=True)
     spec_casedepth_scale = models.CharField(max_length=2, default="mm")
@@ -408,7 +421,7 @@ class MetallurgyTicket(models.Model):
     spec_gbo = models.CharField(max_length=20, null=True, blank=True)
     spec_carbide = models.CharField(max_length=20, null=True, blank=True)
 
-    part_image = models.ImageField(upload_to='part_images/', blank=True, null=True)
+    part_image = models.ImageField(upload_to="part_images/", blank=True, null=True)
 
     def __str__(self):
         """Return the report register number as string representation."""
@@ -418,7 +431,9 @@ class MetallurgyTicket(models.Model):
         if self.pk:  # Existing ticket
             old_status = MetallurgyTicket.objects.get(pk=self.pk).status
             if old_status == "solved" and self.status in ["created", "received"]:
-                raise ValueError("Cannot change status from 'solved' to a previous state.")
+                raise ValueError(
+                    "Cannot change status from 'solved' to a previous state."
+                )
         super().save(*args, **kwargs)
 
 
@@ -451,7 +466,12 @@ class MetallurgyReport(models.Model):
 
     # Final Judgement
     disposition = models.CharField(
-        max_length=20, choices=[("Completed", "Completed"), ("In Progress", "In Progress") ,("Hold", "Hold")]
+        max_length=20,
+        choices=[
+            ("Completed", "Completed"),
+            ("In Progress", "In Progress"),
+            ("Hold", "Hold"),
+        ],
     )
     remarks = models.TextField(blank=True, null=True)
     cut_off_value = models.DecimalField(
@@ -461,8 +481,7 @@ class MetallurgyReport(models.Model):
         help_text="Cut off value for case depth graph",
     )
     instruments_used = models.JSONField(
-        default=list,
-        help_text="List of instruments used during inspection"
+        default=list, help_text="List of instruments used during inspection"
     )
     case_micro = models.CharField(max_length=255, null=True, blank=True)
     core_micro = models.CharField(max_length=255, null=True, blank=True)
@@ -508,6 +527,7 @@ class Tool(models.Model):
     def __str__(self):
         return f"{self.tool_no} - {self.tool_name}"
 
+
 class ToolSet(models.Model):
     part_name = models.CharField(max_length=100)
     child_tools = models.ManyToManyField(Tool)
@@ -515,68 +535,59 @@ class ToolSet(models.Model):
     def __str__(self):
         return self.part_name
 
+
 class Instrument(models.Model):
-    STATUS_CHOICES = [
-        ('In Use', 'In Use'),
-        ('Sent', 'Sent for Calibration'),
-        ('Calibrated', 'Calibrated'),
-        ('Overdue', 'Overdue'),
-    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    instrument_id = models.CharField(max_length=50, unique=True)  # No duplicates
+    name = models.CharField(max_length=200, null=True)
+    purchase_date = models.DateField()
+    calibration_frequency = models.IntegerField(help_text="Frequency in days")
 
-    # ✅ Unique UUID field
-    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    def next_calibration_date(self):
+        last_record = (
+            self.calibrationrecord_set.filter(status="PASS").order_by("-date").first()
+        )
+        if last_record:
+            return last_record.next_calibration_date
+        return self.purchase_date + timedelta(days=self.calibration_frequency)
 
-    name = models.CharField(max_length=100)
-    instrument_id = models.CharField(max_length=50, unique=True)
-    location = models.CharField(max_length=100)
-    frequency_months = models.IntegerField(default=3)
-    last_calibration_date = models.DateField(null=True, blank=True)
-    next_calibration_date = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='In Use')
+    def __str__(self):
+        return self.instrument_id
+
+
+STATUS_CHOICES = (
+    ("PASS", "Pass"),
+    ("FAIL", "Fail"),
+    ("REWORK", "Rework"),
+)
+
+
+class CalibrationRecord(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
+    calibrated_by = models.CharField(max_length=200, null=True)
+    calibration_location = models.CharField(max_length=200, null=True)
+    master_details = models.CharField(max_length=200, null=True, default=True)
+
+    # New field for master file upload
+    master_file = models.FileField(upload_to="masters/", null=True, blank=True)
+
+    certificate = models.FileField(upload_to="certificates/", null=True, blank=True)
+
+    status = models.CharField(
+        max_length=10, choices=STATUS_CHOICES, null=True, default=True
+    )
+    date = models.DateField(default=timezone.now)
+    next_calibration_date = models.DateField(blank=True, null=True)
 
     def save(self, *args, **kwargs):
-        if self.last_calibration_date:
-            self.next_calibration_date = self.last_calibration_date + relativedelta(months=self.frequency_months)
+        if not self.next_calibration_date and self.instrument:
+            self.next_calibration_date = self.date + timedelta(
+                days=self.instrument.calibration_frequency
+            )
         super().save(*args, **kwargs)
 
-    def __str__(self):
-        return f"{self.instrument_id} - {self.name}"
-
-
-class CalibrationRequest(models.Model):
-    STATUS_CHOICES = [
-        ('Requested', 'Requested'),
-        ('Sent', 'Sent to Main Branch'),
-        ('Calibrated', 'Calibrated'),
-        ('Rejected', 'Rejected'),
-    ]
-
-    # ✅ Unique UUID field
-    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
-
-    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
-    requested_by = models.CharField(max_length=100)
-    requested_date = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Requested')
-    remarks = models.TextField(null=True, blank=True)
-    sent_date = models.DateField(null=True, blank=True)
-    return_date = models.DateField(null=True, blank=True)
-    calibration_report = models.FileField(upload_to='calibration_reports/', null=True, blank=True)
-
-    def __str__(self):
-        return f"Calibration Request for {self.instrument}"
-
-
-class CalibrationHistory(models.Model):
-    # ✅ Optional UUID for audit traceability
-    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
-
-    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
-    calibration_date = models.DateField(default=timezone.now)
-    calibrated_by = models.CharField(max_length=100)
-    result = models.CharField(max_length=50, choices=[('OK', 'OK'), ('NOT OK', 'NOT OK')])
-    report = models.FileField(upload_to='calibration_history_reports/', null=True, blank=True)
-    remarks = models.TextField(null=True, blank=True)
-
-    def __str__(self):
-        return f"{self.instrument} - {self.calibration_date}"
+    def badge_color(self):
+        return {"PASS": "green", "FAIL": "red", "REWORK": "yellow"}.get(
+            self.status, "gray"
+        )
