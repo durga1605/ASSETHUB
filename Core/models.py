@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.timezone import now
 from dateutil.relativedelta import relativedelta
 from django.core.files import File
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 User = get_user_model()
 
@@ -569,9 +569,7 @@ class CalibrationRecord(models.Model):
     calibration_location = models.CharField(max_length=200, null=True)
     master_details = models.CharField(max_length=200, null=True, default=True)
 
-    # New field for master file upload
     master_file = models.FileField(upload_to="masters/", null=True, blank=True)
-
     certificate = models.FileField(upload_to="certificates/", null=True, blank=True)
 
     status = models.CharField(
@@ -581,10 +579,20 @@ class CalibrationRecord(models.Model):
     next_calibration_date = models.DateField(blank=True, null=True)
 
     def save(self, *args, **kwargs):
+        # Convert string date → date object
+        if isinstance(self.date, str):
+            self.date = datetime.strptime(self.date, "%Y-%m-%d").date()
+
+        # Calculate next calibration date ONLY if missing
         if not self.next_calibration_date and self.instrument:
-            self.next_calibration_date = self.date + timedelta(
-                days=self.instrument.calibration_frequency
-            )
+            freq = self.instrument.calibration_frequency  # usually int (days)
+
+            # Convert int → timedelta
+            if isinstance(freq, int):
+                freq = timedelta(days=freq)
+
+            self.next_calibration_date = self.date + freq
+
         super().save(*args, **kwargs)
 
     def badge_color(self):

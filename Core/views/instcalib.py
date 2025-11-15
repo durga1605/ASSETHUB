@@ -1,9 +1,14 @@
+import calendar
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
-from datetime import timedelta
+from datetime import timedelta, date
 from ..models import Instrument, CalibrationRecord
 from django.contrib import messages
 from django.http import JsonResponse
+from django.db.models import Count
+from django.db.models.functions import TruncMonth
+from django.db.models import OuterRef, Subquery, DateField, F, ExpressionWrapper
+from django.db.models.functions import Coalesce
 
 
 def instrument_list(request):
@@ -34,33 +39,44 @@ def add_instrument(request):
 
 def upcoming_calibration(request):
     today = timezone.now().date()
+    next_10 = today + timedelta(days=10)
+
+    instruments = Instrument.objects.all()
+
     upcoming = []
+    overdue = []
 
-    for instrument in Instrument.objects.all():
-        next_date = instrument.next_calibration_date()
-        if next_date <= today + timedelta(days=30):
-            upcoming.append({"instrument": instrument, "date": next_date})
+    for inst in instruments:
+        next_date = inst.next_calibration_date()  # <-- call the method
 
-    return render(
-        request, "instrumentcalib/upcoming_calib.html", {"upcoming": upcoming}
-    )
+        if next_date < today:
+            overdue.append({"instrument": inst, "next_date": next_date})
+        elif today <= next_date <= next_10:
+            upcoming.append({"instrument": inst, "next_date": next_date})
+
+    context = {
+        "upcoming": upcoming,
+        "overdue": overdue,
+    }
+    return render(request, "instrumentcalib/upcoming_calib.html", context)
 
 
 def calibrate_instrument(request, inst_id):
     instrument = get_object_or_404(Instrument, id=inst_id)
 
     if request.method == "POST":
-        record = CalibrationRecord.objects.create(
+        CalibrationRecord.objects.create(
             instrument=instrument,
-            calibrated_by=request.POST["calibrated_by"],
-            calibration_location=request.POST["location"],
-            master_details=request.POST["master_details"],
-            status=request.POST["status"],
-            date=request.POST["date"],
+            calibrated_by=request.POST.get("calibrated_by"),
+            calibration_location=request.POST.get("location"),
+            master_details=request.POST.get("master_details"),
+            master_file=request.FILES.get("master_file"),
             certificate=request.FILES.get("certificate"),
+            status=request.POST.get("status"),
+            date=request.POST.get("date"),
         )
 
-        return redirect("instrument_history", id=instrument.id)
+        return redirect("instrument_history", inst_id=instrument.id)
 
     return render(
         request, "instrumentcalib/calibrate_instrument.html", {"instrument": instrument}
@@ -88,3 +104,69 @@ def check_instrument_id(request):
     instrument_id = request.GET.get("instrument_id", "").strip()
     exists = Instrument.objects.filter(instrument_id=instrument_id).exists()
     return JsonResponse({"exists": exists})
+
+
+def calibration_dashboard(request):
+    today = timezone.now().date()
+    first_day = today.replace(day=1)
+    last_day = today.replace(day=calendar.monthrange(today.year, today.month)[1])
+
+    # This Month Calibrations
+    month_records = CalibrationRecord.objects.filter(date__range=[first_day, last_day])
+
+    # Latest calibration record per instrument
+    latest_calibration = CalibrationRecord.objects.filter(
+        instrument=OuterRef("pk")
+    ).order_by("-date")
+
+    # Annotate next_due from latest calibration
+    instruments = Instrument.objects.all()
+    combined = []
+
+    for inst in instruments:
+        last_record = (
+            CalibrationRecord.objects.filter(instrument=inst).order_by("-date").first()
+        )
+        if last_record and last_record.next_calibration_date:
+            next_due = last_record.next_calibration_date
+        else:
+            # No record exists → calculate from purchase_date + frequency
+            next_due = inst.purchase_date + timedelta(days=inst.calibration_frequency)
+
+        # Determine status
+        if next_due < today:
+            status = "overdue"
+        elif today <= next_due <= today + timedelta(days=30):
+            status = "upcoming"
+        else:
+            status = "future"
+
+        # Only include overdue or upcoming
+        if status in ["overdue", "upcoming"]:
+            combined.append(
+                {"instrument": inst, "next_due": next_due, "status": status}
+            )
+
+    # Graph: Calibration count per month (past 6 months)
+    last_6_months = today - timedelta(days=180)
+    monthly_data = (
+        CalibrationRecord.objects.filter(date__gte=last_6_months)
+        .annotate(month=TruncMonth("date"))
+        .values("month")
+        .annotate(total=Count("id"))
+        .order_by("month")
+    )
+
+    # Status distribution
+    status_data = CalibrationRecord.objects.values("status").annotate(
+        total=Count("status")
+    )
+
+    context = {
+        "month_records": month_records,
+        "combined": combined,
+        "monthly_data": list(monthly_data),
+        "status_data": list(status_data),
+    }
+
+    return render(request, "instrumentcalib/calib_dashboard.html", context)

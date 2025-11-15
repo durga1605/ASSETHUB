@@ -10,14 +10,21 @@ from django.utils import timezone
 from django.contrib.auth import logout
 
 from Accounts.models import Employee
-from ..models import ChecklistItem, ChecklistSubmission, ChecklistTemplate, Asset , AssetLogs
+from ..models import (
+    ChecklistItem,
+    ChecklistSubmission,
+    ChecklistTemplate,
+    Asset,
+    AssetLogs,
+)
+
 
 @login_required(login_url="signin")
 def checklist_summary_view(request):
     """Display summary of latest checklist submissions per machine."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
-    # Get latest submission date for each machine
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
+        # Get latest submission date for each machine
         latest_per_machine = ChecklistSubmission.objects.values("machine").annotate(
             latest_date=Max("submitted_at")
         )
@@ -49,13 +56,14 @@ def checklist_summary_view(request):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 @login_required(login_url="signin")
 def view_all_checklists(request, machine_id):
     """View all checklists for a specific machine."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         machine = get_object_or_404(Asset, id=machine_id)
         submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
             "-submitted_at"
@@ -68,13 +76,14 @@ def view_all_checklists(request, machine_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 @login_required(login_url="signin")
 def machine_checklist_history(request, machine_id):
     """View checklist history for a machine."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         machine = get_object_or_404(Asset, machine_id__iexact=machine_id)
         submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
             "-submitted_at"
@@ -91,13 +100,14 @@ def machine_checklist_history(request, machine_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 @login_required
 def checklist_detail(request, checklist_id):
     """View details of a checklist submission."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
         items = ChecklistItem.objects.filter(submission=submission)
         machine = submission.machine
@@ -123,7 +133,8 @@ def checklist_detail(request, checklist_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def get_machine_details(request):
     """Return machine details and checklist labels as JSON."""
@@ -160,11 +171,12 @@ def get_machine_details(request):
         }
     )
 
+
 @login_required(login_url="signin")
 def edit_checklist(request, checklist_id):
     """Edit a checklist submission."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
         items = ChecklistItem.objects.filter(submission=submission)
         machine = submission.machine
@@ -204,22 +216,25 @@ def edit_checklist(request, checklist_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def checklist_operator(request):
     """Render the checklist operator screen."""
     return render(request, "checklistoperator/checklist_operator_screen.html")
 
+
 @login_required(login_url="signin")
 def checklist_template_admin(request):
     """Render the checklist template admin screen."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         return render(request, "checklistoperator/adminchecklist.html")
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def get_checklist_template(request):
     """Return checklist template labels for a machine type as JSON."""
@@ -307,11 +322,13 @@ def delete_checklist(request, checklist_id):
     submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
     submission.delete()
     messages.success(request, "Checklist submission deleted successfully.")
-    return redirect("view_all_checklists")
+    return redirect("checklist_summary")
+
 
 @csrf_exempt
 def save_checklist(request):
     import json
+
     data = json.loads(request.body)
     # Save checklist submission logic here
-    return JsonResponse({'success': True})
+    return JsonResponse({"success": True})

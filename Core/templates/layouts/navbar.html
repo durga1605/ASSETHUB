@@ -218,6 +218,11 @@
                     <div class="collapse" id="instcalibrationMenu">
                         <ul class="nav nav-collapse">
                             <li>
+                                <a href="{% url 'calibration_dashboard' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'calibration_dashboard' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Calibration Dashboard</span>
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{% url 'add_instrument' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'add_instrument' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Add Instrument</span>
                                 </a>
@@ -232,7 +237,7 @@
                                     <span class="sub-item fw-bolder">Upcoming Calibration</span>
                                 </a>
                             </li>
-                            <li>
+                            <!-- <li>
                                 <a href="{% url 'instrument_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'instrument_list' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Calibration</span>
                                 </a>
@@ -241,7 +246,7 @@
                                 <a href="{% url 'instrument_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'instrument_list' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Calibration History</span>
                                 </a>
-                            </li>
+                            </li> -->
                             <li>
                                 <a href="{% url 'rejection_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'rejection_list' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Rejection List</span>

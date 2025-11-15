@@ -1,5 +1,7 @@
 """Views for asset creation, editing, viewing, and deletion."""
 
+import re
+import traceback
 import qrcode
 from io import BytesIO
 from django.core.files import File
@@ -35,7 +37,6 @@ def asset_list(request):
                     },
                 )
 
-            # Create Asset instance without saving
             asset = Asset(
                 machine_id=machine_id,
                 machine_type=machine_type,
@@ -52,8 +53,15 @@ def asset_list(request):
             qr_img.save(buffer, format="PNG")
             asset.qr_code.save(f"{machine_id}_qr.png", File(buffer), save=False)
 
-            # Save asset
-            asset.save()
+            try:
+                asset.save()
+                AssetLogs.log(request, "0", f"Asset {machine_id} created.")
+            except:
+                AssetLogs.log(
+                    request,
+                    "2",
+                    f"Error creating asset {machine_id}: {traceback.format_exc()}",
+                )
 
             return redirect("asset_list")
 

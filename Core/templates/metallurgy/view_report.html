@@ -413,7 +413,7 @@
                 }
                 // ✅ Image preview logic
                 function previewImage(input, previewId) {
-                    const file = input.files[0];
+                    const file = input.files[ 0 ];
                     const preview = document.getElementById(previewId);
 
                     if (file && preview) {
@@ -465,7 +465,7 @@
                         const preview = document.getElementById(previewId);
 
                         input.addEventListener("change", function () {
-                            const file = this.files[0];
+                            const file = this.files[ 0 ];
                             if (file) {
                                 const reader = new FileReader();
                                 reader.onload = function (e) {
@@ -498,7 +498,7 @@
                         const modal = new bootstrap.Modal(document.getElementById("imageModal"));
                         modal.show();
                     }
-                    ["case", "core", "scale"].forEach(type => {
+                    [ "case", "core", "scale" ].forEach(type => {
                         const removeBtn = document.getElementById(`remove_${type}`);
                         const previewImg = document.getElementById(`preview_${type}`);
                         const fileInput = document.getElementById(`micro_${type}`);
@@ -520,7 +520,7 @@
                     const pcds = [];
                     const cutOffVal = parseFloat(document.getElementById('cutOffInput')?.value) || 500;
 
-                    for (let i = 0; i < depthInputs.length; i++) { const depth = parseFloat(depthInputs[i].value); const pcd = parseFloat(pcdInputs[i].value); if (!isNaN(depth) && !isNaN(pcd)) { depths.push(depth); pcds.push(pcd); } } const ctx = document.getElementById('caseDepthChart').getContext('2d'); if (window.caseDepthChartInstance) { window.caseDepthChartInstance.destroy(); } window.caseDepthChartInstance = new Chart(ctx, { type: 'line', data: { labels: depths, datasets: [{ label: 'Root Dia', data: pcds, borderColor: 'blue', backgroundColor: 'blue', fill: false, tension: 0.3, pointStyle: 'circle', pointRadius: 5 }, { label: 'Cut Off Value', data: Array(depths.length).fill(cutOffVal), borderColor: 'brown', backgroundColor: 'brown', fill: false, tension: 0.3, pointStyle: 'rect', pointRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } }, scales: { x: { title: { display: true, text: 'Case Depth (mm)' } }, y: { title: { display: true, text: 'Value' }, min: 200, max: 1000 } } } });
+                    for (let i = 0; i < depthInputs.length; i++) { const depth = parseFloat(depthInputs[ i ].value); const pcd = parseFloat(pcdInputs[ i ].value); if (!isNaN(depth) && !isNaN(pcd)) { depths.push(depth); pcds.push(pcd); } } const ctx = document.getElementById('caseDepthChart').getContext('2d'); if (window.caseDepthChartInstance) { window.caseDepthChartInstance.destroy(); } window.caseDepthChartInstance = new Chart(ctx, { type: 'line', data: { labels: depths, datasets: [ { label: 'Root Dia', data: pcds, borderColor: 'blue', backgroundColor: 'blue', fill: false, tension: 0.3, pointStyle: 'circle', pointRadius: 5 }, { label: 'Cut Off Value', data: Array(depths.length).fill(cutOffVal), borderColor: 'brown', backgroundColor: 'brown', fill: false, tension: 0.3, pointStyle: 'rect', pointRadius: 5 } ] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } }, scales: { x: { title: { display: true, text: 'Case Depth (mm)' } }, y: { title: { display: true, text: 'Value' }, min: 200, max: 1000 } } } });
                 }
 
 
@@ -533,8 +533,8 @@
                     let ecd = null;
 
                     for (let i = 0; i < depthInputs.length; i++) {
-                        const depth = parseFloat(depthInputs[i].value);
-                        const pcd = parseFloat(pcdInputs[i].value);
+                        const depth = parseFloat(depthInputs[ i ].value);
+                        const pcd = parseFloat(pcdInputs[ i ].value);
 
                         // ✅ Exact match
                         if (!isNaN(depth) && !isNaN(pcd) && pcd === cutoff) {
@@ -546,10 +546,10 @@
                     // ✅ Interpolation if no exact match
                     if (ecd === null) {
                         for (let i = 1; i < depthInputs.length; i++) {
-                            const depthPrev = parseFloat(depthInputs[i - 1].value);
-                            const pcdPrev = parseFloat(pcdInputs[i - 1].value);
-                            const depthCurr = parseFloat(depthInputs[i].value);
-                            const pcdCurr = parseFloat(pcdInputs[i].value);
+                            const depthPrev = parseFloat(depthInputs[ i - 1 ].value);
+                            const pcdPrev = parseFloat(pcdInputs[ i - 1 ].value);
+                            const depthCurr = parseFloat(depthInputs[ i ].value);
+                            const pcdCurr = parseFloat(pcdInputs[ i ].value);
 
                             if (
                                 !isNaN(depthPrev) && !isNaN(pcdPrev) &&
@@ -585,8 +585,8 @@
                     const cutOffLine = [];
 
                     for (let i = 0; i < depthInputs.length; i++) {
-                        const depth = parseFloat(depthInputs[i].value);
-                        const pcd = parseFloat(pcdInputs[i].value);
+                        const depth = parseFloat(depthInputs[ i ].value);
+                        const pcd = parseFloat(pcdInputs[ i ].value);
 
                         if (!isNaN(depth) && !isNaN(pcd)) {
                             depths.push(depth);
@@ -622,7 +622,7 @@
                                     borderColor: 'brown',
                                     backgroundColor: 'brown',
                                     fill: false,
-                                    borderDash: [5, 5],
+                                    borderDash: [ 5, 5 ],
                                     tension: 0.3,
                                     pointStyle: 'rect',
                                     pointRadius: 0
@@ -661,7 +661,7 @@
                     let lastDepth = 0.7;
 
                     if (depthRows.length > 0) {
-                        const lastInput = depthRows[depthRows.length - 1];
+                        const lastInput = depthRows[ depthRows.length - 1 ];
                         lastDepth = parseFloat(lastInput.value) || 0.7;
                     }
 
@@ -721,8 +721,8 @@
                         let isOutOfSpec = false;
 
                         if (rangeMatch) {
-                            const valMin = parseFloat(rangeMatch[1]);
-                            const valMax = parseFloat(rangeMatch[2]);
+                            const valMin = parseFloat(rangeMatch[ 1 ]);
+                            const valMax = parseFloat(rangeMatch[ 2 ]);
                             if (valMin < min || valMax > max) {
                                 isOutOfSpec = true;
                             }
@@ -944,8 +944,8 @@
                         let valMax = null;
 
                         if (rangeMatch) {
-                            valMin = parseFloat(rangeMatch[1]);
-                            valMax = parseFloat(rangeMatch[2]);
+                            valMin = parseFloat(rangeMatch[ 1 ]);
+                            valMax = parseFloat(rangeMatch[ 2 ]);
                         } else {
                             const cleanedText = rawText.replace(/[^\d.-]/g, '');
                             val = parseFloat(cleanedText);
@@ -1070,14 +1070,14 @@
 
                             // Find the next focusable element
                             if (currentIndex > -1 && currentIndex < formElements.length - 1) {
-                                const nextElement = formElements[currentIndex + 1];
+                                const nextElement = formElements[ currentIndex + 1 ];
 
                                 // Skip file inputs and buttons (except the submit button)
                                 if (nextElement.type === 'file' || (nextElement.tagName === 'BUTTON' && nextElement.type !== 'submit')) {
                                     // Find the next non-file input element
                                     for (let i = currentIndex + 2; i < formElements.length; i++) {
-                                        if (formElements[i].type !== 'file' && !(formElements[i].tagName === 'BUTTON' && formElements[i].type !== 'submit')) {
-                                            formElements[i].focus();
+                                        if (formElements[ i ].type !== 'file' && !(formElements[ i ].tagName === 'BUTTON' && formElements[ i ].type !== 'submit')) {
+                                            formElements[ i ].focus();
                                             break;
                                         }
                                     }
@@ -1489,7 +1489,7 @@
                 width: 100%;
                 border-collapse: collapse;
                 font-size: 11px;
-                table-layout: fixed;  
+                table-layout: fixed;
                 word-wrap: break-word;
             }
             table th, table td {

@@ -20,6 +20,7 @@
                                 <th class="fs-6">Instrument ID</th>
                                 <th class="fs-6">Instrument Name</th>
                                 <th class="fs-6">Purchase date</th>
+                                <th class="FS-6">Calibration Frequency</th>
                                 <th class="fs-6">Next Calibration</th>
                                 <th class="fs-6">Actions</th>
                             </tr>
@@ -31,6 +32,7 @@
                                 <td>{{ i.instrument_id }}</td>
                                 <td>{{ i.name }}</td>
                                 <td>{{ i.purchase_date }}</td>
+                                <td>{{ i.calibration_frequency}} day(s)</td>
                                 <td>
                                     {% if i.next_calibration_date %}
                                     {{ i.next_calibration_date }}
@@ -39,7 +41,7 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <a href="{% url 'calibrate_instrument' i.id %}" class="btn btn-sm btn-primary">Calibrate</a>
+                                    <!-- <a href="{% url 'calibrate_instrument' i.id %}" class="btn btn-sm btn-primary">Calibrate</a> -->
                                     <a href="{% url 'instrument_history' i.id %}" class="btn btn-sm btn-secondary">History</a>
                                 </td>
                             </tr>

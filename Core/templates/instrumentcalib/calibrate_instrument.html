@@ -47,10 +47,18 @@
                                 </div>
                             </div>
 
+                            <!-- Master File Upload -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Master File</label>
+                                    <input type="file" name="master_file" class="form-control">
+                                </div>
+                            </div>
+
                             <!-- Date -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Date</label>
+                                    <label class="form-label fw-bolder">Calibration Date</label>
                                     <input type="text" name="date" id="calibration_date" class="form-control" placeholder="Select date" required>
                                 </div>
                             </div>
@@ -67,10 +75,10 @@
                                 </div>
                             </div>
 
-                            <!-- Certificate -->
+                            <!-- Certificate / Report -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Certificate</label>
+                                    <label class="form-label fw-bolder">Certificate / Report</label>
                                     <input type="file" name="certificate" class="form-control">
                                 </div>
                             </div>
@@ -80,8 +88,8 @@
                         <!-- Submit Button -->
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">
-                                <button type="submit" class="btn">Submit Calibration</button>
-                                <button type="reset" class="btn btn-danger">Cancel</button>
+                                <button type="submit" class="btn addtool">Submit Calibration</button>
+                                <a href="{% url 'upcoming_calibration' %}" class="btn btn-danger ">Cancel</a>
                             </div>
                         </div>
 
@@ -97,13 +105,12 @@
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script>
-    // Flatpickr for calibration date
     flatpickr("#calibration_date", {
         dateFormat: "Y-m-d",
         allowInput: true
     });
 
-    // Optional: SweetAlert confirmation before submitting
+    // SweetAlert confirmation
     document.getElementById("calibrateForm").addEventListener("submit", function (e) {
         e.preventDefault();
         Swal.fire({

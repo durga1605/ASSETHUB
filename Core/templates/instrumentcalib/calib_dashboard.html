@@ -1,0 +1,168 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+<title>Calibration Dashboard</title>
+{% endblock %}
+
+{% block body %}
+
+<div class="container mt-5">
+
+    <h3 class="mb-4 fw-bold">Instrument Calibration Dashboard</h3>
+
+    <div class="row g-4">
+        <!-- This Month -->
+        <div class="col-md-2">
+            <div class="card shadow-lg p-3 bg-success text-white rounded-4">
+                <h5>This Month Calibrated</h5>
+                <h2 class="fw-bold">{{ month_records.count }}</h2>
+            </div>
+        </div>
+
+        <!-- Upcoming Dues -->
+        <div class="col-md-2">
+            <div class="card shadow-lg p-3 bg-warning text-dark rounded-4">
+                <h5>Upcoming Dues (30 days)</h5>
+                <h2 class="fw-bold">{{ upcoming.count }}</h2>
+            </div>
+        </div>
+
+        <!-- Overdue -->
+        <div class="col-md-2">
+            <div class="card shadow-lg p-3 bg-danger text-white rounded-4">
+                <h5>Overdue Instruments</h5>
+                <h2 class="fw-bold">{{ overdue.count }}</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Charts -->
+    <div class="row mt-5">
+        <div class="col-md-7">
+            <div class="card p-3 shadow-lg rounded-4">
+                <h5 class="fw-bold">Calibrations Last 6 Months</h5>
+                <canvas id="monthlyChart" height="150"></canvas>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card p-3 shadow-lg rounded-4">
+                <h5 class="fw-bold">Status Distribution</h5>
+                <canvas id="statusChart" height="50"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables -->
+    <div class="row mt-5">
+
+        <div class="col-md-6">
+            <div class="card p-3 shadow-lg rounded-4">
+                <h5 class="fw-bold">Upcoming Dues</h5>
+                <table class="table table-bordered mt-3">
+                    <thead>
+                        <tr>
+                            <th>Instrument</th>
+                            <th>Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in upcoming %}
+                        <tr>
+                            <td>{{ i.instrument_id }}</td>
+                            <td>{{ i.next_calibration }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2">No upcoming instruments</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card p-3 shadow-lg rounded-4">
+                <h5 class="fw-bold">Overdue Instruments</h5>
+                <table class="table table-danger table-bordered mt-3">
+                    <thead>
+                        <tr>
+                            <th>Instrument</th>
+                            <th>Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in overdue %}
+                        <tr>
+                            <td>{{ i.instrument_id }}</td>
+                            <td>{{ i.next_calibration }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2">No overdue instruments</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Monthly Chart
+    const monthlyLabels = [
+        {% for item in monthly_data %}
+    "{{ item.month|date:'M Y' }}",
+        {% endfor %}
+    ];
+
+    const monthlyValues = [
+        {% for item in monthly_data %}
+    "{{ item.total }}",
+        {% endfor %}
+    ];
+
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+            labels: monthlyLabels,
+            datasets: [ {
+                label: 'Calibrations',
+                data: monthlyValues
+            } ]
+        }
+    });
+
+    // Status Chart
+    const statusLabels = [
+        {% for item in status_data %}
+    "{{ item.status }}",
+        {% endfor %}
+    ];
+
+    const statusValues = [
+        {% for item in status_data %}
+    "{{ item.total }}",
+        {% endfor %}
+    ];
+
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: statusLabels,
+            datasets: [ {
+                data: statusValues
+            } ]
+        }
+    });
+</script>
+
+{% endblock %}

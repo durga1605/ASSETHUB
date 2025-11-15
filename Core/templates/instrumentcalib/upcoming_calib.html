@@ -2,39 +2,77 @@
 {% load static %}
 {% block body %}
 
-<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/instrument_list.css' %}">
+<link rel="stylesheet" href="{% static 'assets/css/core/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/upcoming_calib.css' %}">
+<style>
+    /* Row border highlight styles */
+    .row-overdue {
+        border-left: 6px solid #ff4d4d !important;
+        /* RED */
+        background-color: #ffe6e6 !important;
+    }
+
+    .row-upcoming {
+        border-left: 6px solid #ffb84d !important;
+        /* ORANGE */
+        background-color: #fff3e0 !important;
+    }
+</style>
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
-                    <h5 class="mb-0">Upcoming Calibration</h5>
+                    <h4 class="mb-0">Upcoming & Overdue Calibrations</h4>
                 </div>
+
                 <div class="card-body">
 
-                    {% if upcoming %}
                     <div class="table-responsive">
-                        <table id="upcomingTable" class="table table-striped table-hover">
+                        <table id="calibTable" class="table table-striped table-hover">
                             <thead>
                                 <tr>
-                                    <th>Instrument</th>
-                                    <th>Next Calibration Date</th>
+                                    <th>Instrument ID</th>
+                                    <th>Name</th>
+                                    <th>Next Due Date</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
                                 </tr>
                             </thead>
 
                             <tbody>
+                                {% for item in overdue %}
+                                <tr class="row-overdue">
+                                    <td>{{ item.instrument.instrument_id }}</td>
+                                    <td>{{ item.instrument.name }}</td>
+                                    <td>{{ item.next_date }}</td>
+                                    <td><span class="badge bg-danger">Overdue</span></td>
+                                    <td>
+                                        <a href="{% url 'calibrate_instrument' item.instrument.id %}" class="btn btn-sm btn-danger">
+                                            Calibrate Now
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+
                                 {% for item in upcoming %}
-                                <tr>
-                                    <td>{{ item.instrument.instrument_id }} - {{ item.instrument.name }}</td>
-                                    <td>{{ item.date }}</td>
+                                <tr class="row-upcoming">
+                                    <td>{{ item.instrument.instrument_id }}</td>
+                                    <td>{{ item.instrument.name }}</td>
+                                    <td>{{ item.next_date }}</td>
+                                    <td><span class="badge bg-warning text-dark">Upcoming</span></td>
+                                    <td>
+                                        <a href="{% url 'calibrate_instrument' item.instrument.id %}" class="btn btn-sm btn-primary">
+                                            Calibrate
+                                        </a>
+                                    </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
+
                         </table>
                     </div>
-                    {% else %}
-                    <p>No upcoming calibration.</p>
-                    {% endif %}
 
                 </div>
             </div>
@@ -42,5 +80,13 @@
     </div>
 </div>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/js/instrumentcalib/upcoming_calib.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $("#calibTable").DataTable({
+            "pageLength": 10,
+            "order": [ [ 2, "asc" ] ],
+        });
+    });
+</script>
+
 {% endblock body %}
