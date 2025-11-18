@@ -26,48 +26,49 @@
                             <!-- Calibrated By -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Calibrated By</label>
-                                    <input type="text" name="calibrated_by" class="form-control" placeholder="Enter name" required>
+                                    <label class="form-label fw-bolder">Calibrated By <span class="required-star">*</span></label>
+                                    <input type="text" name="calibrated_by" class="form-control" placeholder="Enter name" autocomplete="off" required>
                                 </div>
                             </div>
 
                             <!-- Location -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Location</label>
-                                    <input type="text" name="location" class="form-control" placeholder="Enter location" required>
+                                    <label class="form-label fw-bolder">Location <span class="required-star">*</span></label>
+                                    <input type="text" name="location" class="form-control" placeholder="Enter location" autocomplete="off" required>
                                 </div>
                             </div>
 
                             <!-- Master Details -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Master Details</label>
-                                    <input type="text" name="master_details" class="form-control" placeholder="Enter master details" required>
+                                    <label class="form-label fw-bolder">Master Details <span class="required-star">*</span></label>
+                                    <input type="text" name="master_details" class="form-control" placeholder="Enter master details" autocomplete="off" required>
                                 </div>
                             </div>
 
                             <!-- Master File Upload -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Master File</label>
-                                    <input type="file" name="master_file" class="form-control">
+                                    <label class="form-label fw-bolder">Master File <span class="required-star">*</span></label>
+                                    <input type="file" name="master_file" class="form-control" autocomplete="off" required>
                                 </div>
                             </div>
 
                             <!-- Date -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Calibration Date</label>
-                                    <input type="text" name="date" id="calibration_date" class="form-control" placeholder="Select date" required>
+                                    <label class="form-label fw-bolder">Calibration Date <span class="required-star">*</span></label>
+                                    <input type="text" name="date" id="calibration_date" class="form-control" placeholder="Select date" autocomplete="off" required>
                                 </div>
                             </div>
 
                             <!-- Status -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Status</label>
+                                    <label class="form-label fw-bolder">Status <span class="required-star">*</span></label>
                                     <select name="status" class="form-select" required>
+                                        <option value="">-- Select Status --</option>
                                         <option value="PASS">Pass</option>
                                         <option value="FAIL">Fail</option>
                                         <option value="REWORK">Rework</option>
@@ -78,8 +79,8 @@
                             <!-- Certificate / Report -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Certificate / Report</label>
-                                    <input type="file" name="certificate" class="form-control">
+                                    <label class="form-label fw-bolder">Certificate / Report <span class="required-star">*</span></label>
+                                    <input type="file" name="certificate" class="form-control" autocomplete="off" required>
                                 </div>
                             </div>
 
@@ -100,32 +101,9 @@
         </div>
     </div>
 </div>
-
 <!-- Scripts -->
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-<script>
-    flatpickr("#calibration_date", {
-        dateFormat: "Y-m-d",
-        allowInput: true
-    });
-
-    // SweetAlert confirmation
-    document.getElementById("calibrateForm").addEventListener("submit", function (e) {
-        e.preventDefault();
-        Swal.fire({
-            title: "Confirm Calibration?",
-            text: "Do you want to submit this calibration record?",
-            icon: "question",
-            showCancelButton: true,
-            confirmButtonText: "Yes, Submit",
-            cancelButtonText: "Cancel"
-        }).then((result) => {
-            if (result.isConfirmed) {
-                this.submit();
-            }
-        });
-    });
-</script>
+<script src="{% static 'internal/js/instrumentcalib/calibrate_instrument.js' %}"></script>
 
 {% endblock body %}

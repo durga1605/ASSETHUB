@@ -3,35 +3,30 @@
 {% block title %}Power Consumption Dashboard{% endblock %}
 
 {% block body %}
-<div class="container">
+<div class="container py-4">
     <div class="row justify-content-center">
         <div class="col-md-11">
             <!-- Header -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
                 <div>
                     <h1 class="h3 mb-1">🏭 Power Consumption Dashboard</h1>
-                    <p class="text-muted">Real-time monitoring of all machines</p>
+                    <p class="text-muted mb-0">Real-time monitoring of all machines</p>
                 </div>
+
                 <div class="btn-group">
-                    <a href="{% url 'quick_generate_data' %}" class="btn btn-success btn-sm">
-                        🚀 Quick Generate
-                    </a>
-                    <a href="{% url 'generate_fake_data' %}" class="btn btn-warning btn-sm">
-                        📊 Full Data
-                    </a>
-                    <a href="{% url 'download_power_report' %}" class="btn btn-info btn-sm">
+                    <a href="{% url 'download_power_report' %}" class="btn btn-info btn-sm shadow-sm">
                         📥 Download Report
                     </a>
                 </div>
             </div>
 
             <!-- Data Status -->
-            <div class="alert alert-info d-flex justify-content-between align-items-center">
+            <div class="alert alert-info d-flex justify-content-between align-items-center py-2 px-3 mb-4 shadow-sm">
                 <div>
                     <strong>Data Status:</strong>
-                    {{ machine_count }} Machines •
-                    {{ power_count }} Power Records
+                    {{ machine_count }} Machines • {{ power_count }} Power Records
                 </div>
+
                 {% if messages %}
                 <div>
                     {% for message in messages %}
@@ -44,13 +39,14 @@
                 {% endif %}
             </div>
 
-            <!-- Key Metrics Grid -->
-            <div class="row mb-4">
-                <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
-                    <div class="card border-primary">
+            <!-- Key Metrics -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="card border-primary h-100 shadow-sm p-2">
                         <div class="card-body">
-                            <h6 class="card-title text-muted">📊 Today's Usage</h6>
-                            <h3 class="card-text text-primary">{{ today_usage }} kWh</h3>
+                            <h6 class="text-muted small">📊 Today's Usage</h6>
+                            <h3 class="text-primary">{{ today_usage }} kWh</h3>
                             {% if usage_trend > 0 %}
                             <small class="text-danger">↑ {{ usage_trend|floatformat:2 }} kWh</small>
                             {% elif usage_trend < 0 %} <small class="text-success">↓ {{ usage_trend|floatformat:2 }} kWh</small>
@@ -61,11 +57,11 @@
                     </div>
                 </div>
 
-                <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
-                    <div class="card border-success">
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="card border-success h-100 shadow-sm p-2">
                         <div class="card-body">
-                            <h6 class="card-title text-muted">💰 Current Cost</h6>
-                            <h3 class="card-text text-success">${{ current_cost }}</h3>
+                            <h6 class="text-muted small">💰 Current Cost</h6>
+                            <h3 class="text-success">${{ current_cost }}</h3>
                             {% if cost_trend > 0 %}
                             <small class="text-danger">↑ ${{ cost_trend|floatformat:2 }}</small>
                             {% elif cost_trend < 0 %} <small class="text-success">↓ ${{ cost_trend|floatformat:2 }}</small>
@@ -76,33 +72,33 @@
                     </div>
                 </div>
 
-                <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
-                    <div class="card border-info">
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="card border-info h-100 shadow-sm p-2">
                         <div class="card-body">
-                            <h6 class="card-title text-muted">📅 Previous Month</h6>
-                            <div class="card-text">
-                                <div><small>Usage: {{ previous_month_usage }} kWh</small></div>
-                                <div><small>Cost: ${{ previous_month_cost }}</small></div>
+                            <h6 class="text-muted small">📅 Previous Month</h6>
+                            <div>
+                                <small>Usage: {{ previous_month_usage }} kWh</small><br>
+                                <small>Cost: ${{ previous_month_cost }}</small>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
-                    <div class="card border-warning">
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="card border-warning h-100 shadow-sm p-2">
                         <div class="card-body">
-                            <h6 class="card-title text-muted">🔮 Forecasted Cost</h6>
-                            <h3 class="card-text text-warning">${{ forecasted_cost }}</h3>
+                            <h6 class="text-muted small">🔮 Forecasted Cost</h6>
+                            <h3 class="text-warning">${{ forecasted_cost }}</h3>
                             <small class="text-muted">Monthly projection</small>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
-                    <div class="card border-dark">
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="card border-dark h-100 shadow-sm p-2">
                         <div class="card-body">
-                            <h6 class="card-title text-muted">🏆 Total Usage</h6>
-                            <h3 class="card-text text-dark">{{ total_usage }} kWh</h3>
+                            <h6 class="text-muted small">🏆 Total Usage</h6>
+                            <h3 class="text-dark">{{ total_usage }} kWh</h3>
                             <small class="text-muted">All-time consumption</small>
                         </div>
                     </div>
@@ -110,200 +106,76 @@
             </div>
 
             <!-- Live Chart -->
-            <div class="card mb-4">
-                <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center py-3">
                     <h5 class="mb-0">📈 Live Power Consumption (Last 24 Hours)</h5>
                     <div class="btn-group btn-group-sm">
-                        <button id="btn24H" class="btn btn-outline-primary">24H</button>
-                        <button id="btn12H" class="btn btn-outline-primary">12H</button>
-                        <button id="btn6H" class="btn btn-outline-primary">6H</button>
+                        <button id="btn24H" class="btn btn-sm  btn-outline-primary">24H</button>
+                        <button id="btn12H" class="btn btn-sm btn-outline-primary">12H</button>
+                        <button id="btn6H" class="btn btn-sm btn-outline-primary">6H</button>
                     </div>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-3">
                     <canvas id="powerChart" height="100"></canvas>
                 </div>
             </div>
 
             <!-- Machines Overview -->
-            <div class="card">
-                <div class="card-header">
+            <div class="card shadow-sm">
+                <div class="card-header py-3">
                     <h5 class="mb-0">🏭 Machines Overview</h5>
                 </div>
+
                 <div class="card-body">
-                    <div class="row">
+                    <div class="row g-3">
+
                         {% for machine_data in machines_data %}
-                        <div class="col-xl-3 col-lg-4 col-md-6 mb-3">
-                            <div class="card h-100">
+                        <div class="col-xl-3 col-lg-4 col-md-6">
+                            <div class="card h-100 shadow-sm p-2">
                                 <div class="card-body">
                                     <h6 class="card-title">{{ machine_data.machine.machine_id }}</h6>
-                                    <p class="card-text small mb-1">
-                                        <strong>Type:</strong> {{ machine_data.machine.machine_type }}
-                                    </p>
-                                    <p class="card-text small mb-1">
-                                        <strong>Today's Usage:</strong> {{ machine_data.today_usage|floatformat:2 }} kWh
-                                    </p>
-                                    <p class="card-text small mb-1">
-                                        <strong>Today's Cost:</strong> ${{ machine_data.today_cost|floatformat:2 }}
-                                    </p>
-                                    <p class="card-text small mb-2">
-                                        <strong>Power Range:</strong> {{ machine_data.power_range }}
-                                    </p>
+
+                                    <p class="small mb-1"><strong>Type:</strong> {{ machine_data.machine.machine_type }}</p>
+                                    <p class="small mb-1"><strong>Today's Usage:</strong> {{ machine_data.today_usage|floatformat:2 }} kWh</p>
+                                    <p class="small mb-1"><strong>Today's Cost:</strong> ${{ machine_data.today_cost|floatformat:2 }}</p>
+                                    <p class="small mb-3"><strong>Power Range:</strong> {{ machine_data.power_range }}</p>
+
                                     <a href="{% url 'machine_power_detail' machine_data.machine.machine_id %}" class="btn btn-primary btn-sm w-100">
                                         View Details
                                     </a>
                                 </div>
                             </div>
                         </div>
+
                         {% empty %}
                         <div class="col-12 text-center py-4">
                             <div class="text-muted">
                                 <i class="fas fa-industry fa-3x mb-3"></i>
-                                <h5>No machines found</h5>
-                                <p>Generate some data to get started!</p>
-                                <a href="{% url 'quick_generate_data' %}" class="btn btn-success">
-                                    🚀 Generate Data
-                                </a>
+                                <h5>No machines available</h5>
+                                <p>Please ensure data is being recorded properly.</p>
                             </div>
                         </div>
                         {% endfor %}
+
                     </div>
                 </div>
             </div>
+
         </div>
     </div>
 </div>
 
-<!-- JavaScript -->
 <script src="{% static 'internal/js/powerconsumption/chart.js' %}"></script>
 <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
-<<<<<<< HEAD
-
-<script>
-    let powerChart;
-    let currentHours = 24;
-
-    async function loadChartData(hours = 24) {
-        try {
-            showLoading();
-            const response = await fetch(`{% url 'live_chart_data' %}?hours=${hours}`);
-            const data = await response.json();
-            updateChart(data);
-            hideLoading();
-        } catch (error) {
-            console.error('Error loading chart data:', error);
-            hideLoading();
-        }
-    }
-
-    function updateChart(machinesData) {
-        const ctx = document.getElementById('powerChart').getContext('2d');
-
-        if (powerChart) {
-            powerChart.destroy();
-        }
-
-        const datasets = [];
-        const colors = [
-            '#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe',
-            '#00f2fe', '#43e97b', '#38f9d7', '#ffecd2', '#fcb69f'
-        ];
-
-        let colorIndex = 0;
-        let allTimestamps = new Set();
-
-        for (const [machineId, machineData] of Object.entries(machinesData)) {
-            if (machineData.data && machineData.data.length > 0) {
-                const timestamps = machineData.data.map(d => d.timestamp);
-                const powerValues = machineData.data.map(d => d.power_kwh);
-
-                timestamps.forEach(ts => allTimestamps.add(ts));
-
-                datasets.push({
-                    label: `${machineId} (${machineData.machine_type})`,
-                    data: powerValues,
-                    borderColor: colors[colorIndex % colors.length],
-                    backgroundColor: colors[colorIndex % colors.length] + '20',
-                    borderWidth: 2,
-                    fill: false,
-                    tension: 0.4,
-                    pointRadius: 2,
-                    pointHoverRadius: 5
-                });
-
-                colorIndex++;
-            }
-        }
-
-        const sortedTimestamps = Array.from(allTimestamps).sort();
-        const formattedLabels = sortedTimestamps.map(ts =>
-            moment(ts).format('HH:mm')
-        );
-
-        powerChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: formattedLabels,
-                datasets: datasets
-            },
-            options: {
-                responsive: true,
-                interaction: { mode: 'index', intersect: false },
-                scales: {
-                    x: {
-                        title: { display: true, text: 'Time' },
-                        grid: { display: false }
-                    },
-                    y: {
-                        title: { display: true, text: 'Power Consumption (kWh)' },
-                        beginAtZero: true
-                    }
-                },
-                plugins: {
-                    legend: { position: 'top' },
-                    tooltip: {
-                        callbacks: {
-                            label: function (context) {
-                                return `${context.dataset.label}: ${context.parsed.y} kWh`;
-                            }
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    function updateChartHours(hours) {
-        currentHours = hours;
-        loadChartData(hours);
-    }
-
-    function showLoading() {
-        console.log('Loading data...');
-    }
-
-    function hideLoading() {
-        console.log('Data loaded');
-    }
-
-    // Auto-load data
-    document.addEventListener('DOMContentLoaded', function () {
-        loadChartData(currentHours);
-        setInterval(() => loadChartData(currentHours), 300000);
-    });
-</script>
-=======
 <script src="{% static 'internal/js/powerconsumption/powerdashboard.js' %}"></script>
->>>>>>> 567e62372b08920bf009abab738c4c28e6fc8f98
-
 <style>
     .card {
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-        border: 1px solid rgba(0, 0, 0, 0.125);
+        transition: all 0.3s ease;
     }
 
     .card:hover {
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        transition: all 0.3s ease;
+        box-shadow: 0 0.6rem 1.2rem rgba(0, 0, 0, 0.15) !important;
+        transform: translateY(-2px);
     }
 </style>
 {% endblock %}

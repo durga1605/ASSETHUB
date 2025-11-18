@@ -22,17 +22,40 @@ from .models import (
 
 
 class AssetAdmin(admin.ModelAdmin):
-    list_display = ("machine_id", "machine_type", "install_date", "maint_date", "maintenance_date", "min_power", "max_power")
+    list_display = (
+        "machine_id",
+        "machine_type",
+        "install_date",
+        "maint_date",
+        "maintenance_date",
+        "min_power",
+        "max_power",
+    )
     list_filter = ("machine_type", "install_date", "maint_date", "maintenance_date")
 
 
 class ServiceRequestAdmin(admin.ModelAdmin):
-    list_display = ("service_number", "machine_id", "machine_name", "requested_date", "priority", "status", "uploaded_at")
+    list_display = (
+        "service_number",
+        "machine_id",
+        "machine_name",
+        "requested_date",
+        "priority",
+        "status",
+        "uploaded_at",
+    )
     list_filter = ("priority", "status", "requested_date", "uploaded_at")
 
 
 class ServiceTaskAdmin(admin.ModelAdmin):
-    list_display = ("service_request", "start_date", "end_date", "status_before", "status_after", "total_hours")
+    list_display = (
+        "service_request",
+        "start_date",
+        "end_date",
+        "status_before",
+        "status_after",
+        "total_hours",
+    )
     list_filter = ("status_before", "status_after", "start_date", "end_date")
 
 
@@ -47,12 +70,31 @@ class AssetLogsAdmin(admin.ModelAdmin):
 
 
 class CalibrationToolAdmin(admin.ModelAdmin):
-    list_display = ("tool_name", "tool_id", "purchase_date", "calibration_frequency", "calibration_unit", "next_calibration_date", "actual_calibration_date")
-    list_filter = ("calibration_unit", "purchase_date", "next_calibration_date", "actual_calibration_date")
+    list_display = (
+        "tool_name",
+        "tool_id",
+        "purchase_date",
+        "calibration_frequency",
+        "calibration_unit",
+        "next_calibration_date",
+        "actual_calibration_date",
+    )
+    list_filter = (
+        "calibration_unit",
+        "purchase_date",
+        "next_calibration_date",
+        "actual_calibration_date",
+    )
 
 
 class ToolCalibrationAdmin(admin.ModelAdmin):
-    list_display = ("tool", "calibrated_by", "calibration_date", "next_calibration_date", "location")
+    list_display = (
+        "tool",
+        "calibrated_by",
+        "calibration_date",
+        "next_calibration_date",
+        "location",
+    )
     list_filter = ("calibration_date", "next_calibration_date", "location")
 
 
@@ -62,7 +104,13 @@ class WeeklyPowerUsageAdmin(admin.ModelAdmin):
 
 
 class ChecklistSubmissionAdmin(admin.ModelAdmin):
-    list_display = ("operator_qr", "machine", "submitted_at", "approved_by", "approved_date")
+    list_display = (
+        "operator_qr",
+        "machine",
+        "submitted_at",
+        "approved_by",
+        "approved_date",
+    )
     list_filter = ("machine", "submitted_at", "approved_by", "approved_date")
 
 
@@ -77,22 +125,41 @@ class ChecklistTemplateAdmin(admin.ModelAdmin):
 
 
 class MetallurgyTicketAdmin(admin.ModelAdmin):
-    list_display = ("report_register_no", "date", "part_number",  "process",   "status")
+    list_display = ("report_register_no", "date", "part_number", "process", "status")
     list_filter = ("status", "date", "shift", "process", "vendor_details")
 
 
 class MetallurgyReportAdmin(admin.ModelAdmin):
-    list_display = ("ticket", "surface_hardness", "core_hardness", "effective_case_depth", "disposition", "checked_by", "verified_by", "approved_by", "submitted_by", "submitted_at")
-    list_filter = ("disposition", "checked_by", "verified_by", "approved_by", "submitted_at")
+    list_display = (
+        "ticket",
+        "surface_hardness",
+        "core_hardness",
+        "effective_case_depth",
+        "disposition",
+        "checked_by",
+        "verified_by",
+        "approved_by",
+        "submitted_by",
+        "submitted_at",
+    )
+    list_filter = (
+        "disposition",
+        "checked_by",
+        "verified_by",
+        "approved_by",
+        "submitted_at",
+    )
 
 
 class ToolAdmin(admin.ModelAdmin):
     list_display = ("tool_no", "tool_name", "tool_life_count", "status")
     list_filter = ("status",)
 
+
 class ToolSetAdmin(admin.ModelAdmin):
     list_display = ("part_name",)
     list_filter = ("child_tools",)
+
 
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)

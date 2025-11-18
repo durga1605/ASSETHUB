@@ -205,16 +205,6 @@ urlpatterns = [
         name="machine_power_detail",
     ),
     path(
-        "generate-fake-data/",
-        powerconsumption.generate_fake_data,
-        name="generate_fake_data",
-    ),
-    path(
-        "quick-generate/",
-        powerconsumption.quick_generate_data,
-        name="quick_generate_data",
-    ),
-    path(
         "download-report/",
         powerconsumption.download_power_report,
         name="download_power_report",

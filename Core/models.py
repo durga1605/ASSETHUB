@@ -596,6 +596,6 @@ class CalibrationRecord(models.Model):
         super().save(*args, **kwargs)
 
     def badge_color(self):
-        return {"PASS": "green", "FAIL": "red", "REWORK": "yellow"}.get(
+        return {"PASS": "green", "FAIL": "red", "REWORK": "orange"}.get(
             self.status, "gray"
         )

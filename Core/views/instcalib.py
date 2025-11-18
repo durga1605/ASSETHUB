@@ -106,6 +106,13 @@ def check_instrument_id(request):
     return JsonResponse({"exists": exists})
 
 
+from datetime import timedelta
+from django.utils import timezone
+from django.db.models import Count
+from django.db.models.functions import TruncMonth
+import calendar
+
+
 def calibration_dashboard(request):
     today = timezone.now().date()
     first_day = today.replace(day=1)
@@ -114,12 +121,6 @@ def calibration_dashboard(request):
     # This Month Calibrations
     month_records = CalibrationRecord.objects.filter(date__range=[first_day, last_day])
 
-    # Latest calibration record per instrument
-    latest_calibration = CalibrationRecord.objects.filter(
-        instrument=OuterRef("pk")
-    ).order_by("-date")
-
-    # Annotate next_due from latest calibration
     instruments = Instrument.objects.all()
     combined = []
 
@@ -127,10 +128,10 @@ def calibration_dashboard(request):
         last_record = (
             CalibrationRecord.objects.filter(instrument=inst).order_by("-date").first()
         )
+
         if last_record and last_record.next_calibration_date:
             next_due = last_record.next_calibration_date
         else:
-            # No record exists → calculate from purchase_date + frequency
             next_due = inst.purchase_date + timedelta(days=inst.calibration_frequency)
 
         # Determine status
@@ -146,6 +147,10 @@ def calibration_dashboard(request):
             combined.append(
                 {"instrument": inst, "next_due": next_due, "status": status}
             )
+
+    # Split into upcoming and overdue
+    upcoming = [i for i in combined if i["status"] == "upcoming"]
+    overdue = [i for i in combined if i["status"] == "overdue"]
 
     # Graph: Calibration count per month (past 6 months)
     last_6_months = today - timedelta(days=180)
@@ -164,7 +169,8 @@ def calibration_dashboard(request):
 
     context = {
         "month_records": month_records,
-        "combined": combined,
+        "upcoming": upcoming,
+        "overdue": overdue,
         "monthly_data": list(monthly_data),
         "status_data": list(status_data),
     }
