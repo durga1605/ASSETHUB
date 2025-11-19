@@ -31,7 +31,7 @@
                         <div class="left-panel">
                             <div class="left-panel-header">
                                 <h5 class="title mb-3">Service No - Machine</h5>
-                                <form method="get" class="mb-3">                                    
+                                <form method="get" class="mb-3">
                                     <input type="text" name="search" class="form-control" placeholder="Search by Machine ID" value="{{ request.GET.search }}">
                                 </form>
                             </div>
@@ -129,7 +129,7 @@
 
                                     <p><strong>Request Status:</strong>
                                         {% with selected_service.status|lower as status %}
-                                        <span class="status-badge 
+                                        <span class="status-badge
                                         {% if status == 'created' %}status-created
                                         {% elif status == 'in progress' %}status-inprogress
                                         {% elif status == 'completed' %}status-completed
@@ -183,7 +183,7 @@
 
                                     <!-- In Progress -->
                                     <div class="timeline-step text-center">
-                                        <div class="timeline-icon shadow 
+                                        <div class="timeline-icon shadow
                     {% if current_status == 'In Progress' or current_status == 'Completed' %}
                         bg-info
                     {% else %}
@@ -205,7 +205,7 @@
 
                                     <!-- Completed -->
                                     <div class="timeline-step text-center">
-                                        <div class="timeline-icon shadow 
+                                        <div class="timeline-icon shadow
                     {% if current_status == 'Completed' %}
                         bg-success
                     {% else %}
@@ -239,5 +239,6 @@
     </div>
 </div>
 <script src="{% static 'internal/js/servicerequest/service.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
 {% endblock body%}

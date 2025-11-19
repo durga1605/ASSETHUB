@@ -6,6 +6,7 @@ async function loadChartData(hours = 24) {
     showLoading();
     const response = await fetch(`{% url 'live_chart_data' %}?hours=${hours}`);
     const data = await response.json();
+    console.log("Live data:", data); // DEBUG: shows DB data
     updateChart(data);
     hideLoading();
   } catch (error) {
@@ -23,36 +24,35 @@ function updateChart(machinesData) {
 
   const datasets = [];
   const colors = [
-    "#667eea",
-    "#764ba2",
-    "#f093fb",
-    "#f5576c",
-    "#4facfe",
-    "#00f2fe",
-    "#43e97b",
-    "#38f9d7",
-    "#ffecd2",
-    "#fcb69f",
+    "#28a745",
+    "#ffc107",
+    "#dc3545",
+    "#0d6efd",
+    "#6f42c1",
+    "#20c997",
+    "#fd7e14",
+    "#e83e8c",
+    "#17a2b8",
+    "#343a40",
   ];
 
   let colorIndex = 0;
-  let allTimestamps = new Set();
 
   for (const [machineId, machineData] of Object.entries(machinesData)) {
     if (machineData.data && machineData.data.length > 0) {
-      const timestamps = machineData.data.map((d) => d.timestamp);
-      const powerValues = machineData.data.map((d) => d.power_kwh);
-
-      timestamps.forEach((ts) => allTimestamps.add(ts));
+      const color = colors[colorIndex % colors.length];
 
       datasets.push({
         label: `${machineId} (${machineData.machine_type})`,
-        data: powerValues,
-        borderColor: colors[colorIndex % colors.length],
-        backgroundColor: colors[colorIndex % colors.length] + "20",
+        data: machineData.data.map((d) => ({
+          x: moment(d.timestamp).toDate(),
+          y: d.power_kwh,
+        })),
+        borderColor: color,
+        backgroundColor: color + "33",
         borderWidth: 2,
         fill: false,
-        tension: 0.4,
+        tension: 0.3,
         pointRadius: 2,
         pointHoverRadius: 5,
       });
@@ -61,27 +61,22 @@ function updateChart(machinesData) {
     }
   }
 
-  const sortedTimestamps = Array.from(allTimestamps).sort();
-  const formattedLabels = sortedTimestamps.map((ts) =>
-    moment(ts).format("HH:mm")
-  );
-
   powerChart = new Chart(ctx, {
     type: "line",
-    data: {
-      labels: formattedLabels,
-      datasets: datasets,
-    },
+    data: { datasets: datasets },
     options: {
       responsive: true,
+      parsing: { xAxisKey: "x", yAxisKey: "y" },
       interaction: { mode: "index", intersect: false },
       scales: {
         x: {
+          type: "time",
+          time: { unit: "hour", displayFormats: { hour: "HH:mm" } },
           title: { display: true, text: "Time" },
           grid: { display: false },
         },
         y: {
-          title: { display: true, text: "Power Consumption (kWh)" },
+          title: { display: true, text: "Power (kWh)" },
           beginAtZero: true,
         },
       },
@@ -89,9 +84,7 @@ function updateChart(machinesData) {
         legend: { position: "top" },
         tooltip: {
           callbacks: {
-            label: function (context) {
-              return `${context.dataset.label}: ${context.parsed.y} kWh`;
-            },
+            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} kWh`,
           },
         },
       },
@@ -105,14 +98,12 @@ function updateChartHours(hours) {
 }
 
 function showLoading() {
-  console.log("Loading data...");
+  console.log("Loading...");
 }
-
 function hideLoading() {
-  console.log("Data loaded");
+  console.log("Loaded.");
 }
 
-// Auto-load data and bind button events
 document.addEventListener("DOMContentLoaded", function () {
   loadChartData(currentHours);
   setInterval(() => loadChartData(currentHours), 300000);

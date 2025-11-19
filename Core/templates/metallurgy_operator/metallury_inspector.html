@@ -90,14 +90,7 @@
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script>
-    $(document).ready(function () {
-        $('#ticketTable').DataTable({
-            scrollX: true,
-            responsive: true,
-            autoWidth: false
-        });
-    });
-</script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/metallurgy_inspector.js' %}"></script>
 
 {% endblock body %}

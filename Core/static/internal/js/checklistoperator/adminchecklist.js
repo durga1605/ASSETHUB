@@ -14,47 +14,75 @@ document.addEventListener("DOMContentLoaded", function () {
     container.className =
       "d-flex align-items-center mb-2 gap-2 label-input-group";
 
-    const input = document.createElement("input");
-    input.type = "text";
-    input.className = "form-control me-2";
-    input.name = "labels[]";
-    input.placeholder = "Checklist Label";
+    const labelInput = document.createElement("input");
+    labelInput.type = "text";
+    labelInput.name = "labels[]";
+    labelInput.placeholder = "Checklist Label";
+    labelInput.className = "form-control checklist-label";
 
     const fileInput = document.createElement("input");
     fileInput.type = "file";
-    fileInput.className = "form-control me-2";
     fileInput.name = "images[]";
+    fileInput.className = "form-control checklist-file";
 
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "btn btn-danger btn-sm remove-btn";
     removeBtn.textContent = "×";
 
-    container.appendChild(input);
+    container.appendChild(labelInput);
     container.appendChild(fileInput);
     container.appendChild(removeBtn);
 
     return container;
   }
 
-  // Add the first input group when the page loads
+  // Add initial row
   labelList.appendChild(createLabelInput());
 
-  // Handle + Add Label button
+  // Add new row
   addLabelBtn.addEventListener("click", function () {
     labelList.appendChild(createLabelInput());
   });
 
-  // Handle remove button (event delegation)
+  // Remove row
   labelList.addEventListener("click", function (e) {
     if (e.target && e.target.classList.contains("remove-btn")) {
       e.target.closest(".label-input-group").remove();
     }
   });
 
-  // Handle form submission
+  // Submit form
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+
+    const labelGroups = document.querySelectorAll(".label-input-group");
+    let hasEmptyRow = false;
+
+    labelGroups.forEach((group) => {
+      const labelInput = group.querySelector("input[name='labels[]']");
+      const fileInput = group.querySelector("input[name='images[]']");
+      const label = labelInput.value.trim();
+      const file = fileInput.value.trim();
+
+      if (label === "" && file === "") {
+        hasEmptyRow = true;
+        labelInput.classList.add("is-invalid");
+      } else {
+        labelInput.classList.remove("is-invalid");
+      }
+    });
+
+    if (hasEmptyRow) {
+      Swal.fire({
+        icon: "warning",
+        title: "Empty Checklist Row",
+        text: "Please fill in checklist labels or remove empty rows before saving.",
+        confirmButtonColor: "#d33",
+      });
+      return;
+    }
+
     const formData = new FormData(form);
 
     fetch(saveUrl, {
@@ -67,17 +95,31 @@ document.addEventListener("DOMContentLoaded", function () {
       .then((response) => response.json())
       .then((data) => {
         if (data.status === "success") {
-          alert("Template saved!");
+          Swal.fire({
+            icon: "success",
+            title: "Template Saved",
+            text: "Your checklist template has been saved successfully.",
+            timer: 2000,
+            showConfirmButton: false,
+          });
           form.reset();
           labelList.innerHTML = "";
           labelList.appendChild(createLabelInput());
         } else {
-          alert("Failed to save template.");
+          Swal.fire({
+            icon: "error",
+            title: "Save Failed",
+            text: "Something went wrong while saving the template.",
+          });
         }
       })
       .catch((err) => {
         console.error("Error:", err);
-        alert("An error occurred while saving.");
+        Swal.fire({
+          icon: "error",
+          title: "Network Error",
+          text: "An error occurred while saving. Please try again.",
+        });
       });
   });
 });

@@ -100,33 +100,34 @@ def power_dashboard(request):
 # LIVE CHART (REAL DATA ONLY)
 # ---------------------------------------------------------
 def live_chart_data(request):
-    try:
-        hours = int(request.GET.get("hours", 24))
-        start_time = now() - timedelta(hours=hours)
+    hours = int(request.GET.get("hours", 24))
+    since_time = timezone.now() - timedelta(hours=hours)
 
-        records = PowerConsumptionLiveData.objects.filter(
-            timestamp__gte=start_time
-        ).order_by("timestamp")
+    # Fetch live records within time window
+    live_records = (
+        PowerConsumptionLiveData.objects.filter(timestamp__gte=since_time)
+        .select_related("asset")
+        .order_by("timestamp")
+    )
 
-        result = {}
+    machines_data = {}
 
-        for rec in records:
-            mid = rec.asset.machine_id
+    for record in live_records:
+        machine = record.asset
+        machine_id = machine.machine_id
+        machine_type = machine.machine_type
 
-            if mid not in result:
-                result[mid] = {"machine_type": rec.asset.machine_type, "data": []}
+        if machine_id not in machines_data:
+            machines_data[machine_id] = {"machine_type": machine_type, "data": []}
 
-            result[mid]["data"].append(
-                {
-                    "timestamp": rec.timestamp.isoformat(),
-                    "power_kwh": float(rec.power_kwh),
-                }
-            )
+        machines_data[machine_id]["data"].append(
+            {
+                "timestamp": record.timestamp.isoformat(),
+                "power_kwh": float(record.power_kwh),
+            }
+        )
 
-        return JsonResponse(result)
-
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    return JsonResponse(machines_data)
 
 
 # ---------------------------------------------------------

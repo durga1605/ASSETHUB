@@ -86,3 +86,40 @@ td {
     line-height: 1;
     /* Adjust line height */
 }
+
+
+/* Additional styles for A4 optimization */
+.container {
+    max-width: 150mm;
+    /* A4 width */
+    padding: 0;
+}
+
+.pdf-page {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+table td {
+    word-wrap: break-word;
+    padding: 4px;
+}
+
+.header img {
+    flex-shrink: 0;
+    /* Prevent logo shrinking */
+}
+
+thead {
+    display: table-header-group !important;
+}
+
+.is-invalid {
+    border: 2px solid red !important;
+    background-color: #ffe6e6;
+}

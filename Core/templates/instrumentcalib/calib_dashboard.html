@@ -6,113 +6,222 @@
 {% endblock %}
 
 {% block body %}
+<style>
+    /* ==== COLOR PALETTE (From Attached Image) ==== */
+    :root {
+        --c-light-blue: #8ED1E8;
+        --c-blue: #e67838;
+        --c-dark-blue: #033047;
+        --c-orange: #F5A623;
+        --c-yellow: #F8C200;
+
+        --card-light-bg: #A7DAF2;
+        --card-dark-bg: #082B44;
+    }
+
+    #statusChart {
+        max-width: 220px !important;
+        max-height: 220px !important;
+    }
+
+    .card-base:hover {
+        transform: scale(1.05);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-light {
+        background: var(--c-light-blue);
+        color: #033047;
+    }
+
+    .card-yellow {
+        background: var(--c-yellow);
+    }
+
+    .card-orange {
+        background: var(--c-orange);
+    }
+
+    .card-mid {
+        background: var(--c-blue);
+    }
+
+    .card-dark {
+        background: var(--c-dark-blue);
+    }
+
+    .card-header {
+        background-color: #033047 !important;
+        color: #fff;
+    }
+</style>
 
 <div class="container mt-5">
     <div class="row justify-content-center">
         <div class="col-md-11">
             <h3 class="mb-4 fw-bold">Instrument Calibration Dashboard</h3>
-            <div class="row g-4">
-                <!-- This Month -->
+            <div class="row mb-4">
                 <div class="col-md-2">
-                    <div class="card shadow-lg p-3 bg-success text-white rounded-4">
-                        <h5>This Month Calibrated</h5>
-                        <h2 class="fw-bold">{{ month_records.count }}</h2>
+                    <div class="card text-dark fw-bolder shadow-sm card-orange">
+                        <div class="card-body">
+                            <h6 class="fw-bolder">Total Instruments</h6>
+                            <h3 class="fw-bold">{{ total_instruments }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card card-dark fw-bolder shadow-sm">
+                        <div class="card-body">
+                            <h6 class="fw-bolder">This Month Calibrated</h6>
+                            <h3 class="fw-bold">{{ month_records.count }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card card-light shadow-sm fw-bolder">
+                        <div class="card-body">
+                            <h6 class="fw-bolder">Total Calibrated</h6>
+                            <h3 class="fw-bold">{{ total_calibrated }}</h3>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Upcoming Dues -->
                 <div class="col-md-2">
-                    <div class="card shadow-lg p-3 bg-warning text-dark rounded-4">
-                        <h5>Upcoming Dues (30 days)</h5>
-                        <h2 class="fw-bold">{{ upcoming|length }}</h2>
+                    <div class="card shadow-sm" style="background: var(--c-yellow); color: #033047;">
+                        <div class="card-body">
+                            <h6 class="fw-bolder">Calibration Pending</h6>
+                            <h3 class="fw-bold">{{ pending_calibration }}</h3>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Overdue -->
                 <div class="col-md-2">
-                    <div class="card shadow-lg p-3 bg-danger text-white rounded-4">
-                        <h5>Overdue Instruments</h5>
-                        <h2 class="fw-bold">{{ overdue|length }}</h2>
+                    <div class="card card-light shadow-sm">
+                        <div class="card-body">
+                            <h6 class="fw-bolder">Upcoming Dues (30 days)</h6>
+                            <h3 class="fw-bold">{{ upcoming|length }}</h3>
+                        </div>
                     </div>
                 </div>
+
+                <div class="col-md-2">
+                    <div class="card card-mid shadow-sm">
+                        <div class="card-body">
+                            <h6 class="fw-bolder">Overdue Instruments</h6>
+                            <h3 class="fw-bold">{{ overdue|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+
             </div>
 
-            <!-- Charts -->
+            <!-- Charts Section -->
             <div class="row mt-5">
                 <div class="col-md-7">
-                    <div class="card p-3 shadow-lg rounded-4">
-                        <h5 class="fw-bold">Calibrations Last 6 Months</h5>
-                        <canvas id="monthlyChart" height="150"></canvas>
+                    <div class="card shadow-lg rounded-4">
+                        <div class="card-header rounded">
+                            <h5 class="fw-bolder mb-0">Calibrations Last 6 Months</h5>
+                        </div>
+                        <canvas id="monthlyChart" style="height: 300px;"></canvas>
                     </div>
                 </div>
+
                 <div class="col-md-5">
-                    <div class="card p-3 shadow-lg rounded-4">
-                        <h5 class="fw-bold">Status Distribution</h5>
-                        <canvas id="statusChart" height="50"></canvas>
+                    <div class="card shadow-lg rounded-4">
+                        <div class="card-header rounded">
+                            <h5 class="fw-bolder mb-0">Status Distribution</h5>
+                        </div>
+                        <div style="width: 220px; height: 300px; margin: auto;">
+                            <canvas id="statusChart"></canvas>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Tables -->
+            <!-- Tables Section -->
             <div class="row mt-5">
+                <!-- Upcoming Table -->
                 <div class="col-md-6">
-                    <div class="card p-3 shadow-lg rounded-4">
-                        <h5 class="fw-bold">Upcoming Dues</h5>
-                        <table class="table table-bordered mt-3">
-                            <thead>
-                                <tr>
-                                    <th>Instrument</th>
-                                    <th>Due Date</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for i in upcoming %}
-                                <tr>
-                                    <td>{{ i.instrument.instrument_id }}</td>
-                                    <td>{{ i.next_due|date:"d-m-Y" }}</td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="2">No upcoming instruments</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                    <div class="card shadow-lg rounded-4">
+                        <div class="card-header rounded">
+                            <h5 class="fw-bolder mb-0">Upcoming Dues</h5>
+                        </div>
+
+                        <div class="card-body table-responsive">
+                            <table id="upcomingduestable" class="table table-striped table-hover mt-3">
+                                <thead>
+                                    <tr>
+                                        <th>Instrument</th>
+                                        <th>Due Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for i in upcoming %}
+                                    <tr>
+                                        <td>{{ i.instrument.instrument_id }}</td>
+                                        <td>{{ i.next_due|date:"d-m-Y" }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="2">No upcoming instruments</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
+                <!-- Overdue Table -->
                 <div class="col-md-6">
-                    <div class="card p-3 shadow-lg rounded-4">
-                        <h5 class="fw-bold">Overdue Instruments</h5>
-                        <table class="table table-danger table-bordered mt-3">
-                            <thead>
-                                <tr>
-                                    <th>Instrument</th>
-                                    <th>Due Date</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for i in overdue %}
-                                <tr>
-                                    <td>{{ i.instrument_id }}</td>
-                                    <td>{{ i.next_calibration }}</td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="2">No overdue instruments</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                    <div class="card shadow-lg rounded-4">
+                        <div class="card-header rounded">
+                            <h5 class="fw-bolder mb-0">Overdue Instruments</h5>
+                        </div>
+
+                        <div class="card-body table-responsive">
+                            <table id="overduetable" class="table table-striped table-hover mt-3">
+                                <thead>
+                                    <tr>
+                                        <th>Instrument</th>
+                                        <th>Due Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for i in overdue %}
+                                    <tr>
+                                        <td>{{ i.instrument_id }}</td>
+                                        <td>{{ i.next_calibration }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="2">No overdue instruments</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
+
             </div>
+
         </div>
     </div>
 </div>
 
+<!-- Script Includes -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.12.1/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <script>
+    // Datatables
+    $(document).ready(function () {
+        $("#overduetable").DataTable();
+        $("#upcomingduestable").DataTable();
+    });
+
     // Monthly Chart
     const monthlyLabels = [
         {% for item in monthly_data %}
@@ -132,7 +241,15 @@
             labels: monthlyLabels,
             datasets: [ {
                 label: 'Calibrations',
-                data: monthlyValues
+                data: monthlyValues,
+                backgroundColor: [
+                    "#8ED1E8",
+                    "#F8C200",
+                    "#033047",
+                    "#F5A623",
+                    "#1E89AC",
+                ],
+                borderRadius: 8
             } ]
         }
     });
@@ -155,7 +272,14 @@
         data: {
             labels: statusLabels,
             datasets: [ {
-                data: statusValues
+                data: statusValues,
+                backgroundColor: [
+                    "#F5A623",
+                    "#1E89AC",
+                    "#F8C200",
+                    "#F8C200",
+                    "#F5A623"
+                ],
             } ]
         }
     });

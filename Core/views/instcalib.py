@@ -106,13 +106,6 @@ def check_instrument_id(request):
     return JsonResponse({"exists": exists})
 
 
-from datetime import timedelta
-from django.utils import timezone
-from django.db.models import Count
-from django.db.models.functions import TruncMonth
-import calendar
-
-
 def calibration_dashboard(request):
     today = timezone.now().date()
     first_day = today.replace(day=1)
@@ -142,15 +135,30 @@ def calibration_dashboard(request):
         else:
             status = "future"
 
-        # Only include overdue or upcoming
         if status in ["overdue", "upcoming"]:
             combined.append(
                 {"instrument": inst, "next_due": next_due, "status": status}
             )
 
-    # Split into upcoming and overdue
     upcoming = [i for i in combined if i["status"] == "upcoming"]
     overdue = [i for i in combined if i["status"] == "overdue"]
+
+    # ------------------------------
+    # NEW DASHBOARD CARD CALCULATIONS
+    # ------------------------------
+
+    # 1️⃣ Total instruments
+    total_instruments = Instrument.objects.count()
+
+    # 2️⃣ Total instruments that have at least 1 calibration record
+    total_calibrated = CalibrationRecord.objects.values("instrument").distinct().count()
+
+    # 3️⃣ Instruments with NO calibration record at all
+    pending_calibration = Instrument.objects.filter(
+        calibrationrecord__isnull=True
+    ).count()
+
+    # ------------------------------
 
     # Graph: Calibration count per month (past 6 months)
     last_6_months = today - timedelta(days=180)
@@ -173,6 +181,10 @@ def calibration_dashboard(request):
         "overdue": overdue,
         "monthly_data": list(monthly_data),
         "status_data": list(status_data),
+        # NEW CARD CONTEXT
+        "total_instruments": total_instruments,
+        "total_calibrated": total_calibrated,
+        "pending_calibration": pending_calibration,
     }
 
     return render(request, "instrumentcalib/calib_dashboard.html", context)

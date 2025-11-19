@@ -41,13 +41,7 @@
 
 <!-- Scripts -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script>
-    $(document).ready(function () {
-        if ($.fn.DataTable.isDataTable("#toolsetTable")) {
-            $("#toolsetTable").DataTable().clear().destroy();
-        }
-        $("#toolsetTable").DataTable();
-    });
-</script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/tool/toolset_list.js' %}"></script>
 
 {% endblock %}

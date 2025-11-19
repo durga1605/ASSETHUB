@@ -6,43 +6,6 @@
 
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/view_report.css' %}">
 
-<style>
-    /* Additional styles for A4 optimization */
-    .container {
-        max-width: 150mm;
-        /* A4 width */
-        padding: 0;
-    }
-
-    .pdf-page {
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    table {
-        width: 100%;
-        table-layout: fixed;
-    }
-
-    table td {
-        word-wrap: break-word;
-        padding: 4px;
-    }
-
-    .header img {
-        flex-shrink: 0;
-        /* Prevent logo shrinking */
-    }
-
-    thead {
-        display: table-header-group !important;
-    }
-
-    .is-invalid {
-        border: 2px solid red !important;
-        background-color: #ffe6e6;
-    }
-</style>
 
 <div class="container">
     <div class="row justify-content-center">
@@ -1600,11 +1563,6 @@
 
 {{ depth_labels|json_script:"depth-data" }}
 {{ pcd_values|json_script:"pcd-data" }}
-<script>
-    // Trigger chart update on any input change document.addEventListener('input', function (e) { if (e.target.classList.contains('depth-input') || e.target.classList.contains('pcd-input') || e.target.id==='cutOffInput' ) { updateChartFromInputs(); } }); // Initial chart render document.addEventListener('DOMContentLoaded', updateChartFromInputs);
-</script>
-<script>
-
-</script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
 {% endblock body %}

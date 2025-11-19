@@ -44,9 +44,9 @@
                                     </a>
 
                                     {% if user_role|in_list:'2'%}
-                                        <a href="{% url 'delete_checklist' s.id %}" class="btn btn-sm btn-danger btn-delete-checklist" title="Delete">
-                                            <i class="fa fa-trash"></i>
-                                        </a>
+                                    <a href="{% url 'delete_checklist' s.id %}" class="btn btn-sm btn-danger btn-delete-checklist" title="Delete">
+                                        <i class="fa fa-trash"></i>
+                                    </a>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -68,4 +68,6 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/checklist/machine_checklist_detail.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
 {% endblock %}

@@ -7,8 +7,6 @@
 
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/dashboard.css' %}">
-<link rel="stylesheet" href="{% static 'internal/datatable/datatables.min.css' %}">
-<link rel="stylesheet" href="{% static 'internal/datatable/responsive.datatables.min.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11 mt-5">
@@ -183,9 +181,8 @@
 </div>
 <!-- Scripts -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/datatable/datatables.min.js' %}"></script>
-<script src="{% static 'internal/datatable/responsive.datatables.min.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
 <script>
     $(document).ready(function () {
@@ -238,9 +235,9 @@
                 name: 'Tickets',
                 colorByPoint: true,
                 data: [
-                    { name: 'Created', y: {{ created_count|default: "0" | floatformat: 0 }} },
-        { name: 'Received', y: {{ received_count|default: "0" | floatformat: 0 }} },
-        { name: 'Solved', y: {{ solved_tickets|default: "0" | floatformat: 0 }} }
+                    { name: 'Created', y: {{ created_count|default:"0" | floatformat:0 }} },
+        { name: 'Received', y: {{ received_count|default:"0" | floatformat:0 }} },
+        { name: 'Solved', y: {{ solved_tickets|default:"0" | floatformat:0 }} }
             ]
         }]
     });
@@ -248,11 +245,11 @@
     Highcharts.chart('trendChart', {
         chart: { type: 'line' },
         title: { text: 'Tickets Over Time' },
-        xAxis: { categories: {{ dates|default: "[]" | safe }} },
+        xAxis: { categories: {{ dates|default:"[]" | safe }} },
         yAxis: { title: { text: 'Number of Tickets' } },
         series: [ {
             name: 'Tickets',
-            data: {{ report_counts_by_date|default: "[]" | safe }},
+            data: {{ report_counts_by_date|default:"[]" | safe }},
         color: '#FFC107',
         marker: {
             fillColor: '#FFD54F',
