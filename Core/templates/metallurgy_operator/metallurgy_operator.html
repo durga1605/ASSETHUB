@@ -229,10 +229,12 @@
                         </div>
                         <div style="width: 300px; margin:auto">
                             <h6 class="fw-bold">Part Image</h6>
-                            {% if ticket.part_image %}
-                            <img src="{{ ticket.part_image.url }}" alt="Part Image" style="max-width: 100%; height: auto;">
+                            {% if ticket.part_drawing %}
+                            <a href="{{ ticket.part_drawing.url }}" target="_blank">
+                                View Drawing
+                            </a>
                             {% else %}
-                            <p class="text-muted">No part image available.</p>
+                            <p>No drawing uploaded.</p>
                             {% endif %}
                         </div>
                     </div>

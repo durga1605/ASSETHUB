@@ -58,8 +58,9 @@ document.addEventListener("DOMContentLoaded", function () {
             stepDiv.style.display = index === 0 ? "block" : "none";
 
             stepDiv.innerHTML = `
+            <div class="p-4">
               <div class="mb-3 border p-3 rounded bg-light">
-                <label>Checklist Label</label>
+                <label class="fw-bold">Checklist Label</label>
                 <input type="text" name="label_${index}" class="form-control" value="${label}" readonly />
 
                 ${
@@ -69,10 +70,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 <label class="mt-2">Value</label>
-                <input type="text" name="value_${index}" class="form-control" required />
+                <input type="text" name="value_${index}" class="form-control" autocomplete="off" required />
 
-                <label class="mt-2">Image</label>
-                <input type="file" name="image_${index}" class="form-control" accept="image/*" data-preview="preview_${index}" />
+                <label class="mt-2 fw-bold">Image</label>
+                <div class="d-flex align-items-center mt-2">
+                  <button type="button" class="btn btn-outline-primary btn-sm me-2" onclick="openCamera(${index})">📷 Take Photo</button>
+                  <input type="file" name="image_${index}" class="form-control image-input" accept="image/*" capture="environment" data-preview="preview_${index}" style="display: none;" />
+                </div>
                 <div id="preview_${index}" class="mt-2 image-preview"></div>
 
                 <div class="mt-4 d-flex justify-content-between">
@@ -88,6 +92,7 @@ document.addEventListener("DOMContentLoaded", function () {
                   }
                 </div>
               </div>
+            </div>
             `;
             checklistStepper.appendChild(stepDiv);
           });
@@ -194,7 +199,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
 
-    document.querySelectorAll("input[type='file']").forEach((fileInput) => {
+    document.querySelectorAll(".image-input").forEach((fileInput) => {
       fileInput.addEventListener("change", (event) => {
         const previewId = event.target.dataset.preview;
         previewImage(event, previewId);
@@ -228,4 +233,10 @@ document.addEventListener("DOMContentLoaded", function () {
       reader.readAsDataURL(file);
     }
   }
+
+  // Function to trigger file input (camera/gallery) when clicking button
+  window.openCamera = function (index) {
+    const input = document.querySelector(`input[name='image_${index}']`);
+    if (input) input.click();
+  };
 });

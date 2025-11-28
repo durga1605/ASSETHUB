@@ -6,6 +6,7 @@
 <div class="container py-4">
     <div class="row justify-content-center">
         <div class="col-md-11">
+
             <!-- Header -->
             <div class="d-flex justify-content-between align-items-start mt-4 mb-4 pb-3 border-bottom">
                 <div>
@@ -19,7 +20,7 @@
 
                 {% if machine.qr_code %}
                 <div class="text-center">
-                    <img src="{{ machine.qr_code.url }}" alt="QR Code" class="img-fluid" style="width: 110px; height: 110px;">
+                    <img src="{{ machine.qr_code.url }}" alt="QR Code" class="img-fluid" style="width:110px;height:110px;">
                     <div class="small text-muted mt-1">Scan QR Code</div>
                 </div>
                 {% endif %}
@@ -60,7 +61,7 @@
 
             </div>
 
-            <!-- Hourly Consumption Chart -->
+            <!-- Hourly Consumption Chart (Chart.js) -->
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white py-3">
                     <h5 class="mb-0">📊 Hourly Consumption Today</h5>
@@ -70,12 +71,11 @@
                 </div>
             </div>
 
-            <!-- Machine Specifications -->
+            <!-- Machine Specs -->
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white py-3">
                     <h5 class="mb-0">⚙️ Machine Specifications</h5>
                 </div>
-
                 <div class="card-body px-4 py-3">
                     <div class="row">
 
@@ -97,85 +97,177 @@
                 </div>
             </div>
 
-            <!-- Consumption History -->
+            <!-- Recent Consumption -->
             <div class="card shadow-sm mb-5">
                 <div class="card-header bg-white py-3">
                     <h5 class="mb-0">📈 Recent Consumption</h5>
                 </div>
-                <div class="card-body px-4 py-4" id="recentConsumption" style="min-height: 120px; display: flex; align-items: center; justify-content: center; color: #666;">
+                <div class="card-body px-4 py-4" id="recentConsumption" style="min-height: 120px; display: flex; align-items: center; justify-content: center; color:#666;">
                     Loading recent consumption data...
                 </div>
             </div>
+
+            <!-- Total Usage -->
+            <div class="row mb-3">
+                <div class="col-12">
+                    <div class="card shadow-sm p-3">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">⚡ Total Usage</h5>
+                        </div>
+                        <form method="get" class="row g-2 align-items-end">
+                            <div class="col-md-2">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" id="usage_start" name="usage_start" class="form-control" value="{{ usage_start }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">End Date</label>
+                                <input type="date" id="usage_end" name="usage_end" class="form-control" value="{{ usage_end }}">
+                            </div>
+                            <div class="col-md-1">
+                                <button type="submit" class="btn btn-primary w-100">Get Usage</button>
+                            </div>
+                        </form>
+
+                        {% if total_usage is not None %}
+                        <p class="mt-2">Usage in selected period:
+                            <strong>{{ total_usage }} kWh</strong>
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- USAGE CHART (Highcharts) -->
+            <div class="row mb-3">
+                <div class="col-12">
+                    <div class="card shadow-sm p-3">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">📈 Usage Chart</h5>
+                        </div>
+                        <form method="get" class="row g-2 align-items-end mb-3">
+                            <div class="col-md-2">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" id="chart_start" name="chart_start" class="form-control" value="{{ usage_start }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">End Date</label>
+                                <input type="date" id="chart_end" name="chart_end" class="form-control" value="{{ usage_end }}">
+                            </div>
+                            <div class="col-md-1">
+                                <button type="submit" class="btn btn-primary w-100">Apply</button>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Granularity</label>
+                                <select id="granularity" name="granularity" class="form-select">
+                                    <option value="hour" '{% if granularity == "hour" %}' selected{% endif %}>Hourly</option>
+                                    <option value="day" '{% if granularity == "day" %}' selected{% endif %}>Daily</option>
+                                    <option value="month" '{% if granularity == "month" %}' selected{% endif %}>Monthly</option>
+                                </select>
+                            </div>
+                        </form>
+
+                        <div id="usageChart" style="height:400px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Running Hours -->
+            <div class="row mb-3">
+                <div class="col-12">
+                    <div class="card shadow-sm p-3">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">⏱️ Running Hours</h5>
+                        </div>
+                        <form method="get" class="row g-2 align-items-end">
+                            <div class="col-md-2">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" id="run_start" name="run_start" class="form-control" value="{{ run_start }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">End Date</label>
+                                <input type="date" id="run_end" name="run_end" class="form-control" value="{{ run_end }}">
+                            </div>
+                            <div class="col-md-1">
+                                <button type="submit" class="btn btn-primary w-100">Calculate</button>
+                            </div>
+                        </form>
+
+                        {% if total_running_hours %}
+                        <p class="mt-2">Total running hours: <strong>{{ total_running_hours }}</strong></p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
 
-<!-- Chart Script -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://code.highcharts.com/highcharts.js"></script>
+<script src="https://code.highcharts.com/modules/drilldown.js"></script>
+
 <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        /* -------- HOURLY CHART -------- */
+        const hourlyData = {{ hourly_data|default:"[]"|safe
+    }};
     const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
-    const hourlyChart = new Chart(hourlyCtx, {
+
+    new Chart(hourlyCtx, {
         type: 'bar',
         data: {
-            labels: {{ hourly_data| safe }}.map(item => item.hour),
-                datasets: [ {
-                    label: 'Power Consumption (kWh)',
-                    data: {{ hourly_data| safe }}.map(item => item.power_kwh),
-                    backgroundColor: 'rgba(102, 126, 234, 0.6)',
-                    borderColor: 'rgba(102, 126, 234, 1)',
-                    borderWidth: 1
+            labels: hourlyData.map(item => item.hour),
+            datasets: [ {
+                label: 'Power Consumption (kWh)',
+                data: hourlyData.map(item => item.power_kwh),
+                backgroundColor: 'rgba(102,126,234,0.6)',
+                borderColor: 'rgba(102,126,234,1)',
+                borderWidth: 1
             } ]
         },
-    options: {
-        responsive: true,
+        options: {
+            responsive: true,
             scales: {
-            y: { beginAtZero: true, title: { display: true, text: 'kWh' } },
-            x: { title: { display: true, text: 'Hour of Day' } }
+                y: { beginAtZero: true },
+                x: { title: { display: true, text: 'Hour of Day' } }
+            }
         }
-    }
     });
 
-    async function loadRecentConsumption() {
-        try {
-            const res = await fetch(`{% url 'power_consumption_api' %}?machine_id={{ machine.machine_id }}&limit=10`);
-            const json = await res.json();
-            displayRecentConsumption(json.data);
-        } catch (e) {
-            console.error(e);
-            document.getElementById('recentConsumption').innerHTML =
-                '<div class="text-danger">Error loading data</div>';
-        }
-    }
+    /* -------- USAGE CHART -------- */
+    let usageData = {{ usage_chart_data|default:"[]"|safe }};
+    if (!Array.isArray(usageData)) usageData = [];
 
-    function displayRecentConsumption(data) {
-        const container = document.getElementById('recentConsumption');
+    const mainSeries = usageData.length
+        ? usageData.map(item => ({
+            name: item.label,
+            y: item.value,
+            drilldown: item.drilldown_data && item.drilldown_data.length ? item.label : null
+        }))
+        : [ { name: 'No Data', y: 0 } ];
 
-        if (!data || data.length === 0) {
-            container.innerHTML = '<div class="text-muted">No consumption data available</div>';
-            return;
-        }
+    const drilldownSeries = usageData
+        .filter(item => item.drilldown_data && item.drilldown_data.length)
+        .map(item => ({
+            id: item.label,
+            name: item.label,
+            data: item.drilldown_data
+        }));
 
-        container.innerHTML = `
-            <table class="table table-striped table-sm">
-                <thead class="table-light">
-                    <tr>
-                        <th>Timestamp</th>
-                        <th class="text-end">Power (kWh)</th>
-                        <th class="text-end">Cost</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${data.map(entry => `
-                        <tr>
-                            <td>${new Date(entry.timestamp).toLocaleString()}</td>
-                            <td class="text-end">${parseFloat(entry.power_kwh).toFixed(2)}</td>
-                            <td class="text-end">$${(entry.power_kwh * entry.cost_per_unit).toFixed(2)}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>`;
-    }
-
-    document.addEventListener('DOMContentLoaded', loadRecentConsumption);
+    Highcharts.chart('usageChart', {
+        chart: { type: 'column' },
+        title: { text: 'Machine Usage' },
+        subtitle: { text: 'Usage for selected period' },
+        xAxis: { type: 'category' },
+        yAxis: { title: { text: 'kWh' }, min: 0 },
+        legend: { enabled: false },
+        series: [ { name: 'Usage', colorByPoint: true, data: mainSeries } ],
+        drilldown: { series: drilldownSeries }
+    });
+});
 </script>
+
 
 {% endblock body %}

@@ -20,7 +20,8 @@ def instrument_list(request):
 
 def add_instrument(request):
     if request.method == "POST":
-        inst_id = request.POST["instrument_id"]
+
+        inst_id = request.POST.get("instrument_id")
 
         if Instrument.objects.filter(instrument_id=inst_id).exists():
             messages.error(request, "Instrument ID already exists!")
@@ -28,10 +29,14 @@ def add_instrument(request):
 
         Instrument.objects.create(
             instrument_id=inst_id,
-            name=request.POST["name"],
-            purchase_date=request.POST["purchase_date"],
-            calibration_frequency=request.POST["frequency"],
+            name=request.POST.get("name"),
+            purchase_date=request.POST.get("purchase_date"),
+            # Correct field names
+            calibration_frequency=request.POST.get("frequency"),
+            calibration_unit=request.POST.get("calibration_unit"),
         )
+
+        messages.success(request, "Instrument added successfully!")
         return redirect("instrument_list")
 
     return render(request, "instrumentcalib/add_instrument.html")
@@ -39,7 +44,7 @@ def add_instrument(request):
 
 def upcoming_calibration(request):
     today = timezone.now().date()
-    next_10 = today + timedelta(days=10)
+    next_30 = today + timedelta(days=30)
 
     instruments = Instrument.objects.all()
 
@@ -47,11 +52,22 @@ def upcoming_calibration(request):
     overdue = []
 
     for inst in instruments:
-        next_date = inst.next_calibration_date()  # <-- call the method
 
+        # Always use the dynamically calculated date
+        next_date = inst.next_calibration_date()
+
+        # Skip missing values
+        if not next_date:
+            continue
+
+        # Safety: ensure it's a date, not datetime
+        if hasattr(next_date, "date"):
+            next_date = next_date.date()
+
+        # Categorize
         if next_date < today:
             overdue.append({"instrument": inst, "next_date": next_date})
-        elif today <= next_date <= next_10:
+        elif today <= next_date <= next_30:
             upcoming.append({"instrument": inst, "next_date": next_date})
 
     context = {

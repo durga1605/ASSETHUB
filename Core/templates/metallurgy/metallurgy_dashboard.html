@@ -76,7 +76,7 @@
                     <div class="card shadow-sm mb-4">
                         <div class="card-header rounded text-white" style="background-color: #2e1336;">Recent Tickets</div>
                         <ul class="list-group list-group-flush">
-                            {% for r in recent_reports %}
+                            {% for r in recent_tickets %}
                             <li class="list-group-item d-flex justify-content-between">
                                 <span>{{ r.ticket.part_name }} ({{ r.ticket.status }})</span>
                                 <small>{{ r.ticket.date }}</small>

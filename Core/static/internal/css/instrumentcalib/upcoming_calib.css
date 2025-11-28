@@ -1,3 +1,17 @@
 .Background {
     background: linear-gradient(90deg, #001f3f, #003366);
 }
+
+
+/* Row border highlight styles */
+.row-overdue {
+    border-left: 6px solid #ff4d4d !important;
+    /* RED */
+    background-color: #ffe6e6 !important;
+}
+
+.row-upcoming {
+    border-left: 6px solid #ffb84d !important;
+    /* ORANGE */
+    background-color: #fff3e0 !important;
+}

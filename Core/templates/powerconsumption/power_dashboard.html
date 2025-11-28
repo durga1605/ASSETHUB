@@ -3,9 +3,11 @@
 {% block title %}Power Consumption Dashboard{% endblock %}
 
 {% block body %}
-<div class="container py-4">
+<link rel="stylesheet" href="{% static 'internal/css/powerconsumption/power_dashboard.css' %}">
+
+<div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-11">
+        <div class="col-md-11 mt-5">
             <!-- Header -->
             <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
                 <div>
@@ -14,19 +16,15 @@
                 </div>
 
                 <div class="btn-group">
-                    <a href="{% url 'download_power_report' %}" class="btn btn-info btn-sm shadow-sm">
-                        📥 Download Report
-                    </a>
+                    <a href="{% url 'download_power_report' %}" class="btn btn-info btn-sm shadow-sm">📥 Download Report</a>
                 </div>
             </div>
 
             <!-- Data Status -->
             <div class="alert alert-info d-flex justify-content-between align-items-center py-2 px-3 mb-4 shadow-sm">
                 <div>
-                    <strong>Data Status:</strong>
-                    {{ machine_count }} Machines • {{ power_count }} Power Records
+                    <strong>Data Status:</strong> {{ machine_count }} Machines • {{ power_count }} Power Records
                 </div>
-
                 {% if messages %}
                 <div>
                     {% for message in messages %}
@@ -41,7 +39,7 @@
 
             <!-- Key Metrics -->
             <div class="row g-3 mb-4">
-
+                <!-- metric cards (same as your existing) -->
                 <div class="col-xl-2 col-md-4 col-sm-6">
                     <div class="card border-primary h-100 shadow-sm p-2">
                         <div class="card-body">
@@ -51,12 +49,13 @@
                             <small class="text-danger">↑ {{ usage_trend|floatformat:2 }} kWh</small>
                             {% elif usage_trend < 0 %} <small class="text-success">↓ {{ usage_trend|floatformat:2 }} kWh</small>
                                 {% else %}
-                                <small class="text-muted">→ No change</small>
+                                <small class="text-muted">No change</small>
                                 {% endif %}
                         </div>
                     </div>
                 </div>
 
+                <!-- other cards ... reuse your existing markup -->
                 <div class="col-xl-2 col-md-4 col-sm-6">
                     <div class="card border-success h-100 shadow-sm p-2">
                         <div class="card-body">
@@ -66,7 +65,7 @@
                             <small class="text-danger">↑ ${{ cost_trend|floatformat:2 }}</small>
                             {% elif cost_trend < 0 %} <small class="text-success">↓ ${{ cost_trend|floatformat:2 }}</small>
                                 {% else %}
-                                <small class="text-muted">→ No change</small>
+                                <small class="text-muted">No change</small>
                                 {% endif %}
                         </div>
                     </div>
@@ -110,64 +109,48 @@
                 <div class="card-header d-flex justify-content-between align-items-center py-3">
                     <h5 class="mb-0">📈 Live Power Consumption (Last 24 Hours)</h5>
                     <div class="btn-group btn-group-sm">
-                        <button id="btn24H" class="btn btn-sm  btn-outline-primary">24H</button>
+                        <button id="btn24H" class="btn btn-sm btn-outline-primary">24H</button>
                         <button id="btn12H" class="btn btn-sm btn-outline-primary">12H</button>
                         <button id="btn6H" class="btn btn-sm btn-outline-primary">6H</button>
                     </div>
                 </div>
                 <div class="card-body p-3">
-                    <canvas id="powerChart" height="100"></canvas>
+                    <div id="powerChart" style="width:100%; height:350px;"></div>
                 </div>
             </div>
 
-            <!-- Machines Overview -->
-            <div class="card shadow-sm">
-                <div class="card-header py-3">
-                    <h5 class="mb-0">🏭 Machines Overview</h5>
-                </div>
-
-                <div class="card-body">
-                    <div class="row g-3">
-
-                        {% for machine_data in machines_data %}
-                        <div class="col-xl-3 col-lg-4 col-md-6">
-                            <div class="card h-100 shadow-sm p-2">
-                                <div class="card-body">
-                                    <h6 class="card-title">{{ machine_data.machine.machine_id }}</h6>
-
-                                    <p class="small mb-1"><strong>Type:</strong> {{ machine_data.machine.machine_type }}</p>
-                                    <p class="small mb-1"><strong>Today's Usage:</strong> {{ machine_data.today_usage|floatformat:2 }} kWh</p>
-                                    <p class="small mb-1"><strong>Today's Cost:</strong> ${{ machine_data.today_cost|floatformat:2 }}</p>
-                                    <p class="small mb-3"><strong>Power Range:</strong> {{ machine_data.power_range }}</p>
-
-                                    <a href="{% url 'machine_power_detail' machine_data.machine.machine_id %}" class="btn btn-primary btn-sm w-100">
-                                        View Details
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                        {% empty %}
-                        <div class="col-12 text-center py-4">
-                            <div class="text-muted">
-                                <i class="fas fa-industry fa-3x mb-3"></i>
-                                <h5>No machines available</h5>
-                                <p>Please ensure data is being recorded properly.</p>
-                            </div>
-                        </div>
-                        {% endfor %}
-
+            <!-- USAGE HISTORY (filter + chart) -->
+            <div class="card shadow-sm mb-5">
+                <div class="card-header d-flex justify-content-between align-items-center py-3">
+                    <h5 class="mb-0">📅 Usage History</h5>
+                    <div class="d-flex gap-2 align-items-center">
+                        <select id="granularity" class="form-select form-select-sm">
+                            <option value="day">Day</option>
+                            <option value="week">Week</option>
+                            <option value="month">Month</option>
+                        </select>
+                        <input type="date" id="start_date" class="form-control form-control-sm" />
+                        <input type="date" id="end_date" class="form-control form-control-sm" />
+                        <button id="applyUsageFilter" class="btn btn-primary btn-sm">Apply</button>
                     </div>
                 </div>
+                <div class="card-body">
+                    <div id="usageHistoryChart" style="width:100%; height:350px;"></div>
+                </div>
             </div>
 
+            <!-- Link to Machine Overview -->
+            <div class="text-end mb-4">
+                <a href="{% url 'machine_overview' %}" class="btn btn-primary btn-sm shadow-sm">🏭 View All Machines</a>
+            </div>
         </div>
     </div>
 </div>
 
-<script src="{% static 'internal/js/powerconsumption/chart.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+<!-- Highcharts CDN -->
+<script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
 <script src="{% static 'internal/js/powerconsumption/powerdashboard.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts.accessibility.js' %}"></script>
 <style>
     .card {
         transition: all 0.3s ease;
@@ -178,4 +161,5 @@
         transform: translateY(-2px);
     }
 </style>
+
 {% endblock %}

@@ -32,7 +32,13 @@
                                 <td>{{ i.instrument_id }}</td>
                                 <td>{{ i.name }}</td>
                                 <td>{{ i.purchase_date }}</td>
-                                <td>{{ i.calibration_frequency}} day(s)</td>
+                                <td>
+                                    {{ i.calibration_frequency }}
+                                    {% if i.calibration_unit == 'days' %} Day(s)
+                                    {% elif i.calibration_unit == 'months' %} Month(s)
+                                    {% elif i.calibration_unit == 'years' %} Year(s)
+                                    {% endif %}
+                                </td>
                                 <td>
                                     {% if i.next_calibration_date %}
                                     {{ i.next_calibration_date }}
@@ -56,4 +62,6 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/instrumentcalib/instrument_list.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
 {% endblock body %}

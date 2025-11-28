@@ -1,3 +1,3 @@
 $(document).ready(function () {
-  $("#upcomingTable").DataTable();
+  $("#calibTable").DataTable();
 });

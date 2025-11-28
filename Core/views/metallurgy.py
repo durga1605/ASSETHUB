@@ -24,6 +24,7 @@ from ..models import AssetLogs, MetallurgyReport, MetallurgyTicket
 
 logger = logging.getLogger(__name__)
 
+
 def qr_view(request, report_no):
     """Return QR image for the metallurgy report."""
     edit_url = request.build_absolute_uri(
@@ -41,59 +42,83 @@ def qr_view(request, report_no):
 @login_required(login_url="signin")
 def metallurgy_dashboard(request):
     """Render the metallurgy dashboard view for authorized users."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
-        reports = MetallurgyReport.objects.select_related("ticket").order_by("-inspected_date")
+    try:
+        user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    except Employee.DoesNotExist:
+        logout(request)
+        return redirect("signin")
 
-        total_reports = reports.count()
-        total_tickets = reports.filter(ticket__isnull=False).count()
-
-        # Status counts from linked ticket
-        created_count = reports.filter(ticket__status="created").count()
-        received_count = reports.filter(ticket__status="received").count()
-        solved_tickets = reports.filter(ticket__status="solved").count()
-        pending_tickets_count = created_count + received_count
-
-        # New reports this week
-        new_this_week = reports.filter(
-            inspected_date__gte=timezone.now() - timezone.timedelta(days=7)
-        ).count()
-
-        # Group by inspection date
-        dates = list(reports.values_list("inspected_date", flat=True).distinct().order_by("inspected_date"))
-        report_counts_by_date = [reports.filter(inspected_date=d).count() for d in dates]
-
-        recent_reports = reports[:8]
-
-        return render(
-            request,
-            "metallurgy/metallurgy_dashboard.html",
-            {
-                "reports": reports,
-                "total_reports": total_reports,
-                "total_tickets": total_tickets,
-                "created_count": created_count,
-                "received_count": received_count,
-                "solved_tickets": solved_tickets,
-                "pending_tickets_count": pending_tickets_count,
-                "new_this_week": new_this_week,
-                "dates": [d.strftime("%Y-%m-%d") for d in dates],
-                "report_counts_by_date": report_counts_by_date,
-                "recent_reports": recent_reports,
-
-            },
-        )
-    else:
+    if user_role not in ["1", "2", "3a", "3b"]:
         AssetLogs.log(request, "2", "Unauthorized access to metallurgy_dashboard")
         logout(request)
         return redirect("signin")
+
+    # All tickets
+    tickets = MetallurgyTicket.objects.all().order_by("-date")
+    reports = MetallurgyReport.objects.select_related("ticket").order_by(
+        "-inspected_date"
+    )
+
+    # Total reports saved
+    total_reports = reports.count()
+
+    # Solved tickets (tickets that have a report)
+    solved_tickets = reports.count()
+
+    # Pending tickets: created + received (without solved report)
+    pending_tickets_count = (
+        tickets.filter(status__in=["created", "received"])
+        .exclude(pk__in=reports.values_list("ticket_id", flat=True))
+        .count()
+    )
+
+    # Tickets created this week (Total Tickets card)
+    one_week_ago = timezone.now().date() - timezone.timedelta(days=7)
+    total_tickets = tickets.filter(date__gte=one_week_ago).count()
+    new_this_week = total_tickets  # same as total created this week
+
+    # Status counts for pie chart
+    created_count = (
+        tickets.filter(status="created")
+        .exclude(pk__in=reports.values_list("ticket_id", flat=True))
+        .count()
+    )
+    received_count = (
+        tickets.filter(status="received")
+        .exclude(pk__in=reports.values_list("ticket_id", flat=True))
+        .count()
+    )
+
+    # For trend chart: tickets per date
+    dates_qs = tickets.order_by("date").values_list("date", flat=True).distinct()
+    dates = [d.strftime("%Y-%m-%d") for d in dates_qs]
+    report_counts_by_date = [tickets.filter(date=d).count() for d in dates_qs]
+
+    # Recent tickets (latest 8)
+    recent_tickets = tickets.order_by("-date")[:8]
+
+    context = {
+        "reports": reports,
+        "total_reports": total_reports,
+        "total_tickets": total_tickets,
+        "created_count": created_count,
+        "received_count": received_count,
+        "solved_tickets": solved_tickets,
+        "pending_tickets_count": pending_tickets_count,
+        "new_this_week": new_this_week,
+        "dates": dates,
+        "report_counts_by_date": report_counts_by_date,
+        "recent_tickets": recent_tickets,
+    }
+
+    return render(request, "metallurgy/metallurgy_dashboard.html", context)
 
 
 @login_required(login_url="signin")
 def create_ticket(request):
     """Create a new metallurgy ticket if user is authorized."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role in ["1", "2", "3a", "3b"]:
         if request.method == "POST":
             try:
                 date = request.POST["date"]
@@ -120,7 +145,7 @@ def create_ticket(request):
                 microcore_spec = request.POST.get("microcore_spec")
                 spec_gbo = request.POST.get("spec_gbo")
                 spec_carbide = request.POST.get("spec_carbide")
-                part_image = request.FILES.get("part_image")
+                part_drawing = request.FILES.get("part_drawing")
                 report_register_no = generate_report_no()
                 reference_no = generate_reference_no()
 
@@ -151,22 +176,32 @@ def create_ticket(request):
                     core_micro_spec=microcore_spec,
                     spec_gbo=spec_gbo,
                     spec_carbide=spec_carbide,
-                    part_image=part_image,
+                    part_drawing=part_drawing,
                     status="created",
                 )
 
-                AssetLogs.log(request, "0", f"created ticket {ticket.report_register_no}")
-                return render(request, "metallurgy/create_ticket.html", {"ticket": ticket})
+                AssetLogs.log(
+                    request, "0", f"created ticket {ticket.report_register_no}"
+                )
+                return render(
+                    request, "metallurgy/create_ticket.html", {"ticket": ticket}
+                )
 
-            except :
-                AssetLogs.log(request, "2", f"Failed to create ticket: {traceback.format_exc()}")
-                return render(request, "metallurgy/create_ticket.html", {"error": "Something Went Wrong.."})
+            except:
+                AssetLogs.log(
+                    request, "2", f"Failed to create ticket: {traceback.format_exc()}"
+                )
+                return render(
+                    request,
+                    "metallurgy/create_ticket.html",
+                    {"error": "Something Went Wrong.."},
+                )
 
         return render(request, "metallurgy/create_ticket.html")
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
 
 
 def generate_report_no():
@@ -176,8 +211,7 @@ def generate_report_no():
 
     # Filter tickets for the current year
     last_ticket = (
-        MetallurgyTicket.objects
-        .filter(report_register_no__startswith=prefix)
+        MetallurgyTicket.objects.filter(report_register_no__startswith=prefix)
         .order_by("id")
         .last()
     )
@@ -189,6 +223,7 @@ def generate_report_no():
         next_seq = int(last_no) + 1
 
     return f"{prefix}-{str(next_seq).zfill(3)}"
+
 
 def generate_reference_no():
     """Generate the next unique reference number for metallurgy ticket."""
@@ -202,11 +237,12 @@ def generate_reference_no():
     new_number = last_number + 1
     return f"LGBmtgref{new_number:03d}"
 
+
 @login_required(login_url="signin")
 def qr_reference_list(request):
     """Render list of tickets with QR codes for authorized users."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role in ["1", "2", "3a", "3b"]:
         tickets = (
             MetallurgyTicket.objects.all()
             .only(
@@ -244,17 +280,20 @@ def qr_reference_list(request):
                 }
             )
 
-        return render(request, "metallurgy/view_generate_qr.html", {"tickets": ticket_data})
+        return render(
+            request, "metallurgy/view_generate_qr.html", {"tickets": ticket_data}
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 @login_required(login_url="signin")
 def generate_qr_page(request, reference_no):
     """Render QR code page and generate QR if needed for authorized users."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role in ["1", "2", "3a", "3b"]:
         ticket = get_object_or_404(MetallurgyTicket, reference_no=reference_no)
         qr_generated = ticket.qr_generated
 
@@ -297,7 +336,8 @@ def generate_qr_page(request, reference_no):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def edit_ticket(request, reference_no):
     """Allow editing of a metallurgy ticket."""
@@ -324,10 +364,10 @@ def fill_metallurgy_form(request, report_register_no):
     """Handle filling out the metallurgy form for authorized users."""
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role in ["1", "2", "3a", "3b"]:
 
         ticket = get_object_or_404(
-        MetallurgyTicket, report_register_no=report_register_no.strip()
+            MetallurgyTicket, report_register_no=report_register_no.strip()
         )
 
         if request.method == "POST":
@@ -355,7 +395,9 @@ def fill_metallurgy_form(request, report_register_no):
                     observation_table["depth_values"].append(
                         {
                             "depth": depth,
-                            "pcd": request.POST.get(f"pcd_{depth.replace('.', '')}", ""),
+                            "pcd": request.POST.get(
+                                f"pcd_{depth.replace('.', '')}", ""
+                            ),
                             "surface": request.POST.get(f"s{idx}", ""),
                             "core": request.POST.get(f"r{idx}", ""),
                         }
@@ -363,10 +405,12 @@ def fill_metallurgy_form(request, report_register_no):
 
                 # Look for any pcd_X_X inputs that aren't in our static list
                 for key, value in request.POST.items():
-                    if key.startswith('pcd_') and key not in [f"pcd_{depth.replace('.', '')}" for depth in case_depths]:
+                    if key.startswith("pcd_") and key not in [
+                        f"pcd_{depth.replace('.', '')}" for depth in case_depths
+                    ]:
                         # Extract depth from key (e.g., "pcd_0_8" -> "0.8")
-                        depth = key.replace('pcd_', '').replace('_', '.')
-                        sample_index = key.replace('pcd_', '')
+                        depth = key.replace("pcd_", "").replace("_", ".")
+                        sample_index = key.replace("pcd_", "")
 
                         observation_table["depth_values"].append(
                             {
@@ -398,11 +442,11 @@ def fill_metallurgy_form(request, report_register_no):
                         "gbo": request.POST.get("gbo_micro", ""),
                         "remarks": request.POST.get("remarks", ""),
                         "disposition": request.POST.get("disposition", ""),
-                        "checked_by": request.user.get_full_name() or request.user.username,
+                        "checked_by": request.user.get_full_name()
+                        or request.user.username,
                         "verified_by": request.POST.get("verified_by", ""),
                         "approved_by": request.POST.get("approved_by", ""),
                         "instruments_used": request.POST.getlist("instruments_used"),
-
                         "submitted_by": (
                             request.user.username
                             if request.user.is_authenticated
@@ -412,12 +456,18 @@ def fill_metallurgy_form(request, report_register_no):
                 )
 
                 # Update ticket status
-                ticket.inspected_by = request.user.get_full_name() or request.user.username
+                ticket.inspected_by = (
+                    request.user.get_full_name() or request.user.username
+                )
                 ticket.status = "solved"
                 ticket.save(update_fields=["inspected_by", "status"])
                 return redirect("solve_metallurgy_ticket")
-            except :
-                AssetLogs.log(request, "2", f"Error saving metallurgy form {traceback.format_exc()}")
+            except:
+                AssetLogs.log(
+                    request,
+                    "2",
+                    f"Error saving metallurgy form {traceback.format_exc()}",
+                )
                 return HttpResponseBadRequest("Error saving data")
 
         return render(
@@ -427,20 +477,20 @@ def fill_metallurgy_form(request, report_register_no):
                 "ticket": ticket,
                 "today": timezone.now(),
                 "instrument_choices": [
-                "Rockwell Hardness Tester-Saroj-Twin",
-                "Digital Rockwell Hardness Tester",
-                "Microscope-Leica-DM2700M",
-                "Vickers Hardness Tester",
-                "Micro Vickers Hardness Tester-HT-106",
-                "Auto Micro Vickers Hardness Tester-HT-163",
-
-            ],
+                    "Rockwell Hardness Tester-Saroj-Twin",
+                    "Digital Rockwell Hardness Tester",
+                    "Microscope-Leica-DM2700M",
+                    "Vickers Hardness Tester",
+                    "Micro Vickers Hardness Tester-HT-106",
+                    "Auto Micro Vickers Hardness Tester-HT-163",
+                ],
             },
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def view_ticket(request, report_register_no):
     """View the ticket and its related reports."""
@@ -449,6 +499,7 @@ def view_ticket(request, report_register_no):
     return render(
         request, "metallurgy/view_ticket.html", {"ticket": ticket, "results": results}
     )
+
 
 @login_required(login_url="signin")
 @require_http_methods(["GET", "POST"])
@@ -470,19 +521,25 @@ def view_metallurgy_report(request, report_register_no):
                 report.verified_by = request.POST["verified_by"].strip()
                 report.save()
                 print("✅ Saved report.verified_by =", report.verified_by)
-                return redirect("view_metallurgy_report", report_register_no=report_register_no)
+                return redirect(
+                    "view_metallurgy_report", report_register_no=report_register_no
+                )
 
             # Handle Approve-only submission
             if "approved_by" in request.POST:
                 report.approved_by = request.POST["approved_by"].strip()
                 report.save()
                 print("✅ Saved report.approved_by =", report.approved_by)
-                return redirect("view_metallurgy_report", report_register_no=report_register_no)
+                return redirect(
+                    "view_metallurgy_report", report_register_no=report_register_no
+                )
 
             # Full form submission
             report.surface_hardness = request.POST.get("obs_surface", "").strip()
             report.core_hardness = request.POST.get("obs_core", "").strip()
-            report.effective_case_depth = request.POST.get("effective_case_depth", "").strip()
+            report.effective_case_depth = request.POST.get(
+                "effective_case_depth", ""
+            ).strip()
 
             report.case_micro = request.POST.get("case_micro", "").strip()
             report.core_micro = request.POST.get("core_micro", "").strip()
@@ -510,12 +567,14 @@ def view_metallurgy_report(request, report_register_no):
                 core = request.POST.get(f"core_{index}")
                 if not any([depth, pcd, surface, core]):
                     break
-                depth_values.append({
-                    "depth": depth.strip(),
-                    "pcd": pcd.strip(),
-                    "surface": surface.strip(),
-                    "core": core.strip(),
-                })
+                depth_values.append(
+                    {
+                        "depth": depth.strip(),
+                        "pcd": pcd.strip(),
+                        "surface": surface.strip(),
+                        "core": core.strip(),
+                    }
+                )
                 index += 1
 
             report.observation_table = {
@@ -528,7 +587,9 @@ def view_metallurgy_report(request, report_register_no):
 
             report.instruments_used = request.POST.getlist("instruments_used")
             report.inspected_date = now()
-            report.submitted_by = request.user.username if request.user.is_authenticated else "Unknown"
+            report.submitted_by = (
+                request.user.username if request.user.is_authenticated else "Unknown"
+            )
 
             try:
                 report.save()
@@ -543,31 +604,36 @@ def view_metallurgy_report(request, report_register_no):
         depth_labels = [row.get("depth") for row in depth_rows]
         pcd_values = [row.get("pcd") for row in depth_rows]
 
-        return render(request, "metallurgy/view_report.html", {
-            "report": report,
-            "ticket": ticket,
-            "depth_rows": depth_rows,
-            "depth_labels": depth_labels,
-            "pcd_values": pcd_values,
-            "case_micro": obs_data.get("case_micro", "-"),
-            "core_micro": obs_data.get("core_micro", "-"),
-            "gbo": obs_data.get("gbo", "-"),
-            "carbide": obs_data.get("carbide", "-"),
-            "instrument_table": report.instruments_used or [],
-            "instrument_choices": [
-                "Rockwell Hardness Tester-Saroj-Twin",
-                "Digital Rockwell Hardness Tester",
-                "Microscope-Leica-DM2700M",
-                "Vickers Hardness Tester",
-                "Micro Vickers Hardness Tester-HT-106",
-                "Auto Micro Vickers Hardness Tester-HT-163",
-            ],
-            "user_role": user_role,
-        })
+        return render(
+            request,
+            "metallurgy/view_report.html",
+            {
+                "report": report,
+                "ticket": ticket,
+                "depth_rows": depth_rows,
+                "depth_labels": depth_labels,
+                "pcd_values": pcd_values,
+                "case_micro": obs_data.get("case_micro", "-"),
+                "core_micro": obs_data.get("core_micro", "-"),
+                "gbo": obs_data.get("gbo", "-"),
+                "carbide": obs_data.get("carbide", "-"),
+                "instrument_table": report.instruments_used or [],
+                "instrument_choices": [
+                    "Rockwell Hardness Tester-Saroj-Twin",
+                    "Digital Rockwell Hardness Tester",
+                    "Microscope-Leica-DM2700M",
+                    "Vickers Hardness Tester",
+                    "Micro Vickers Hardness Tester-HT-106",
+                    "Auto Micro Vickers Hardness Tester-HT-163",
+                ],
+                "user_role": user_role,
+            },
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect("signin")
+
 
 @csrf_exempt
 def save_metallurgy_sheet(request):
@@ -586,6 +652,7 @@ def save_metallurgy_sheet(request):
             return JsonResponse({"message": "Ticket not found."}, status=404)
     return JsonResponse({"message": "Invalid request"}, status=400)
 
+
 @login_required(login_url="signin")
 def inspector_dashboard(request):
     """View verified metallurgy reports with linked ticket details for inspectors."""
@@ -601,19 +668,22 @@ def inspector_dashboard(request):
         return render(
             request,
             "metallurgy_operator/metallury_inspector.html",
-            {"reports": reports}
+            {"reports": reports},
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to inspector_dashboard")
         logout(request)
         return redirect("signin")
 
+
 @csrf_exempt
 @login_required
 def verify_ticket(request, report_register_no):
     """AJAX: Verify a metallurgy ticket and update its status."""
     if request.method == "POST":
-        ticket = get_object_or_404(MetallurgyTicket, report_register_no=report_register_no)
+        ticket = get_object_or_404(
+            MetallurgyTicket, report_register_no=report_register_no
+        )
         report = getattr(ticket, "report", None)
 
         verified_by = request.user.get_full_name() or request.user.username
@@ -629,6 +699,7 @@ def verify_ticket(request, report_register_no):
 
     return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
 
+
 @csrf_exempt
 @login_required
 def approve_ticket(request, report_register_no):
@@ -642,7 +713,9 @@ def approve_ticket(request, report_register_no):
             print("Received JSON for approve:", data)
         except Exception as e:
             print("JSON parse error:", e)
-            return JsonResponse({"status": "error", "message": "Invalid JSON"}, status=400)
+            return JsonResponse(
+                {"status": "error", "message": "Invalid JSON"}, status=400
+            )
 
         approved_by = request.user.get_full_name() or request.user.username
 
@@ -658,6 +731,7 @@ def approve_ticket(request, report_register_no):
         return JsonResponse({"status": "success", "approved_by": approved_by})
 
     return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
+
 
 @csrf_exempt
 def export_metallurgy_excel(request, report_register_no):
@@ -820,22 +894,33 @@ def export_metallurgy_excel(request, report_register_no):
     wb.save(response)
     return response
 
+
 @login_required(login_url="signin")
 def solve_metallurgy_ticket(request):
     """Display and handle selection of metallurgy tickets for solving."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b"]:
+    if user_role in ["1", "2", "3a", "3b"]:
         tickets = MetallurgyTicket.objects.all().order_by("-id")
-        tickets = MetallurgyTicket.objects.filter(status__in=['created', 'received'])
+        tickets = MetallurgyTicket.objects.filter(status__in=["created", "received"])
         if request.method == "POST":
             selected_ref = request.POST.get("reference_no")
             if selected_ref:
                 return redirect("fill_metallurgy_form", report_register_no=selected_ref)
 
         return render(
-            request, "metallurgy_operator/solve_ticket_refernce.html", {"tickets": tickets}
+            request,
+            "metallurgy_operator/solve_ticket_refernce.html",
+            {"tickets": tickets},
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
+
+def metallurgy_all_tickets(request):
+    tickets = MetallurgyTicket.objects.all().order_by("-date")
+
+    return render(
+        request, "metallurgy/status_tracking_table.html", {"tickets": tickets}
+    )

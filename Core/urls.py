@@ -186,6 +186,11 @@ urlpatterns = [
         metallurgy.solve_metallurgy_ticket,
         name="solve_metallurgy_ticket",
     ),
+    path(
+        "metallurgy/all-tickets/",
+        metallurgy.metallurgy_all_tickets,
+        name="metallurgy_all_tickets",
+    ),
     path("tools/create/", tools.tool_create, name="tool_create"),
     path("tools/lists/", tools.list_tool, name="list_tools"),
     path("toolset/create/", tools.create_toolset, name="create_toolset"),
@@ -204,6 +209,7 @@ urlpatterns = [
         powerconsumption.machine_power_detail,
         name="machine_power_detail",
     ),
+    path("machines/", powerconsumption.machine_overview, name="machine_overview"),
     path(
         "download-report/",
         powerconsumption.download_power_report,

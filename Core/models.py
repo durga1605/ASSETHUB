@@ -238,6 +238,7 @@ class PowerConsumptionLiveData(models.Model):
     power_kwh = models.DecimalField(max_digits=10, decimal_places=2)
     timestamp = models.DateTimeField(default=timezone.now)
     cost_per_unit = models.DecimalField(max_digits=6, decimal_places=3, default=0.12)
+    running_hours = models.FloatField(default=0)
 
     class Meta:
         ordering = ["-timestamp"]
@@ -421,7 +422,7 @@ class MetallurgyTicket(models.Model):
     spec_gbo = models.CharField(max_length=20, null=True, blank=True)
     spec_carbide = models.CharField(max_length=20, null=True, blank=True)
 
-    part_image = models.ImageField(upload_to="part_images/", blank=True, null=True)
+    part_drawing = models.FileField(upload_to="part_drawings/", blank=True, null=True)
 
     def __str__(self):
         """Return the report register number as string representation."""
@@ -538,18 +539,40 @@ class ToolSet(models.Model):
 
 class Instrument(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    instrument_id = models.CharField(max_length=50, unique=True)  # No duplicates
+    instrument_id = models.CharField(max_length=50, unique=True)
     name = models.CharField(max_length=200, null=True)
     purchase_date = models.DateField()
-    calibration_frequency = models.IntegerField(help_text="Frequency in days")
+
+    calibration_frequency = models.PositiveIntegerField(
+        help_text="Enter frequency value"
+    )
+    calibration_unit = models.CharField(
+        max_length=10,
+        choices=[("days", "Days"), ("months", "Months"), ("years", "Years")],
+        default="months",
+    )
 
     def next_calibration_date(self):
+        """
+        Calculate next calibration date based on:
+        - last PASS record, or
+        - purchase_date
+        Using unit (days/months/years)
+        """
         last_record = (
             self.calibrationrecord_set.filter(status="PASS").order_by("-date").first()
         )
-        if last_record:
-            return last_record.next_calibration_date
-        return self.purchase_date + timedelta(days=self.calibration_frequency)
+
+        base_date = last_record.date if last_record else self.purchase_date
+
+        if self.calibration_unit == "days":
+            return base_date + timedelta(days=self.calibration_frequency)
+        elif self.calibration_unit == "months":
+            return base_date + relativedelta(months=self.calibration_frequency)
+        elif self.calibration_unit == "years":
+            return base_date + relativedelta(years=self.calibration_frequency)
+
+        return None
 
     def __str__(self):
         return self.instrument_id
@@ -578,20 +601,24 @@ class CalibrationRecord(models.Model):
     date = models.DateField(default=timezone.now)
     next_calibration_date = models.DateField(blank=True, null=True)
 
+    from dateutil.relativedelta import relativedelta
+
     def save(self, *args, **kwargs):
-        # Convert string date → date object
+        # Normalize date if string
         if isinstance(self.date, str):
             self.date = datetime.strptime(self.date, "%Y-%m-%d").date()
 
-        # Calculate next calibration date ONLY if missing
+        # Auto-calc next date only if missing
         if not self.next_calibration_date and self.instrument:
-            freq = self.instrument.calibration_frequency  # usually int (days)
+            unit = self.instrument.calibration_unit
+            freq = self.instrument.calibration_frequency
 
-            # Convert int → timedelta
-            if isinstance(freq, int):
-                freq = timedelta(days=freq)
-
-            self.next_calibration_date = self.date + freq
+            if unit == "days":
+                self.next_calibration_date = self.date + timedelta(days=freq)
+            elif unit == "months":
+                self.next_calibration_date = self.date + relativedelta(months=freq)
+            elif unit == "years":
+                self.next_calibration_date = self.date + relativedelta(years=freq)
 
         super().save(*args, **kwargs)
 

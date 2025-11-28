@@ -18,6 +18,9 @@ from .models import (
     ToolSet,
     ToolCalibration,
     WeeklyPowerUsage,
+    PowerConsumptionLiveData,
+    Instrument,
+    CalibrationRecord,
 )
 
 
@@ -103,6 +106,11 @@ class WeeklyPowerUsageAdmin(admin.ModelAdmin):
     list_filter = ("week_start",)
 
 
+class PowerConsumptionLiveDataAdmin(admin.ModelAdmin):
+    list_display = ("asset", "power_kwh", "timestamp", "cost_per_unit")
+    list_filter = ("asset", "power_kwh")
+
+
 class ChecklistSubmissionAdmin(admin.ModelAdmin):
     list_display = (
         "operator_qr",
@@ -161,6 +169,32 @@ class ToolSetAdmin(admin.ModelAdmin):
     list_filter = ("child_tools",)
 
 
+class InstrumentAdmin(admin.ModelAdmin):
+    list_display = (
+        "instrument_id",
+        "name",
+        "calibration_frequency",
+        "calibration_unit",
+    )
+    list_filter = (
+        "instrument_id",
+        "name",
+    )
+
+
+class CalibrationRecordAdmin(admin.ModelAdmin):
+    list_display = (
+        "instrument",
+        "master_details",
+        "master_file",
+        "certificate",
+        "status",
+        "date",
+        "next_calibration_date",
+    )
+    list_filter = ("instrument", "master_details", "status", "date")
+
+
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)
 admin.site.register(ServiceRequest, ServiceRequestAdmin)
@@ -177,3 +211,6 @@ admin.site.register(MetallurgyTicket, MetallurgyTicketAdmin)
 admin.site.register(MetallurgyReport, MetallurgyReportAdmin)
 admin.site.register(Tool, ToolAdmin)
 admin.site.register(ToolSet, ToolSetAdmin)
+admin.site.register(Instrument, InstrumentAdmin)
+admin.site.register(CalibrationRecord, CalibrationRecordAdmin)
+admin.site.register(PowerConsumptionLiveData, PowerConsumptionLiveDataAdmin)
