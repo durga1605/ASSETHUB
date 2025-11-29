@@ -1,0 +1,37 @@
+{% extends 'layout.html' %}
+{% block body %}
+<h3>Pending Reviews</h3>
+<a href="{% url 'fmea_dashboard' %}" class="btn btn-secondary mb-3">Back to Dashboard</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Part No</th>
+            <th>Description</th>
+            <th>Last Review</th>
+            <th>Next Review</th>
+            <th>Comments</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in pending %}
+        <tr>
+            <td>{{ p.part_no }}</td>
+            <td>{{ p.part_description }}</td>
+            <td>{{ p.last_review_date }}</td>
+            <td>{{ p.next_review_date }}</td>
+            <td>{{ p.comments }}</td>
+            <td>
+                <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-info">History</a>
+                <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-secondary">Edit</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6" class="text-center">No pending reviews.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock body%}

@@ -16,6 +16,7 @@ from .views import (
     create_user,
     instcalib,
     powerconsumption,
+    fmea,
 )
 
 urlpatterns = [
@@ -243,4 +244,11 @@ urlpatterns = [
         instcalib.calibration_dashboard,
         name="calibration_dashboard",
     ),
+    path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
+    path("addpart/", fmea.add_part, name="fmea_add_part"),
+    path("editpart/<uuid:pk>/", fmea.edit_part, name="fmea_edit_part"),
+    path("deletepart/<uuid:pk>/", fmea.delete_part, name="fmea_delete_part"),
+    path("completed_records/", fmea.completed_reviews, name="fmea_completed"),
+    path("pending_records/", fmea.pending_reviews, name="fmea_pending"),
+    path("history/<uuid:pk>/", fmea.part_history, name="fmea_history"),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

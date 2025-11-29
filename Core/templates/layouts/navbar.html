@@ -233,6 +233,37 @@
                     </div>
                 </li>
                 <li class="nav-item">
+                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#fmeamenu" aria-expanded="false" aria-controls="fmeamenu">
+                        <img src="{% static 'assets/img/nav/fmea.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
+                        <p class="fw-bolder">FMEA</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="fmeamenu">
+                        <ul class="nav nav-collapse">
+                            <li>
+                                <a href="{% url 'fmea_dashboard' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_dashboard' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Dashboard</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'fmea_add_part' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_add_part' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Add Part</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'fmea_completed' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_completed' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Completed Records</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'fmea_pending' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_pending' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Pending Records</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+                <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#powerconsumptionmenu" aria-expanded="false" aria-controls="powerconsumptionmenu">
                         <img src="{% static 'assets/img/nav/energy-consumption (1).png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
                         <p class="fw-bolder">Power Consumption</p>

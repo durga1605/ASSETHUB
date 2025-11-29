@@ -3,11 +3,11 @@
 import base64
 import json
 import logging
-from io import BytesIO
-from datetime import datetime
 import traceback
 import openpyxl
 import qrcode
+from io import BytesIO
+from datetime import datetime
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
 from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
@@ -132,6 +132,7 @@ def create_ticket(request):
                 batch_number = request.POST.get("batch_number")
                 batch_qty = request.POST.get("batch_qty")
                 batch_scale = request.POST.get("batch_qty_scale")
+                customer_email = request.POST.get("customer_email")
                 spec_surface_min = request.POST.get("spec_surface_min")
                 spec_surface_max = request.POST.get("spec_surface_max")
                 spec_surface_scale = request.POST.get("spec_surface_scale")
@@ -161,6 +162,7 @@ def create_ticket(request):
                     batch_number=batch_number,
                     batch_qty=batch_qty,
                     batch_qty_scale=batch_scale,
+                    customer_email=customer_email,
                     report_register_no=report_register_no,
                     reference_no=reference_no,
                     spec_surface_min=spec_surface_min,

@@ -21,6 +21,8 @@ from .models import (
     PowerConsumptionLiveData,
     Instrument,
     CalibrationRecord,
+    FMEAPart,
+    FMEAHistory,
 )
 
 
@@ -195,6 +197,34 @@ class CalibrationRecordAdmin(admin.ModelAdmin):
     list_filter = ("instrument", "master_details", "status", "date")
 
 
+class FMEApartAdmin(admin.ModelAdmin):
+    list_display = (
+        "part_no",
+        "part_description",
+        "last_review_date",
+        "frequency_number",
+        "frequency_unit",
+        "next_review_date",
+        "updated_by",
+    )
+    list_filter = (
+        "part_no",
+        "part_description",
+        "last_review_date",
+        "frequency_number",
+        "frequency_unit",
+        "next_review_date",
+        "comments",
+        "updated_by",
+        "updated_at",
+    )
+
+
+class FMEAHistoryAdmin(admin.ModelAdmin):
+    list_display = ("part", "review_date", "reviewer", "created_at")
+    list_filter = ("part", "review_date", "reviewer", "comments", "created_at")
+
+
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)
 admin.site.register(ServiceRequest, ServiceRequestAdmin)
@@ -214,3 +244,5 @@ admin.site.register(ToolSet, ToolSetAdmin)
 admin.site.register(Instrument, InstrumentAdmin)
 admin.site.register(CalibrationRecord, CalibrationRecordAdmin)
 admin.site.register(PowerConsumptionLiveData, PowerConsumptionLiveDataAdmin)
+admin.site.register(FMEAPart, FMEApartAdmin)
+admin.site.register(FMEAHistory, FMEAHistoryAdmin)

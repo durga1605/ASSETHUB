@@ -1,0 +1,67 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/FMEA/add_part.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0 fw-bolder">Add Part</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Part No</label>
+                                    <input type="text" name="part_no" class="form-control" autocomplete="off" placeholder="Enter Part No" value="{{ part.part_no|default:'' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Description</label>
+                                    <input type="text" name="part_description" class="form-control" autocomplete="off" placeholder="Enter Part Name" value="{{ part.part_description|default:'' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Last Review Date</label>
+                                    <input type="date" name="last_review_date" class="form-control" autocomplete="off" value="{{ part.last_review_date|default:'' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Frequency</label>
+                                    <div class="input-group">
+                                        <input type="number" name="frequency_number" class="form-control" autocomplete="off" placeholder="Enter frequency" value="{{ part.frequency_number|default:'' }}" min="1" required>
+
+                                        <select name="frequency_unit" class="form-select">
+                                            {% for value, label in frequency_choices %}
+                                            <option value="{{ value }}" '{% if part.frequency_unit == value %}' selected{% endif %}>{{ label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Comments</label>
+                                    <textarea name="comments" class="form-control" autocomplete="off" rows="2">{{ part.comments|default:'' }}</textarea>
+                                </div>
+                            </div>
+                            <div class="row mt-4">
+                                <div class="col-md-12 d-flex justify-content-center gap-2">
+                                    <button class="btn add-part">{{ action }}</button>
+                                    <a href="{% url 'fmea_dashboard' %}" class="btn btn-danger">Cancel</a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock body%}

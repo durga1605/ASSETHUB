@@ -1,0 +1,78 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-11">
+            <div class="card mt-5">
+                <div class="card-body">
+
+                    <h5>FMEA Dashboard</h5>
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white p-3">Total Parts: {{ total }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-dark p-3">Due Soon: {{ due_soon }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-danger text-white p-3">Overdue: {{ overdue }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white p-3">Completed: {{ completed }}</div>
+                        </div>
+                    </div>
+
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Part No</th>
+                                <th>Description</th>
+                                <th>Last Review</th>
+                                <th>Frequency</th>
+                                <th>Next Review</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for part in parts %}
+                            <tr>
+                                <td>{{ part.part.part_no }}</td>
+                                <td>{{ part.part.part_description }}</td>
+                                <td>{{ part.part.last_review_date }}</td>
+                                <td>{{ part.frequency_number }} {{ part.get_frequency_unit_display }}</td>
+                                <td>{{ part.part.next_review_date }}</td>
+
+                                <td>
+                                    {% if part.days_until < 0 %} <span class="badge bg-danger">Overdue</span>
+                                        {% elif part.days_until <= 10 %} <span class="badge bg-warning">Due Soon</span>
+                                            {% elif part.part.last_review_date >= part.part.next_review_date %}
+                                            <span class="badge bg-success">Completed</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">Scheduled</span>
+                                            {% endif %}
+                                </td>
+
+                                <td>
+                                    <a href="{% url 'fmea_edit_part' part.part.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <a href="{% url 'fmea_history' part.part.id %}" class="btn btn-sm btn-outline-info">History</a>
+                                    <form action="{% url 'fmea_delete_part' part.part.id %}" method="post" style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center">No parts available.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

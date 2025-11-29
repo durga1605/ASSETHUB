@@ -393,6 +393,7 @@ class MetallurgyTicket(models.Model):
     batch_qty_scale = models.CharField(
         max_length=5, choices=BATCH_QTY_CHOICE, default="Kg's"
     )
+    customer_email = models.EmailField(null=True, blank=True)
     result = models.CharField(max_length=20, default="OK")
     inspected_by = models.CharField(max_length=100)
     # inspected_date = models.DateField(default=timezone.now)
@@ -626,3 +627,56 @@ class CalibrationRecord(models.Model):
         return {"PASS": "green", "FAIL": "red", "REWORK": "orange"}.get(
             self.status, "gray"
         )
+
+
+class FMEAPart(models.Model):
+    FREQUENCY_UNIT_CHOICES = (
+        ("days", "Days"),
+        ("months", "Months"),
+        ("years", "Years"),
+    )
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    part_no = models.CharField(max_length=100)
+    part_description = models.CharField(max_length=255)
+    last_review_date = models.DateField()
+    frequency_number = models.IntegerField(blank=True, null=True)
+    frequency_unit = models.CharField(
+        max_length=10, default=True, choices=FREQUENCY_UNIT_CHOICES
+    )
+    next_review_date = models.DateField(blank=True, null=True)
+    comments = models.TextField(blank=True, null=True)
+    updated_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if self.last_review_date and self.frequency_number and self.frequency_unit:
+            if self.frequency_unit == "days":
+                self.next_review_date = self.last_review_date + timedelta(
+                    days=self.frequency_number
+                )
+            elif self.frequency_unit == "months":
+                self.next_review_date = self.last_review_date + relativedelta(
+                    months=self.frequency_number
+                )
+            elif self.frequency_unit == "years":
+                self.next_review_date = self.last_review_date + relativedelta(
+                    years=self.frequency_number
+                )
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.part_no}"
+
+
+class FMEAHistory(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    part = models.ForeignKey(FMEAPart, on_delete=models.CASCADE, related_name="history")
+    review_date = models.DateField()
+    reviewer = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    comments = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"History for {self.part.part_no}"
