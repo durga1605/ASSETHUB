@@ -1,0 +1,47 @@
+    /* ==== COLOR PALETTE (From Attached Image) ==== */
+    :root {
+        --c-light-blue: #8ED1E8;
+        --c-blue: #e67838;
+        --c-dark-blue: #033047;
+        --c-orange: #F5A623;
+        --c-yellow: #F8C200;
+
+        --card-light-bg: #A7DAF2;
+        --card-dark-bg: #082B44;
+    }
+
+    #statusChart {
+        max-width: 220px !important;
+        max-height: 220px !important;
+    }
+
+    .card-base:hover {
+        transform: scale(1.05);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-light {
+        background: var(--c-light-blue);
+        color: #033047;
+    }
+
+    .card-yellow {
+        background: var(--c-yellow);
+    }
+
+    .card-orange {
+        background: var(--c-orange);
+    }
+
+    .card-mid {
+        background: var(--c-blue);
+    }
+
+    .card-dark {
+        background: var(--c-dark-blue);
+    }
+
+    .card-header {
+        background-color: #033047 !important;
+        color: #fff;
+    }

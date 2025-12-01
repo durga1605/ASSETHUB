@@ -1,0 +1,74 @@
+/* Page Heading */
+h1.h3 {
+    font-weight: 600;
+    color: #1d3557;
+}
+
+/* Overall Card Wrapper */
+.card {
+    border: none;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+
+/* Machine Item Cards */
+.card.h-100 {
+    border-radius: 16px;
+    background: linear-gradient(135deg, #f8faff, #ffffff);
+    transition: all 0.25s ease-in-out;
+    border-left: 4px solid #457b9d;
+    /* Corporate blue accent */
+}
+
+/* Hover Lift Effect */
+.card.h-100:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.10);
+}
+
+/* Machine Title */
+.card-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #1d3557;
+}
+
+/* Key Labels */
+.card-body p strong {
+    color: #457b9d;
+}
+
+/* Text lines */
+.card-body p {
+    color: #444;
+}
+
+/* View Details Button */
+.card .btn-primary {
+    background: #1d3557;
+    border-radius: 10px;
+    border: none;
+    padding: 6px 0;
+    font-weight: 500;
+}
+
+.card .btn-primary:hover {
+    background: #16324f;
+}
+
+
+/* Back Button */
+.btn.btn-sm {
+    background: #0f4c81;
+    color: #fff;
+    border-radius: 8px;
+    border: none;
+    transition: 0.2s;
+}
+
+.btn.btn-sm:hover {
+    background: #083557;
+    color: #fff;
+}

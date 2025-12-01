@@ -1,0 +1,102 @@
+/* === CORPORATE PROFESSIONAL THEME === */
+body {
+    background: #f5f7fa;
+}
+
+.corp-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e3e6ef;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    transition: 0.25s ease;
+}
+
+.corp-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+.corp-header {
+    background: linear-gradient(90deg, #0f4c81, #1e6aa8);
+    padding: 14px 20px;
+    border-radius: 10px 10px 0 0;
+    color: white;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+h1,
+h5 {
+    color: #0f4c81;
+}
+
+.metric-value {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: #0f4c81;
+}
+
+.btn-corp {
+    background: #0f4c81;
+    color: #fff;
+    border-radius: 8px;
+    border: none;
+    transition: 0.2s;
+}
+
+.btn-corp:hover {
+    background: #083557;
+    color: #fff;
+}
+
+.chart-box {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e3e6ef;
+}
+
+select,
+input[type=date] {
+    border-radius: 6px;
+    border: 1px solid #cfd5e1;
+}
+
+/* Corporate Color Cards */
+.col-xl-2:nth-of-type(1) .corp-card {
+    background: linear-gradient(135deg, #e8f0ff, #f4f8ff);
+    border-left: 4px solid #3b6cf5;
+    /* Blue */
+}
+
+.col-xl-2:nth-of-type(2) .corp-card {
+    background: linear-gradient(135deg, #e9fff4, #f5fff9);
+    border-left: 4px solid #28a745;
+    /* Green */
+}
+
+.col-xl-2:nth-of-type(3) .corp-card {
+    background: linear-gradient(135deg, #fff7e5, #fff9ef);
+    border-left: 4px solid #f0ad4e;
+    /* Amber */
+}
+
+.col-xl-2:nth-of-type(4) .corp-card {
+    background: linear-gradient(135deg, #fff0f3, #fff7f8);
+    border-left: 4px solid #dc3545;
+    /* Red */
+}
+
+.col-xl-2:nth-of-type(5) .corp-card {
+    background: linear-gradient(135deg, #eefaf3, #f7fefb);
+    border-left: 4px solid #20c997;
+    /* Teal */
+}
+
+/* Optional small shadow for corporate feel */
+.corp-card {
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    backdrop-filter: blur(6px);
+}

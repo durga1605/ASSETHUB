@@ -237,7 +237,7 @@ class PowerConsumptionLiveData(models.Model):
     )
     power_kwh = models.DecimalField(max_digits=10, decimal_places=2)
     timestamp = models.DateTimeField(default=timezone.now)
-    cost_per_unit = models.DecimalField(max_digits=6, decimal_places=3, default=0.12)
+    cost_per_unit = models.DecimalField(max_digits=6, decimal_places=4, default=60.73)
     running_hours = models.FloatField(default=0)
 
     class Meta:

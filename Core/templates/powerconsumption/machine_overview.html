@@ -3,6 +3,7 @@
 {% block title %}Machine Overview{% endblock %}
 
 {% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/powerconsumption/machine_overview.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11">
@@ -10,7 +11,7 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <h1 class="h3">🏭 Machine Overview</h1>
-                        <a href="{% url 'power_dashboard' %}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+                        <a href="{% url 'power_dashboard' %}" class="btn btn-sm">Back to Dashboard</a>
                     </div>
 
                     <div class="row g-3">

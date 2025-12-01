@@ -1,29 +1,277 @@
 {% extends 'layout.html' %}
 {% load static %}
+{% block title %}<title>FMEA Dashboard</title>{% endblock %}
+
 {% block body %}
-<div class="container">
+
+<style>
+    :root {
+        --dark-blue: #003844;
+        --teal: #006C67;
+        --soft-pink: #F194B4;
+        --orange: #FFB100;
+        --cream: #FFEBC6;
+
+        --card-radius: 12px;
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Page layout */
+    .container {
+        max-width: 1200px;
+    }
+
+    h3.page-title {
+        color: var(--dark-blue);
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    /* KPI cards row */
+    .kpi-row {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .kpi {
+        flex: 1 1 calc(25% - 13.5px);
+        min-width: 200px;
+        border-radius: var(--card-radius);
+        background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
+        padding: 18px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .kpi:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+    }
+
+    /* colored left accent */
+    .kpi .accent {
+        width: 8px;
+        height: 48px;
+        border-radius: 6px;
+        float: left;
+        margin-right: 12px;
+    }
+
+    .kpi .title {
+        color: #234;
+        font-weight: 700;
+        margin-bottom: 6px;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .kpi .value {
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: var(--dark-blue);
+        margin-top: 8px;
+    }
+
+    /* Specific card accents */
+    .kpi.total {
+        background: linear-gradient(180deg, #ffffff 0%, #E9F7F6 100%);
+    }
+
+    .kpi.total .accent {
+        background: var(--dark-blue);
+    }
+
+    .kpi.due {
+        background: linear-gradient(180deg, #ffffff 0%, #FFF4F6 100%);
+    }
+
+    .kpi.due .accent {
+        background: var(--soft-pink);
+    }
+
+    .kpi.overdue {
+        background: linear-gradient(180deg, #ffffff 0%, #FFF7E8 100%);
+    }
+
+    .kpi.overdue .accent {
+        background: var(--orange);
+    }
+
+    .kpi.completed {
+        background: linear-gradient(180deg, #ffffff 0%, #E9F7F0 100%);
+    }
+
+    .kpi.completed .accent {
+        background: var(--teal);
+    }
+
+    /* Card container for charts & table */
+    .panel {
+        border-radius: var(--card-radius);
+        padding: 0;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        background: #fff;
+        margin-bottom: 20px;
+    }
+
+    .panel .panel-header {
+        background: linear-gradient(90deg, var(--dark-blue), #004a50);
+        color: #fff;
+        padding: 12px 16px;
+        font-weight: 700;
+    }
+
+    .panel .panel-body {
+        padding: 16px;
+    }
+
+    /* Two column charts row */
+    .charts-row {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+
+    .chart-col {
+        flex: 1 1 60%;
+        min-width: 300px;
+    }
+
+    .chart-side {
+        flex: 1 1 36%;
+        min-width: 260px;
+    }
+
+    /* Table */
+    .table-responsive {
+        padding: 8px 12px;
+    }
+
+    #fmeatable_wrapper {
+        margin-top: 8px;
+    }
+
+    /* Status badges */
+    .badge-status {
+        padding: 6px 8px;
+        border-radius: 8px;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .badge-overdue {
+        background: var(--orange);
+        color: #1b1200;
+    }
+
+    .badge-duesoon {
+        background: var(--soft-pink);
+        color: #3b0a1a;
+    }
+
+    .badge-completed {
+        background: var(--teal);
+    }
+
+    .badge-scheduled {
+        background: #6c757d;
+    }
+
+    /* responsive */
+    @media(max-width: 900px) {
+        .kpi {
+            flex: 1 1 48%;
+        }
+
+        .chart-col,
+        .chart-side {
+            flex: 1 1 100%;
+        }
+    }
+</style>
+
+<div class="container mt-5">
     <div class="row justify-content-center">
         <div class="col-md-11">
-            <div class="card mt-5">
-                <div class="card-body">
-
-                    <h5>FMEA Dashboard</h5>
-                    <div class="row mb-3">
-                        <div class="col-md-3">
-                            <div class="card bg-primary text-white p-3">Total Parts: {{ total }}</div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card bg-warning text-dark p-3">Due Soon: {{ due_soon }}</div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card bg-danger text-white p-3">Overdue: {{ overdue }}</div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card bg-success text-white p-3">Completed: {{ completed }}</div>
+            <h3 class="page-title">FMEA Dashboard</h3>
+            <div class="kpi-row">
+                <div class="kpi total">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Total Parts</div>
+                            <div class="value">{{ total }}</div>
                         </div>
                     </div>
+                    <div style="font-size:0.85rem; color:#334;">All registered parts</div>
+                </div>
 
-                    <table class="table table-bordered">
+                <div class="kpi due">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Due Soon (10 days)</div>
+                            <div class="value">{{ due_soon }}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.85rem; color:#334;">Next review within 10 days</div>
+                </div>
+
+                <div class="kpi overdue">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Overdue</div>
+                            <div class="value">{{ overdue }}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.85rem; color:#334;">Past next review date</div>
+                </div>
+
+                <div class="kpi completed">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Completed</div>
+                            <div class="value">{{ completed }}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.85rem; color:#334;">Reviewed on or after next review</div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-col">
+                    <div class="panel">
+                        <div class="panel-header">Review Status - Bar Chart</div>
+                        <div class="panel-body">
+                            <canvas id="statusBarChart" style="width:100%; height:320px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-side">
+                    <div class="panel">
+                        <div class="panel-header">Status Distribution</div>
+                        <div class="panel-body" style="display:flex; align-items:center; justify-content:center;">
+                            <canvas id="statusDoughnut" style="max-width:220px; max-height:220px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">FMEA Parts Table</div>
+                <div class="panel-body table-responsive">
+                    <table id="fmeatable" class="display" style="width:100%;">
                         <thead>
                             <tr>
                                 <th>Part No</th>
@@ -31,41 +279,49 @@
                                 <th>Last Review</th>
                                 <th>Frequency</th>
                                 <th>Next Review</th>
+                                <th>Days Until</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {% for part in parts %}
+                            {% for item in parts %}
+                            {% with p=item.part %}
                             <tr>
-                                <td>{{ part.part.part_no }}</td>
-                                <td>{{ part.part.part_description }}</td>
-                                <td>{{ part.part.last_review_date }}</td>
-                                <td>{{ part.frequency_number }} {{ part.get_frequency_unit_display }}</td>
-                                <td>{{ part.part.next_review_date }}</td>
-
+                                <td>{{ p.part_no }}</td>
+                                <td>{{ p.part_description }}</td>
+                                <td>{% if p.last_review_date %}{{ p.last_review_date|date:"d-m-Y" }}{% else %}-{% endif %}</td>
+                                <td>{{ item.part.frequency_number }} {{ item.part.get_frequency_unit_display }}</td>
+                                <td>{% if p.next_review_date %}{{ p.next_review_date|date:"d-m-Y" }}{% else %}-{% endif %}</td>
                                 <td>
-                                    {% if part.days_until < 0 %} <span class="badge bg-danger">Overdue</span>
-                                        {% elif part.days_until <= 10 %} <span class="badge bg-warning">Due Soon</span>
-                                            {% elif part.part.last_review_date >= part.part.next_review_date %}
-                                            <span class="badge bg-success">Completed</span>
+                                    {% if item.days_until is None %}
+                                    -
+                                    {% else %}
+                                    {{ item.days_until }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.days_until is not None and item.days_until < 0 %} <span class="badge-status badge-overdue">Overdue</span>
+                                        {% elif item.days_until is not None and item.days_until <= 10 %} <span class="badge-status badge-duesoon">Due Soon</span>
+                                            {% elif p.last_review_date and p.next_review_date and p.last_review_date >= p.next_review_date %}
+                                            <span class="badge-status badge-completed">Completed</span>
                                             {% else %}
-                                            <span class="badge bg-secondary">Scheduled</span>
+                                            <span class="badge-status badge-scheduled">Scheduled</span>
                                             {% endif %}
                                 </td>
-
                                 <td>
-                                    <a href="{% url 'fmea_edit_part' part.part.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                    <a href="{% url 'fmea_history' part.part.id %}" class="btn btn-sm btn-outline-info">History</a>
-                                    <form action="{% url 'fmea_delete_part' part.part.id %}" method="post" style="display:inline;">
+                                    <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-outline-info">History</a>
+                                    <form action="{% url 'fmea_delete_part' p.id %}" method="post" style="display:inline;">
                                         {% csrf_token %}
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                                     </form>
                                 </td>
                             </tr>
+                            {% endwith %}
                             {% empty %}
                             <tr>
-                                <td colspan="7" class="text-center">No parts available.</td>
+                                <td colspan="8" class="text-center">No parts available.</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -75,4 +331,82 @@
         </div>
     </div>
 </div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $("#fmeatable").DataTable();
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+        // Data from context
+        const total = Number({{ total|default:0}});
+    const dueSoon = Number({{ due_soon|default:0}});
+    const overdue = Number({{ overdue|default:0}});
+    const completed = Number({{ completed|default:0}});
+    // Chart palette
+    const palette = {
+        darkBlue: '#003844',
+        teal: '#006C67',
+        pink: '#F194B4',
+        orange: '#FFB100',
+        cream: '#FFEBC6'
+    };
+    // ======= Status Bar Chart =======
+    const ctxBar = document.getElementById('statusBarChart').getContext('2d');
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels: [ 'Total', 'Due Soon', 'Overdue', 'Completed' ],
+            datasets: [ {
+                label: 'Count',
+                data: [ total, dueSoon, overdue, completed ],
+                backgroundColor: [ palette.darkBlue, palette.pink, palette.orange, palette.teal ],
+                borderRadius: 8,
+                barPercentage: 0.6
+            } ]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+    // ======= Status Doughnut =======
+    const ctxDough = document.getElementById('statusDoughnut').getContext('2d');
+    new Chart(ctxDough, {
+        type: 'doughnut',
+        data: {
+            labels: [ 'Due Soon', 'Overdue', 'Completed', 'Scheduled' ],
+            datasets: [ {
+                data: [ dueSoon, overdue, completed, Math.max(0, total - (dueSoon + overdue + completed)) ],
+                backgroundColor: [ palette.pink, palette.orange, palette.teal, palette.cream ],
+                hoverOffset: 8
+            } ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+    // ======= DataTable =======
+    $('#fmeatable').DataTable({
+        pageLength: 10,
+        lengthChange: true,
+        ordering: true,
+        order: [ [ 4, 'asc' ] ],
+        columnDefs: [
+            { orderable: false, targets: -1 } // actions column not orderable
+        ]
+    });
+    });
+</script>
+
+
 {% endblock %}

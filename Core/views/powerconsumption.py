@@ -238,16 +238,20 @@ def machine_power_detail(request, machine_id):
     minutes = int((total_running_hours * 60) % 60)
     running_hours_str = f"{days}d {hours}h {minutes}m"
 
-    # --- Hourly chart ---
-    hourly_data = []
-    for hr in range(24):
+    # --- Running hours chart data ---
+    running_hours_data = []
+    cursor = run_start_obj
+    while cursor <= run_end_obj:
         total = (
-            today_qs.filter(timestamp__hour=hr).aggregate(total=Sum("power_kwh"))[
+            run_qs.filter(timestamp__date=cursor).aggregate(total=Sum("running_hours"))[
                 "total"
             ]
             or 0
         )
-        hourly_data.append({"hour": f"{hr}:00", "power_kwh": float(total)})
+        running_hours_data.append(
+            {"date": cursor.strftime("%d/%m/%Y"), "hours": float(total)}
+        )
+        cursor += timedelta(days=1)
 
     context = {
         "machine": machine,
@@ -265,7 +269,7 @@ def machine_power_detail(request, machine_id):
         "run_start": run_start,
         "run_end": run_end,
         "total_running_hours": running_hours_str,
-        "hourly_data": hourly_data,
+        "running_hours_data": running_hours_data,
     }
 
     return render(request, "powerconsumption/machine_detail.html", context)

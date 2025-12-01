@@ -1,23 +1,22 @@
 {% extends 'layout.html' %}
-
+{% load static %}
 {% block title %}{{ machine.machine_id }} - Power Details{% endblock %}
 
 {% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/powerconsumption/power_dashboard.css' %}">
+
 <div class="container py-4">
     <div class="row justify-content-center">
-        <div class="col-md-11">
-
+        <div class="col-md-11 mt-5">
             <!-- Header -->
-            <div class="d-flex justify-content-between align-items-start mt-4 mb-4 pb-3 border-bottom">
+            <div class="corp-card p-4 mb-4 d-flex justify-content-between align-items-center">
                 <div>
-                    <a href="{% url 'power_dashboard' %}" class="btn btn-secondary btn-sm mb-2">Back to Dashboard</a>
-                    <h2 class="mb-1">🏭 {{ machine.machine_id }}</h2>
+                    <h1 class="h3 mb-1">🏭 {{ machine.machine_id }}</h1>
                     <p class="text-muted mb-0">
-                        <strong>Type:</strong> {{ machine.machine_type }} |
-                        <strong>Installed:</strong> {{ machine.install_date }}
+                        Type: {{ machine.machine_type }} | Installed: {{ machine.install_date }}
                     </p>
+                    <a href="{% url 'machine_overview' %}" class="btn btn-secondary btn-sm mb-2">Back to Machine List</a>
                 </div>
-
                 {% if machine.qr_code %}
                 <div class="text-center">
                     <img src="{{ machine.qr_code.url }}" alt="QR Code" class="img-fluid" style="width:110px;height:110px;">
@@ -26,65 +25,61 @@
                 {% endif %}
             </div>
 
-            <!-- Stats Grid -->
+            <!-- Metrics Row -->
             <div class="row g-3 mb-4">
-
-                <div class="col-md-3">
-                    <div class="card p-3 shadow-sm">
-                        <h5 class="text-muted">Today's Usage</h5>
-                        <div class="h4 text-primary fw-bold">{{ today_units|floatformat:2 }} kWh</div>
-                        <div class="small text-muted">Avg: {{ today_avg_power|floatformat:2 }} kW</div>
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="corp-card p-3 h-100">
+                        <h6 class="text-muted fw-bolder">📊 Today's Usage</h6>
+                        <div class="metric-value">{{ today_units|floatformat:2 }} kWh</div>
+                        <small class="text-muted">Avg: {{ today_avg_power|floatformat:2 }} kW</small>
                     </div>
                 </div>
 
-                <div class="col-md-3">
-                    <div class="card p-3 shadow-sm">
-                        <h5 class="text-muted">Today's Cost</h5>
-                        <div class="h4 text-success fw-bold">${{ today_cost }}</div>
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="corp-card p-3 h-100">
+                        <h6 class="text-muted fw-bolder">💰 Current Cost</h6>
+                        <div class="metric-value text-success">${{ today_cost }}</div>
                     </div>
                 </div>
 
-                <div class="col-md-3">
-                    <div class="card p-3 shadow-sm">
-                        <h5 class="text-muted">This Week</h5>
-                        <div class="h4 text-warning fw-bold">{{ week_units|floatformat:2 }} kWh</div>
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="corp-card p-3 h-100">
+                        <h6 class="text-muted fw-bolder">📅 This Week</h6>
+                        <div class="metric-value">{{ week_units|floatformat:2 }} kWh</div>
                     </div>
                 </div>
 
-                <div class="col-md-3">
-                    <div class="card p-3 shadow-sm">
-                        <h5 class="text-muted">This Month</h5>
-                        <div class="h4 text-danger fw-bold">{{ month_units|floatformat:2 }} kWh</div>
-                        <div class="small text-muted">Cost: ${{ month_cost }}</div>
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <div class="corp-card p-3 h-100">
+                        <h6 class="text-muted fw-bolder">📅 This Month</h6>
+                        <div class="metric-value">{{ month_units|floatformat:2 }} kWh</div>
+                        <small class="text-muted">Cost: ${{ month_cost }}</small>
                     </div>
                 </div>
-
             </div>
 
-            <!-- Hourly Consumption Chart (Chart.js) -->
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0">📊 Hourly Consumption Today</h5>
+            <!-- Hourly Consumption Chart -->
+            <div class="corp-card mb-4">
+                <div class="corp-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-white">📈 Hourly Consumption Today</h5>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="p-3">
                     <canvas id="hourlyChart" height="100"></canvas>
                 </div>
             </div>
 
-            <!-- Machine Specs -->
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0">⚙️ Machine Specifications</h5>
+            <!-- Machine Specifications -->
+            <div class="corp-card mb-4">
+                <div class="corp-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-white">⚙️ Machine Specifications</h5>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="p-3">
                     <div class="row">
-
                         <div class="col-md-6 mb-2">
                             <p><strong>Machine ID:</strong> {{ machine.machine_id }}</p>
                             <p><strong>Type:</strong> {{ machine.machine_type }}</p>
-                            <p><strong>Installation Date:</strong> {{ machine.install_date }}</p>
+                            <p><strong>Installed:</strong> {{ machine.install_date }}</p>
                         </div>
-
                         <div class="col-md-6 mb-2">
                             <p><strong>Power Range:</strong> {{ machine.min_power }} - {{ machine.max_power }} kW</p>
                             <p><strong>Last Maintenance:</strong> {{ machine.maint_date }}</p>
@@ -92,182 +87,160 @@
                             <p><strong>Next Maintenance:</strong> {{ machine.maintenance_date }}</p>
                             {% endif %}
                         </div>
-
                     </div>
-                </div>
-            </div>
-
-            <!-- Recent Consumption -->
-            <div class="card shadow-sm mb-5">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0">📈 Recent Consumption</h5>
-                </div>
-                <div class="card-body px-4 py-4" id="recentConsumption" style="min-height: 120px; display: flex; align-items: center; justify-content: center; color:#666;">
-                    Loading recent consumption data...
                 </div>
             </div>
 
             <!-- Total Usage -->
-            <div class="row mb-3">
-                <div class="col-12">
-                    <div class="card shadow-sm p-3">
-                        <div class="card-header bg-white">
-                            <h5 class="mb-0">⚡ Total Usage</h5>
-                        </div>
-                        <form method="get" class="row g-2 align-items-end">
-                            <div class="col-md-2">
-                                <label class="form-label">Start Date</label>
-                                <input type="date" id="usage_start" name="usage_start" class="form-control" value="{{ usage_start }}">
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label">End Date</label>
-                                <input type="date" id="usage_end" name="usage_end" class="form-control" value="{{ usage_end }}">
-                            </div>
-                            <div class="col-md-1">
-                                <button type="submit" class="btn btn-primary w-100">Get Usage</button>
-                            </div>
-                        </form>
-
-                        {% if total_usage is not None %}
-                        <p class="mt-2">Usage in selected period:
-                            <strong>{{ total_usage }} kWh</strong>
-                        </p>
-                        {% endif %}
-                    </div>
+            <div class="corp-card mb-4">
+                <div class="corp-header">
+                    <h5 class="mb-0 text-white">⚡ Total Usage</h5>
                 </div>
-            </div>
-
-            <!-- USAGE CHART (Highcharts) -->
-            <div class="row mb-3">
-                <div class="col-12">
-                    <div class="card shadow-sm p-3">
-                        <div class="card-header bg-white">
-                            <h5 class="mb-0">📈 Usage Chart</h5>
+                <div class="p-3">
+                    <form method="get" class="row g-2 align-items-end mb-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" name="usage_start" class="form-control form-control-sm" value="{{ usage_start }}">
                         </div>
-                        <form method="get" class="row g-2 align-items-end mb-3">
-                            <div class="col-md-2">
-                                <label class="form-label">Start Date</label>
-                                <input type="date" id="chart_start" name="chart_start" class="form-control" value="{{ usage_start }}">
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label">End Date</label>
-                                <input type="date" id="chart_end" name="chart_end" class="form-control" value="{{ usage_end }}">
-                            </div>
-                            <div class="col-md-1">
-                                <button type="submit" class="btn btn-primary w-100">Apply</button>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label">Granularity</label>
-                                <select id="granularity" name="granularity" class="form-select">
-                                    <option value="hour" '{% if granularity == "hour" %}' selected{% endif %}>Hourly</option>
-                                    <option value="day" '{% if granularity == "day" %}' selected{% endif %}>Daily</option>
-                                    <option value="month" '{% if granularity == "month" %}' selected{% endif %}>Monthly</option>
-                                </select>
-                            </div>
-                        </form>
-
-                        <div id="usageChart" style="height:400px;"></div>
-                    </div>
+                        <div class="col-md-2">
+                            <label class="form-label">End Date</label>
+                            <input type="date" name="usage_end" class="form-control form-control-sm" value="{{ usage_end }}">
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-corp btn-sm w-100">Get Usage</button>
+                        </div>
+                    </form>
+                    {% if total_usage is not None %}
+                    <p class="mt-2">Usage in selected period: <strong>{{ total_usage }} kWh</strong></p>
+                    {% endif %}
+                    <!-- Chart Container -->
+                    <div id="totalUsageChart" style="height: 300px; min-width: 100%; margin-top: 20px;"></div>
                 </div>
             </div>
 
             <!-- Running Hours -->
-            <div class="row mb-3">
-                <div class="col-12">
-                    <div class="card shadow-sm p-3">
-                        <div class="card-header bg-white">
-                            <h5 class="mb-0">⏱️ Running Hours</h5>
+            <div class="corp-card mb-4">
+                <div class="corp-header">
+                    <h5 class="mb-0 text-white">⏱️ Running Hours</h5>
+                </div>
+                <div class="p-3">
+                    <form method="get" class="row g-2 align-items-end mb-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" name="run_start" class="form-control form-control-sm" value="{{ run_start }}">
                         </div>
-                        <form method="get" class="row g-2 align-items-end">
-                            <div class="col-md-2">
-                                <label class="form-label">Start Date</label>
-                                <input type="date" id="run_start" name="run_start" class="form-control" value="{{ run_start }}">
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label">End Date</label>
-                                <input type="date" id="run_end" name="run_end" class="form-control" value="{{ run_end }}">
-                            </div>
-                            <div class="col-md-1">
-                                <button type="submit" class="btn btn-primary w-100">Calculate</button>
-                            </div>
-                        </form>
+                        <div class="col-md-2">
+                            <label class="form-label">End Date</label>
+                            <input type="date" name="run_end" class="form-control form-control-sm" value="{{ run_end }}">
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-corp btn-sm w-100">Calculate</button>
+                        </div>
+                    </form>
 
-                        {% if total_running_hours %}
-                        <p class="mt-2">Total running hours: <strong>{{ total_running_hours }}</strong></p>
-                        {% endif %}
-                    </div>
+                    {% if total_running_hours %}
+                    <p class="mt-2">Total running hours: <strong>{{ total_running_hours }}</strong></p>
+                    {% endif %}
+
+                    <!-- Chart Container -->
+                    <div id="runningHoursChart" style="height: 300px; min-width: 100%; margin-top: 20px;"></div>
                 </div>
             </div>
-
         </div>
     </div>
 </div>
 
+<!-- JS -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://code.highcharts.com/highcharts.js"></script>
 <script src="https://code.highcharts.com/modules/drilldown.js"></script>
+<script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
 
-        /* -------- HOURLY CHART -------- */
-        const hourlyData = {{ hourly_data|default:"[]"|safe
-    }};
-    const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+        // Hourly Chart
+        const hourlyData = {{ hourly_data|default:"[]" | safe }};
+        const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
 
-    new Chart(hourlyCtx, {
-        type: 'bar',
-        data: {
-            labels: hourlyData.map(item => item.hour),
-            datasets: [ {
-                label: 'Power Consumption (kWh)',
-                data: hourlyData.map(item => item.power_kwh),
-                backgroundColor: 'rgba(102,126,234,0.6)',
-                borderColor: 'rgba(102,126,234,1)',
-                borderWidth: 1
-            } ]
-        },
-        options: {
-            responsive: true,
-            scales: {
-                y: { beginAtZero: true },
-                x: { title: { display: true, text: 'Hour of Day' } }
+        new Chart(hourlyCtx, {
+            type: 'bar',
+            data: {
+                labels: hourlyData.map(item => item.hour),
+                datasets: [{
+                    label: 'Power Consumption (kWh)',
+                    data: hourlyData.map(item => item.power_kwh),
+                    backgroundColor: 'rgba(102,126,234,0.6)',
+                    borderColor: 'rgba(102,126,234,1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { beginAtZero: true ,title:{ display:true, text:'Power Consumption(KWh)'}},
+                    x: { title: { display: true, text: 'Hour of Day' } }
+                }
             }
-        }
+        });
+
+        // Usage Chart
+        let usageData = {{ usage_chart_data|default:"[]" | safe }};
+        if (!Array.isArray(usageData)) usageData = [];
+
+        const mainSeries = usageData.length
+            ? usageData.map(item => ({
+                name: item.label,
+                y: item.value,
+                drilldown: item.drilldown_data && item.drilldown_data.length ? item.label : null
+            }))
+            : [{ name: 'No Data', y: 0 }];
+
+        const drilldownSeries = usageData
+            .filter(item => item.drilldown_data && item.drilldown_data.length)
+            .map(item => ({
+                id: item.label,
+                name: item.label,
+                data: item.drilldown_data
+            }));
+
+        Highcharts.chart('usageHistoryChart', {
+            chart: { type: 'column' },
+            title: { text: 'Machine Usage' },
+            subtitle: { text: 'Usage for selected period' },
+            xAxis: { type: 'category' },
+            yAxis: { title: { text: 'kWh' }, min: 0 },
+            legend: { enabled: false },
+            series: [{ name: 'Usage', colorByPoint: true, data: mainSeries }],
+            drilldown: { series: drilldownSeries }
+        });
+
     });
+    document.addEventListener('DOMContentLoaded', function () {
 
-    /* -------- USAGE CHART -------- */
-    let usageData = {{ usage_chart_data|default:"[]"|safe }};
-    if (!Array.isArray(usageData)) usageData = [];
+        // --------- Total Usage Chart ---------
+        const usageData = {{ usage_chart_data|default:"[]" | safe }};
+        Highcharts.chart('totalUsageChart', {
+            chart: { type: 'column', backgroundColor: '#f8f9fa' },
+            title: { text: 'Total Usage Over Time', style: { color: '#1d3557', fontWeight: '600' } },
+            xAxis: { categories: usageData.map(d => d.date), title: { text: 'Date' } },
+            yAxis: { title: { text: 'kWh' }, min: 0 },
+            series: [{ name: 'Usage', data: usageData.map(d => d.value), color: '#667eea' }],
+            credits: { enabled: false },
+        });
 
-    const mainSeries = usageData.length
-        ? usageData.map(item => ({
-            name: item.label,
-            y: item.value,
-            drilldown: item.drilldown_data && item.drilldown_data.length ? item.label : null
-        }))
-        : [ { name: 'No Data', y: 0 } ];
+        // --------- Running Hours Chart ---------
+        const runningData = {{ running_hours_data|default:"[]" | safe }};
+        Highcharts.chart('runningHoursChart', {
+            chart: { type: 'line', backgroundColor: '#f8f9fa' },
+            title: { text: 'Running Hours Over Time', style: { color: '#1d3557', fontWeight: '600' } },
+            xAxis: { categories: runningData.map(d => d.date), title: { text: 'Date' } },
+            yAxis: { title: { text: 'Hours' }, min: 0 },
+            series: [{ name: 'Running Hours', data: runningData.map(d => d.hours), color: '#f39c12' }],
+            credits: { enabled: false },
+        });
 
-    const drilldownSeries = usageData
-        .filter(item => item.drilldown_data && item.drilldown_data.length)
-        .map(item => ({
-            id: item.label,
-            name: item.label,
-            data: item.drilldown_data
-        }));
-
-    Highcharts.chart('usageChart', {
-        chart: { type: 'column' },
-        title: { text: 'Machine Usage' },
-        subtitle: { text: 'Usage for selected period' },
-        xAxis: { type: 'category' },
-        yAxis: { title: { text: 'kWh' }, min: 0 },
-        legend: { enabled: false },
-        series: [ { name: 'Usage', colorByPoint: true, data: mainSeries } ],
-        drilldown: { series: drilldownSeries }
     });
-});
 </script>
 
-
-{% endblock body %}
+{% endblock %}
