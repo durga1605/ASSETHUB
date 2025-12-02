@@ -38,11 +38,15 @@
             <ul class="navbar-nav topbar-nav ms-auto align-items-center">
                 <!-- Home icon -->
                 <li class="nav-item">
+                    <a href="{% url 'about_assethub' %}" class="nav-link">
+                        <i class="fas fa-clipboard-list"></i>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a href="{% url 'index' %}" class="nav-link">
                         <i class="fas fa-home"></i>
                     </a>
                 </li>
-
                 <!-- User dropdown -->
                 <li class="nav-item topbar-user dropdown hidden-caret">
                     <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">

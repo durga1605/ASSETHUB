@@ -1,0 +1,190 @@
+:root {
+    --dark-blue: #003844;
+    --teal: #006C67;
+    --soft-pink: #F194B4;
+    --orange: #FFB100;
+    --cream: #FFEBC6;
+    --card-radius: 12px;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* Page layout */
+.container {
+    max-width: 1200px;
+}
+
+h3.page-title {
+    color: var(--dark-blue);
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+/* KPI cards row */
+.kpi-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.kpi {
+    flex: 1 1 calc(25% - 13.5px);
+    min-width: 200px;
+    border-radius: var(--card-radius);
+    background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.kpi:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+}
+
+/* colored left accent */
+.kpi .accent {
+    width: 8px;
+    height: 48px;
+    border-radius: 6px;
+    float: left;
+    margin-right: 12px;
+}
+
+.kpi .title {
+    color: #234;
+    font-weight: 700;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.kpi .value {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--dark-blue);
+    margin-top: 8px;
+}
+
+/* Specific card accents */
+.kpi.total {
+    background: linear-gradient(180deg, #ffffff 0%, #E9F7F6 100%);
+}
+
+.kpi.total .accent {
+    background: var(--dark-blue);
+}
+
+.kpi.due {
+    background: linear-gradient(180deg, #ffffff 0%, #FFF4F6 100%);
+}
+
+.kpi.due .accent {
+    background: var(--soft-pink);
+}
+
+.kpi.overdue {
+    background: linear-gradient(180deg, #ffffff 0%, #FFF7E8 100%);
+}
+
+.kpi.overdue .accent {
+    background: var(--orange);
+}
+
+.kpi.completed {
+    background: linear-gradient(180deg, #ffffff 0%, #E9F7F0 100%);
+}
+
+.kpi.completed .accent {
+    background: var(--teal);
+}
+
+/* Card container for charts & table */
+.panel {
+    border-radius: var(--card-radius);
+    padding: 0;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    background: #fff;
+    margin-bottom: 20px;
+}
+
+.panel .panel-header {
+    background: linear-gradient(90deg, var(--dark-blue), #004a50);
+    color: #fff;
+    padding: 12px 16px;
+    font-weight: 700;
+}
+
+.panel .panel-body {
+    padding: 16px;
+}
+
+/* Two column charts row */
+.charts-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.chart-col {
+    flex: 1 1 60%;
+    min-width: 300px;
+}
+
+.chart-side {
+    flex: 1 1 36%;
+    min-width: 260px;
+}
+
+/* Table */
+.table-responsive {
+    padding: 8px 12px;
+}
+
+#fmeatable_wrapper {
+    margin-top: 8px;
+}
+
+/* Status badges */
+.badge-status {
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.badge-overdue {
+    background: var(--orange);
+    color: #1b1200;
+}
+
+.badge-duesoon {
+    background: var(--soft-pink);
+    color: #3b0a1a;
+}
+
+.badge-completed {
+    background: var(--teal);
+}
+
+.badge-scheduled {
+    background: #6c757d;
+}
+
+/* responsive */
+@media(max-width: 900px) {
+    .kpi {
+        flex: 1 1 48%;
+    }
+
+    .chart-col,
+    .chart-side {
+        flex: 1 1 100%;
+    }
+}

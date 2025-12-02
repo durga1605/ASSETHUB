@@ -210,8 +210,9 @@ def machine_power_detail(request, machine_id):
                 or 0
             )
             usage_chart_data.append(
-                {"label": cursor.strftime("%d/%m/%Y"), "value": float(total)}
+                {"date": cursor.strftime("%d/%m/%Y"), "value": float(total)}
             )
+
             cursor += timedelta(days=1)
     elif granularity == "month":
         month_map = {}
@@ -252,25 +253,36 @@ def machine_power_detail(request, machine_id):
             {"date": cursor.strftime("%d/%m/%Y"), "hours": float(total)}
         )
         cursor += timedelta(days=1)
+    hourly_data = []
 
-    context = {
-        "machine": machine,
-        "today_units": float(today_units),
-        "today_avg_power": float(today_avg_power),
-        "today_cost": float(today_cost),
-        "week_units": float(week_units),
-        "month_units": float(month_units),
-        "month_cost": float(month_cost),
-        "usage_start": usage_start,
-        "usage_end": usage_end,
-        "total_usage": float(total_usage),
-        "granularity": granularity,
-        "usage_chart_data": usage_chart_data,
-        "run_start": run_start,
-        "run_end": run_end,
-        "total_running_hours": running_hours_str,
-        "running_hours_data": running_hours_data,
-    }
+    for hr in range(24):
+        total = (
+            today_qs.filter(timestamp__hour=hr).aggregate(total=Sum("power_kwh"))[
+                "total"
+            ]
+            or 0
+        )
+        hourly_data.append({"hour": f"{hr:02d}:00", "power_kwh": float(total)})
+
+        context = {
+            "machine": machine,
+            "today_units": float(today_units),
+            "today_avg_power": float(today_avg_power),
+            "today_cost": float(today_cost),
+            "week_units": float(week_units),
+            "month_units": float(month_units),
+            "month_cost": float(month_cost),
+            "usage_start": usage_start,
+            "usage_end": usage_end,
+            "total_usage": float(total_usage),
+            "granularity": granularity,
+            "usage_chart_data": usage_chart_data,
+            "run_start": run_start,
+            "run_end": run_end,
+            "total_running_hours": running_hours_str,
+            "running_hours_data": running_hours_data,
+            "hourly_data": hourly_data,
+        }
 
     return render(request, "powerconsumption/machine_detail.html", context)
 

@@ -22,6 +22,7 @@ from .views import (
 urlpatterns = [
     path("home", base.Home, name="home"),
     path("dashboard", base.Index, name="index"),
+    path("about-assethub/", base.about_assethub, name="about_assethub"),
     path("assets/", assets.asset_list, name="asset_list"),
     path("assets/<uuid:asset_id>/", assets.view_asset, name="view_asset"),
     path("assets/<uuid:asset_id>/edit/", assets.edit_asset, name="edit_asset"),

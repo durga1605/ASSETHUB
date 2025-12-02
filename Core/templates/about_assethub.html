@@ -1,0 +1,286 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block title %}
+<title>About AssetHub</title>
+{% endblock title %}
+{% block body %}
+
+<style>
+    body {
+        background: url("{% static 'assets/img/notes-bg-2.jpg' %}") no-repeat center center fixed;
+        background-size: cover;
+        position: relative;
+        min-height: 100vh;
+    }
+
+    /* Optional overlay for blur effect */
+    body::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        backdrop-filter: blur(6px);
+        background: rgba(0, 0, 0, 0.3);
+        z-index: 0;
+    }
+
+    .content-wrapper {
+        position: relative;
+        z-index: 1;
+    }
+
+    .header-card {
+        /* semi-transparent gradient fallback */
+        border-radius: 12px;
+        color: white;
+        backdrop-filter: blur(5px);
+        /* optional blur for card */
+    }
+
+    .carousel-card {
+        background: rgba(255, 255, 255, 0.2);
+        /* semi-transparent white */
+        border-radius: 14px;
+        padding: 25px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transition: 0.3s ease;
+        height: 100%;
+        backdrop-filter: blur(8px);
+        /* nice blur effect to make text readable */
+        color: white;
+        /* for better contrast */
+    }
+
+    .carousel-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 7px 18px rgba(0, 0, 0, 0.15);
+    }
+
+    .icon-round {
+        width: 75px;
+        height: 75px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        margin: auto;
+        margin-bottom: 15px;
+        color: white;
+    }
+
+    .carousel-indicators button {
+        background-color: #fff;
+        /* white indicators to stand out */
+        opacity: 0.8;
+    }
+
+    .carousel {
+        max-width: 900px;
+        margin: auto;
+    }
+
+    p,
+    h4,
+    h5 {
+        color: white;
+        /* ensures text is readable on transparent cards */
+    }
+
+    /* Make the outer card transparent */
+    .card {
+        background: rgba(255, 255, 255, 0.1);
+        /* very light transparent white */
+        border: none;
+        /* remove default border */
+        backdrop-filter: blur(8px);
+        /* glass effect */
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        /* optional soft shadow */
+        color: white;
+        /* text color */
+    }
+
+    /* Optional: make the card body text more readable */
+    .card-body p,
+    .card-body h4,
+    .card-body h5 {
+        color: white;
+    }
+
+    /* Keep the header-card style but slightly transparent */
+    .header-card {
+        background: rgba(74, 144, 226, 0.6);
+        /* semi-transparent blue gradient */
+        backdrop-filter: blur(4px);
+        color: white;
+    }
+
+    /* Ensure carousel cards are still semi-transparent */
+    .carousel-card {
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(8px);
+        color: white;
+    }
+
+    /* Optional: text inside icons */
+    .icon-round i {
+        color: white;
+    }
+
+    /* Highlight text for readability */
+    .text-highlight {
+        background: rgba(255, 255, 255, 0.7);
+        /* semi-transparent white */
+        padding: 2px 6px;
+        /* small padding around the text */
+        border-radius: 4px;
+        /* optional rounded edges */
+    }
+</style>
+
+<div class="container py-5" style="margin-top: 200px;">
+    <div class="row justify-content-center">
+        <div class="col-md-9">
+            <div class="card">
+                <div class="p-3 header-card shadow-sm mb-4 text-center">
+                    <h4 class="mb-0"><i class="fas fa-info-circle me-2"></i> About AssetHub</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row justify-content-center">
+                        <div class="col-md-8 text-center mb-4">
+                            <p class="fs-5 text-highlight text-muted fw-bold">
+                                AssetHub unifies all factory operations—maintenance, inspections, calibration,
+                                metallurgy reports, energy analytics, and risk analysis—into one smart ecosystem.
+                            </p>
+                        </div>
+                        <div class="col-md-10">
+                            <div id="moduleCarousel" class="carousel slide" data-bs-ride="carousel">
+                                <div class="carousel-indicators">
+                                    <button type="button" data-bs-target="#moduleCarousel" data-bs-slide-to="0" class="active"></button>
+                                    <button type="button" data-bs-target="#moduleCarousel" data-bs-slide-to="1"></button>
+                                    <button type="button" data-bs-target="#moduleCarousel" data-bs-slide-to="2"></button>
+                                </div>
+
+                                <div class="carousel-inner">
+                                    <div class="carousel-item active">
+                                        <div class="row g-4 justify-content-center">
+
+                                            <div class="col-md-4">
+                                                <div class="carousel-card text-center">
+                                                    <div class="icon-round" style="background:#4caf50;">
+                                                        <i class="fas fa-clipboard-check"></i>
+                                                    </div>
+                                                    <h5>Checklist Module</h5>
+                                                    <p class=" text-muted fw-bold">
+                                                        QR-based inspections, predefined templates, image uploads, and audit logs.
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <div class="carousel-card text-center">
+                                                    <div class="icon-round" style="background:#ff9800;">
+                                                        <i class="fas fa-tool"></i>
+                                                    </div>
+                                                    <h5>Calibration Module</h5>
+                                                    <p class=" text-muted fw-bold">
+                                                        Tracks due dates, history, reminders, and lifecycle records.
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <div class="carousel-card text-center">
+                                                    <div class="icon-round" style="background:#2196f3;">
+                                                        <i class="fas fa-headset"></i>
+                                                    </div>
+                                                    <h5>Service Request</h5>
+                                                    <p class=" text-muted fw-bold">
+                                                        Breakdown logging, spare tracking, tasks, and analytics.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="carousel-item">
+                                        <div class="row g-4 justify-content-center">
+
+                                            <div class="col-md-4">
+                                                <div class="carousel-card text-center">
+                                                    <div class="icon-round" style="background:#9c27b0;">
+                                                        <i class="fas fa-flask"></i>
+                                                    </div>
+                                                    <h5>Metallurgy</h5>
+                                                    <p class=" text-muted fw-bold">
+                                                        Digital test reports, hardness data, microstructure images, and QR access.
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <div class="carousel-card text-center">
+                                                    <div class="icon-round" style="background:#e91e63;">
+                                                        <i class="fas fa-bolt"></i>
+                                                    </div>
+                                                    <h5>Power Consumption</h5>
+                                                    <p class=" text-muted fw-bold">
+                                                        Live power tracking, analytics, deviations, and predictions.
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <div class="carousel-card text-center">
+                                                    <div class="icon-round" style="background:#795548;">
+                                                        <i class="fas fa-list-alt"></i>
+                                                    </div>
+                                                    <h5>FMEA</h5>
+                                                    <p class=" text-muted fw-bold">
+                                                        Failure mode analysis, S/O/D ratings, and risk reduction.
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                    <div class="carousel-item">
+                                        <div class="row justify-content-center">
+                                            <div class="col-md-6">
+                                                <div class="carousel-card text-center p-5">
+                                                    <div class="icon-round" style="background:#3f51b5;">
+                                                        <i class="fas fa-layer-group"></i>
+                                                    </div>
+                                                    <h4 class="mt-3">Unified Smart Factory Platform</h4>
+                                                    <p class="text-muted fw-bold  mt-3">
+                                                        AssetHub centralizes maintenance, quality, testing, energy monitoring,
+                                                        and analytics—making operations smarter and faster.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <button class="carousel-control-prev" type="button" data-bs-target="#moduleCarousel" data-bs-slide="prev">
+                                    <span class="carousel-control-prev-icon"></span>
+                                </button>
+                                <button class="carousel-control-next" type="button" data-bs-target="#moduleCarousel" data-bs-slide="next">
+                                    <span class="carousel-control-next-icon"></span>
+                                </button>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock body %}

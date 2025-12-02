@@ -1,51 +1,60 @@
 {% extends 'layout.html' %}
 {% load static %}
 {% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/FMEA/completed_records.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">
-                <div class="card-header">
-                    <h3>Completed Reviews</h3>
-                    <a href="{% url 'fmea_dashboard' %}" class="btn btn-secondary mb-3">Back to Dashboard</a>
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Completed Reviews</h5>
+                    <a href="{% url 'fmea_dashboard' %}" class="btn btn-white btn-sm">Back to Dashboard</a>
                 </div>
                 <div class="card-body">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>Part No</th>
-                                <th>Description</th>
-                                <th>Last Review</th>
-                                <th>Next Review</th>
-                                <th>Comments</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for p in completed %}
-                            <tr>
-                                <td>{{ p.part_no }}</td>
-                                <td>{{ p.part_description }}</td>
-                                <td>{{ p.last_review_date }}</td>
-                                <td>{{ p.next_review_date }}</td>
-                                <td>{{ p.comments }}</td>
-                                <td>
-                                    <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-info">History</a>
-                                    <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-secondary">Edit</a>
-                                </td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="6" class="text-center">No completed reviews.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table id="completedrecords" class="table table-stripped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Part No</th>
+                                    <th>Description</th>
+                                    <th>Last Review</th>
+                                    <th>Next Review</th>
+                                    <th>Comments</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in completed %}
+                                <tr>
+                                    <td>{{ p.part_no }}</td>
+                                    <td>{{ p.part_description }}</td>
+                                    <td>{{ p.last_review_date }}</td>
+                                    <td>{{ p.next_review_date }}</td>
+                                    <td>{{ p.comments }}</td>
+                                    <td>
+                                        <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-info">History</a>
+                                        <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-secondary">Edit</a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center">No completed reviews.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
+<script>
+    $(document).ready(function () {
+        $("#completedrecords").DataTable();
+    });
+</script>
 {% endblock body%}

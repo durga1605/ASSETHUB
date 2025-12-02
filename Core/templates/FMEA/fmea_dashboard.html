@@ -271,7 +271,7 @@
             <div class="panel">
                 <div class="panel-header">FMEA Parts Table</div>
                 <div class="panel-body table-responsive">
-                    <table id="fmeatable" class="display" style="width:100%;">
+                    <table id="fmeatable" class="display table table-striped table-hover" style="width:100%;">
                         <thead>
                             <tr>
                                 <th>Part No</th>
@@ -334,7 +334,8 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
 <script>
     $(document).ready(function () {
         $("#fmeatable").DataTable();

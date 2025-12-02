@@ -10,28 +10,30 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from Accounts.models import Employee
 
-from ..models import Asset, CalibrationTool, ServiceRequest, WeeklyPowerUsage ,AssetLogs
+from ..models import Asset, CalibrationTool, ServiceRequest, WeeklyPowerUsage, AssetLogs
+
 
 @login_required(login_url="signin")
 def Home(request):
     """Redirect user to metallurgy dashboard or index based on role."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         employee = Employee.objects.get(employee_code=request.user)
-        if employee.role.role_id in ["3a","3b","3c"]:
-            return redirect('metallurgy_dashboard')
+        if employee.role.role_id in ["3a", "3b", "3c"]:
+            return redirect("metallurgy_dashboard")
         else:
-            return redirect('index')
+            return redirect("index")
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 @login_required(login_url="signin")
 def Index(request):
     """Render dashboard with asset, calibration, and service due data."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         machine_ids = Asset.objects.values_list("machine_id", flat=True)
         asset_count = Asset.objects.count()
 
@@ -75,13 +77,14 @@ def Index(request):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 @login_required(login_url="signin")
 def predict_machine_failure(request):
     """Render machine failure prediction based on power usage."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         assets = Asset.objects.all()
         predictions = []
 
@@ -123,4 +126,15 @@ def predict_machine_failure(request):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
+
+@login_required(login_url="signin")
+def about_assethub(request):
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
+        return render(request, "about_assethub.html")
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+        logout(request)
+        return redirect("signin")
