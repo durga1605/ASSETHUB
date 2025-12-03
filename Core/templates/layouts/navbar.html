@@ -251,6 +251,11 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{% url 'fmea_upcoming_dues' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_upcoming_dues' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Upcoming Dues</span>
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{% url 'fmea_completed' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_completed' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Completed Records</span>
                                 </a>

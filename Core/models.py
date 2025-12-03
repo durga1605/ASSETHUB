@@ -638,7 +638,7 @@ class FMEAPart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     part_no = models.CharField(max_length=100)
     part_description = models.CharField(max_length=255)
-    last_review_date = models.DateField()
+    last_review_date = models.DateField(null=True, blank=True)
     frequency_number = models.IntegerField(blank=True, null=True)
     frequency_unit = models.CharField(
         max_length=10, default=True, choices=FREQUENCY_UNIT_CHOICES

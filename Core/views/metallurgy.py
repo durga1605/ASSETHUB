@@ -49,69 +49,62 @@ def metallurgy_dashboard(request):
         return redirect("signin")
 
     if user_role not in ["1", "2", "3a", "3b"]:
+
+        tickets = MetallurgyTicket.objects.all().order_by("-date")
+        reports = MetallurgyReport.objects.select_related("ticket").order_by(
+            "-inspected_date"
+        )
+
+        total_reports = reports.count()
+
+        solved_tickets = reports.count()
+
+        pending_tickets_count = (
+            tickets.filter(status__in=["created", "received"])
+            .exclude(pk__in=reports.values_list("ticket_id", flat=True))
+            .count()
+        )
+
+        one_week_ago = timezone.now().date() - timezone.timedelta(days=7)
+        total_tickets = tickets.filter(date__gte=one_week_ago).count()
+        new_this_week = total_tickets  # same as total created this week
+
+        created_count = (
+            tickets.filter(status="created")
+            .exclude(pk__in=reports.values_list("ticket_id", flat=True))
+            .count()
+        )
+        received_count = (
+            tickets.filter(status="received")
+            .exclude(pk__in=reports.values_list("ticket_id", flat=True))
+            .count()
+        )
+
+        dates_qs = tickets.order_by("date").values_list("date", flat=True).distinct()
+        dates = [d.strftime("%Y-%m-%d") for d in dates_qs]
+        report_counts_by_date = [tickets.filter(date=d).count() for d in dates_qs]
+
+        recent_tickets = tickets.order_by("-date")[:8]
+
+        context = {
+            "reports": reports,
+            "total_reports": total_reports,
+            "total_tickets": total_tickets,
+            "created_count": created_count,
+            "received_count": received_count,
+            "solved_tickets": solved_tickets,
+            "pending_tickets_count": pending_tickets_count,
+            "new_this_week": new_this_week,
+            "dates": dates,
+            "report_counts_by_date": report_counts_by_date,
+            "recent_tickets": recent_tickets,
+        }
+
+        return render(request, "metallurgy/metallurgy_dashboard.html", context)
+    else:
         AssetLogs.log(request, "2", "Unauthorized access to metallurgy_dashboard")
         logout(request)
         return redirect("signin")
-
-    # All tickets
-    tickets = MetallurgyTicket.objects.all().order_by("-date")
-    reports = MetallurgyReport.objects.select_related("ticket").order_by(
-        "-inspected_date"
-    )
-
-    # Total reports saved
-    total_reports = reports.count()
-
-    # Solved tickets (tickets that have a report)
-    solved_tickets = reports.count()
-
-    # Pending tickets: created + received (without solved report)
-    pending_tickets_count = (
-        tickets.filter(status__in=["created", "received"])
-        .exclude(pk__in=reports.values_list("ticket_id", flat=True))
-        .count()
-    )
-
-    # Tickets created this week (Total Tickets card)
-    one_week_ago = timezone.now().date() - timezone.timedelta(days=7)
-    total_tickets = tickets.filter(date__gte=one_week_ago).count()
-    new_this_week = total_tickets  # same as total created this week
-
-    # Status counts for pie chart
-    created_count = (
-        tickets.filter(status="created")
-        .exclude(pk__in=reports.values_list("ticket_id", flat=True))
-        .count()
-    )
-    received_count = (
-        tickets.filter(status="received")
-        .exclude(pk__in=reports.values_list("ticket_id", flat=True))
-        .count()
-    )
-
-    # For trend chart: tickets per date
-    dates_qs = tickets.order_by("date").values_list("date", flat=True).distinct()
-    dates = [d.strftime("%Y-%m-%d") for d in dates_qs]
-    report_counts_by_date = [tickets.filter(date=d).count() for d in dates_qs]
-
-    # Recent tickets (latest 8)
-    recent_tickets = tickets.order_by("-date")[:8]
-
-    context = {
-        "reports": reports,
-        "total_reports": total_reports,
-        "total_tickets": total_tickets,
-        "created_count": created_count,
-        "received_count": received_count,
-        "solved_tickets": solved_tickets,
-        "pending_tickets_count": pending_tickets_count,
-        "new_this_week": new_this_week,
-        "dates": dates,
-        "report_counts_by_date": report_counts_by_date,
-        "recent_tickets": recent_tickets,
-    }
-
-    return render(request, "metallurgy/metallurgy_dashboard.html", context)
 
 
 @login_required(login_url="signin")

@@ -252,4 +252,5 @@ urlpatterns = [
     path("completed_records/", fmea.completed_reviews, name="fmea_completed"),
     path("pending_records/", fmea.pending_reviews, name="fmea_pending"),
     path("history/<uuid:pk>/", fmea.part_history, name="fmea_history"),
+    path("fmea/upcoming-dues/", fmea.upcoming_dues, name="fmea_upcoming_dues"),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

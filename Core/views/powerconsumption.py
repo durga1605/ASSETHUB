@@ -212,7 +212,6 @@ def machine_power_detail(request, machine_id):
             usage_chart_data.append(
                 {"date": cursor.strftime("%d/%m/%Y"), "value": float(total)}
             )
-
             cursor += timedelta(days=1)
     elif granularity == "month":
         month_map = {}

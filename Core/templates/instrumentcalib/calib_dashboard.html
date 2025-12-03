@@ -187,23 +187,36 @@
     ];
 
     new Chart(document.getElementById('monthlyChart'), {
-        type: 'bar',
+        type: 'line',
         data: {
             labels: monthlyLabels,
             datasets: [ {
                 label: 'Calibrations',
                 data: monthlyValues,
-                backgroundColor: [
-                    "#8ED1E8",
-                    "#F8C200",
-                    "#033047",
-                    "#F5A623",
-                    "#1E89AC",
-                ],
-                borderRadius: 8
+                fill: false,
+                tension: 0.4,          // smooth curve
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                borderWidth: 3,
+                borderColor: "#1E89AC",
+                pointBackgroundColor: "#F8C200",
             } ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: true
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
         }
     });
+
 
     // Status Chart
     const statusLabels = [

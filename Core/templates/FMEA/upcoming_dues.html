@@ -1,0 +1,108 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/FMEA/completed_records.css' %}">
+
+<style>
+    .due-today {
+        color: #fff !important;
+        background-color: #dc3545 !important;
+        /* red */
+        font-weight: bold;
+        padding: 4px 8px;
+        border-radius: 4px;
+    }
+
+    .due-soon {
+        background-color: #fd7e14 !important;
+        /* orange */
+        color: #fff;
+        padding: 4px 8px;
+        border-radius: 4px;
+    }
+
+    .due-later {
+        background-color: #ffc107 !important;
+        /* yellow */
+        padding: 4px 8px;
+        border-radius: 4px;
+    }
+</style>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between Background">
+                    <h5 class="mb-0">Upcoming Dues (Next 10 Days)</h5>
+                    <a href="{% url 'fmea_dashboard' %}" class="btn btn-white btn-sm">Back</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="upcomingdues" class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Part No</th>
+                                    <th>Description</th>
+                                    <th>Last Review</th>
+                                    <th>Next Review</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for p in upcoming %}
+                                <tr>
+                                    <td>{{ p.part_no }}</td>
+                                    <td>{{ p.part_description }}</td>
+                                    <td>{{ p.last_review_date }}</td>
+
+                                    <td>
+                                        {% if p.next_review_date == today %}
+                                        <span class="due-today">Today</span>
+                                        {% else %}
+                                        {{ p.next_review_date }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if p.next_review_date == today %}
+                                        <span class="due-today">Due Today</span>
+
+                                        {% elif p.next_review_date > today and p.next_review_date <= today|add:"5" %} <span class="due-soon">Due in 1–5 days</span>
+
+                                            {% elif p.next_review_date > today|add:"5" and p.next_review_date <= today|add:"10" %} <span class="due-later">Due in 6–10 days</span>
+                                                {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-info">History</a>
+                                        <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-secondary">Edit</a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center">No upcoming dues.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
+<script>
+    $(document).ready(function () {
+        $("#upcomingdues").DataTable();
+    });
+</script>
+
+{% endblock %}
