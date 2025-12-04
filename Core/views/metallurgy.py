@@ -42,13 +42,14 @@ def qr_view(request, report_no):
 @login_required(login_url="signin")
 def metallurgy_dashboard(request):
     """Render the metallurgy dashboard view for authorized users."""
-    try:
-        user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    except Employee.DoesNotExist:
-        logout(request)
-        return redirect("signin")
 
-    if user_role not in ["1", "2", "3a", "3b"]:
+    emp = Employee.objects.get(employee_code=request.user)
+    print(emp)
+    user_role = emp.role.role_id
+
+    print("user_role", user_role)
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    if user_role in ["1", "2", "3a", "3b"]:
 
         tickets = MetallurgyTicket.objects.all().order_by("-date")
         reports = MetallurgyReport.objects.select_related("ticket").order_by(
@@ -384,6 +385,49 @@ def fill_metallurgy_form(request, report_register_no):
                     "gbo": request.POST.get("obs_gbo", ""),
                     "carbide": request.POST.get("obs_carbide", ""),
                 }
+
+                """
+                >>> Modified Specification
+
+                """
+                specification = {
+                    "spec_surface_scale": request.POST.get("spec_surface_scale", ""),
+                    "spec_core_scale": request.POST.get("spec_core_scale", ""),
+                    "spec_casedepth_scale": request.POST.get(
+                        "spec_casedepth_scale", ""
+                    ),
+                    "case_micro_spec": request.POST.get("case_micro_spec", ""),
+                    "core_micro_spec": request.POST.get("core_micro_spec", ""),
+                    "spec_gbo": request.POST.get("spec_gbo", ""),
+                    "spec_carbide": request.POST.get("spec_carbide", ""),
+                }
+
+                def safe_split(value):
+                    try:
+                        parts = [p.strip() for p in str(value).split("-")]
+                        return (parts[0], parts[1]) if len(parts) == 2 else ("", "")
+                    except:
+                        return "", ""
+
+                ticket.spec_surface_min, ticket.spec_surface_max = safe_split(
+                    specification["spec_surface_scale"]
+                )
+                ticket.spec_core_min, ticket.spec_core_max = safe_split(
+                    specification["spec_core_scale"]
+                )
+                ticket.spec_casedepth_min, ticket.spec_casedepth_max = safe_split(
+                    specification["spec_casedepth_scale"]
+                )
+
+                ticket.case_micro_spec = specification["case_micro_spec"]
+                ticket.core_micro_spec = specification["core_micro_spec"]
+                ticket.spec_gbo = specification["spec_gbo"]
+                ticket.spec_carbide = specification["spec_carbide"]
+                ticket.save()
+
+                print("Specifictation", specification.get("spec_surface_scale"))
+                print("Max", ticket.spec_surface_min, "Empty")
+                print("Min", ticket.spec_surface_max, "Empty")
 
                 # Process static depth values
                 for idx, depth in enumerate(case_depths, start=1):

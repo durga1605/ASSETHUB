@@ -2,6 +2,7 @@
 {% load static %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/metallurgy_operator.css' %}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 <style>
     /* Custom class for smaller buttons */
     .btn-smaller {
@@ -15,7 +16,7 @@
 </style>
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-7">
+        <div class="col-md-8">
             <div class="excel-wrapper mt-5 mb-5">
                 <div class="header d-flex align-items-center justify-content-between p-3">
                     <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width: 75px; height: 40px;" />
@@ -27,6 +28,7 @@
                     </div>
                     <img src="{% static 'assets/img/Logo_rolon.png' %}" alt="Rolon Logo" style="width: 75px; height: 55px;" />
                 </div>
+
                 <form method="POST" enctype="multipart/form-data" id="reportForm">
                     {% csrf_token %}
                     <table width="100%">
@@ -51,6 +53,7 @@
                             <td><strong>Inspected Date</strong>: {{ today|date:"Y-m-d" }}</td>
                         </tr>
                     </table>
+
                     <br>
                     <table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; text-align:center; width:100%; font-family:Arial, sans-serif; font-size:14px;">
                         <tr style="background-color: #d9d9d9; font-weight: bold;">
@@ -71,14 +74,15 @@
                         </tr>
                         <tr>
                             <td style="font-weight: bold;">SPECIFICATION</td>
-                            <td>{{ ticket.spec_surface_min }} - {{ ticket.spec_surface_max }} ({{ticket.spec_surface_scale}})</td>
-                            <td>{{ ticket.spec_core_min }} - {{ ticket.spec_core_max }} ({{ticket.spec_core_scale}})</td>
-                            <td>{{ ticket.spec_casedepth_min }} - {{ ticket.spec_casedepth_max }} ({{ticket.spec_casedepth_scale}})</td>
-                            <td>{{ ticket.case_micro_spec }}</td>
-                            <td>{{ ticket.core_micro_spec }}</td>
-                            <td>{{ ticket.spec_gbo }}</td>
-                            <td>{{ ticket.spec_carbide }}</td>
+                            <td><input type="text" autocomplete="off" style="width: 100%; text-align: center;" name="spec_surface_scale" value="{{ticket.spec_surface_min}}-{{ticket.spec_surface_max}}"> ({{ticket.spec_surface_scale}})</td>
+                            <td><input type="text" autocomplete="off" style="width: 100%; text-align: center;" name="spec_core_scale" value="{{ticket.spec_core_min}}-{{ticket.spec_core_max}}">({{ticket.spec_core_scale}}) </td>
+                            <td><input type="text" autocomplete="off" style="width: 100%; text-align: center;" name="spec_casedepth_scale" value="{{ticket.spec_casedepth_min}}-{{ticket.spec_casedepth_max}}"> ({{ticket.spec_casedepth_scale}})</td>
+                            <td><input type="text" autocomplete="off" style="width: 100%; text-align: center;" name="case_micro_spec" value="{{ticket.case_micro_spec}}"> </td>
+                            <td><input type="text" autocomplete="off" style="width: 100%; text-align: center;" name="core_micro_spec" value="{{ticket.core_micro_spec}}"> </td>
+                            <td><input type="text" autocomplete="off" style="width: 100%; text-align: center;" name="spec_gbo" value="{{ticket.spec_gbo}}">
+                            <td><input type="text" autocomplete="off" style="width: 100%; text-align: center;" name="spec_carbide" value="{{ticket.spec_carbide}}"></td>
                         </tr>
+
                         <tr>
                             <td style="font-weight: bold;">OBSERVATION</td>
                             <td><input type="text" autocomplete="off" name="obs_surface" style="width: 100%; text-align:center;" readonly required></td>
@@ -228,7 +232,7 @@
                             <canvas id="caseDepthChart"></canvas>
                         </div>
                         <div style="width: 300px; margin:auto">
-                            <h6 class="fw-bold">Part Image</h6>
+                            <h6 class="fw-bold">Drawing</h6>
                             {% if ticket.part_drawing %}
                             <a href="{{ ticket.part_drawing.url }}" target="_blank">
                                 View Drawing
@@ -318,6 +322,7 @@
                             </td>
                         </tr>
                     </table>
+
                     <br>
                     <table width="100%">
                         <tr>
@@ -335,6 +340,7 @@
                             <td><textarea name="remarks" rows="3" style="width:100%;"></textarea></td>
                         </tr>
                     </table>
+
                     <br>
                     <table width="100%">
                         <tr>
@@ -348,6 +354,7 @@
                             <td><input type="text" autocomplete="off" name="approved_by"></td>
                         </tr>
                     </table>
+
                     <br>
                     <div style="text-align:center;">
                         <button type="submit" class="btn btn-primary">Save & Upload</button>
@@ -357,8 +364,8 @@
         </div>
     </div>
 </div>
-<script src="{% static 'internal/plugin/npm.chart.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -393,6 +400,7 @@
         });
     });
 </script>
+
 <script>
     function removeFile(inputId, previewId) {
         const input = document.getElementById(inputId);
@@ -415,6 +423,7 @@
         });
     });
 
+    // SweetAlert confirmation before form submission
     document.getElementById('reportForm').addEventListener('submit', function (e) {
         e.preventDefault(); // Prevent the default form submission
 
@@ -425,6 +434,7 @@
         });
         document.getElementById('observation_table_json').value = JSON.stringify(observation);
 
+        // Show SweetAlert confirmation
         Swal.fire({
             title: 'Confirm Submission',
             text: 'Are you sure you want to save and upload this metallurgical report?',
@@ -931,5 +941,6 @@
     }
 
 </script>
+
 
 {% endblock body%}
