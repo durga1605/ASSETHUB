@@ -2,6 +2,7 @@
 {% load static %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/FMEA/completed_records.css' %}">
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -10,35 +11,52 @@
                     <h5 class="mb-0">Completed Reviews</h5>
                     <a href="{% url 'fmea_dashboard' %}" class="btn btn-white btn-sm">Back to Dashboard</a>
                 </div>
+                <div class="row mb-3 p-3">
+                    <div class="col-md-3">
+                        <label for="startDate" class="fw-bold">Start Date :</label>
+                        <input type="date" id="startDate">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="endDate" class="fw-bold">End Date :</label>
+                        <input type="date" id="endDate">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <h6 id="recordCount">Total Records: {{ completed|length }}</h6>
+                    </div>
+                </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table id="completedrecords" class="table table-stripped table-hover">
+                        <table id="completedrecords" class="table table-striped table-hover">
                             <thead>
                                 <tr>
                                     <th>Part No</th>
                                     <th>Description</th>
-                                    <th>Last Review</th>
-                                    <th>Next Review</th>
+                                    <th>Review Date</th>
+                                    <th>Status</th>
                                     <th>Comments</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
+
                             <tbody>
-                                {% for p in completed %}
+                                {% for h in completed %}
                                 <tr>
-                                    <td>{{ p.part_no }}</td>
-                                    <td>{{ p.part_description }}</td>
-                                    <td>{{ p.last_review_date }}</td>
-                                    <td>{{ p.next_review_date }}</td>
-                                    <td>{{ p.comments }}</td>
+                                    <td>{{ h.part.part_no }}</td>
+                                    <td>{{ h.part.part_description }}</td>
+                                    <td>{{ h.review_date }}</td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td>{{ h.comments }}</td>
                                     <td>
-                                        <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-info">History</a>
-                                        <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-secondary">Edit</a>
+                                        <a href="{% url 'fmea_history' h.part.id %}" class="btn btn-sm btn-warning">History</a>
+                                        <!-- <a href="{% url 'fmea_edit_part' h.part.id %}" class="btn btn-sm btn-secondary">Edit</a> -->
                                     </td>
                                 </tr>
                                 {% empty %}
                                 <tr>
-                                    <td colspan="6" class="text-center">No completed reviews.</td>
+                                    <td colspan="6" class="text-center">No completed reviews yet.</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -49,6 +67,7 @@
         </div>
     </div>
 </div>
+
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
@@ -56,5 +75,33 @@
     $(document).ready(function () {
         $("#completedrecords").DataTable();
     });
+    $(document).ready(function () {
+        var table = $("#completedrecords").DataTable();
+
+        // Custom filtering function for start & end date
+        $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+            var startDate = $('#startDate').val();
+            var endDate = $('#endDate').val();
+            var reviewDate = data[ 2 ]; // review date column (zero-based index)
+
+            if (!startDate && !endDate) return true;
+
+            var review = new Date(reviewDate);
+            if (startDate && review < new Date(startDate)) return false;
+            if (endDate && review > new Date(endDate)) return false;
+
+            return true;
+        });
+
+        // Filter button click
+        $('#filterBtn').on('click', function () {
+            table.draw();
+            $("#recordCount").text("Total Records: " + table.rows({ search: 'applied' }).count());
+        });
+
+        // Initial record count
+        $("#recordCount").text("Total Records: " + table.rows().count());
+    });
 </script>
-{% endblock body%}
+
+{% endblock body %}

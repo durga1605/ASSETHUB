@@ -181,6 +181,10 @@
         background: var(--teal);
     }
 
+    .badge-today {
+        background: #55a7ee;
+    }
+
     .badge-scheduled {
         background: #6c757d;
     }
@@ -284,6 +288,22 @@
                                 <th>Actions</th>
                             </tr>
                         </thead>
+                        <div class="row mb-3 p-3">
+                            <div class="col-md-3">
+                                <label for="startDate" class="fw-bold">Start Date :</label>
+                                <input type="date" id="startDate">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="endDate" class="fw-bold">End Date :</label>
+                                <input type="date" id="endDate">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <h6 id="recordCount">Total Records: {{ completed|length }}</h6>
+                            </div>
+                        </div>
                         <tbody>
                             {% for item in parts %}
                             {% with p=item.part %}
@@ -301,20 +321,27 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    {% if item.days_until is not None and item.days_until < 0 %} <span class="badge-status badge-overdue">Overdue</span>
-                                        {% elif item.days_until is not None and item.days_until <= 10 %} <span class="badge-status badge-duesoon">Due Soon</span>
+                                    {% if item.days_until is not None %}
+                                    {% if item.days_until < 0 %} <span class="badge-status badge-overdue">Overdue</span>
+                                        {% elif item.days_until == 0 %}
+                                        <span class="badge-status badge-today">Due Today</span>
+                                        {% elif item.days_until <= 10 %} <span class="badge-status badge-duesoon">Due Soon</span>
                                             {% elif p.last_review_date and p.next_review_date and p.last_review_date >= p.next_review_date %}
                                             <span class="badge-status badge-completed">Completed</span>
                                             {% else %}
                                             <span class="badge-status badge-scheduled">Scheduled</span>
                                             {% endif %}
+                                            {% else %}
+                                            <span class="badge-status badge-scheduled">Scheduled</span>
+                                            {% endif %}
                                 </td>
+
                                 <td>
                                     <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
                                     <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-outline-info">History</a>
                                     <form action="{% url 'fmea_delete_part' p.id %}" method="post" style="display:inline;">
                                         {% csrf_token %}
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        {% comment %} <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button> {% endcomment %}
                                     </form>
                                 </td>
                             </tr>
@@ -406,6 +433,33 @@
             { orderable: false, targets: -1 } // actions column not orderable
         ]
     });
+});
+    $(document).ready(function () {
+        var table = $("#fmeatable").DataTable();
+
+        // Custom filtering function for start & end date
+        $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+            var startDate = $('#startDate').val();
+            var endDate = $('#endDate').val();
+            var reviewDate = data[ 2 ]; // review date column (zero-based index)
+
+            if (!startDate && !endDate) return true;
+
+            var review = new Date(reviewDate);
+            if (startDate && review < new Date(startDate)) return false;
+            if (endDate && review > new Date(endDate)) return false;
+
+            return true;
+        });
+
+        // Filter button click
+        $('#filterBtn').on('click', function () {
+            table.draw();
+            $("#recordCount").text("Total Records: " + table.rows({ search: 'applied' }).count());
+        });
+
+        // Initial record count
+        $("#recordCount").text("Total Records: " + table.rows().count());
     });
 </script>
 

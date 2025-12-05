@@ -48,10 +48,25 @@
                                     <th>Last Review</th>
                                     <th>Next Review</th>
                                     <th>Status</th>
-                                    <th>Actions</th>
+                                    <!-- <th>Actions</th> -->
                                 </tr>
                             </thead>
-
+                            <div class="row mb-3 p-3">
+                                <div class="col-md-3">
+                                    <label for="startDate" class="fw-bold">Start Date :</label>
+                                    <input type="date" id="startDate">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="endDate" class="fw-bold">End Date :</label>
+                                    <input type="date" id="endDate">
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <h6 id="recordCount">Total Records: {{ completed|length }}</h6>
+                                </div>
+                            </div>
                             <tbody>
                                 {% for p in upcoming %}
                                 <tr>
@@ -66,21 +81,23 @@
                                         {{ p.next_review_date }}
                                         {% endif %}
                                     </td>
-
                                     <td>
                                         {% if p.next_review_date == today %}
                                         <span class="due-today">Due Today</span>
 
-                                        {% elif p.next_review_date > today and p.next_review_date <= today|add:"5" %} <span class="due-soon">Due in 1–5 days</span>
+                                        {% elif p.next_review_date == today|add:"1" %}
+                                        <span class="due-soon">Due Soon</span>
 
-                                            {% elif p.next_review_date > today|add:"5" and p.next_review_date <= today|add:"10" %} <span class="due-later">Due in 6–10 days</span>
-                                                {% endif %}
+                                        {% elif p.next_review_date > today %}
+                                        <span class="due-soon">Due Soon</span>
+
+                                        {% endif %}
                                     </td>
 
-                                    <td>
+                                    <!-- <td>
                                         <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-info">History</a>
                                         <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-secondary">Edit</a>
-                                    </td>
+                                    </td> -->
                                 </tr>
                                 {% empty %}
                                 <tr>
@@ -102,6 +119,36 @@
 <script>
     $(document).ready(function () {
         $("#upcomingdues").DataTable();
+    });
+    $(document).ready(function () {
+        var table = $("#upcomingdues").DataTable();
+
+        $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+            var startDate = $('#startDate').val();
+            var endDate = $('#endDate').val();
+            var nextReviewDateStr = data[ 3 ]; // Next Review column (zero-based index)
+
+            if (!startDate && !endDate) return true;
+
+            var reviewDate;
+            if (nextReviewDateStr.includes("Today")) {
+                reviewDate = new Date(); // today's date
+            } else {
+                reviewDate = new Date(nextReviewDateStr);
+            }
+
+            if (startDate && reviewDate < new Date(startDate)) return false;
+            if (endDate && reviewDate > new Date(endDate)) return false;
+
+            return true;
+        });
+
+        $('#filterBtn').on('click', function () {
+            table.draw();
+            $("#recordCount").text("Total Records: " + table.rows({ search: 'applied' }).count());
+        });
+
+        $("#recordCount").text("Total Records: " + table.rows().count());
     });
 </script>
 

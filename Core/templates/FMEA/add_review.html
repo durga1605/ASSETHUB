@@ -1,0 +1,88 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/FMEA/add_review.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Overdue & Upcoming Reviews</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive mt-3">
+                        <table class="table table-striped table-hover" id="dueTable">
+                            <thead>
+                                <tr>
+                                    <th>Part No</th>
+                                    <th>Description</th>
+                                    <th>Next Review</th>
+                                    <th>Days Until</th>
+                                    <th>Status</th>
+                                    <th>Add Review</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for part in due_parts %}
+                                <tr>
+                                    <td>{{ part.part_no }}</td>
+                                    <td>{{ part.part_description }}</td>
+                                    <td>{{ part.next_review_date|date:"d-m-Y" }}</td>
+                                    <td>
+                                        {% if part.days_until < 0 %} {{ part.days_until }} {% else %} {{ part.days_until }} {% endif %} </td>
+                                    <td>
+                                        {% if part.days_until < 0 %} <span class="badge bg-danger">Overdue</span>
+                                            {% elif part.days_until <= 10 %} <span class="badge bg-warning text-dark">Due Soon</span>
+                                                {% endif %}
+                                    </td>
+                                    <td>
+                                        <!-- Add Review toggle button -->
+                                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleReviewForm('{{ part.id }}')">
+                                            Add Review
+                                        </button>
+
+                                        <!-- Inline form hidden by default -->
+                                        <div id="review-form-{{ part.id }}" style="display:none; margin-top:8px;">
+                                            <form method="post" class="d-flex flex-column gap-1">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="part_id" value="{{ part.id }}">
+                                                <input type="date" name="review_date" class="form-control" value="{{ part.next_review_date|date:'Y-m-d' }}" required>
+                                                <textarea name="comments" class="form-control" rows="1" placeholder="Comments"></textarea>
+                                                <button type="submit" class="btn btn-sm btn-success mt-1">Add Review</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center">No overdue or upcoming reviews.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $('#dueTable').DataTable();
+    });
+    function toggleReviewForm(partId) {
+        const formDiv = document.getElementById(`review-form-${partId}`);
+        if (formDiv.style.display === "none") {
+            formDiv.style.display = "block";
+        } else {
+            formDiv.style.display = "none";
+        }
+    }
+
+</script>
+
+{% endblock %}

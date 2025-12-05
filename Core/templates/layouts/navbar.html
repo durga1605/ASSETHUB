@@ -251,6 +251,11 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{% url 'add_review_due' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'add_review_due' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Add Review</span>
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{% url 'fmea_upcoming_dues' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_upcoming_dues' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Upcoming Dues</span>
                                 </a>

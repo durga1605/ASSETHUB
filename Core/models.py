@@ -639,6 +639,7 @@ class FMEAPart(models.Model):
     part_no = models.CharField(max_length=100)
     part_description = models.CharField(max_length=255)
     last_review_date = models.DateField(null=True, blank=True)
+    customer = models.CharField(max_length=255, null=True, blank=True)
     frequency_number = models.IntegerField(blank=True, null=True)
     frequency_unit = models.CharField(
         max_length=10, default=True, choices=FREQUENCY_UNIT_CHOICES
@@ -673,7 +674,7 @@ class FMEAPart(models.Model):
 class FMEAHistory(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     part = models.ForeignKey(FMEAPart, on_delete=models.CASCADE, related_name="history")
-    review_date = models.DateField()
+    review_date = models.DateField(auto_now_add=True)
     reviewer = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     comments = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)

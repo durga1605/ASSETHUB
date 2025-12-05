@@ -4,16 +4,25 @@ from django.utils import timezone
 from django.contrib import messages
 from django.db.models import F
 from ..models import FMEAPart, FMEAHistory
-from datetime import datetime
+from datetime import datetime, date
 from django.utils.dateparse import parse_date
-from datetime import timedelta
+from datetime import timedelta, date
+from django.db.models.functions import TruncDate
+from django.db.models import Count
 
 
 @login_required
 def dashboard(request):
     today = timezone.now().date()
-    upcoming = today + timezone.timedelta(days=10)
 
+    # Current month range
+    first_day = today.replace(day=1)
+    last_day = first_day.replace(month=first_day.month % 12 + 1, day=1) - timedelta(
+        days=1
+    )
+
+    # Status counts
+    upcoming = today + timezone.timedelta(days=10)
     total = FMEAPart.objects.count()
     due_soon = FMEAPart.objects.filter(
         next_review_date__lte=upcoming, next_review_date__gte=today
@@ -23,9 +32,25 @@ def dashboard(request):
         last_review_date__gte=F("next_review_date")
     ).count()
 
-    parts = FMEAPart.objects.all().order_by("next_review_date")
+    # Daily completed count for current month
+    daily_completed = (
+        FMEAPart.objects.filter(
+            last_review_date__month=today.month,
+            last_review_date__year=today.year,
+            last_review_date__gte=F("next_review_date"),  # only completed
+        )
+        .annotate(day=TruncDate("last_review_date"))
+        .values("day")
+        .annotate(count=Count("id"))
+        .order_by("day")
+    )
 
-    # Add days_until_next_review to each part
+    # Process into two arrays (labels & values)
+    dates = [entry["day"].strftime("%Y-%m-%d") for entry in daily_completed]
+    counts = [entry["count"] for entry in daily_completed]
+
+    # Existing parts list
+    parts = FMEAPart.objects.all().order_by("next_review_date")
     parts_with_days = []
     for p in parts:
         if p.next_review_date:
@@ -44,6 +69,8 @@ def dashboard(request):
             "completed": completed,
             "parts": parts_with_days,
             "today": today,
+            "daily_labels": dates,
+            "daily_counts": counts,
         },
     )
 
@@ -56,6 +83,7 @@ def add_part(request):
         last_review_date_str = request.POST.get("last_review_date")
         frequency_number = request.POST.get("frequency_number")
         frequency_unit = request.POST.get("frequency_unit")
+        customer = request.POST.get("customer")
         comments = request.POST.get("comments")
 
         # Convert last_review_date to date object
@@ -69,6 +97,7 @@ def add_part(request):
             frequency_number=int(frequency_number) if frequency_number else None,
             frequency_unit=frequency_unit,
             comments=comments,
+            customer=customer,
             updated_by=request.user,
         )
 
@@ -91,8 +120,8 @@ def add_part(request):
 
 
 @login_required
-def edit_part(request, pk):
-    part = get_object_or_404(FMEAPart, pk=pk)
+def edit_part(request, part_id):
+    part = get_object_or_404(FMEAPart, id=part_id)
 
     if request.method == "POST":
         part.part_no = request.POST.get("part_no")
@@ -103,7 +132,7 @@ def edit_part(request, pk):
         part.last_review_date = (
             parse_date(last_review_date_str) if last_review_date_str else None
         )
-
+        part.customer = request.POST.get("customer")
         part.comments = request.POST.get("comments")
         part.updated_by = request.user
 
@@ -130,8 +159,8 @@ def edit_part(request, pk):
 
 
 @login_required
-def delete_part(request, pk):
-    part = get_object_or_404(FMEAPart, pk=pk)
+def delete_part(request, part_id):
+    part = get_object_or_404(FMEAPart, id=part_id)
     if request.method == "POST":
         part.delete()
         messages.success(request, "Part deleted successfully")
@@ -141,10 +170,30 @@ def delete_part(request, pk):
 
 @login_required
 def completed_reviews(request):
-    completed = FMEAPart.objects.filter(last_review_date__isnull=False).order_by(
-        "-last_review_date"
+    completed_history = []
+
+    # get all parts
+    for part in FMEAPart.objects.all():
+
+        # get history for each
+        history = list(part.history.all().order_by("created_at"))
+
+        # skip if no history or only initial entry
+        if len(history) <= 1:
+            continue
+
+        # remove the initial entry
+        actual_reviews = history[1:]  # starting from second entry
+
+        # add to final list
+        completed_history.extend(actual_reviews)
+
+    # order all reviews by latest review date
+    completed_history.sort(key=lambda x: x.review_date, reverse=True)
+
+    return render(
+        request, "FMEA/completed_records.html", {"completed": completed_history}
     )
-    return render(request, "FMEA/completed_records.html", {"completed": completed})
 
 
 @login_required
@@ -159,8 +208,8 @@ def pending_reviews(request):
 
 
 @login_required
-def part_history(request, pk):
-    part = get_object_or_404(FMEAPart, pk=pk)
+def part_history(request, part_id):
+    part = get_object_or_404(FMEAPart, id=part_id)
     history = part.history.all()
 
     if request.method == "POST":
@@ -180,7 +229,7 @@ def part_history(request, pk):
         part.save()
 
         messages.success(request, "History added and part updated")
-        return redirect("fmea_history", pk=part.pk)
+        return redirect("fmea_history", part_id=part.id)
 
     return render(request, "FMEA/history.html", {"part": part, "history": history})
 
@@ -197,3 +246,44 @@ def upcoming_dues(request):
     return render(
         request, "FMEA/upcoming_dues.html", {"upcoming": upcoming, "today": today}
     )
+
+
+@login_required
+def add_review_for_due_parts(request):
+    today = date.today()
+
+    # Get parts that are overdue or due soon (next 10 days)
+    due_parts = (
+        FMEAPart.objects.filter(next_review_date__isnull=False)
+        .filter(next_review_date__lte=today + timedelta(days=10))
+        .order_by("next_review_date")
+    )
+
+    if request.method == "POST":
+        part_id = request.POST.get("part_id")
+        review_date_str = request.POST.get("review_date")
+        comments = request.POST.get("comments")
+
+        part = get_object_or_404(FMEAPart, id=part_id)
+
+        # Convert string to date
+        review_date = datetime.strptime(review_date_str, "%Y-%m-%d").date()
+
+        # Create FMEAHistory
+        FMEAHistory.objects.create(
+            part=part, reviewer=request.user, review_date=review_date, comments=comments
+        )
+
+        # Update part last_review_date
+        part.last_review_date = review_date
+        part.comments = comments
+        part.updated_by = request.user
+        part.save()
+
+        return redirect("add_review_due")  # reload page
+
+    # Prepare days until next review
+    for part in due_parts:
+        part.days_until = (part.next_review_date - today).days
+
+    return render(request, "FMEA/add_review.html", {"due_parts": due_parts})

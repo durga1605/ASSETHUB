@@ -8,7 +8,7 @@
             <div class="card mt-5">
                 <div class="card-header text-white rounded d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">History - {{ part.part_no }}</h5>
-                    <a href="{% url 'fmea_dashboard' %}" class="btn btn-white btn-sm">Back</a>
+                    <!-- <a href="{% url 'fmea_completed' %}" class="btn btn-white btn-sm">Back</a> -->
                 </div>
                 <div class="card-body">
                     <div class="row">
@@ -21,22 +21,6 @@
                             {% empty %}
                             <p>No history records.</p>
                             {% endfor %}
-                        </div>
-
-                        <div class="col-md-4">
-                            <h5>Add Review</h5>
-                            <form method="post">
-                                {% csrf_token %}
-                                <div class="mb-2">
-                                    <label>Review Date</label>
-                                    <input type="date" name="review_date" class="form-control">
-                                </div>
-                                <div class="mb-2">
-                                    <label>Comments</label>
-                                    <textarea name="comments" class="form-control" rows="3"></textarea>
-                                </div>
-                                <button class="btn btn-success">Add Review</button>
-                            </form>
                         </div>
                     </div>
                 </div>

@@ -302,7 +302,7 @@
                                     {% if report.verified_by %}
                                     {{ report.verified_by }}
                                     {% else %}
-                                    {% if user_role|in_list:'2,3,4' %}
+                                    {% if user_role|in_list:'2,3a,3b' %}
                                     <button type="button" class="btn btn-warning btn-sm" onclick="verifyTicket('{{ report.ticket.report_register_no }}')">
                                         Verify
                                     </button>
@@ -316,7 +316,7 @@
                                     {{ report.approved_by }}
                                     {% else %}
 
-                                    {% if user_role|in_list:'2,4' %}
+                                    {% if user_role|in_list:'2,3a' %}
                                     <button type="button" class="btn btn-success btn-sm" onclick="approveTicket('{{ report.ticket.report_register_no }}')">
                                         Approve
                                     </button>

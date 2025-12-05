@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const proceedBtn = document.getElementById("proceedBtn");
   const submitBtn = document.getElementById("submitBtn");
 
+  // ----------------- PROCEED BUTTON -----------------
   proceedBtn.addEventListener("click", function () {
     const operatorQR = document.getElementById("operatorQR").value.trim();
     const machineQR = document.getElementById("machineQR").value.trim();
@@ -39,7 +40,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
           checklistData = new Array(data.checklist_labels.length)
             .fill()
-            .map(() => ({ value: "", image: null }));
+            .map(() => ({
+              value: "",
+              image: null,
+            }));
           checklistItems = data.checklist_labels;
           checklistIndex = 0;
 
@@ -58,41 +62,41 @@ document.addEventListener("DOMContentLoaded", function () {
             stepDiv.style.display = index === 0 ? "block" : "none";
 
             stepDiv.innerHTML = `
-            <div class="p-4">
-              <div class="mb-3 border p-3 rounded bg-light">
-                <label class="fw-bold">Checklist Label</label>
-                <input type="text" name="label_${index}" class="form-control" value="${label}" readonly />
+              <div class="p-4">
+                <div class="mb-3 border p-3 rounded bg-light">
+                  <label class="fw-bold">Checklist Label</label>
+                  <input type="text" name="label_${index}" class="form-control" value="${label}" readonly />
 
-                ${
-                  imageUrl
-                    ? `<div class="mt-2"><img src="${imageUrl}" alt="Reference" style="max-height: 150px; border-radius: 5px; border: 1px solid #ccc;" /></div>`
-                    : ""
-                }
-
-                <label class="mt-2">Value</label>
-                <input type="text" name="value_${index}" class="form-control" autocomplete="off" required />
-
-                <label class="mt-2 fw-bold">Image</label>
-                <div class="d-flex align-items-center mt-2">
-                  <button type="button" class="btn btn-outline-primary btn-sm me-2" onclick="openCamera(${index})">📷 Take Photo</button>
-                  <input type="file" name="image_${index}" class="form-control image-input" accept="image/*" capture="environment" data-preview="preview_${index}" style="display: none;" />
-                </div>
-                <div id="preview_${index}" class="mt-2 image-preview"></div>
-
-                <div class="mt-4 d-flex justify-content-between">
                   ${
-                    !isFirst
-                      ? `<button class="btn btn-secondary prevBtn">Previous</button>`
-                      : `<div></div>`
+                    imageUrl
+                      ? `<div class="mt-2"><img src="${imageUrl}" alt="Reference" style="max-height: 150px; border-radius: 5px; border: 1px solid #ccc;" /></div>`
+                      : ""
                   }
-                  ${
-                    !isLast
-                      ? `<button class="btn btn-primary nextBtn" disabled>Next</button>`
-                      : `<div></div>`
-                  }
+
+                  <label class="mt-2">Value</label>
+                  <input type="text" name="value_${index}" class="form-control" autocomplete="off" required />
+
+                  <label class="mt-2 fw-bold">Image</label>
+                  <div class="d-flex align-items-center mt-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm me-2" onclick="openCamera(${index})">📷 Take Photo</button>
+                    <input type="file" name="image_${index}" class="form-control image-input" accept="image/*" capture="environment" style="display: none;" />
+                  </div>
+                  <div id="preview_${index}" class="mt-2 image-preview"></div>
+
+                  <div class="mt-4 d-flex justify-content-between">
+                    ${
+                      !isFirst
+                        ? `<button class="btn btn-secondary prevBtn">Previous</button>`
+                        : `<div></div>`
+                    }
+                    ${
+                      !isLast
+                        ? `<button class="btn btn-primary nextBtn" disabled>Next</button>`
+                        : `<div></div>`
+                    }
+                  </div>
                 </div>
               </div>
-            </div>
             `;
             checklistStepper.appendChild(stepDiv);
           });
@@ -118,6 +122,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
   });
 
+  // ----------------- SUBMIT BUTTON -----------------
   submitBtn.addEventListener("click", function (e) {
     e.preventDefault();
 
@@ -155,6 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
+  // ----------------- EVENT LISTENERS -----------------
   function attachEventListeners() {
     document
       .querySelectorAll("input[type='text'][name^='value_']")
@@ -163,9 +169,7 @@ document.addEventListener("DOMContentLoaded", function () {
           const nextBtn = input
             .closest(".checklist-step")
             .querySelector(".nextBtn");
-          if (nextBtn) {
-            nextBtn.disabled = !input.value.trim();
-          }
+          if (nextBtn) nextBtn.disabled = !input.value.trim();
         });
       });
 
@@ -198,13 +202,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       });
     });
-
-    document.querySelectorAll(".image-input").forEach((fileInput) => {
-      fileInput.addEventListener("change", (event) => {
-        const previewId = event.target.dataset.preview;
-        previewImage(event, previewId);
-      });
-    });
   }
 
   function renderChecklistItem() {
@@ -217,10 +214,9 @@ document.addEventListener("DOMContentLoaded", function () {
       checklistIndex === checklistItems.length - 1 ? "inline-block" : "none";
   }
 
-  function previewImage(event, previewId) {
-    const file = event.target.files[0];
+  // ----------------- IMAGE PREVIEW -----------------
+  function previewImage(file, previewId) {
     const reader = new FileReader();
-
     reader.onload = function (e) {
       document.getElementById(previewId).innerHTML = `
         <p class="mb-1"><strong>Selected File:</strong> ${file.name}</p>
@@ -228,15 +224,18 @@ document.addEventListener("DOMContentLoaded", function () {
       `;
       checklistData[checklistIndex].image = e.target.result;
     };
-
-    if (file) {
-      reader.readAsDataURL(file);
-    }
+    reader.readAsDataURL(file);
   }
 
-  // Function to trigger file input (camera/gallery) when clicking button
+  // ----------------- OPEN CAMERA -----------------
   window.openCamera = function (index) {
-    const input = document.querySelector(`input[name='image_${index}']`);
-    if (input) input.click();
+    const fileInput = document.querySelector(`input[name='image_${index}']`);
+    fileInput.value = ""; // reset previous
+    fileInput.click();
+
+    fileInput.onchange = function (event) {
+      const file = event.target.files[0];
+      if (file) previewImage(file, `preview_${index}`);
+    };
   };
 });
