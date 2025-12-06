@@ -1,3 +1,27 @@
 .Background {
     background-color: #003844 !important;
 }
+
+.due-today {
+    color: #fff !important;
+    background-color: #dc3545 !important;
+    /* red */
+    font-weight: bold;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.due-soon {
+    background-color: #fd7e14 !important;
+    /* orange */
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.due-later {
+    background-color: #ffc107 !important;
+    /* yellow */
+    padding: 4px 8px;
+    border-radius: 4px;
+}

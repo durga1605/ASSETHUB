@@ -26,17 +26,35 @@
                             <div class="row mb-3 p-3">
                                 <div class="col-md-3">
                                     <label for="startDate" class="fw-bold">Start Date :</label>
-                                    <input type="date" id="startDate">
+                                    <input type="date" id="startDate" class="form-control form-control-sm">
                                 </div>
+
                                 <div class="col-md-3">
                                     <label for="endDate" class="fw-bold">End Date :</label>
-                                    <input type="date" id="endDate">
+                                    <input type="date" id="endDate" class="form-control form-control-sm">
                                 </div>
-                                <div class="col-md-2 d-flex align-items-end">
+                                <div class="col-md-2">
+                                    <label for="monthFilter" class="fw-bold">Month :</label>
+                                    <select id="monthFilter" class="form-select form-select-sm">
+                                        <option value="">All</option>
+                                        <option value="0">January</option>
+                                        <option value="1">February</option>
+                                        <option value="2">March</option>
+                                        <option value="3">April</option>
+                                        <option value="4">May</option>
+                                        <option value="5">June</option>
+                                        <option value="6">July</option>
+                                        <option value="7">August</option>
+                                        <option value="8">September</option>
+                                        <option value="9">October</option>
+                                        <option value="10">November</option>
+                                        <option value="11">December</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end gap-2">
                                     <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
-                                </div>
-                                <div class="col-md-2 d-flex align-items-end">
-                                    <h6 id="recordCount">Total Records: {{ completed|length }}</h6>
+                                    <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
+                                    <h6 id="recordCount" class="ms-2">Total Records: {{ pending|length }}</h6>
                                 </div>
                             </div>
                             <tbody>
@@ -69,37 +87,69 @@
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script>
     $(document).ready(function () {
-        $("#pendingrecords").DataTable();
-    });
-    $(document).ready(function () {
-        var table = $("#pendingrecords").DataTable();
 
+        // Initialize DataTable once
+        var table = $("#pendingrecords").DataTable({
+            pageLength: 10,
+            ordering: true
+        });
+
+        // Custom filter logic
         $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-            var startDate = $('#startDate').val();
-            var endDate = $('#endDate').val();
-            var nextReviewDateStr = data[ 3 ]; // Next Review column (zero-based index)
 
-            if (!startDate && !endDate) return true;
+            if (settings.nTable.id !== "pendingrecords") return true;
 
-            var reviewDate;
-            if (nextReviewDateStr.includes("Today")) {
-                reviewDate = new Date(); // today's date
-            } else {
-                reviewDate = new Date(nextReviewDateStr);
+            var startVal = $('#startDate').val();
+            var endVal = $('#endDate').val();
+            var monthVal = $('#monthFilter').val();
+
+            var dateStr = data[ 3 ]; // Next Review Date column
+            if (!dateStr) return false;
+
+            var nextReview = new Date(dateStr);
+            if (isNaN(nextReview)) return false;
+
+            // Start date filter
+            if (startVal) {
+                let s = new Date(startVal);
+                s.setHours(0, 0, 0, 0);
+                if (nextReview < s) return false;
             }
 
-            if (startDate && reviewDate < new Date(startDate)) return false;
-            if (endDate && reviewDate > new Date(endDate)) return false;
+            // End date filter
+            if (endVal) {
+                let e = new Date(endVal);
+                e.setHours(23, 59, 59, 999);
+                if (nextReview > e) return false;
+            }
+
+            // Month filter
+            if (monthVal !== "") {
+                if (nextReview.getMonth() != parseInt(monthVal)) return false;
+            }
 
             return true;
         });
 
+        // Filter button
         $('#filterBtn').on('click', function () {
             table.draw();
             $("#recordCount").text("Total Records: " + table.rows({ search: 'applied' }).count());
         });
 
+        // Clear button
+        $('#clearBtn').on('click', function () {
+            $('#startDate').val('');
+            $('#endDate').val('');
+            $('#monthFilter').val('');
+            table.draw();
+            $("#recordCount").text("Total Records: " + table.rows().count());
+        });
+
+        // Initial count
         $("#recordCount").text("Total Records: " + table.rows().count());
+
     });
 </script>
+
 {% endblock body%}

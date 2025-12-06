@@ -238,4 +238,6 @@ document.addEventListener("DOMContentLoaded", function () {
       if (file) previewImage(file, `preview_${index}`);
     };
   };
+
+  
 });

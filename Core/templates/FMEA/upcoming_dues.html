@@ -4,32 +4,6 @@
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/FMEA/completed_records.css' %}">
 
-<style>
-    .due-today {
-        color: #fff !important;
-        background-color: #dc3545 !important;
-        /* red */
-        font-weight: bold;
-        padding: 4px 8px;
-        border-radius: 4px;
-    }
-
-    .due-soon {
-        background-color: #fd7e14 !important;
-        /* orange */
-        color: #fff;
-        padding: 4px 8px;
-        border-radius: 4px;
-    }
-
-    .due-later {
-        background-color: #ffc107 !important;
-        /* yellow */
-        padding: 4px 8px;
-        border-radius: 4px;
-    }
-</style>
-
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -51,22 +25,46 @@
                                     <!-- <th>Actions</th> -->
                                 </tr>
                             </thead>
+                            <!-- FILTER CONTROLS -->
                             <div class="row mb-3 p-3">
                                 <div class="col-md-3">
-                                    <label for="startDate" class="fw-bold">Start Date :</label>
-                                    <input type="date" id="startDate">
+                                    <label class="fw-bold">Start Date :</label>
+                                    <input type="date" id="startDate" class="form-control form-control-sm">
                                 </div>
+
                                 <div class="col-md-3">
-                                    <label for="endDate" class="fw-bold">End Date :</label>
-                                    <input type="date" id="endDate">
+                                    <label class="fw-bold">End Date :</label>
+                                    <input type="date" id="endDate" class="form-control form-control-sm">
                                 </div>
-                                <div class="col-md-2 d-flex align-items-end">
+
+                                <div class="col-md-2">
+                                    <label class="fw-bold">Select Month :</label>
+                                    <select id="monthFilter" class="form-control form-control-sm">
+                                        <option value="">All Months</option>
+                                        <option value="0">January</option>
+                                        <option value="1">February</option>
+                                        <option value="2">March</option>
+                                        <option value="3">April</option>
+                                        <option value="4">May</option>
+                                        <option value="5">June</option>
+                                        <option value="6">July</option>
+                                        <option value="7">August</option>
+                                        <option value="8">September</option>
+                                        <option value="9">October</option>
+                                        <option value="10">November</option>
+                                        <option value="11">December</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-4 d-flex align-items-end gap-2">
                                     <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
-                                </div>
-                                <div class="col-md-2 d-flex align-items-end">
-                                    <h6 id="recordCount">Total Records: {{ completed|length }}</h6>
+                                    <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
+                                    <h6 id="recordCount" class="ms-2">
+                                        Total Records: {{ upcoming|length }}
+                                    </h6>
                                 </div>
                             </div>
+
                             <tbody>
                                 {% for p in upcoming %}
                                 <tr>
@@ -120,36 +118,87 @@
     $(document).ready(function () {
         $("#upcomingdues").DataTable();
     });
-    $(document).ready(function () {
-        var table = $("#upcomingdues").DataTable();
+    document.addEventListener("DOMContentLoaded", function () {
 
-        $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-            var startDate = $('#startDate').val();
-            var endDate = $('#endDate').val();
-            var nextReviewDateStr = data[ 3 ]; // Next Review column (zero-based index)
+        function parseDate(dateStr) {
+            if (!dateStr) return null;
 
-            if (!startDate && !endDate) return true;
+            dateStr = dateStr.trim();
 
-            var reviewDate;
-            if (nextReviewDateStr.includes("Today")) {
-                reviewDate = new Date(); // today's date
-            } else {
-                reviewDate = new Date(nextReviewDateStr);
+            if (dateStr === "Today") {
+                return new Date();
             }
 
-            if (startDate && reviewDate < new Date(startDate)) return false;
-            if (endDate && reviewDate > new Date(endDate)) return false;
+            // Handle dd-mm-yyyy or yyyy-mm-dd automatically
+            const parts = dateStr.split("-");
+            if (parts.length === 3) {
+                // If first part has 4 digits, it's yyyy-mm-dd
+                if (parts[ 0 ].length === 4) {
+                    return new Date(parts[ 0 ], parts[ 1 ] - 1, parts[ 2 ]);
+                }
+                // else dd-mm-yyyy
+                return new Date(parts[ 2 ], parts[ 1 ] - 1, parts[ 0 ]);
+            }
+            return new Date(dateStr);
+        }
+
+        var table = $("#upcomingdues").DataTable({
+            pageLength: 10
+        });
+
+        $("#recordCount").text("Total Records: " + table.rows().count());
+
+        $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+            if (settings.nTable.id !== "upcomingdues") return true;
+
+            var start = $('#startDate').val();
+            var end = $('#endDate').val();
+            var monthFilter = $('#monthFilter').val();
+
+            var nextReviewStr = data[ 3 ];
+            var reviewDate = parseDate(nextReviewStr);
+            if (!reviewDate) return false;
+
+            // --- DATE RANGE ---
+            if (start) {
+                let s = new Date(start);
+                s.setHours(0, 0, 0, 0);
+                if (reviewDate < s) return false;
+            }
+
+            if (end) {
+                let e = new Date(end);
+                e.setHours(23, 59, 59, 999);
+                if (reviewDate > e) return false;
+            }
+
+            // --- MONTH FILTER ---
+            if (monthFilter !== "") {
+                if (reviewDate.getMonth() != parseInt(monthFilter)) {
+                    return false;
+                }
+            }
 
             return true;
         });
 
-        $('#filterBtn').on('click', function () {
+        // FILTER BUTTON
+        $("#filterBtn").on("click", function () {
             table.draw();
-            $("#recordCount").text("Total Records: " + table.rows({ search: 'applied' }).count());
+            $("#recordCount").text("Total Records: " + table.rows({ search: "applied" }).count());
         });
 
-        $("#recordCount").text("Total Records: " + table.rows().count());
+        // CLEAR BUTTON
+        $("#clearBtn").on("click", function () {
+            $("#startDate").val("");
+            $("#endDate").val("");
+            $("#monthFilter").val("");
+            table.draw();
+            $("#recordCount").text("Total Records: " + table.rows().count());
+        });
+
     });
+
 </script>
 
 {% endblock %}

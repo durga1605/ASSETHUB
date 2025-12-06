@@ -59,7 +59,6 @@
                     </div>
 
                     <!-- Checklist Form -->
-                    <!-- Checklist Form -->
                     <form id="checklistForm" method="POST" enctype="multipart/form-data" style="display: none;" action="{% url 'submit_checklist' %}">
                         {% csrf_token %}
                         <input type="hidden" name="operatorQR" id="hiddenOperatorQR">
@@ -170,7 +169,7 @@
     }
 
     function previewImage(event, previewId) {
-        const file = event.target.files[0];
+        const file = event.target.files[ 0 ];
         const previewContainer = document.getElementById(previewId);
 
         if (file) {

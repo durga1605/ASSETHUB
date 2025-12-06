@@ -11,22 +11,7 @@
                     <h5 class="mb-0">Completed Reviews</h5>
                     <a href="{% url 'fmea_dashboard' %}" class="btn btn-white btn-sm">Back to Dashboard</a>
                 </div>
-                <div class="row mb-3 p-3">
-                    <div class="col-md-3">
-                        <label for="startDate" class="fw-bold">Start Date :</label>
-                        <input type="date" id="startDate">
-                    </div>
-                    <div class="col-md-3">
-                        <label for="endDate" class="fw-bold">End Date :</label>
-                        <input type="date" id="endDate">
-                    </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
-                    </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <h6 id="recordCount">Total Records: {{ completed|length }}</h6>
-                    </div>
-                </div>
+
                 <div class="card-body">
                     <div class="table-responsive">
                         <table id="completedrecords" class="table table-striped table-hover">
@@ -40,7 +25,39 @@
                                     <th>Actions</th>
                                 </tr>
                             </thead>
-
+                            <div class="row mb-3 p-3">
+                                <div class="col-md-3">
+                                    <label for="startDate" class="fw-bold">Start Date</label>
+                                    <input type="date" id="startDate" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="endDate" class="fw-bold">End Date</label>
+                                    <input type="date" id="endDate" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="monthFilter" class="fw-bold">Month :</label>
+                                    <select id="monthFilter" class="form-select form-select-sm">
+                                        <option value="">All</option>
+                                        <option value="0">January </option>
+                                        <option value="1">February</option>
+                                        <option value="2">March</option>
+                                        <option value="3">April</option>
+                                        <option value="4">May</option>
+                                        <option value="5">June</option>
+                                        <option value="6">July</option>
+                                        <option value="7">August</option>
+                                        <option value="8">September</option>
+                                        <option value="9">October</option>
+                                        <option value="10">November</option>
+                                        <option value="11">December</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end gap-2">
+                                    <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
+                                    <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
+                                    <h6 id="recordCount" class="ms-2">Total Records: {{ completed|length }}</h6>
+                                </div>
+                            </div>
                             <tbody>
                                 {% for h in completed %}
                                 <tr>
@@ -73,34 +90,65 @@
 
 <script>
     $(document).ready(function () {
-        $("#completedrecords").DataTable();
-    });
-    $(document).ready(function () {
-        var table = $("#completedrecords").DataTable();
 
-        // Custom filtering function for start & end date
+        // Initialize DataTable once
+        var table = $("#completedrecords").DataTable({
+            pageLength: 10,
+            ordering: true
+        });
+
+        // Combined filter
         $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-            var startDate = $('#startDate').val();
-            var endDate = $('#endDate').val();
-            var reviewDate = data[ 2 ]; // review date column (zero-based index)
 
-            if (!startDate && !endDate) return true;
+            if (settings.nTable.id !== "completedrecords") return true;
 
-            var review = new Date(reviewDate);
-            if (startDate && review < new Date(startDate)) return false;
-            if (endDate && review > new Date(endDate)) return false;
+            var startVal = $('#startDate').val();
+            var endVal = $('#endDate').val();
+            var monthVal = $('#monthFilter').val();
+            var dateStr = data[ 2 ];
+
+            if (!dateStr) return false;
+
+            var review = new Date(dateStr);
+            if (isNaN(review)) return false;
+
+            if (startVal) {
+                let s = new Date(startVal);
+                s.setHours(0, 0, 0, 0);
+                if (review < s) return false;
+            }
+
+            if (endVal) {
+                let e = new Date(endVal);
+                e.setHours(23, 59, 59, 999);
+                if (review > e) return false;
+            }
+
+            if (monthVal !== "") {
+                if (review.getMonth() != parseInt(monthVal)) return false;
+            }
 
             return true;
         });
 
-        // Filter button click
+        // Filter Button
         $('#filterBtn').on('click', function () {
             table.draw();
             $("#recordCount").text("Total Records: " + table.rows({ search: 'applied' }).count());
         });
 
+        // Clear Button (now works)
+        $('#clearBtn').on('click', function () {
+            $('#startDate').val('');
+            $('#endDate').val('');
+            $('#monthFilter').val('');
+            table.draw();
+            $("#recordCount").text("Total Records: " + table.rows().count());
+        });
+
         // Initial record count
         $("#recordCount").text("Total Records: " + table.rows().count());
+
     });
 </script>
 

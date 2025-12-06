@@ -70,8 +70,13 @@ X_FRAME_OPTIONS = "SAMEORIGIN"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "ENGINE": config("DATABASE_ENGINE"),
+        "NAME": config("DATABASE_NAME"),
+        "USER": config("DATABASE_USER"),
+        "PASSWORD": config("DATABASE_PASSWORD"),
+        "HOST": config("DATABASE_HOST"),
+        "PORT": config("DATABASE_PORT"),
+        "sslmode": "require",
     }
 }
 
@@ -154,7 +159,7 @@ JAZZMIN_UI_TWEAKS = {
 }
 JAZZMIN_SETTINGS = {
     "site_title": "AssetHub",
-    "site_header": "Shop Floor Project",
+    "site_header": " AssetHub Admin",
     "site_brand": "Asset",
     "welcome_sign": "Welcome to Asset Admin",
     "site_logo": "External_files/images/LGB_Logo_top.png",

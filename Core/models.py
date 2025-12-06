@@ -377,9 +377,9 @@ class MetallurgyTicket(models.Model):
     ]
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="created")
     date = models.DateField(default=timezone.now)
-    shift = models.CharField(max_length=1, default="I")
+    shift = models.CharField(max_length=5, default="I")
     report_register_no = models.CharField(
-        max_length=20, default=generate_report_no, unique=True
+        max_length=55, default=generate_report_no, unique=True
     )
     received_from = models.CharField(max_length=100, default="GEAR INWARD")
     part_number = models.CharField(max_length=50)
@@ -394,7 +394,7 @@ class MetallurgyTicket(models.Model):
         max_length=5, choices=BATCH_QTY_CHOICE, default="Kg's"
     )
     customer_email = models.EmailField(null=True, blank=True)
-    result = models.CharField(max_length=20, default="OK")
+    result = models.CharField(max_length=55, default="OK")
     inspected_by = models.CharField(max_length=100)
     # inspected_date = models.DateField(default=timezone.now)
     verified_by = models.CharField(max_length=100, null=True, blank=True)
@@ -405,23 +405,23 @@ class MetallurgyTicket(models.Model):
     reference_no = models.CharField(max_length=50, unique=True, blank=True, null=True)
     qr_generated = models.BooleanField(default=False)
     qr_code_image = models.ImageField(upload_to="qr_codes/", null=True, blank=True)
-    spec_surface_min = models.CharField(max_length=20, null=True, blank=True)
-    spec_surface_max = models.CharField(max_length=20, null=True, blank=True)
+    spec_surface_min = models.CharField(max_length=100, null=True, blank=True)
+    spec_surface_max = models.CharField(max_length=100, null=True, blank=True)
     spec_surface_scale = models.CharField(
         max_length=3, choices=SURFACE_SCALE_CHOICES, default="HRC"
     )
-    spec_core_min = models.CharField(max_length=20, null=True, blank=True)
-    spec_core_max = models.CharField(max_length=20, null=True, blank=True)
+    spec_core_min = models.CharField(max_length=100, null=True, blank=True)
+    spec_core_max = models.CharField(max_length=100, null=True, blank=True)
     spec_core_scale = models.CharField(
         max_length=3, choices=CORE_SCALE_CHOICES, default="HRC"
     )
-    spec_casedepth_min = models.CharField(max_length=20, null=True, blank=True)
-    spec_casedepth_max = models.CharField(max_length=20, null=True, blank=True)
+    spec_casedepth_min = models.CharField(max_length=100, null=True, blank=True)
+    spec_casedepth_max = models.CharField(max_length=100, null=True, blank=True)
     spec_casedepth_scale = models.CharField(max_length=2, default="mm")
-    case_micro_spec = models.CharField(max_length=20, null=True, blank=True)
-    core_micro_spec = models.CharField(max_length=20, null=True, blank=True)
-    spec_gbo = models.CharField(max_length=20, null=True, blank=True)
-    spec_carbide = models.CharField(max_length=20, null=True, blank=True)
+    case_micro_spec = models.CharField(max_length=100, null=True, blank=True)
+    core_micro_spec = models.CharField(max_length=100, null=True, blank=True)
+    spec_gbo = models.CharField(max_length=100, null=True, blank=True)
+    spec_carbide = models.CharField(max_length=100, null=True, blank=True)
 
     part_drawing = models.FileField(upload_to="part_drawings/", blank=True, null=True)
 
