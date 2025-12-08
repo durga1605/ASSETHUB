@@ -7,11 +7,16 @@
 <style>
     :root {
         /* 🎨 Updated Colors */
-        --dark-blue: #29335C;     /* Replaces old dark blue */
-        --teal: #534D41;          /* Used for completed */
-        --soft-pink: #DB2B39;     /* Used for due soon */
-        --orange: #F3A712;        /* Overdue */
-        --cream: #F0CEA0;         /* Background gradient */
+        --dark-blue: #29335C;
+        /* Replaces old dark blue */
+        --teal: #534D41;
+        /* Used for completed */
+        --soft-pink: #DB2B39;
+        /* Used for due soon */
+        --orange: #F3A712;
+        /* Overdue */
+        --cream: #F0CEA0;
+        /* Background gradient */
 
         --card-radius: 12px;
         --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
@@ -84,6 +89,7 @@
     .kpi.total {
         background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
     }
+
     .kpi.total .accent {
         background: var(--dark-blue);
     }
@@ -91,6 +97,7 @@
     .kpi.due {
         background: linear-gradient(180deg, #ffffff 0%, #fce2e2 100%);
     }
+
     .kpi.due .accent {
         background: var(--soft-pink);
     }
@@ -98,6 +105,7 @@
     .kpi.overdue {
         background: linear-gradient(180deg, #ffffff 0%, #fff4d4 100%);
     }
+
     .kpi.overdue .accent {
         background: var(--orange);
     }
@@ -105,6 +113,7 @@
     .kpi.completed {
         background: linear-gradient(180deg, #ffffff 0%, #e6e2df 100%);
     }
+
     .kpi.completed .accent {
         background: var(--teal);
     }
@@ -255,10 +264,11 @@
                         <div class="panel-header">Review Status - Bar Chart</div>
                         <div class="panel-body">
                             <div id="statusBarChart" style="width:100%; height:320px;"></div>
+
                         </div>
                     </div>
                 </div>
-
+                <input type="hidden" id="statusFilter">
                 <div class="chart-side">
                     <div class="panel">
                         <div class="panel-header">Status Distribution</div>
@@ -287,16 +297,14 @@
                         </thead>
                         <!-- FILTER CONTROLS: moved outside the table -->
                         <div class="row mb-3 p-3">
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <label for="startDate" class="fw-bold">Start Date :</label>
-                                <input type="date" id="startDate" class="form-control form-control-sm">
+                                <input type="date" id="startDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
                             </div>
-
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <label for="endDate" class="fw-bold">End Date :</label>
-                                <input type="date" id="endDate" class="form-control form-control-sm">
+                                <input type="date" id="endDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
                             </div>
-
                             <div class="col-md-2">
                                 <label for="monthFilter" class="fw-bold">Select Month :</label>
                                 <select id="monthFilter" class="form-control form-control-sm">
@@ -315,12 +323,18 @@
                                     <option value="11">December</option>
                                 </select>
                             </div>
-
+                            <div class="col-md-2">
+                                <label class="fw-bold">Year :</label>
+                                <div class="d-flex gap-2">
+                                    <button id="prevYear" class="btn btn-outline-secondary btn-sm">&lt;</button>
+                                    <input type="number" id="yearFilter" class="form-control form-control-sm text-center" min="2000" max="2099" value="2025">
+                                    <button id="nextYear" class="btn btn-outline-secondary btn-sm">&gt;</button>
+                                </div>
+                            </div>
                             <div class="col-md-2 d-flex align-items-end gap-2">
                                 <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
                                 <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
                             </div>
-
                             <div class="col-md-2 d-flex align-items-end">
                                 <h6 id="recordCount">Total Records: 0</h6>
                             </div>
@@ -343,21 +357,25 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    {% if item.days_until is not None %}
-                                    {% if item.days_until < 0 %} <span class="badge-status badge-overdue">Overdue</span>
-                                        {% elif item.days_until == 0 %}
-                                        <span class="badge-status badge-today">Due Today</span>
-                                        {% elif item.days_until <= 10 %} <span class="badge-status badge-duesoon">Due Soon</span>
-                                            {% elif p.last_review_date and p.next_review_date and p.last_review_date >= p.next_review_date %}
-                                            <span class="badge-status badge-completed">Completed</span>
-                                            {% else %}
-                                            <span class="badge-status badge-scheduled">Scheduled</span>
-                                            {% endif %}
-                                            {% else %}
-                                            <span class="badge-status badge-scheduled">Scheduled</span>
-                                            {% endif %}
-                                </td>
+                                   {% if item.days_until is not None %}
 
+                                       {% if item.days_until < 0 %}
+                                           <span class="badge-status badge-overdue">Overdue</span>
+
+                                       {% elif item.days_until <= 10 %}
+                                           <span class="badge-status badge-duesoon">Due Soon</span>
+
+                                       {% elif p.last_review_date and p.next_review_date and p.last_review_date >= p.next_review_date %}
+                                           <span class="badge-status badge-completed">Completed</span>
+
+                                       {% else %}
+                                           <span class="badge-status badge-scheduled">Scheduled</span>
+                                       {% endif %}
+
+                                   {% else %}
+                                       <span class="badge-status badge-scheduled">Scheduled</span>
+                                   {% endif %}
+                                </td>
                                 <td>
                                     <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
                                     <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-outline-info">History</a>
@@ -391,79 +409,154 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    // -----------------------------
-    // FMEA Dashboard Values
-    // -----------------------------
     const total      = Number({{ total|default:0 }});
     const dueSoon    = Number({{ due_soon|default:0 }});
     const overdue    = Number({{ overdue|default:0 }});
     const completed  = Number({{ completed|default:0 }});
     const scheduled  = Math.max(0, total - (dueSoon + overdue + completed));
 
-    // ==========================
-    // NEW COLOR PALETTE (OPTION A)
-    // ==========================
     const palette = {
-        total:     "#DB2B39",
-        dueSoon:   "#29335C",
-        overdue:   "#F3A712",
+        total: "#DB2B39",
+        dueSoon: "#29335C",
+        overdue: "#F3A712",
         completed: "#F0CEA0",
-        extra:     "#534D41"  // unused but available
+        scheduled: "#534D41"
     };
 
-    // ==========================================================
-    // 1️⃣ STATUS BAR CHART — Using Highcharts Column (No Drilldown)
-    // ==========================================================
+    var table = $('#fmeatable').DataTable({
+        pageLength: 10,
+        ordering: true,
+        order: [[4, 'asc']],
+        columnDefs: [{ orderable: false, targets: -1 }]
+    });
+
+    $('#recordCount').text("Total Records: " + table.rows().count());
+
+
+    function extractDMY(dateStr) {
+        if (!dateStr) return null;
+        dateStr = dateStr.replace(/<[^>]*>/g, '').trim();
+        const m = dateStr.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+        if (!m) return null;
+        return new Date(m[3], m[2] - 1, m[1]);
+    }
+
+
+    $.fn.dataTable.ext.search.push(function (settings, data) {
+        if (settings.nTable.id !== "fmeatable") return true;
+
+        const start        = $('#startDate').val();
+        const end          = $('#endDate').val();
+        const monthFilter  = $('#monthFilter').val();
+        const yearFilter   = $('#yearFilter').val();
+        const statusFilter = $('#statusFilter').val();
+
+        const nextReview = extractDMY(data[4]);
+        const statusText = (data[6] || "").toLowerCase();
+
+        if (!nextReview) return false;
+
+        if (start) {
+            let s = extractDMY(start) || new Date(start);
+            s.setHours(0,0,0,0);
+            if (nextReview < s) return false;
+        }
+
+        if (end) {
+            let e = extractDMY(end) || new Date(end);
+            e.setHours(23,59,59,999);
+            if (nextReview > e) return false;
+        }
+
+        if (monthFilter !== "") {
+            if (nextReview.getMonth() !== parseInt(monthFilter)) return false;
+        }
+
+        if (yearFilter !== "" && yearFilter !== null) {
+            if (nextReview.getFullYear() !== parseInt(yearFilter)) return false;
+        }
+
+        // 🔥 STATUS FILTER (from charts)
+        if (statusFilter !== "" && statusFilter !== null) {
+            if (!statusText.includes(statusFilter.toLowerCase())) return false;
+        }
+
+        return true;
+    });
+
+
+    $('#filterBtn').click(function () {
+        table.draw();
+        $('#recordCount').text(
+            "Total Records: " + table.rows({ search: 'applied' }).count()
+        );
+    });
+
+    $('#clearBtn').click(function () {
+        $('#startDate').val('');
+        $('#endDate').val('');
+        $('#monthFilter').val('');
+        $('#yearFilter').val('');
+        $('#statusFilter').val('');  // reset chart filter
+
+        table.draw();
+        $('#recordCount').text("Total Records: " + table.rows().count());
+    });
+
+    table.on('draw', function () {
+        $('#recordCount').text(
+            "Total Records: " + table.rows({ search: 'applied' }).count()
+        );
+    });
+
+
+    $('#prevYear').click(function () {
+        let year = parseInt($('#yearFilter').val() || new Date().getFullYear());
+        if (year > 2000) $('#yearFilter').val(year - 1);
+    });
+
+    $('#nextYear').click(function () {
+        let year = parseInt($('#yearFilter').val() || new Date().getFullYear());
+        $('#yearFilter').val(year + 1);
+    });
+
+
     Highcharts.chart('statusBarChart', {
         chart: { type: 'column' },
         title: { text: 'Review Status' },
-
-        xAxis: {
-            type: 'category',
-            labels: { style: { fontSize: '14px' } }
-        },
-        yAxis: {
-            title: { text: 'Count' },
-            allowDecimals: false
-        },
-        credits: { enabled: false },
+        xAxis: { type: 'category' },
+        yAxis: { title: { text: 'Count' }, allowDecimals: false },
         legend: { enabled: false },
+        credits: { enabled: false },
 
         plotOptions: {
-            series: {
-                borderWidth: 0,
-                dataLabels: {
-                    enabled: true,
-                    style: {
-                        fontSize: '14px',
-                        fontWeight: 'bold'
-                    },
-                    format: '{point.y}'
-                }
-            }
+            series: { dataLabels: { enabled: true, format: '{point.y}' } }
         },
 
         series: [{
             name: 'Status',
-            colorByPoint: false,
             data: [
-                { name: 'Total',     y: total,     color: palette.total },
-                { name: 'Due Soon',  y: dueSoon,   color: palette.dueSoon },
-                { name: 'Overdue',   y: overdue,   color: palette.overdue },
-                { name: 'Completed', y: completed, color: palette.completed },
-            ]
-        }],
-
-        tooltip: {
-            pointFormat: '<b>{point.y}</b> items'
-        }
+                { name: 'Total',     y: total,     color: palette.total,     customStatus: "" },
+                { name: 'Due Soon',  y: dueSoon,   color: palette.dueSoon,   customStatus: "due soon" },
+                { name: 'Overdue',   y: overdue,   color: palette.overdue,   customStatus: "overdue" },
+                { name: 'Scheduled', y: scheduled, color: palette.scheduled, customStatus: "scheduled" },
+                { name: 'Completed', y: completed, color: palette.completed, customStatus: "completed" }
+            ],
+            point: {
+                events: {
+                    click: function () {
+                        $('#statusFilter').val(this.customStatus);
+                        table.draw();
+                        $('#recordCount').text(
+                            "Total Records: " + table.rows({ search: 'applied' }).count()
+                        );
+                    }
+                }
+            }
+        }]
     });
 
-
-    // ====================================================================
-    // 2️⃣ FAN-ANIMATED DONUT CHART — Using Highcharts Custom Pie Animation
-    // ====================================================================
-
+    // keep your exact animation
     (function (H) {
         H.seriesTypes.pie.prototype.animate = function (init) {
             const series = this,
@@ -474,60 +567,43 @@ document.addEventListener('DOMContentLoaded', function () {
 
             function fanAnimate(point, angle) {
                 const graphic = point.graphic,
-                      args = point.shapeArgs;
+                    args = point.shapeArgs;
 
                 if (graphic && args) {
-                    graphic.attr({
-                        start: angle,
-                        end: angle,
-                        opacity: 1
-                    }).animate({
-                        start: args.start,
-                        end: args.end
-                    }, {
-                        duration: animation.duration / points.length
-                    }, function () {
+                    graphic.attr({ start: angle, end: angle, opacity: 1 })
+                        .animate({ start: args.start, end: args.end },
+                        { duration: animation.duration / points.length },
+                        function () {
 
-                        if (points[point.index + 1]) {
-                            fanAnimate(points[point.index + 1], args.end);
-                        }
+                            if (points[point.index + 1]) {
+                                fanAnimate(points[point.index + 1], args.end);
+                            }
 
-                        if (point.index === points.length - 1) {
-                            series.dataLabelsGroup.animate({ opacity: 1 }, void 0, function () {
-                                points.forEach(p => p.opacity = 1);
-                                series.update({ enableMouseTracking: true }, false);
-                                chart.update({
-                                    plotOptions: {
-                                        pie: {
-                                            innerSize: '45%',
-                                            borderRadius: 8
+                            if (point.index === points.length - 1) {
+                                series.dataLabelsGroup.animate({ opacity: 1 }, void 0, function () {
+                                    points.forEach(p => p.opacity = 1);
+                                    series.update({ enableMouseTracking: true }, false);
+                                    chart.update({
+                                        plotOptions: {
+                                            pie: { innerSize: '45%', borderRadius: 8 }
                                         }
-                                    }
+                                    });
                                 });
-                            });
-                        }
-                    });
+                            }
+                        });
                 }
             }
 
-            if (init) {
-                points.forEach(p => p.opacity = 0);
-            } else {
-                fanAnimate(points[0], startAngleRad);
-            }
+            if (init) points.forEach(p => p.opacity = 0);
+            else fanAnimate(points[0], startAngleRad);
         };
     }(Highcharts));
-
 
     Highcharts.chart('statusDoughnut', {
         chart: { type: 'pie' },
         title: { text: 'Status Distribution' },
+        credits: { enabled: false },
 
-        tooltip: {
-            headerFormat: '',
-            pointFormat:
-                '<span style="color:{point.color}">●</span> {point.name}: <b>{point.y}</b>'
-        },
         plotOptions: {
             pie: {
                 allowPointSelect: true,
@@ -536,106 +612,43 @@ document.addEventListener('DOMContentLoaded', function () {
                     enabled: true,
                     format: '<b>{point.name}</b><br>{point.y}',
                     distance: 25
+                },
+                cursor: 'pointer',
+
+                point: {
+                    events: {
+                        click: function () {
+                            const map = {
+                                "Due Soon": "due soon",
+                                "Overdue": "overdue",
+                                "Completed": "completed",
+                                "Scheduled": "scheduled"
+                            };
+
+                            $('#statusFilter').val(map[this.name] || "");
+                            table.draw();
+
+                            $('#recordCount').text(
+                                "Total Records: " +
+                                table.rows({ search: 'applied' }).count()
+                            );
+                        }
+                    }
                 }
             }
         },
-        credits: { enabled: false },
+
         series: [{
-            enableMouseTracking: false,
             animation: { duration: 2000 },
+            enableMouseTracking: false,
             colorByPoint: false,
             data: [
                 { name: 'Due Soon',   y: dueSoon,   color: palette.dueSoon },
                 { name: 'Overdue',    y: overdue,   color: palette.overdue },
                 { name: 'Completed',  y: completed, color: palette.completed },
-                { name: 'Scheduled',  y: scheduled, color: palette.total }  // You can swap colors if needed
+                { name: 'Scheduled',  y: scheduled, color: palette.total }
             ]
         }]
-    });
-
-});
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    // ------------------ DATE PARSER (supports dd-mm-yyyy, dd/mm/yyyy) ------------------
-    function extractDMY(dateStr) {
-        if (!dateStr) return null;
-        dateStr = dateStr.replace(/<[^>]*>/g, '').trim();  // remove HTML
-
-        const m = dateStr.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
-        if (!m) return null;
-
-        return new Date(m[3], m[2] - 1, m[1]); // yyyy, mm, dd
-    }
-
-    // ------------------ INITIALISE DATATABLE ONCE ------------------
-    var table = $('#fmeatable').DataTable({
-        pageLength: 10,
-        lengthChange: true,
-        ordering: true,
-        order: [[4, 'asc']],   // Next Review Date column
-        columnDefs: [
-            { orderable: false, targets: -1 }  // disable last column ordering if actions exist
-        ]
-    });
-
-    // Set initial total count
-    $('#recordCount').text('Total Records: ' + table.rows().count());
-
-    // ------------------ CUSTOM FILTER (Date Range + Month Filter) ------------------
-    $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-
-        if (settings.nTable.id !== 'fmeatable') return true;
-
-        var start = $('#startDate').val();
-        var end = $('#endDate').val();
-        var monthFilter = $('#monthFilter').val(); // 0–11
-
-        var nextReview = extractDMY(data[4]);  // Next Review Date column
-
-        if (!nextReview) return false;
-
-        // ---- DATE RANGE FILTER ----
-        if (start) {
-            let s = new Date(start);
-            s.setHours(0,0,0,0);
-            if (nextReview < s) return false;
-        }
-
-        if (end) {
-            let e = new Date(end);
-            e.setHours(23,59,59,999);
-            if (nextReview > e) return false;
-        }
-
-        // ---- MONTH FILTER (JAN–DEC) ----
-        if (monthFilter !== "") {
-            if (nextReview.getMonth() !== parseInt(monthFilter)) {
-                return false;
-            }
-        }
-
-        return true;
-    });
-
-    // ------------------ FILTER BUTTON ------------------
-    $('#filterBtn').on('click', function () {
-        table.draw();
-        $('#recordCount').text("Total Records: " + table.rows({ search: 'applied' }).count());
-    });
-
-    // ------------------ CLEAR BUTTON ------------------
-    $('#clearBtn').on('click', function () {
-        $('#startDate').val('');
-        $('#endDate').val('');
-        $('#monthFilter').val('');
-        table.draw();
-        $('#recordCount').text("Total Records: " + table.rows().count());
-    });
-
-    // ------------------ UPDATE COUNT ON ANY DRAW ------------------
-    table.on('draw', function () {
-        $('#recordCount').text("Total Records: " + table.rows({ search: 'applied' }).count());
     });
 
 });

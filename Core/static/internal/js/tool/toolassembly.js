@@ -1,16 +1,11 @@
 document.addEventListener("DOMContentLoaded", function () {
-  // Initialize SlimSelect for the first tool dropdown
   new SlimSelect({ select: ".tool-select" });
 
   const container = document.getElementById("tool-container");
-  const toolOptions = `
-        <option value="">Select a Tool Name</option>
-        {% for tool in tools %}
-            <option value="{{ tool.id }}">{{ tool.tool_no }} - {{ tool.tool_name }}</option>
-        {% endfor %}
-    `;
 
-  // Add new tool row
+  // Read rendered options from hidden div
+  const toolOptions = document.getElementById("tool-options").innerHTML;
+
   document
     .getElementById("add-tool-btn")
     .addEventListener("click", function () {
@@ -18,23 +13,26 @@ document.addEventListener("DOMContentLoaded", function () {
       newRow.classList.add("row", "g-3", "align-items-end", "tool-row", "mb-3");
 
       newRow.innerHTML = `
-            <div class="col-md-10">
-                <label class="form-label fw-bold">Select a Tool Name:</label>
-                <select name="tools" class="form-control tool-select" required>
-                    ${toolOptions}
-                </select>
-            </div>
-            <div class="col-md-2 text-end">
-                <button type="button" class="btn btn-sm btn-danger remove-tool-btn">
-                    <i class="fas fa-trash"></i>
-                </button>
-            </div>
-        `;
+      <div class="col-md-10">
+          <label class="form-label fw-bold">Select an Element:</label>
+          <select name="tools" class="form-control tool-select" required>
+              ${toolOptions}
+          </select>
+      </div>
+      <div class="col-md-2 text-end">
+          <button type="button" class="btn btn-sm btn-danger remove-tool-btn">
+              <i class="fas fa-trash"></i>
+          </button>
+      </div>
+    `;
 
       container.appendChild(newRow);
+
+      // reinitialize SlimSelect
       new SlimSelect({ select: newRow.querySelector("select") });
     });
-
+});
+document.addEventListener("DOMContentLoaded", function () {
   // Remove tool row with confirmation
   container.addEventListener("click", function (e) {
     if (e.target.closest(".remove-tool-btn")) {

@@ -15,13 +15,11 @@ from django.db.models import Count
 def dashboard(request):
     today = timezone.now().date()
 
-    # Current month range
-    first_day = today.replace(day=1)
-    last_day = first_day.replace(month=first_day.month % 12 + 1, day=1) - timedelta(
-        days=1
-    )
+    start = request.GET.get("start")
+    end = request.GET.get("end")
+    month = request.GET.get("month")  # 0–11
+    year = request.GET.get("year")  # YYYY
 
-    # Status counts
     upcoming = today + timezone.timedelta(days=10)
     total = FMEAPart.objects.count()
     due_soon = FMEAPart.objects.filter(
@@ -32,12 +30,11 @@ def dashboard(request):
         last_review_date__gte=F("next_review_date")
     ).count()
 
-    # Daily completed count for current month
     daily_completed = (
         FMEAPart.objects.filter(
             last_review_date__month=today.month,
             last_review_date__year=today.year,
-            last_review_date__gte=F("next_review_date"),  # only completed
+            last_review_date__gte=F("next_review_date"),
         )
         .annotate(day=TruncDate("last_review_date"))
         .values("day")
@@ -45,18 +42,39 @@ def dashboard(request):
         .order_by("day")
     )
 
-    # Process into two arrays (labels & values)
     dates = [entry["day"].strftime("%Y-%m-%d") for entry in daily_completed]
     counts = [entry["count"] for entry in daily_completed]
 
-    # Existing parts list
-    parts = FMEAPart.objects.all().order_by("next_review_date")
+    parts = FMEAPart.objects.all()
+
+    # Start Date filter
+    if start:
+        parts = parts.filter(next_review_date__gte=start)
+
+    # End Date filter
+    if end:
+        parts = parts.filter(next_review_date__lte=end)
+
+    # Month + Year filter
+    if month != "" and month is not None and year:
+        # month comes as 0-11, Django expects 1-12
+        parts = parts.filter(
+            next_review_date__month=int(month) + 1,
+            next_review_date__year=int(year),
+        )
+    elif year:  # If only year is selected
+        parts = parts.filter(next_review_date__year=int(year))
+
+    # Sorting
+    parts = parts.order_by("next_review_date")
+
     parts_with_days = []
     for p in parts:
         if p.next_review_date:
             days_until = (p.next_review_date - today).days
         else:
             days_until = None
+
         parts_with_days.append({"part": p, "days_until": days_until})
 
     return render(
@@ -71,6 +89,11 @@ def dashboard(request):
             "today": today,
             "daily_labels": dates,
             "daily_counts": counts,
+            # Send filters back to template (optional)
+            "start": start,
+            "end": end,
+            "month": month,
+            "year": year,
         },
     )
 
@@ -170,29 +193,62 @@ def delete_part(request, part_id):
 
 @login_required
 def completed_reviews(request):
+
+    start = request.GET.get("start")  # yyyy-mm-dd
+    end = request.GET.get("end")  # yyyy-mm-dd
+    month = request.GET.get("month")  # 0–11
+
     completed_history = []
 
-    # get all parts
     for part in FMEAPart.objects.all():
 
-        # get history for each
         history = list(part.history.all().order_by("created_at"))
 
-        # skip if no history or only initial entry
         if len(history) <= 1:
             continue
 
-        # remove the initial entry
-        actual_reviews = history[1:]  # starting from second entry
+        # Exclude initial entry
+        actual_reviews = history[1:]
 
-        # add to final list
         completed_history.extend(actual_reviews)
 
-    # order all reviews by latest review date
-    completed_history.sort(key=lambda x: x.review_date, reverse=True)
+    filtered_reviews = []
+
+    for review in completed_history:
+
+        rd = review.review_date  # datetime/date object
+        if not rd:
+            continue
+
+        # Start date filter
+        if start:
+            if rd < datetime.strptime(start, "%Y-%m-%d").date():
+                continue
+
+        # End date filter
+        if end:
+            if rd > datetime.strptime(end, "%Y-%m-%d").date():
+                continue
+
+        # Month filter
+        if month not in ("", None):
+            if rd.month != (int(month) + 1):  # month +1 because Django uses 1–12
+                continue
+
+        filtered_reviews.append(review)
+
+    # Sort final results
+    filtered_reviews.sort(key=lambda x: x.review_date, reverse=True)
 
     return render(
-        request, "FMEA/completed_records.html", {"completed": completed_history}
+        request,
+        "FMEA/completed_records.html",
+        {
+            "completed": filtered_reviews,
+            "start": start,
+            "end": end,
+            "month": month,
+        },
     )
 
 

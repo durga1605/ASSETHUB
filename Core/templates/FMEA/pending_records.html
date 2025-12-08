@@ -2,15 +2,19 @@
 {% load static %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/FMEA/pending_records.css' %}">
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
+
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">Pending Reviews</h5>
                     <a href="{% url 'fmea_dashboard' %}" class="btn btn-white btn-sm">Back to Dashboard</a>
                 </div>
+
                 <div class="card-body">
+                    <!-- TABLE -->
                     <div class="table-responsive">
                         <table id="pendingrecords" class="table table-striped table-hover">
                             <thead>
@@ -24,17 +28,19 @@
                                 </tr>
                             </thead>
                             <div class="row mb-3 p-3">
-                                <div class="col-md-3">
-                                    <label for="startDate" class="fw-bold">Start Date :</label>
+
+                                <div class="col-md-2">
+                                    <label class="fw-bold">Start Date</label>
                                     <input type="date" id="startDate" class="form-control form-control-sm">
                                 </div>
 
-                                <div class="col-md-3">
-                                    <label for="endDate" class="fw-bold">End Date :</label>
+                                <div class="col-md-2">
+                                    <label class="fw-bold">End Date</label>
                                     <input type="date" id="endDate" class="form-control form-control-sm">
                                 </div>
+
                                 <div class="col-md-2">
-                                    <label for="monthFilter" class="fw-bold">Month :</label>
+                                    <label class="fw-bold">Month</label>
                                     <select id="monthFilter" class="form-select form-select-sm">
                                         <option value="">All</option>
                                         <option value="0">January</option>
@@ -51,19 +57,33 @@
                                         <option value="11">December</option>
                                     </select>
                                 </div>
-                                <div class="col-md-4 d-flex align-items-end gap-2">
+
+                                <!-- YEAR FILTER -->
+                                <div class="col-md-2">
+                                    <label class="fw-bold">Year</label>
+                                    <div class="d-flex gap-2">
+                                        <button id="prevYear" class="btn btn-outline-secondary btn-sm">&lt;</button>
+                                        <input type="number" id="yearFilter" class="form-control form-control-sm text-center" min="2000" max="2099" value="">
+                                        <button id="nextYear" class="btn btn-outline-secondary btn-sm">&gt;</button>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-2 d-flex align-items-end gap-2 mt-2">
                                     <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
                                     <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
                                     <h6 id="recordCount" class="ms-2">Total Records: {{ pending|length }}</h6>
                                 </div>
                             </div>
+
                             <tbody>
                                 {% for p in pending %}
                                 <tr>
                                     <td>{{ p.part_no }}</td>
                                     <td>{{ p.part_description }}</td>
-                                    <td>{{ p.last_review_date }}</td>
-                                    <td>{{ p.next_review_date }}</td>
+                                    <td>{{ p.last_review_date|date:"Y-m-d" }}</td>
+                                    <td>{{ p.next_review_date|date:"Y-m-d" }}</td>
                                     <td>{{ p.comments }}</td>
                                     <td>
                                         <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-info">History</a>
@@ -78,78 +98,97 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <h6 class="mt-2" id="recordCount">Total Records: {{ pending|length }}</h6>
+
                 </div>
             </div>
+
         </div>
     </div>
 </div>
+
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
 <script>
     $(document).ready(function () {
 
-        // Initialize DataTable once
+        // YEAR NAVIGATION
+        $('#prevYear').click(function () {
+            let y = parseInt($('#yearFilter').val() || new Date().getFullYear());
+            if (y > 2000) $('#yearFilter').val(y - 1);
+        });
+
+        $('#nextYear').click(function () {
+            let y = parseInt($('#yearFilter').val() || new Date().getFullYear());
+            $('#yearFilter').val(y + 1);
+        });
+
+        // INIT DATATABLE
         var table = $("#pendingrecords").DataTable({
             pageLength: 10,
             ordering: true
         });
 
-        // Custom filter logic
-        $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+        // FILTER LOGIC
+        $.fn.dataTable.ext.search.push(function (settings, data) {
 
             if (settings.nTable.id !== "pendingrecords") return true;
 
-            var startVal = $('#startDate').val();
-            var endVal = $('#endDate').val();
-            var monthVal = $('#monthFilter').val();
+            let startVal = $('#startDate').val();
+            let endVal = $('#endDate').val();
+            let monthVal = $('#monthFilter').val();
+            let yearVal = $('#yearFilter').val();
 
-            var dateStr = data[ 3 ]; // Next Review Date column
-            if (!dateStr) return false;
+            // Next Review Date column
+            let dateStr = data[ 3 ];
+            let nextReview = new Date(dateStr);
 
-            var nextReview = new Date(dateStr);
             if (isNaN(nextReview)) return false;
 
-            // Start date filter
             if (startVal) {
                 let s = new Date(startVal);
-                s.setHours(0, 0, 0, 0);
                 if (nextReview < s) return false;
             }
 
-            // End date filter
             if (endVal) {
                 let e = new Date(endVal);
-                e.setHours(23, 59, 59, 999);
                 if (nextReview > e) return false;
             }
 
-            // Month filter
             if (monthVal !== "") {
-                if (nextReview.getMonth() != parseInt(monthVal)) return false;
+                if (nextReview.getMonth() !== parseInt(monthVal)) return false;
+            }
+
+            // YEAR FILTER
+            if (yearVal !== "" && yearVal !== null) {
+                if (nextReview.getFullYear() !== parseInt(yearVal)) return false;
             }
 
             return true;
         });
 
-        // Filter button
-        $('#filterBtn').on('click', function () {
+        // APPLY FILTER
+        $('#filterBtn').click(function () {
             table.draw();
             $("#recordCount").text("Total Records: " + table.rows({ search: 'applied' }).count());
         });
 
-        // Clear button
-        $('#clearBtn').on('click', function () {
+        // CLEAR FILTER
+        $('#clearBtn').click(function () {
             $('#startDate').val('');
             $('#endDate').val('');
             $('#monthFilter').val('');
+            $('#yearFilter').val('');
             table.draw();
             $("#recordCount").text("Total Records: " + table.rows().count());
         });
 
-        // Initial count
+        // INITIAL COUNT
         $("#recordCount").text("Total Records: " + table.rows().count());
 
     });
 </script>
 
-{% endblock body%}
+{% endblock body %}
