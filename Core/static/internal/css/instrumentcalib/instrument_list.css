@@ -1,3 +1,7 @@
 .Background {
     background: linear-gradient(90deg, #001f3f, #003366);
 }
+
+.flatpickr-calendar {
+    z-index: 99999 !important;
+}

@@ -31,7 +31,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const formatted = date.toISOString().split("T")[0];
       calibrationDateInput.value = formatted;
-    } else {
+    }
+    else {
       calibrationDateInput.value = "";
     }
   }

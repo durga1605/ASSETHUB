@@ -3,6 +3,7 @@
 
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/instrument_list.css' %}">
+<link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 
 <div class="container">
     <div class="row justify-content-center">
@@ -22,9 +23,30 @@
                                 <th class="fs-6">Purchase date</th>
                                 <th class="FS-6">Calibration Frequency</th>
                                 <th class="fs-6">Next Calibration</th>
+                                <th class="fs-6">Status</th>
                                 <th class="fs-6">Actions</th>
                             </tr>
                         </thead>
+                        <div class="row mb-5">
+                            <div class="col-md-2">
+                                <label class="fw-bold">Start Date</label>
+                                <input type="text" id="start_date" class="form-control form-control-sm" placeholder="Select start date">
+                            </div>
+
+                            <div class="col-md-2">
+                                <label class="fw-bold">End Date</label>
+                                <input type="text" id="end_date" class="form-control form-control-sm" placeholder="Select end date">
+                            </div>
+
+                            <div class="col-md-2 d-flex align-items-end gap-2">
+                                <button id="applyFilter" class="btn btn-primary btn-sm w-50">Filter</button>
+                                <button id="clearFilter" class="btn btn-secondary btn-sm w-50">Clear</button>
+                            </div>
+
+                            <div class="col-md-3 d-flex align-items-end">
+                                <h6 id="record_count" class="m-0">0 / 0</h6>
+                            </div>
+                        </div>
 
                         <tbody>
                             {% for i in instruments %}
@@ -47,8 +69,20 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <!-- <a href="{% url 'calibrate_instrument' i.id %}" class="btn btn-sm btn-primary">Calibrate</a> -->
-                                    <a href="{% url 'instrument_history' i.id %}" class="btn btn-sm btn-secondary">History</a>
+                                    {% if i.status == "Overdue" %}
+                                    <span class="badge bg-danger">Overdue</span>
+                                    {% elif i.status == "Due Soon" %}
+                                    <span class="badge bg-warning text-dark">Due Soon</span>
+                                    {% elif i.status == "Scheduled" %}
+                                    <span class="badge bg-success">Scheduled</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">No Record</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="d-flex align-items-end gap-2">
+                                    <a href="{% url 'calibrate_instrument' i.id %}" class="btn btn-sm btn-info">Calibrate</a>
+                                    <a href="{% url 'instrument_history' i.id %}" class="btn btn-sm btn-warning">History</a>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -61,7 +95,63 @@
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/js/instrumentcalib/instrument_list.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+<script>
+    $(document).ready(function () {
+
+        // Initialize DataTable
+        var table = $("#instrumentTable").DataTable({
+            ordering: true
+        });
+
+        // Initialize Flatpickr
+        flatpickr("#start_date", { dateFormat: "Y-m-d" });
+        flatpickr("#end_date", { dateFormat: "Y-m-d" });
+
+        // ----------- Apply Filter -----------
+        $("#applyFilter").on("click", function () {
+            var start = $("#start_date").val();
+            var end = $("#end_date").val();
+
+            table.rows().every(function () {
+                var row = this.node();
+                var next = $(row).find("td:eq(4)").text().trim(); // Next Calibration column
+
+                var visible = true;
+
+                if (next === "No Record" || next === "") {
+                    next = null;
+                }
+
+                if (start && next && next < start) visible = false;
+                if (end && next && next > end) visible = false;
+
+                this.visible(visible);
+            });
+
+            updateCount();
+        });
+
+        // ----------- Clear Filter -----------
+        $("#clearFilter").on("click", function () {
+            $("#start_date").val("");
+            $("#end_date").val("");
+
+            table.rows().every(function () {
+                this.visible(true);
+            });
+
+            updateCount();
+        });
+
+        function updateCount() {
+            let total = table.rows().count();
+            let filtered = table.rows({ filter: "applied" }).count();
+            $("#record_count").text(filtered + " / " + total);
+        }
+        updateCount();
+    });
+</script>
 
 {% endblock body %}

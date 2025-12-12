@@ -131,30 +131,29 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 
-$(document).ready(function() {
-
+$(document).ready(function () {
   // Show QR modal
-  $(document).on('click', '.qr-icon', function() {
-    const id = $(this).data('id');
-    const src = $(this).data('src');
+  $(document).on("click", ".qr-icon", function () {
+    const id = $(this).data("id");
+    const src = $(this).data("src");
 
     // Update image and text
-    $('#qrImage').attr('src', src);
-    $('#qrAssetId').text(id);
+    $("#qrImage").attr("src", src);
+    $("#qrAssetId").text(id);
 
     // Update modal buttons dynamically
-    $('#printQR').data('asset-id', id);
-    $('#downloadQR').data('asset-id', id);
-    $('#downloadQR').data('filename', id + '_QR.png');
+    $("#printQR").data("asset-id", id);
+    $("#downloadQR").data("asset-id", id);
+    $("#downloadQR").data("filename", id + "_QR.png");
 
-    $('#qrModal').modal('show');
+    $("#qrModal").modal("show");
   });
 
   // Print QR with Asset ID
-  $('#printQR').click(function() {
-    const qrSrc = $('#qrImage').attr('src');
-    const assetId = $(this).data('asset-id');
-    const printWindow = window.open('', '', 'height=400,width=400');
+  $("#printQR").click(function () {
+    const qrSrc = $("#qrImage").attr("src");
+    const assetId = $(this).data("asset-id");
+    const printWindow = window.open("", "", "height=400,width=400");
     printWindow.document.write(`
       <div style="text-align:center; font-family:Arial;">
         <img src="${qrSrc}" width="200" height="200"><br>
@@ -167,18 +166,18 @@ $(document).ready(function() {
   });
 
   // Download QR with Asset ID as filename
-  $('#downloadQR').click(function() {
-    const qrImg = $('#qrImage')[0]; // your QR image element
-    const assetId = $(this).data('asset-id');
+  $("#downloadQR").click(function () {
+    const qrImg = $("#qrImage")[0]; // your QR image element
+    const assetId = $(this).data("asset-id");
 
     if (!qrImg) {
-        alert("QR image not found!");
-        return;
+      alert("QR image not found!");
+      return;
     }
 
     // Create canvas
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
 
     canvas.width = qrImg.naturalWidth;
     canvas.height = qrImg.naturalHeight + 40; // extra space for text
@@ -193,10 +192,9 @@ $(document).ready(function() {
     ctx.fillText(assetId, canvas.width / 2, canvas.height - 10);
 
     // Trigger download
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
     link.download = `${assetId}_QR.png`;
     link.click();
-});
-
+  });
 });

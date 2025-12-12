@@ -16,34 +16,29 @@
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">Add Instrument</h5>
                 </div>
-
                 <div class="card-body">
                     <form method="POST" id="assetForm">
                         {% csrf_token %}
 
                         <div class="row g-3 align-items-end">
-
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Instrument Name</label>
                                     <input type="text" autocomplete="off" name="name" class="form-control" placeholder="Enter Instrument Name" required>
                                 </div>
                             </div>
-
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Instrument ID</label>
                                     <input type="text" autocomplete="off" name="instrument_id" class="form-control" placeholder="Enter Instrument ID" required>
                                 </div>
                             </div>
-
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Purchase Date</label>
                                     <input type="date" autocomplete="off" name="purchase_date" id="purchase_date" class="form-control" placeholder="Select Purchase Date" required>
                                 </div>
                             </div>
-
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Calibration Frequency</label>
@@ -57,13 +52,11 @@
                                     </div>
                                 </div>
                             </div>
-
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <input type="hidden" name="calibration_date" id="calibration_date" class="form-control" readonly>
                                 </div>
                             </div>
-
                         </div>
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">
@@ -71,10 +64,8 @@
                                 <button type="reset" class="btn btn-danger">Cancel</button>
                             </div>
                         </div>
-
                     </form>
                 </div>
-
             </div>
         </div>
     </div>

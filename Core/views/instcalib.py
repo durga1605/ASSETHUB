@@ -1,7 +1,7 @@
 import calendar
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
-from datetime import timedelta
+from datetime import timedelta, date
 from ..models import Instrument, CalibrationRecord, AssetLogs
 from django.contrib import messages
 from django.http import JsonResponse
@@ -17,6 +17,22 @@ def instrument_list(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c"]:
         instruments = Instrument.objects.all()
+
+        today = date.today()
+        due_soon_limit = today + timedelta(days=10)
+
+        for inst in instruments:
+            next_date = inst.next_calibration_date()  # CALL METHOD
+
+            if not next_date:
+                inst.status = "No Record"
+            elif next_date < today:
+                inst.status = "Overdue"
+            elif today <= next_date <= due_soon_limit:
+                inst.status = "Due Soon"
+            else:
+                inst.status = "Scheduled"
+
         return render(
             request,
             "instrumentcalib/instrument_list.html",
