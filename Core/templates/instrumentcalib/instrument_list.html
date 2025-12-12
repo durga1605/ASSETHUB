@@ -53,7 +53,7 @@
                             <tr>
                                 <td>{{ i.instrument_id }}</td>
                                 <td>{{ i.name }}</td>
-                                <td>{{ i.purchase_date }}</td>
+                                <td>{{ i.purchase_date|date:"d-m-Y" }}</td>
                                 <td>
                                     {{ i.calibration_frequency }}
                                     {% if i.calibration_unit == 'days' %} Day(s)
@@ -63,7 +63,7 @@
                                 </td>
                                 <td>
                                     {% if i.next_calibration_date %}
-                                    {{ i.next_calibration_date }}
+                                    {{ i.next_calibration_date|date:"d-m-Y" }}
                                     {% else %}
                                     <span class="text-muted">No Record</span>
                                     {% endif %}

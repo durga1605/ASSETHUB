@@ -29,7 +29,9 @@
                                 <label for="operatorQR" class="fw-extrabold">Operator QR Code</label>
                                 <div class="d-flex">
                                     <input type="text" class="form-control me-2" id="operatorQR" placeholder="Scan or enter Operator ID" required />
-                                    <button type="button" class="btn btn-sm btn-outline-secondary " id="scanOperatorBtn">📷</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="scanOperatorBtn">
+                                        <i class="fas fa-qrcode"></i>
+                                    </button>
                                 </div>
                             </div>
 
@@ -38,20 +40,18 @@
                                 <label for="machineQR" class="fw-extrabold">Machine QR Code</label>
                                 <div class="d-flex">
                                     <input type="text" class="form-control me-2" id="machineQR" placeholder="Scan or enter Machine ID" required />
-                                    <button type="button" class="btn btn-sm btn-outline-secondary " id="scanMachineBtn">📷</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="scanMachineBtn">
+                                        <i class="fas fa-qrcode"></i>
+                                    </button>
                                 </div>
                             </div>
                             <div class="col-md-4 mb-3 d-flex align-items-end">
                                 <button class="btn btn-primary" id="proceedBtn">Proceed</button>
                             </div>
                         </div>
-
-                        <!-- Scanner Container -->
-                        <div id="qr-reader" style="width: 300px; display: none;"></div>
-
-
                     </div>
                 </div>
+
 
                 <!-- Checklist Form -->
                 <form id="checklistForm" method="POST" enctype="multipart/form-data" action="{% url 'submit_checklist' %}" style="display: none;">
@@ -83,18 +83,15 @@
                     </button>
                 </div>
             </div>
-
+            <div class="text-center">
+                <div id="qr-reader" style="width: 100%; max-width: 350px;height: 300px; display: none;"></div>
+            </div>
         </div>
     </div>
 </div>
 
-<script src="{% static 'internal/js/checklistoperator/checklistoperator.js' %}"></script>
+<script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-<script src="{% static 'internal/plugin/html5-qrcode.js' %}"></script>
-
-
-
-
-
+<script src="{% static 'internal/js/checklistoperator/checklistoperator.js' %}"></script>
 
 {% endblock body%}

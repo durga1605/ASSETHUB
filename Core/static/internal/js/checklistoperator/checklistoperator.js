@@ -238,6 +238,58 @@ document.addEventListener("DOMContentLoaded", function () {
       if (file) previewImage(file, `preview_${index}`);
     };
   };
-
-  
 });
+
+let html5Qr;
+
+document.getElementById("scanOperatorBtn").addEventListener("click", () => {
+  startScanner("operatorQR");
+});
+
+document.getElementById("scanMachineBtn").addEventListener("click", () => {
+  startScanner("machineQR");
+});
+
+function startScanner(targetInputId) {
+  const scannerBox = document.getElementById("qr-reader");
+  scannerBox.style.display = "block";
+
+  // IMPORTANT — reset the container before starting scanner
+  scannerBox.innerHTML = "";
+
+  if (html5Qr) {
+    html5Qr.stop().then(() => {
+      html5Qr.clear();
+      launchScanner(targetInputId);
+    });
+  } else {
+    launchScanner(targetInputId);
+  }
+}
+
+function launchScanner(targetInputId) {
+  html5Qr = new Html5Qrcode("qr-reader");
+
+  html5Qr
+    .start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 250 },
+      },
+      (decodedText) => {
+        document.getElementById(targetInputId).value = decodedText;
+
+        html5Qr.stop();
+        html5Qr.clear();
+
+        document.getElementById("qr-reader").style.display = "none";
+      },
+      (err) => {
+        console.log("QR scan error: ", err);
+      }
+    )
+    .catch((err) => {
+      alert("Camera access failed: " + err);
+    });
+}

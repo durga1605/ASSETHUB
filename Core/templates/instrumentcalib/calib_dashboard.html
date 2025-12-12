@@ -138,7 +138,7 @@
                                     {% for i in overdue %}
                                     <tr>
                                         <td>{{ i.instrument.instrument_id }}</td>
-                                        <td>{{ i.next_due }}</td>
+                                        <td>{{ i.next_due|date:"d-m-Y" }}</td>
                                     </tr>
                                     {% empty %}
                                     <tr>
