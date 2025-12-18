@@ -7,7 +7,6 @@
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
-
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">History for {{ instrument.instrument_id }}</h5>
@@ -22,7 +21,10 @@
                                     <th>Date</th>
                                     <th>Calibrated By</th>
                                     <th>Status</th>
+                                    <th>Comments</th>
                                     <th>Certificate</th>
+                                    <th>Master Details</th>
+                                    <th>Master Files</th>
                                     <th>Next Calibration</th>
                                 </tr>
                             </thead>
@@ -33,14 +35,44 @@
                                     <td>{{ rec.date }}</td>
                                     <td>{{ rec.calibrated_by }}</td>
                                     <td>
-                                        <span class="badge" style="background-color: {{ rec.badge_color }};">
+                                        <span class="badge
+                                            {% if rec.status == 'FAIL' %}bg-danger
+                                            {% elif rec.status == 'PASS' %}bg-success
+                                            {% else %}bg-warning{% endif %}">
                                             {{ rec.status }}
                                         </span>
                                     </td>
+                                    <td>{{ rec.comments }}</td>
                                     <td>
                                         {% if rec.certificate %}
                                         <a href="{{ rec.certificate.url }}" target="_blank">Download</a>
                                         {% else %} - {% endif %}
+                                    </td>
+                                    <td>
+                                        {% with rec.calibrationmasterdetail_set.all as details %}
+                                        {% if details %}
+                                        <ul class="mb-0 ps-3">
+                                            {% for d in details %}
+                                            <li>{{ d.detail }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        {% with rec.calibrationmasterfile_set.all as files %}
+                                        {% if files %}
+                                        {% for f in files %}
+                                        <a href="{{ f.file.url }}" target="_blank" class="d-block">
+                                            📄 File {{ forloop.counter }}
+                                        </a>
+                                        {% endfor %}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                        {% endwith %}
                                     </td>
                                     <td>{{ rec.next_calibration_date }}</td>
                                 </tr>
@@ -49,9 +81,7 @@
                         </table>
                     </div>
                 </div>
-
             </div>
-
         </div>
     </div>
 </div>

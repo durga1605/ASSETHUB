@@ -2,7 +2,13 @@ import calendar
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from datetime import timedelta, date
-from ..models import Instrument, CalibrationRecord, AssetLogs
+from ..models import (
+    Instrument,
+    CalibrationRecord,
+    AssetLogs,
+    CalibrationMasterDetail,
+    CalibrationMasterFile,
+)
 from django.contrib import messages
 from django.http import JsonResponse
 from django.db.models import Count
@@ -59,8 +65,9 @@ def add_instrument(request):
             Instrument.objects.create(
                 instrument_id=inst_id,
                 name=request.POST.get("name"),
+                part_number=request.POST.get("part_number"),
                 purchase_date=request.POST.get("purchase_date"),
-                # Correct field names
+                issued_location=request.POST.get("issued_location"),
                 calibration_frequency=request.POST.get("frequency"),
                 calibration_unit=request.POST.get("calibration_unit"),
             )
@@ -75,65 +82,74 @@ def add_instrument(request):
         return redirect("signin")
 
 
-@login_required(login_url="signin")
-def upcoming_calibration(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
-        today = timezone.now().date()
-        next_30 = today + timedelta(days=30)
+# @login_required(login_url="signin")
+# def upcoming_calibration(request):
+#     user_role = Employee.objects.get(employee_code=request.user).role.role_id
+#     if user_role in ["1", "2", "3a", "3b", "3c"]:
+#         today = timezone.now().date()
+#         next_30 = today + timedelta(days=30)
 
-        instruments = Instrument.objects.all()
+#         instruments = Instrument.objects.all()
 
-        upcoming = []
-        overdue = []
+#         upcoming = []
+#         overdue = []
 
-        for inst in instruments:
+#         for inst in instruments:
 
-            # Always use the dynamically calculated date
-            next_date = inst.next_calibration_date()
+#             # Always use the dynamically calculated date
+#             next_date = inst.next_calibration_date()
 
-            # Skip missing values
-            if not next_date:
-                continue
+#             # Skip missing values
+#             if not next_date:
+#                 continue
 
-            # Safety: ensure it's a date, not datetime
-            if hasattr(next_date, "date"):
-                next_date = next_date.date()
+#             # Safety: ensure it's a date, not datetime
+#             if hasattr(next_date, "date"):
+#                 next_date = next_date.date()
 
-            # Categorize
-            if next_date < today:
-                overdue.append({"instrument": inst, "next_date": next_date})
-            elif today <= next_date <= next_30:
-                upcoming.append({"instrument": inst, "next_date": next_date})
+#             # Categorize
+#             if next_date < today:
+#                 overdue.append({"instrument": inst, "next_date": next_date})
+#             elif today <= next_date <= next_30:
+#                 upcoming.append({"instrument": inst, "next_date": next_date})
 
-        context = {
-            "upcoming": upcoming,
-            "overdue": overdue,
-        }
-        return render(request, "instrumentcalib/upcoming_calib.html", context)
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+#         context = {
+#             "upcoming": upcoming,
+#             "overdue": overdue,
+#         }
+#         return render(request, "instrumentcalib/upcoming_calib.html", context)
+#     else:
+#         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+#         logout(request)
+#         return redirect("signin")
 
 
 @login_required(login_url="signin")
 def calibrate_instrument(request, inst_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
+
     if user_role in ["1", "2", "3a", "3b", "3c"]:
         instrument = get_object_or_404(Instrument, id=inst_id)
 
         if request.method == "POST":
-            CalibrationRecord.objects.create(
+
+            calibration = CalibrationRecord.objects.create(
                 instrument=instrument,
                 calibrated_by=request.POST.get("calibrated_by"),
                 calibration_location=request.POST.get("location"),
-                master_details=request.POST.get("master_details"),
-                master_file=request.FILES.get("master_file"),
                 certificate=request.FILES.get("certificate"),
                 status=request.POST.get("status"),
+                comments=request.POST.get("comments"),
                 date=request.POST.get("date"),
             )
+
+            for detail in request.POST.getlist("master_details[]"):
+                CalibrationMasterDetail.objects.create(
+                    calibration=calibration, detail=detail
+                )
+
+            for f in request.FILES.getlist("master_files[]"):
+                CalibrationMasterFile.objects.create(calibration=calibration, file=f)
 
             return redirect("instrument_history", inst_id=instrument.id)
 
@@ -142,8 +158,9 @@ def calibrate_instrument(request, inst_id):
             "instrumentcalib/calibrate_instrument.html",
             {"instrument": instrument},
         )
+
     else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+        AssetLogs.log(request, "2", "Unauthorized access to calibrate_instrument")
         logout(request)
         return redirect("signin")
 
@@ -153,9 +170,7 @@ def instrument_history(request, inst_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c"]:
         instrument = get_object_or_404(Instrument, id=inst_id)
-        history = instrument.calibrationrecord_set.exclude(status="FAIL").order_by(
-            "-date"
-        )
+        history = instrument.calibrationrecord_set.all().order_by("-date")
         return render(
             request,
             "instrumentcalib/history.html",

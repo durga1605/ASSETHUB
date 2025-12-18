@@ -393,6 +393,7 @@ class MetallurgyTicket(models.Model):
     batch_qty_scale = models.CharField(
         max_length=5, choices=BATCH_QTY_CHOICE, default="Kg's"
     )
+    material_grade = models.CharField(max_length=100, null=True, blank=True)
     customer_email = models.EmailField(null=True, blank=True)
     result = models.CharField(max_length=55, default="OK")
     inspected_by = models.CharField(max_length=100)
@@ -543,7 +544,10 @@ class Instrument(models.Model):
     instrument_id = models.CharField(max_length=50, unique=True)
     name = models.CharField(max_length=200, null=True)
     purchase_date = models.DateField()
-
+    part_number = models.CharField(
+        max_length=100, null=True, blank=True, help_text="Enter part number"
+    )
+    issued_location = models.CharField(max_length=200, null=True, blank=True)
     calibration_frequency = models.PositiveIntegerField(
         help_text="Enter frequency value"
     )
@@ -591,14 +595,12 @@ class CalibrationRecord(models.Model):
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
     calibrated_by = models.CharField(max_length=200, null=True)
     calibration_location = models.CharField(max_length=200, null=True)
-    master_details = models.CharField(max_length=200, null=True, default=True)
-
-    master_file = models.FileField(upload_to="masters/", null=True, blank=True)
     certificate = models.FileField(upload_to="certificates/", null=True, blank=True)
 
     status = models.CharField(
         max_length=10, choices=STATUS_CHOICES, null=True, default=True
     )
+    comments = models.TextField(blank=True, null=True)
     date = models.DateField(default=timezone.now)
     next_calibration_date = models.DateField(blank=True, null=True)
 
@@ -629,6 +631,26 @@ class CalibrationRecord(models.Model):
         )
 
 
+class CalibrationMasterDetail(models.Model):
+    calibration = models.ForeignKey(
+        CalibrationRecord, on_delete=models.CASCADE, related_name="master_details_list"
+    )
+    detail = models.CharField(max_length=255)
+
+    def __str__(self):
+        return self.detail
+
+
+class CalibrationMasterFile(models.Model):
+    calibration = models.ForeignKey(
+        CalibrationRecord, on_delete=models.CASCADE, related_name="master_files"
+    )
+    file = models.FileField(upload_to="calibration/master_files/")
+
+    def __str__(self):
+        return self.file.name
+
+
 class FMEAPart(models.Model):
     FREQUENCY_UNIT_CHOICES = (
         ("days", "Days"),
@@ -650,6 +672,7 @@ class FMEAPart(models.Model):
         User, on_delete=models.SET_NULL, null=True, blank=True
     )
     updated_at = models.DateTimeField(auto_now=True)
+    completed_cycles = models.PositiveIntegerField(default=0)
 
     def save(self, *args, **kwargs):
         if self.last_review_date and self.frequency_number and self.frequency_unit:

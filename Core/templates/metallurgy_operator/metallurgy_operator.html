@@ -52,6 +52,9 @@
                             <td><strong>Process</strong>: {{ ticket.process }}</td>
                             <td><strong>Inspected Date</strong>: {{ today|date:"Y-m-d" }}</td>
                         </tr>
+                        <tr>
+                            <td><strong>Material Grade</strong>: {{ ticket.material_grade }}</td>
+                        </tr>
                     </table>
 
                     <br>
@@ -915,12 +918,18 @@
         window.addEventListener('load', updateDispositionColor);
     }
     function updateSummaryValues() {
-        const surfaceInputs = document.querySelectorAll('input[name^="s"]');
-        const coreInputs = document.querySelectorAll('input[name^="r"]');
+        const surfaceInputs = Array.from(
+            document.querySelectorAll('input[name^="s"]')
+        ).filter(input => /^s\d+$/.test(input.name));
 
-        const getValues = (inputs) => Array.from(inputs)
-            .map(input => parseFloat(input.value))
-            .filter(val => !isNaN(val));
+        const coreInputs = Array.from(
+            document.querySelectorAll('input[name^="r"]')
+        ).filter(input => /^r\d+$/.test(input.name));
+
+        const getValues = (inputs) =>
+            inputs
+                .map(input => parseFloat(input.value))
+                .filter(val => !isNaN(val));
 
         const surfaceValues = getValues(surfaceInputs);
         const coreValues = getValues(coreInputs);
@@ -928,18 +937,43 @@
         const surfaceSummary = document.getElementsByName('obs_surface')[ 0 ];
         const coreSummary = document.getElementsByName('obs_core')[ 0 ];
 
-        surfaceSummary.value = surfaceValues.length > 0
+        surfaceSummary.value = surfaceValues.length
             ? `${Math.min(...surfaceValues)} - ${Math.max(...surfaceValues)}`
             : '';
 
-        coreSummary.value = coreValues.length > 0
+        coreSummary.value = coreValues.length
             ? `${Math.min(...coreValues)} - ${Math.max(...coreValues)}`
             : '';
 
-        // 🔥 Trigger highlight after updating summary
         highlightObservations();
     }
 
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+            const input = e.target;
+
+            if (input.tagName !== "INPUT") return;
+
+            e.preventDefault(); // ⛔ Stop default tab behavior
+
+            const td = input.closest("td");
+            const tr = input.closest("tr");
+            if (!td || !tr) return;
+
+            const cellIndex = td.cellIndex;
+            const nextRow = tr.nextElementSibling;
+
+            if (nextRow) {
+                const nextCell = nextRow.cells[ cellIndex ];
+                const nextInput = nextCell?.querySelector("input");
+
+                if (nextInput) {
+                    nextInput.focus();
+                    nextInput.select();
+                }
+            }
+        }
+    });
 </script>
 
 

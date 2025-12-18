@@ -15,14 +15,14 @@
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">Calibrate {{ instrument.instrument_id }} - {{ instrument.name }}</h5>
+                    <a href="{% url 'instrument_list' %}" class="btn btn-sm btn-light fw-bold">Back</a>
                 </div>
 
                 <div class="card-body">
                     <form method="POST" enctype="multipart/form-data" id="calibrateForm">
                         {% csrf_token %}
 
-                        <div class="row g-3 align-items-end">
-
+                        <div class="row g-3">
                             <!-- Calibrated By -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
@@ -30,7 +30,6 @@
                                     <input type="text" name="calibrated_by" class="form-control" placeholder="Enter name" autocomplete="off" required>
                                 </div>
                             </div>
-
                             <!-- Location -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
@@ -38,23 +37,6 @@
                                     <input type="text" name="location" class="form-control" placeholder="Enter location" autocomplete="off" required>
                                 </div>
                             </div>
-
-                            <!-- Master Details -->
-                            <div class="col-md-3">
-                                <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Master Details <span class="required-star">*</span></label>
-                                    <input type="text" name="master_details" class="form-control" placeholder="Enter master details" autocomplete="off" required>
-                                </div>
-                            </div>
-
-                            <!-- Master File Upload -->
-                            <div class="col-md-3">
-                                <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Master File <span class="required-star">*</span></label>
-                                    <input type="file" name="master_file" class="form-control" autocomplete="off" required>
-                                </div>
-                            </div>
-
                             <!-- Date -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
@@ -62,7 +44,6 @@
                                     <input type="text" name="date" id="calibration_date" class="form-control" placeholder="Select date" autocomplete="off" required>
                                 </div>
                             </div>
-
                             <!-- Status -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
@@ -75,7 +56,44 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Comments <span class="required-star">*</span></label>
+                                    <input type="text" name="comments" class="form-control" placeholder="Enter comments" autocomplete="off" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Master Details <span class="required-star">*</span>
+                                    </label>
+                                    <div id="masterDetailsWrapper">
+                                        <div class="input-group mb-2 gap-2 master-detail-row">
+                                            <input type="text" name="master_details[]" class="form-control" placeholder="Enter master detail" required>
+                                            <button type="button" class="btn btn-sm btn-success" id="addMasterDetail">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Master Files -->
+                            <div class="col-md-4">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Master Files <span class="required-star">*</span>
+                                    </label>
 
+                                    <div id="masterFilesWrapper">
+                                        <div class="input-group mb-2 gap-2 master-file-row">
+                                            <input type="file" name="master_files[]" class="form-control" required>
+                                            <button type="button" class="btn btn-sm btn-success" id="addMasterFile">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <!-- Certificate / Report -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
@@ -83,20 +101,16 @@
                                     <input type="file" name="certificate" class="form-control" autocomplete="off" required>
                                 </div>
                             </div>
-
                         </div>
-
                         <!-- Submit Button -->
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">
                                 <button type="submit" class="btn addtool">Submit Calibration</button>
-                                <a href="{% url 'upcoming_calibration' %}" class="btn btn-danger ">Cancel</a>
+                                <a href="{% url 'instrument_list' %}" class="btn btn-danger ">Cancel</a>
                             </div>
                         </div>
-
                     </form>
                 </div>
-
             </div>
         </div>
     </div>
@@ -107,6 +121,49 @@
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/instrumentcalib/calibrate_instrument.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
 
+        const masterDetailsWrapper = document.getElementById("masterDetailsWrapper");
+        const masterFilesWrapper = document.getElementById("masterFilesWrapper");
+
+        document.getElementById("addMasterDetail").addEventListener("click", function () {
+            const row = document.createElement("div");
+            row.className = "input-group mb-2 master-detail-row";
+            row.innerHTML = `
+            <input type="text" name="master_details[]" class="form-control"
+                   placeholder="Enter master detail" required>
+            <button type="button" class="btn btn-sm btn-danger remove-row">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+
+            // ✅ APPEND AT BOTTOM
+            masterDetailsWrapper.appendChild(row);
+        });
+
+        document.getElementById("addMasterFile").addEventListener("click", function () {
+            const row = document.createElement("div");
+            row.className = "input-group mb-2 master-file-row";
+            row.innerHTML = `
+            <input type="file" name="master_files[]" class="form-control" required>
+            <button type="button" class="btn btn-sm btn-danger remove-row">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+
+            // ✅ APPEND AT BOTTOM
+            masterFilesWrapper.appendChild(row);
+        });
+
+        // REMOVE ROW
+        document.addEventListener("click", function (e) {
+            if (e.target.closest(".remove-row")) {
+                e.target.closest(".input-group").remove();
+            }
+        });
+
+    });
+</script>
 
 {% endblock body %}

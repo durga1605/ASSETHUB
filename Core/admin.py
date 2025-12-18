@@ -5,7 +5,6 @@ from django.contrib import admin
 from .models import (
     Asset,
     AssetLogs,
-    CalibrationTool,
     ChecklistItem,
     ChecklistSubmission,
     ChecklistTemplate,
@@ -16,11 +15,12 @@ from .models import (
     ServiceTaskImage,
     Tool,
     ToolSet,
-    ToolCalibration,
     WeeklyPowerUsage,
     PowerConsumptionLiveData,
     Instrument,
     CalibrationRecord,
+    CalibrationMasterDetail,
+    CalibrationMasterFile,
     FMEAPart,
     FMEAHistory,
 )
@@ -72,35 +72,6 @@ class ServiceTaskImageAdmin(admin.ModelAdmin):
 class AssetLogsAdmin(admin.ModelAdmin):
     list_display = ("timestamp", "ip", "user", "path", "level", "message")
     list_filter = ("user", "ip", "path", "level", "timestamp")
-
-
-class CalibrationToolAdmin(admin.ModelAdmin):
-    list_display = (
-        "tool_name",
-        "tool_id",
-        "purchase_date",
-        "calibration_frequency",
-        "calibration_unit",
-        "next_calibration_date",
-        "actual_calibration_date",
-    )
-    list_filter = (
-        "calibration_unit",
-        "purchase_date",
-        "next_calibration_date",
-        "actual_calibration_date",
-    )
-
-
-class ToolCalibrationAdmin(admin.ModelAdmin):
-    list_display = (
-        "tool",
-        "calibrated_by",
-        "calibration_date",
-        "next_calibration_date",
-        "location",
-    )
-    list_filter = ("calibration_date", "next_calibration_date", "location")
 
 
 class WeeklyPowerUsageAdmin(admin.ModelAdmin):
@@ -187,14 +158,12 @@ class InstrumentAdmin(admin.ModelAdmin):
 class CalibrationRecordAdmin(admin.ModelAdmin):
     list_display = (
         "instrument",
-        "master_details",
-        "master_file",
         "certificate",
         "status",
         "date",
         "next_calibration_date",
     )
-    list_filter = ("instrument", "master_details", "status", "date")
+    list_filter = ("instrument", "status", "date")
 
 
 class FMEApartAdmin(admin.ModelAdmin):
@@ -205,6 +174,7 @@ class FMEApartAdmin(admin.ModelAdmin):
         "frequency_number",
         "frequency_unit",
         "next_review_date",
+        "completed_cycles",
         "updated_by",
     )
     list_filter = (
@@ -214,6 +184,7 @@ class FMEApartAdmin(admin.ModelAdmin):
         "frequency_number",
         "frequency_unit",
         "next_review_date",
+        "completed_cycles",
         "comments",
         "updated_by",
         "updated_at",
@@ -225,14 +196,22 @@ class FMEAHistoryAdmin(admin.ModelAdmin):
     list_filter = ("part", "review_date", "reviewer", "comments", "created_at")
 
 
+class CalibrationMasterDetailAdmin(admin.ModelAdmin):
+    list_display = ("detail",)
+    list_filter = ("detail",)
+
+
+class CalibrationMasterFileAdmin(admin.ModelAdmin):
+    list_display = ("file",)
+    list_filter = ("file",)
+
+
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)
 admin.site.register(ServiceRequest, ServiceRequestAdmin)
 admin.site.register(ServiceTask, ServiceTaskAdmin)
 admin.site.register(ServiceTaskImage, ServiceTaskImageAdmin)
 admin.site.register(AssetLogs, AssetLogsAdmin)
-admin.site.register(CalibrationTool, CalibrationToolAdmin)
-admin.site.register(ToolCalibration, ToolCalibrationAdmin)
 admin.site.register(WeeklyPowerUsage, WeeklyPowerUsageAdmin)
 admin.site.register(ChecklistSubmission, ChecklistSubmissionAdmin)
 admin.site.register(ChecklistItem, ChecklistItemAdmin)
@@ -246,3 +225,5 @@ admin.site.register(CalibrationRecord, CalibrationRecordAdmin)
 admin.site.register(PowerConsumptionLiveData, PowerConsumptionLiveDataAdmin)
 admin.site.register(FMEAPart, FMEApartAdmin)
 admin.site.register(FMEAHistory, FMEAHistoryAdmin)
+admin.site.register(CalibrationMasterDetail, CalibrationMasterDetailAdmin)
+admin.site.register(CalibrationMasterFile, CalibrationMasterFileAdmin)

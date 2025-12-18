@@ -47,7 +47,7 @@
                                             <form method="post" class="d-flex flex-column gap-1">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="part_id" value="{{ part.id }}">
-                                                <input type="date" name="review_date" class="form-control" value="{{ part.next_review_date|date:'Y-m-d' }}" required>
+                                                <input type="date" name="review_date" class="form-control" value="{{ today|date:'Y-m-d' }}" required>
                                                 <textarea name="comments" class="form-control" rows="1" placeholder="Comments"></textarea>
                                                 <button type="submit" class="btn btn-sm btn-success mt-1">Add Review</button>
                                             </form>
@@ -70,19 +70,5 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-<script>
-    $(document).ready(function () {
-        $('#dueTable').DataTable();
-    });
-    function toggleReviewForm(partId) {
-        const formDiv = document.getElementById(`review-form-${partId}`);
-        if (formDiv.style.display === "none") {
-            formDiv.style.display = "block";
-        } else {
-            formDiv.style.display = "none";
-        }
-    }
-
-</script>
-
+<script src="{% static 'internal/js/FMEA/add_review.js' %}"></script>
 {% endblock %}

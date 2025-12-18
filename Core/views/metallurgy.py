@@ -126,6 +126,7 @@ def create_ticket(request):
                 batch_number = request.POST.get("batch_number")
                 batch_qty = request.POST.get("batch_qty")
                 batch_scale = request.POST.get("batch_qty_scale")
+                material_grade = request.POST.get("material_grade")
                 customer_email = request.POST.get("customer_email")
                 spec_surface_min = request.POST.get("spec_surface_min")
                 spec_surface_max = request.POST.get("spec_surface_max")
@@ -156,6 +157,7 @@ def create_ticket(request):
                     batch_number=batch_number,
                     batch_qty=batch_qty,
                     batch_qty_scale=batch_scale,
+                    material_grade=material_grade,
                     customer_email=customer_email,
                     report_register_no=report_register_no,
                     reference_no=reference_no,

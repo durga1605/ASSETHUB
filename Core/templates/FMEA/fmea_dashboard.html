@@ -133,6 +133,7 @@
         color: #fff;
         padding: 12px 16px;
         font-weight: 700;
+        font-size: 1.1rem;
     }
 
     .panel .panel-body {
@@ -278,7 +279,6 @@
                     </div>
                 </div>
             </div>
-
             <div class="panel">
                 <div class="panel-header">FMEA Parts Table</div>
                 <div class="panel-body table-responsive">
@@ -357,24 +357,15 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                   {% if item.days_until is not None %}
+                                    {% if item.days_until < 0 %}
+                                        <span class="badge-status badge-overdue">Overdue</span>
 
-                                       {% if item.days_until < 0 %}
-                                           <span class="badge-status badge-overdue">Overdue</span>
+                                    {% elif item.days_until <= 10 %}
+                                        <span class="badge-status badge-duesoon">Due Soon</span>
 
-                                       {% elif item.days_until <= 10 %}
-                                           <span class="badge-status badge-duesoon">Due Soon</span>
-
-                                       {% elif p.last_review_date and p.next_review_date and p.last_review_date >= p.next_review_date %}
-                                           <span class="badge-status badge-completed">Completed</span>
-
-                                       {% else %}
-                                           <span class="badge-status badge-scheduled">Scheduled</span>
-                                       {% endif %}
-
-                                   {% else %}
-                                       <span class="badge-status badge-scheduled">Scheduled</span>
-                                   {% endif %}
+                                    {% else %}
+                                        <span class="badge-status badge-scheduled">Scheduled</span>
+                                    {% endif %}
                                 </td>
                                 <td>
                                     <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
@@ -407,13 +398,13 @@
 <script src="https://code.highcharts.com/highcharts-more.js"></script>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function () {
 
-    const total      = Number({{ total|default:0 }});
-    const dueSoon    = Number({{ due_soon|default:0 }});
-    const overdue    = Number({{ overdue|default:0 }});
-    const completed  = Number({{ completed|default:0 }});
-    const scheduled  = Math.max(0, total - (dueSoon + overdue + completed));
+        const total = Number({{ total|default:0}});
+        const dueSoon = Number({{ due_soon|default:0}});
+        const overdue = Number({{ overdue|default:0}});
+        const completed = Number({{ completed|default:0}});
+        const scheduled = Number({{ scheduled|default:0 }});
 
     const palette = {
         total: "#DB2B39",
@@ -426,8 +417,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var table = $('#fmeatable').DataTable({
         pageLength: 10,
         ordering: true,
-        order: [[4, 'asc']],
-        columnDefs: [{ orderable: false, targets: -1 }]
+        order: [ [ 4, 'asc' ] ],
+        columnDefs: [ { orderable: false, targets: -1 } ]
     });
 
     $('#recordCount').text("Total Records: " + table.rows().count());
@@ -438,33 +429,33 @@ document.addEventListener('DOMContentLoaded', function () {
         dateStr = dateStr.replace(/<[^>]*>/g, '').trim();
         const m = dateStr.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
         if (!m) return null;
-        return new Date(m[3], m[2] - 1, m[1]);
+        return new Date(m[ 3 ], m[ 2 ] - 1, m[ 1 ]);
     }
 
 
     $.fn.dataTable.ext.search.push(function (settings, data) {
         if (settings.nTable.id !== "fmeatable") return true;
 
-        const start        = $('#startDate').val();
-        const end          = $('#endDate').val();
-        const monthFilter  = $('#monthFilter').val();
-        const yearFilter   = $('#yearFilter').val();
+        const start = $('#startDate').val();
+        const end = $('#endDate').val();
+        const monthFilter = $('#monthFilter').val();
+        const yearFilter = $('#yearFilter').val();
         const statusFilter = $('#statusFilter').val();
 
-        const nextReview = extractDMY(data[4]);
-        const statusText = (data[6] || "").toLowerCase();
+        const nextReview = extractDMY(data[ 4 ]);
+        const statusText = (data[ 6 ] || "").toLowerCase();
 
         if (!nextReview) return false;
 
         if (start) {
             let s = extractDMY(start) || new Date(start);
-            s.setHours(0,0,0,0);
+            s.setHours(0, 0, 0, 0);
             if (nextReview < s) return false;
         }
 
         if (end) {
             let e = extractDMY(end) || new Date(end);
-            e.setHours(23,59,59,999);
+            e.setHours(23, 59, 59, 999);
             if (nextReview > e) return false;
         }
 
@@ -533,14 +524,14 @@ document.addEventListener('DOMContentLoaded', function () {
             series: { dataLabels: { enabled: true, format: '{point.y}' } }
         },
 
-        series: [{
+        series: [ {
             name: 'Status',
             data: [
-                { name: 'Total',     y: total,     color: palette.total,     customStatus: "" },
-                { name: 'Due Soon',  y: dueSoon,   color: palette.dueSoon,   customStatus: "due soon" },
-                { name: 'Overdue',   y: overdue,   color: palette.overdue,   customStatus: "overdue" },
+                { name: 'Total', y: total, color: palette.total, customStatus: "" },
+                { name: 'Due Soon', y: dueSoon, color: palette.dueSoon, customStatus: "due soon" },
+                { name: 'Overdue', y: overdue, color: palette.overdue, customStatus: "overdue" },
                 { name: 'Scheduled', y: scheduled, color: palette.scheduled, customStatus: "scheduled" },
-                { name: 'Completed', y: completed, color: palette.completed, customStatus: "completed" }
+                { name: 'Completed', y: completed, color: palette.completed, customStatus: "" }
             ],
             point: {
                 events: {
@@ -553,7 +544,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }
             }
-        }]
+        } ]
     });
 
     // keep your exact animation
@@ -572,30 +563,30 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (graphic && args) {
                     graphic.attr({ start: angle, end: angle, opacity: 1 })
                         .animate({ start: args.start, end: args.end },
-                        { duration: animation.duration / points.length },
-                        function () {
+                            { duration: animation.duration / points.length },
+                            function () {
 
-                            if (points[point.index + 1]) {
-                                fanAnimate(points[point.index + 1], args.end);
-                            }
+                                if (points[ point.index + 1 ]) {
+                                    fanAnimate(points[ point.index + 1 ], args.end);
+                                }
 
-                            if (point.index === points.length - 1) {
-                                series.dataLabelsGroup.animate({ opacity: 1 }, void 0, function () {
-                                    points.forEach(p => p.opacity = 1);
-                                    series.update({ enableMouseTracking: true }, false);
-                                    chart.update({
-                                        plotOptions: {
-                                            pie: { innerSize: '45%', borderRadius: 8 }
-                                        }
+                                if (point.index === points.length - 1) {
+                                    series.dataLabelsGroup.animate({ opacity: 1 }, void 0, function () {
+                                        points.forEach(p => p.opacity = 1);
+                                        series.update({ enableMouseTracking: true }, false);
+                                        chart.update({
+                                            plotOptions: {
+                                                pie: { innerSize: '45%', borderRadius: 8 }
+                                            }
+                                        });
                                     });
-                                });
-                            }
-                        });
+                                }
+                            });
                 }
             }
 
             if (init) points.forEach(p => p.opacity = 0);
-            else fanAnimate(points[0], startAngleRad);
+            else fanAnimate(points[ 0 ], startAngleRad);
         };
     }(Highcharts));
 
@@ -625,7 +616,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 "Scheduled": "scheduled"
                             };
 
-                            $('#statusFilter').val(map[this.name] || "");
+                            $('#statusFilter').val(map[ this.name ] || "");
                             table.draw();
 
                             $('#recordCount').text(
@@ -638,17 +629,17 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         },
 
-        series: [{
+        series: [ {
             animation: { duration: 2000 },
             enableMouseTracking: false,
             colorByPoint: false,
             data: [
-                { name: 'Due Soon',   y: dueSoon,   color: palette.dueSoon },
-                { name: 'Overdue',    y: overdue,   color: palette.overdue },
-                { name: 'Completed',  y: completed, color: palette.completed },
-                { name: 'Scheduled',  y: scheduled, color: palette.total }
+                { name: 'Due Soon', y: dueSoon, color: palette.dueSoon },
+                { name: 'Overdue', y: overdue, color: palette.overdue },
+                { name: 'Completed', y: completed, color: palette.total },
+                { name: 'Scheduled', y: scheduled, color: palette.scheduled }
             ]
-        }]
+        } ]
     });
 
 });
