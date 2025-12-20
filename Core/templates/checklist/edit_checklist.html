@@ -2,11 +2,8 @@
 {% load static %}
 {% load dict_extras %}
 
-{% block title %}
-<title>Asset Hub | Edit Checklist </title>
-{% endblock title %}
-
 {% block body %}
+{% with page_title="Checklist" %}
 <link rel="stylesheet" href="{% static 'internal/css/checklist/editchecklist.css' %}">
 <link href="{% static 'internal/css/googleapi/checklist_detail.css' %}" rel="stylesheet">
 
@@ -121,5 +118,6 @@
 </div>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+{% endwith %}
 
 {% endblock body %}

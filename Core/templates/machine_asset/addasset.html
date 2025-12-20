@@ -1,12 +1,9 @@
 {% extends 'layout.html' %}
 {% load static %}
-
-{% block title %}
-<title>Asset Hub | Add Asset </title>
-{% endblock title %}
-
 {% block body %}
 {% load custom_filters %}
+
+{% with page_title="Assets" %}
 
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/machine_asset/addasset.css' %}">
@@ -47,7 +44,7 @@
                             </div>
                             <div class="col-md-3">
                                 <label for="max_power" class="form-label fw-bolder">Maximum power</label>
-                                <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="max_power" name="max_power" placeholder="Enter min power of Machine" required />
+                                <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="max_power" name="max_power" placeholder="Enter max power of Machine" required />
                             </div>
                             <div class="row mt-4 ">
                                 <div class="col-12 d-flex justify-content-center gap-2">
@@ -87,13 +84,12 @@
                                 {% for asset in assets %}
                                 <tr>
                                     <td>
-                                      {% if asset.qr_code %}
-                                        <i class="fa fa-qrcode text-primary qr-icon" style="cursor:pointer;"
-                                           data-id="{{ asset.machine_id }}" data-src="{{ asset.qr_code.url }}" title="View QR"></i>
-                                      {% else %}
+                                        {% if asset.qr_code %}
+                                        <i class="fa fa-qrcode text-primary qr-icon" style="cursor:pointer;" data-id="{{ asset.machine_id }}" data-src="{{ asset.qr_code.url }}" title="View QR"></i>
+                                        {% else %}
                                         <i class="fa fa-qrcode text-muted" title="QR not generated"></i>
-                                      {% endif %}
-                                      {{ asset.machine_id }}
+                                        {% endif %}
+                                        {{ asset.machine_id }}
                                     </td>
                                     <td>{{ asset.machine_type }}</td>
                                     <td>{{ asset.install_date }}</td>
@@ -119,31 +115,26 @@
                             </tbody>
                         </table>
                         <div class="modal fade" id="qrModal" tabindex="-1">
-                          <div class="modal-dialog modal-dialog-centered text-center">
-                            <div class="modal-content ">
-                              <div class="modal-header bg-danger-gradient text-white">
-                                <h5 class="modal-title m-0">Machine QR Code</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                              </div>
-                              <div class="modal-body">
-                                <img id="qrImage" src="" alt="QR Code" width="200" height="200">
-                                <h5 id="qrAssetId" class="mt-2"></h5>
-                              </div>
-                                <div class="modal-footer justify-content-center">
-                                    <button type="button" class="btn btn-outline-primary btn-sm me-2"
-                                            id="printQR"
-                                            data-asset-id="{{ asset.machine_id }}">
-                                        <i class="fa fa-print me-2"></i>Print
-                                    </button>
-                                    <button type="button" class="btn btn-outline-success btn-sm"
-                                            id="downloadQR"
-                                            data-asset-id="{{ asset.machine_id }}"
-                                            data-filename="{{ asset.machine_id }}_QR.png">
-                                        <i class="fa fa-download me-2"></i>Download
-                                    </button>
+                            <div class="modal-dialog modal-dialog-centered text-center">
+                                <div class="modal-content ">
+                                    <div class="modal-header bg-danger-gradient text-white">
+                                        <h5 class="modal-title m-0">Machine QR Code</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <img id="qrImage" src="" alt="QR Code" width="200" height="200">
+                                        <h5 id="qrAssetId" class="mt-2"></h5>
+                                    </div>
+                                    <div class="modal-footer justify-content-center">
+                                        <button type="button" class="btn btn-outline-primary btn-sm me-2" id="printQR" data-asset-id="{{ asset.machine_id }}">
+                                            <i class="fa fa-print me-2"></i>Print
+                                        </button>
+                                        <button type="button" class="btn btn-outline-success btn-sm" id="downloadQR" data-asset-id="{{ asset.machine_id }}" data-filename="{{ asset.machine_id }}_QR.png">
+                                            <i class="fa fa-download me-2"></i>Download
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                          </div>
                         </div>
                     </div>
                 </div>
@@ -161,4 +152,6 @@
 <script src="{% static 'assets/js/setting-demo2.js' %} "></script>
 <script src="{% static 'internal/datatable/datatables.min.js' %}"></script>
 <script src="{% static 'internal/js/machineasset/addasset.js' %}"></script>
+{% endwith %}
+
 {% endblock body %}

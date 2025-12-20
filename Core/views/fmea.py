@@ -10,7 +10,8 @@ from datetime import timedelta, date
 from django.db.models.functions import TruncDate
 from django.db.models import Count
 from dateutil.relativedelta import relativedelta
-from django.db.models import F
+from django.db.models import Exists, OuterRef
+from django.http import JsonResponse
 
 
 @login_required
@@ -26,12 +27,8 @@ def dashboard(request):
     ).count()
 
     overdue = FMEAPart.objects.filter(next_review_date__lt=today).count()
-
-    # 🔥 SCHEDULED = TOTAL - (DUE + OVERDUE)
     scheduled = max(0, total - (due_soon + overdue))
-
-    # 🔥 COMPLETED = REVIEW COUNT (NOT STATUS)
-    completed = FMEAHistory.objects.count()
+    completed = FMEAHistory.objects.filter(completed=True).count()
 
     # DAILY COMPLETED TREND (CHART)
     daily_completed = (
@@ -46,9 +43,7 @@ def dashboard(request):
 
     dates = [d["day"].strftime("%Y-%m-%d") for d in daily_completed]
     counts = [d["count"] for d in daily_completed]
-
     parts = FMEAPart.objects.order_by("next_review_date")
-
     parts_with_days = [
         {
             "part": p,
@@ -58,11 +53,17 @@ def dashboard(request):
         }
         for p in parts
     ]
-
+    customer_data = (
+        FMEAPart.objects.values("customer")
+        .annotate(count=Count("id"))
+        .order_by("-count")
+    )
+    total_customers = parts.values("customer").distinct().count()
     return render(
         request,
         "FMEA/fmea_dashboard.html",
         {
+            "page_title": "FMEA Dashboard",
             "total": total,
             "due_soon": due_soon,
             "overdue": overdue,
@@ -71,6 +72,8 @@ def dashboard(request):
             "parts": parts_with_days,
             "daily_labels": dates,
             "daily_counts": counts,
+            "customer_data": list(customer_data),
+            "total_customers": total_customers,
         },
     )
 
@@ -107,6 +110,7 @@ def add_part(request):
             review_date=part.last_review_date,
             reviewer=request.user,
             comments=part.comments or "Initial entry",
+            completed=False,
         )
 
         messages.success(request, "Part added successfully")
@@ -115,7 +119,11 @@ def add_part(request):
     return render(
         request,
         "FMEA/add_part.html",
-        {"action": "Add", "frequency_choices": FMEAPart.FREQUENCY_UNIT_CHOICES},
+        {
+            "page_title": "FMEA",
+            "action": "Add",
+            "frequency_choices": FMEAPart.FREQUENCY_UNIT_CHOICES,
+        },
     )
 
 
@@ -151,6 +159,7 @@ def edit_part(request, part_id):
         request,
         "FMEA/edit_part.html",
         {
+            "page_title": "FMEA",
             "part": part,
             "action": "Edit",
             "frequency_choices": FMEAPart.FREQUENCY_UNIT_CHOICES,
@@ -171,60 +180,34 @@ def delete_part(request, part_id):
 @login_required
 def completed_reviews(request):
 
-    start = request.GET.get("start")  # yyyy-mm-dd
-    end = request.GET.get("end")  # yyyy-mm-dd
-    month = request.GET.get("month")  # 0–11
+    start = request.GET.get("start")
+    end = request.GET.get("end")
+    month = request.GET.get("month")
+    year = request.GET.get("year")
 
-    completed_history = []
+    qs = FMEAHistory.objects.filter(completed=True)
 
-    for part in FMEAPart.objects.all():
+    if start and end:
+        start_date = datetime.strptime(start, "%Y-%m-%d").date()
+        end_date = datetime.strptime(end, "%Y-%m-%d").date()
+        qs = qs.filter(review_date__range=(start_date, end_date))
 
-        history = list(part.history.all().order_by("created_at"))
+    if month:
+        qs = qs.filter(review_date__month=int(month) + 1)
 
-        if len(history) <= 1:
-            continue
-
-        # Exclude initial entry
-        actual_reviews = history[1:]
-
-        completed_history.extend(actual_reviews)
-
-    filtered_reviews = []
-
-    for review in completed_history:
-
-        rd = review.review_date  # datetime/date object
-        if not rd:
-            continue
-
-        # Start date filter
-        if start:
-            if rd < datetime.strptime(start, "%Y-%m-%d").date():
-                continue
-
-        # End date filter
-        if end:
-            if rd > datetime.strptime(end, "%Y-%m-%d").date():
-                continue
-
-        # Month filter
-        if month not in ("", None):
-            if rd.month != (int(month) + 1):  # month +1 because Django uses 1–12
-                continue
-
-        filtered_reviews.append(review)
-
-    # Sort final results
-    filtered_reviews.sort(key=lambda x: x.review_date, reverse=True)
+    if year:
+        qs = qs.filter(review_date__year=int(year))
 
     return render(
         request,
         "FMEA/completed_records.html",
         {
-            "completed": filtered_reviews,
+            "page_title": "FMEA",
+            "completed": qs,
             "start": start,
             "end": end,
             "month": month,
+            "year": year,
         },
     )
 
@@ -236,7 +219,9 @@ def pending_reviews(request):
         "next_review_date"
     )
     return render(
-        request, "FMEA/pending_records.html", {"pending": pending, "today": today}
+        request,
+        "FMEA/pending_records.html",
+        {"pending": pending, "today": today, "page_title": "FMEA"},
     )
 
 
@@ -257,6 +242,7 @@ def part_history(request, part_id):
             review_date=review_date,
             reviewer=request.user,
             comments=request.POST.get("comments"),
+            completed=True,
         )
 
         # 2️⃣ Atomically update part
@@ -272,7 +258,7 @@ def part_history(request, part_id):
     return render(
         request,
         "FMEA/history.html",
-        {"part": part, "history": history},
+        {"part": part, "history": history, "page_title": "FMEA"},
     )
 
 
@@ -286,7 +272,9 @@ def upcoming_dues(request):
     ).order_by("next_review_date")
 
     return render(
-        request, "FMEA/upcoming_dues.html", {"upcoming": upcoming, "today": today}
+        request,
+        "FMEA/upcoming_dues.html",
+        {"page_title": "FMEA", "upcoming": upcoming, "today": today},
     )
 
 
@@ -295,9 +283,16 @@ def add_review_for_due_parts(request):
     today = date.today()
 
     # Get parts that are overdue or due soon (next 10 days)
+    completed_history = FMEAHistory.objects.filter(
+        part=OuterRef("pk"), completed=True, review_date=OuterRef("next_review_date")
+    )
+
+    # Get due parts WITHOUT completed history
     due_parts = (
         FMEAPart.objects.filter(next_review_date__isnull=False)
         .filter(next_review_date__lte=today + timedelta(days=10))
+        .annotate(has_completed_review=Exists(completed_history))
+        .filter(has_completed_review=False)
         .order_by("next_review_date")
     )
 
@@ -313,8 +308,14 @@ def add_review_for_due_parts(request):
 
         # Create FMEAHistory
         FMEAHistory.objects.create(
-            part=part, reviewer=request.user, review_date=review_date, comments=comments
+            part=part,
+            reviewer=request.user,
+            review_date=review_date,
+            comments=comments,
+            completed=True,
         )
+
+        print("Created FMEAHistory for part:", part.part_no)
 
         # Update part last_review_date
         part.last_review_date = review_date
@@ -332,6 +333,7 @@ def add_review_for_due_parts(request):
         request,
         "FMEA/add_review.html",
         {
+            "page_title": "FMEA",
             "due_parts": due_parts,
             "today": today,
         },

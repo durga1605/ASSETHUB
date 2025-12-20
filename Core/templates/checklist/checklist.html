@@ -1,11 +1,10 @@
 {% extends "layout.html" %}
 
-{% block title %}
-<title>Asset Hub | Checklist details</title>
-{% endblock title %}
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 {% load static %}
 {% block body %}
+
+{% with page_title="Checklist" %}
 <link rel="stylesheet" href="{% static 'internal/css/checklist/checklist.css' %}">
 <div class="container">
     <div class="row justify-content-center">
@@ -48,5 +47,6 @@
 <script src="{% static 'internal/js/checklist/checklist.js' %}"></script>
 <script src="{% static 'assets/js/core/bootstrap.min.js' %} "></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+{% endwith %}
 
 {% endblock body %}

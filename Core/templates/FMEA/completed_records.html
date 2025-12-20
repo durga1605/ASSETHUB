@@ -21,10 +21,11 @@
                                 <tr>
                                     <th>Part No</th>
                                     <th>Description</th>
+                                    <th>Customer</th>
                                     <th>Review Date</th>
                                     <th>Status</th>
                                     <th>Comments</th>
-                                    <th>Actions</th>
+                                    <!-- <th>Actions</th> -->
                                 </tr>
                             </thead>
                             <div class="row mb-3 p-3">
@@ -77,16 +78,17 @@
                                 </div>
                             </div>
                             <tbody>
-                                {% for h in completed %}
+                                {% for p in completed %}
                                 <tr>
-                                    <td>{{ h.part.part_no }}</td>
-                                    <td>{{ h.part.part_description }}</td>
-                                    <td>{{ h.review_date|date:"d-M-Y" }}</td>
+                                    <td>{{ p.part }}</td>
+                                    <td>{{ p.part.part_description }}</td>
+                                    <td>{{ p.part.customer }}</td>
+                                    <td>{{ p.review_date|date:"d-M-Y" }}</td>
                                     <td><span class="badge bg-success">Completed</span></td>
-                                    <td>{{ h.comments }}</td>
-                                    <td>
-                                        <a href="{% url 'fmea_history' h.part.id %}" class="btn btn-sm btn-warning">History</a>
-                                    </td>
+                                    <td>{{ p.comments }}</td>
+                                    <!-- <td>
+                                        <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-warning">History</a>
+                                    </td> -->
                                 </tr>
                                 {% empty %}
                                 <tr>

@@ -701,6 +701,7 @@ class FMEAHistory(models.Model):
     reviewer = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     comments = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    completed = models.BooleanField(default=False)
 
     def __str__(self):
         return f"History for {self.part.part_no}"

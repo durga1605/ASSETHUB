@@ -51,7 +51,9 @@ def checklist_summary_view(request):
         )
 
         return render(
-            request, "checklist/checklist.html", {"submissions": latest_submissions}
+            request,
+            "checklist/checklist.html",
+            {"submissions": latest_submissions, "page_title": "Checklist"},
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -71,7 +73,11 @@ def view_all_checklists(request, machine_id):
         return render(
             request,
             "checklist/machine_checklist_detail.html",
-            {"machine": machine, "submissions": submissions},
+            {
+                "machine": machine,
+                "submissions": submissions,
+                "page_title": "Checklist",
+            },
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -95,6 +101,7 @@ def machine_checklist_history(request, machine_id):
             {
                 "machine": machine,
                 "submissions": submissions,
+                "page_title": "Checklist",
             },
         )
     else:
@@ -124,6 +131,7 @@ def checklist_detail(request, checklist_id):
             request,
             "checklist/checklist_detail.html",
             {
+                "page_title": "Checklist",
                 "s": submission,
                 "items": items,
                 "machine": machine,
@@ -211,6 +219,7 @@ def edit_checklist(request, checklist_id):
                 "s": submission,
                 "items": items,
                 "label_to_image": label_to_image,
+                "page_title": "Checklist",
             },
         )
     else:
@@ -229,7 +238,11 @@ def checklist_template_admin(request):
     """Render the checklist template admin screen."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c"]:
-        return render(request, "checklistoperator/adminchecklist.html")
+        return render(
+            request,
+            "checklistoperator/adminchecklist.html",
+            {"page_title": "Checklist"},
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)

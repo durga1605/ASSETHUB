@@ -1,11 +1,10 @@
 {% extends "layout.html" %}
 {% load static %}
 
-{% block title %}
-<title>Asset Hub | Add Instrument</title>
-{% endblock title %}
-
 {% block body %}
+
+{% with page_title="Instrument Calibration" %}
+
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_instrument.css' %}">
 
@@ -92,4 +91,6 @@
 <script>
     const CHECK_INSTRUMENT_URL = "{% url 'check_instrument_id' %}";
 </script>
+{% endwith %}
+
 {% endblock body %}

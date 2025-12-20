@@ -3,6 +3,7 @@
 {% load dict_extras %}
 {% block body %}
 
+{% with page_title="Checklist" %}
 <link rel="stylesheet" href="{% static 'internal/css/checklist/checklistdetails.css' %}">
 <link href="{% static 'internal/css/googleapi/checklist_detail.css' %}" rel="stylesheet">
 <div class="container">
@@ -137,5 +138,6 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/checklist/checklistdetail.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+{% endwith %}
 
 {% endblock %}

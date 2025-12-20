@@ -1,11 +1,10 @@
 {% extends 'layout.html' %}
 {% load static %}
 
-{% block title %}
-<title>Calibration Dashboard</title>
-{% endblock %}
-
 {% block body %}
+
+{% with page_title="Instrument Calibration" %}
+
 <link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/calib_dashboard.css' %}">
 <div class="container mt-5">
     <div class="row justify-content-center">
@@ -244,5 +243,7 @@
         }
     });
 </script>
+{% endwith %}
+
 
 {% endblock %}

@@ -4,6 +4,7 @@
 
 <head>
     {% include 'layouts/head.html' %}
+    <title>{% block browser_title %}Asset Hub{% endblock %}</title>
 </head>
 
 <body>
@@ -14,7 +15,7 @@
 
         <div class="main-panel">
             {% include 'layouts/header.html' %}
-
+            
             {% block body %}
 
             {% endblock body %}
@@ -36,7 +37,7 @@
                             <button type="button" class="changeLogoHeaderColor" data-color="orange"></button>
                             <button type="button" class="changeLogoHeaderColor" data-color="red"></button>
                             <button type="button" class="changeLogoHeaderColor" data-color="white"></button>
-                            <br/>
+                            <br />
                             <button type="button" class="changeLogoHeaderColor" data-color="dark2"></button>
                             <button type="button" class="changeLogoHeaderColor" data-color="blue2"></button>
                             <button type="button" class="changeLogoHeaderColor" data-color="purple2"></button>
@@ -87,4 +88,5 @@
     {% include 'layouts/scripts.html' %}
 </body>
 <!-- <script src="{% static 'assets/plugins/bootstrap-bundle/bootstrap.bundle.min.js' %}"></script> -->
+
 </html>

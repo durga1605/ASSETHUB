@@ -42,7 +42,7 @@ def instrument_list(request):
         return render(
             request,
             "instrumentcalib/instrument_list.html",
-            {"instruments": instruments},
+            {"instruments": instruments, "page_title": "Instrument Calibration"},
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -75,7 +75,11 @@ def add_instrument(request):
             messages.success(request, "Instrument added successfully!")
             return redirect("instrument_list")
 
-        return render(request, "instrumentcalib/add_instrument.html")
+        return render(
+            request,
+            "instrumentcalib/add_instrument.html",
+            {"page_title": "Instrument Calibration"},
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
@@ -156,7 +160,7 @@ def calibrate_instrument(request, inst_id):
         return render(
             request,
             "instrumentcalib/calibrate_instrument.html",
-            {"instrument": instrument},
+            {"instrument": instrument, "page_title": "Instrument Calibration"},
         )
 
     else:
@@ -174,7 +178,11 @@ def instrument_history(request, inst_id):
         return render(
             request,
             "instrumentcalib/history.html",
-            {"instrument": instrument, "history": history},
+            {
+                "instrument": instrument,
+                "history": history,
+                "page_title": "Instrument Calibration",
+            },
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -188,7 +196,9 @@ def rejection_list(request):
     if user_role in ["1", "2", "3a", "3b", "3c"]:
         rejected = CalibrationRecord.objects.filter(status="FAIL").order_by("-date")
         return render(
-            request, "instrumentcalib/rejection_list.html", {"rejected": rejected}
+            request,
+            "instrumentcalib/rejection_list.html",
+            {"rejected": rejected, "page_title": "Instrument Calibration"},
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -284,6 +294,7 @@ def calibration_dashboard(request):
         )
 
         context = {
+            "page_title": "Instrument Calibration Dashboard",
             "month_records": month_records,
             "upcoming": upcoming,
             "overdue": overdue,

@@ -1,8 +1,6 @@
 {% load static%}
-<!-- Bootstrap 5 (with Popper included) -->
 <div class="main-header">
     <div class="main-header-logo">
-        <!-- Logo Header -->
         <div class="logo-header" data-background-color="dark">
             <a href="index.html" class="logo">
                 <img src="{% static 'assets/img/LGB_Logo.png' %} " alt="navbar brand" class="navbar-brand" height="20" style="width: 95px; height:45px;" />
@@ -26,7 +24,9 @@
                 <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="Logo" class="me-3" style="height: 40px;" />
             </div>
             <div class="text-center flex-grow-1">
-                <h4 class="mb-0 fw-bold">AssetHub</h4>
+                <h4 class="mb-0 fw-bold">
+                    {{ page_title|default:"" }}
+                </h4>
             </div>
 
             <ul class="navbar-nav topbar-nav ms-auto align-items-center">

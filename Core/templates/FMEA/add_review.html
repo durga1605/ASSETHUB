@@ -1,6 +1,8 @@
 {% extends 'layout.html' %}
 {% load static %}
 {% block body %}
+
+{% with page_title="FMEA" %}
 <link rel="stylesheet" href="{% static 'internal/css/FMEA/add_review.css' %}">
 
 <div class="container">
@@ -9,6 +11,8 @@
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">Overdue & Upcoming Reviews</h5>
+                    <a href="{% url 'fmea_dashboard' %}" class="btn btn-white btn-sm">Back to Dashboard</a>
+
                 </div>
                 <div class="card-body">
                     <div class="table-responsive mt-3">
@@ -17,6 +21,7 @@
                                 <tr>
                                     <th>Part No</th>
                                     <th>Description</th>
+                                    <th>Customer</th>
                                     <th>Next Review</th>
                                     <th>Days Until</th>
                                     <th>Status</th>
@@ -28,6 +33,7 @@
                                 <tr>
                                     <td>{{ part.part_no }}</td>
                                     <td>{{ part.part_description }}</td>
+                                    <td>{{ part.customer }}</td>
                                     <td>{{ part.next_review_date|date:"d-m-Y" }}</td>
                                     <td>
                                         {% if part.days_until < 0 %} {{ part.days_until }} {% else %} {{ part.days_until }} {% endif %} </td>
@@ -71,4 +77,6 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/FMEA/add_review.js' %}"></script>
+{% endwith %}
+
 {% endblock %}

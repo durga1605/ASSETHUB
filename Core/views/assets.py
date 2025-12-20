@@ -66,7 +66,11 @@ def asset_list(request):
             return redirect("asset_list")
 
         assets = Asset.objects.all()
-        return render(request, "machine_asset/addasset.html", {"assets": assets})
+        return render(
+            request,
+            "machine_asset/addasset.html",
+            {"assets": assets, "page_title": "Assets"},
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
@@ -76,7 +80,11 @@ def asset_list(request):
 def view_asset(request, asset_id):
     """View details of a specific asset."""
     asset = get_object_or_404(Asset, pk=asset_id)
-    return render(request, "machine_asset/viewasset.html", {"asset": asset})
+    return render(
+        request,
+        "machine_asset/viewasset.html",
+        {"asset": asset, "page_title": "Assets"},
+    )
 
 
 @login_required(login_url="signin")
@@ -97,7 +105,11 @@ def edit_asset(request, asset_id):
             asset.save()
             return redirect("asset_list")
 
-        return render(request, "machine_asset/editasset.html", {"asset": asset})
+        return render(
+            request,
+            "machine_asset/editasset.html",
+            {"asset": asset, "page_title": "Assets"},
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)

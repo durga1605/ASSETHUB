@@ -10,25 +10,31 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from Accounts.models import Employee
-from ..models import CalibrationTool, ToolCalibration , AssetLogs
+from ..models import CalibrationTool, ToolCalibration, AssetLogs
+
 
 @login_required(login_url="signin")
 def tool_list(request):
     """Display the list of calibration tools."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         tools = CalibrationTool.objects.all()
-        return render(request, "calibration/tool_list.html", {"tools": tools})
+        return render(
+            request,
+            "calibration/tool_list.html",
+            {"tools": tools, "page_title": "Instrument Calibration"},
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 @login_required(login_url="signin")
 def get_tool_info(request):
     """Return tool info and last calibration date as JSON."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         tool_id = request.GET.get("tool_id")
         try:
             tool = CalibrationTool.objects.get(tool_id=tool_id)
@@ -59,14 +65,15 @@ def get_tool_info(request):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 @login_required(login_url="signin")
 @csrf_exempt
 def add_tool(request):
     """Add a new calibration tool."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         if request.method == "POST":
             tool_id = request.POST.get("tool_id")
 
@@ -84,11 +91,16 @@ def add_tool(request):
                 next_calibration_date=request.POST.get("calibration_date"),
             )
             return redirect("tool_list")
-        return render(request, "calibration/add_tool_calibration.html")
+        return render(
+            request,
+            "calibration/add_tool_calibration.html",
+            {"page_title": "Instrument Calibration"},
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def view_tool(request, tool_id):
     """View details of a specific calibration tool and its latest calibration."""
@@ -99,14 +111,19 @@ def view_tool(request, tool_id):
     return render(
         request,
         "calibration/view_tool.html",
-        {"tool": tool, "calibration": latest_calibration},
+        {
+            "tool": tool,
+            "calibration": latest_calibration,
+            "page_title": "Instrument Calibration",
+        },
     )
+
 
 @login_required(login_url="signin")
 def edit_tool(request, tool_id):
     """Edit an existing calibration tool."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         tool = get_object_or_404(CalibrationTool, id=tool_id)
 
         if request.method == "POST":
@@ -135,20 +152,29 @@ def edit_tool(request, tool_id):
             if unit == "days":
                 tool.next_calibration_date = tool.purchase_date + timedelta(days=freq)
             elif unit == "months":
-                tool.next_calibration_date = tool.purchase_date + relativedelta(months=freq)
+                tool.next_calibration_date = tool.purchase_date + relativedelta(
+                    months=freq
+                )
             elif unit == "years":
-                tool.next_calibration_date = tool.purchase_date + relativedelta(years=freq)
+                tool.next_calibration_date = tool.purchase_date + relativedelta(
+                    years=freq
+                )
             else:
                 tool.next_calibration_date = None
 
             tool.save()
             return redirect("tool_list")
 
-        return render(request, "calibration/edit_tool.html", {"tool": tool})
+        return render(
+            request,
+            "calibration/edit_tool.html",
+            {"tool": tool, "page_title": "Instrument Calibration"},
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def delete_tool(request, tool_id):
     """Delete a calibration tool."""
@@ -156,11 +182,12 @@ def delete_tool(request, tool_id):
     tool.delete()
     return redirect("tool_list")
 
+
 @login_required(login_url="signin")
 def add_calibration_detail(request, tool_id):
     """Add or view calibration details for a specific tool."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c"]:
         tool = get_object_or_404(CalibrationTool, id=tool_id)
 
         if request.method == "POST":
@@ -196,7 +223,8 @@ def add_calibration_detail(request, tool_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def get_calibration_frequency(request):
     """Return calibration frequency and unit for a tool as JSON."""
