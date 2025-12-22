@@ -1,5 +1,6 @@
 {% extends 'layout.html' %}
 {% load static %}
+{% load custom_filters %}
 {% block browser_title %}FMEA Dashboard{% endblock %}
 
 {% block body %}
@@ -473,12 +474,16 @@
                                                 {% endif %}
                                     </td>
                                     <td class="d-flex gap-2">
+                                        {% if user_role|in_list:'4b'%}
                                         <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                        <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-outline-info">History</a>
-                                        {% comment %} <form action="{% url 'fmea_delete_part' p.id %}" method="post" style="display:inline;">
+                                        <form action="{% url 'fmea_delete_part' p.id %}" method="post" style="display:inline;">
                                             {% csrf_token %}
-                                            {% comment %} <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                        </form> {% endcomment %}
+                                             <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                        {% endif %}
+                                        <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-outline-info">History</a>
+
+
                                     </td>
                                 </tr>
                                 {% endwith %}

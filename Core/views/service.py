@@ -21,7 +21,7 @@ from ..models import ServiceRequest, ServiceTask, ServiceTaskImage, AssetLogs
 def service_request_list(request):
     """List all service requests, with optional search by machine ID."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         search_query = request.GET.get("search", "")
 
         if search_query:
@@ -49,7 +49,8 @@ def service_request_list(request):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def service_status_chart(request):
     """Render service status chart for the current year."""
@@ -94,7 +95,7 @@ def service_status_chart(request):
 def view_service(request, service_id):
     """View details of a specific service request."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         service.mark_in_progress()
@@ -103,13 +104,13 @@ def view_service(request, service_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
 
 
 def edit_service(request, service_id):
     """Edit a service request."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         if service.status == "Completed":
@@ -152,7 +153,9 @@ def edit_service(request, service_id):
             except ValueError as e:
                 print("Date parsing error:", e)
                 messages.error(request, "Invalid date/time format.")
-                return redirect(f"{reverse('service_request_list')}?selected={service.id}")
+                return redirect(
+                    f"{reverse('service_request_list')}?selected={service.id}"
+                )
 
             # Handle new image upload
             if new_image:
@@ -185,7 +188,8 @@ def edit_service(request, service_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def delete_service(request, service_id):
     """Delete a service request."""
@@ -203,7 +207,7 @@ def delete_service(request, service_id):
 def update_service(request, service_id):
     """Update a service request."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         service.mark_in_progress()
@@ -266,12 +270,13 @@ def update_service(request, service_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def clear_service_request(request, service_id):
     """Clear a service request and manage related tasks/images."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         # Only mark in progress if required
@@ -293,7 +298,9 @@ def clear_service_request(request, service_id):
                 try:
                     start_date = service.in_progress_at
                     end_date_str = request.POST.get("end_date")
-                    end_date = make_aware(datetime.strptime(end_date_str, "%Y-%m-%d %H:%M"))
+                    end_date = make_aware(
+                        datetime.strptime(end_date_str, "%Y-%m-%d %H:%M")
+                    )
                     status_after = request.POST.get("status_after")
                     total_hours = float(request.POST.get("total_hours") or 0)
                     description = request.POST.get("description")
@@ -312,7 +319,9 @@ def clear_service_request(request, service_id):
 
                     messages.success(request, "Service task saved successfully.")
                 except:
-                    messages.error(request, "Unexpected error: " + traceback.format_exc())
+                    messages.error(
+                        request, "Unexpected error: " + traceback.format_exc()
+                    )
 
                 return redirect("clear_service_request", service_id=service_id)
 
@@ -340,7 +349,9 @@ def clear_service_request(request, service_id):
                 latest_end_date = tasks.aggregate(latest=Max("end_date"))["latest"]
 
                 service.duration = total_duration
-                service.completed_date = latest_end_date.date() if latest_end_date else None
+                service.completed_date = (
+                    latest_end_date.date() if latest_end_date else None
+                )
                 service.status = "Completed"
                 service.save()
 
@@ -363,7 +374,8 @@ def clear_service_request(request, service_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")
+
 
 def delete_service_task(request, task_id):
     """Delete a service Task."""
@@ -386,7 +398,7 @@ def convert_time_to_decimal(time_str):
 def add_service_request(request):
     """Add a new service request."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role  in ["1","2","3a","3b","3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         if request.method == "POST":
             machine_id = request.POST.get("machine_id")
             machine_name = request.POST.get("machine_name")
@@ -438,4 +450,4 @@ def add_service_request(request):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
-        return redirect('signin')
+        return redirect("signin")

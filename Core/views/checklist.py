@@ -23,7 +23,7 @@ from ..models import (
 def checklist_summary_view(request):
     """Display summary of latest checklist submissions per machine."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         # Get latest submission date for each machine
         latest_per_machine = ChecklistSubmission.objects.values("machine").annotate(
             latest_date=Max("submitted_at")
@@ -65,7 +65,7 @@ def checklist_summary_view(request):
 def view_all_checklists(request, machine_id):
     """View all checklists for a specific machine."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         machine = get_object_or_404(Asset, id=machine_id)
         submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
             "-submitted_at"
@@ -89,7 +89,7 @@ def view_all_checklists(request, machine_id):
 def machine_checklist_history(request, machine_id):
     """View checklist history for a machine."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         machine = get_object_or_404(Asset, machine_id__iexact=machine_id)
         submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
             "-submitted_at"
@@ -114,7 +114,7 @@ def machine_checklist_history(request, machine_id):
 def checklist_detail(request, checklist_id):
     """View details of a checklist submission."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
         items = ChecklistItem.objects.filter(submission=submission)
         machine = submission.machine
@@ -184,7 +184,7 @@ def get_machine_details(request):
 def edit_checklist(request, checklist_id):
     """Edit a checklist submission."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
         items = ChecklistItem.objects.filter(submission=submission)
         machine = submission.machine
@@ -237,7 +237,7 @@ def checklist_operator(request):
 def checklist_template_admin(request):
     """Render the checklist template admin screen."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         return render(
             request,
             "checklistoperator/adminchecklist.html",

@@ -23,6 +23,7 @@
                     <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
                     <h4 class="text-section">Components</h4>
                 </li>
+                {% if not user_role|in_list:"4a,4b" %}
                 <li class="nav-item">
                     <a href="{% url 'asset_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'asset_list' %}active{% endif %}">
                         <img src="{% static 'assets/img/nav/robotic-arm.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
@@ -162,7 +163,7 @@
                                     <span class="sub-item fw-bolder">Metallurgy Operator</span>
                                 </a>
                             </li>
-                            {% if user_role|in_list:'2,3c' %}
+                            {% if user_role|in_list:',2,3c' %}
                             <li>
                                 <a href="{% url 'qr_reference_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'qr_reference_list' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">QR generation</span>
@@ -186,6 +187,8 @@
                         </ul>
                     </div>
                 </li>
+                {% endif %}
+
                 <!-- <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#toolmanagementMenu" aria-expanded="false" aria-controls="toolmanagementMenu">
                         <img src="{% static 'assets/img/nav/account-maintenance.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
@@ -217,6 +220,7 @@
                         </ul>
                     </div>
                 </li> -->
+                {% if user_role|in_list:'4a,4b,2,'%}
                 <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#fmeamenu" aria-expanded="false" aria-controls="fmeamenu">
                         <img src="{% static 'assets/img/nav/fmea.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
@@ -258,6 +262,7 @@
                         </ul>
                     </div>
                 </li>
+                {% endif %}
                 <!-- <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#powerconsumptionmenu" aria-expanded="false" aria-controls="powerconsumptionmenu">
                         <img src="{% static 'assets/img/nav/energy-consumption (1).png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">

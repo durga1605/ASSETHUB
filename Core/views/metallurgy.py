@@ -49,7 +49,7 @@ def metallurgy_dashboard(request):
 
     print("user_role", user_role)
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b"]:
 
         tickets = MetallurgyTicket.objects.all().order_by("-date")
         reports = MetallurgyReport.objects.select_related("ticket").order_by(
@@ -112,7 +112,7 @@ def metallurgy_dashboard(request):
 def create_ticket(request):
     """Create a new metallurgy ticket if user is authorized."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b"]:
         if request.method == "POST":
             try:
                 date = request.POST["date"]
@@ -240,7 +240,7 @@ def generate_reference_no():
 def qr_reference_list(request):
     """Render list of tickets with QR codes for authorized users."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b"]:
         tickets = (
             MetallurgyTicket.objects.all()
             .only(
@@ -291,7 +291,7 @@ def qr_reference_list(request):
 def generate_qr_page(request, reference_no):
     """Render QR code page and generate QR if needed for authorized users."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b"]:
         ticket = get_object_or_404(MetallurgyTicket, reference_no=reference_no)
         qr_generated = ticket.qr_generated
 
@@ -362,7 +362,7 @@ def fill_metallurgy_form(request, report_register_no):
     """Handle filling out the metallurgy form for authorized users."""
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b"]:
 
         ticket = get_object_or_404(
             MetallurgyTicket, report_register_no=report_register_no.strip()
@@ -548,7 +548,7 @@ def view_metallurgy_report(request, report_register_no):
     """View and update the metallurgy report for authorized users."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b"]:
         report = get_object_or_404(
             MetallurgyReport, ticket__report_register_no=report_register_no
         )
@@ -699,7 +699,7 @@ def inspector_dashboard(request):
     """View verified metallurgy reports with linked ticket details for inspectors."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b"]:
         reports = (
             MetallurgyReport.objects.select_related("ticket")
             .filter(ticket__status="solved")
@@ -940,7 +940,7 @@ def export_metallurgy_excel(request, report_register_no):
 def solve_metallurgy_ticket(request):
     """Display and handle selection of metallurgy tickets for solving."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b"]:
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b"]:
         tickets = MetallurgyTicket.objects.all().order_by("-id")
         tickets = MetallurgyTicket.objects.filter(status__in=["created", "received"])
         if request.method == "POST":

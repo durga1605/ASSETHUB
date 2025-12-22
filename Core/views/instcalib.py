@@ -21,7 +21,7 @@ from Accounts.models import Employee
 @login_required(login_url="signin")
 def instrument_list(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         instruments = Instrument.objects.all()
 
         today = date.today()
@@ -53,7 +53,7 @@ def instrument_list(request):
 @login_required(login_url="signin")
 def add_instrument(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         if request.method == "POST":
 
             inst_id = request.POST.get("instrument_id")
@@ -89,7 +89,7 @@ def add_instrument(request):
 # @login_required(login_url="signin")
 # def upcoming_calibration(request):
 #     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-#     if user_role in ["1", "2", "3a", "3b", "3c"]:
+#     if user_role in ["1", "2", "3a", "3b", "3c","4a","4b"]:
 #         today = timezone.now().date()
 #         next_30 = today + timedelta(days=30)
 
@@ -132,7 +132,7 @@ def add_instrument(request):
 def calibrate_instrument(request, inst_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         instrument = get_object_or_404(Instrument, id=inst_id)
 
         if request.method == "POST":
@@ -172,7 +172,7 @@ def calibrate_instrument(request, inst_id):
 @login_required(login_url="signin")
 def instrument_history(request, inst_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         instrument = get_object_or_404(Instrument, id=inst_id)
         history = instrument.calibrationrecord_set.all().order_by("-date")
         return render(
@@ -193,7 +193,7 @@ def instrument_history(request, inst_id):
 @login_required(login_url="signin")
 def rejection_list(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         rejected = CalibrationRecord.objects.filter(status="FAIL").order_by("-date")
         return render(
             request,
@@ -216,7 +216,7 @@ def check_instrument_id(request):
 @login_required(login_url="signin")
 def calibration_dashboard(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
         today = timezone.now().date()
         first_day = today.replace(day=1)
         last_day = today.replace(day=calendar.monthrange(today.year, today.month)[1])

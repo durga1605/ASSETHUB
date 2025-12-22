@@ -32,10 +32,7 @@ class EmployeeAdmin(admin.ModelAdmin):
         return form
 
 
-
 admin.site.register(Plant)
 admin.site.register(Department)
 admin.site.register(Employee, EmployeeAdmin)
 admin.site.register(Role)
-
-
