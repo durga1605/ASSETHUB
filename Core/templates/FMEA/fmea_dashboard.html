@@ -5,904 +5,906 @@
 
 {% block body %}
 {% with page_title="FMEA Dashboard" %}
-    <style>
-        :root {
-            /* 🎨 Updated Colors */
-            --dark-blue: #29335C;
-            /* Replaces old dark blue */
-            --teal: #534D41;
-            /* Used for completed */
-            --soft-pink: #DB2B39;
-            /* Used for due soon */
-            --orange: #F3A712;
-            /* Overdue */
-            --cream: #F0CEA0;
-            /* Background gradient */
+<style>
+    :root {
+        /* 🎨 Updated Colors */
+        --dark-blue: #29335C;
+        /* Replaces old dark blue */
+        --teal: #534D41;
+        /* Used for completed */
+        --soft-pink: #DB2B39;
+        /* Used for due soon */
+        --orange: #F3A712;
+        /* Overdue */
+        --cream: #F0CEA0;
+        /* Background gradient */
 
-            --card-radius: 12px;
-            --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-        }
+        --card-radius: 12px;
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
 
-        /* Page layout */
-        .container {
-            max-width: 1200px;
-        }
+    /* Page layout */
+    .container {
+        max-width: 1200px;
+    }
 
-        h3.page-title {
-            color: var(--dark-blue);
-            font-weight: 700;
-            margin-bottom: 18px;
-        }
+    h3.page-title {
+        color: var(--dark-blue);
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
 
-        /* KPI cards row */
-       .kpi-row {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 18px;
-            margin-bottom: 30px;
-        }
+    /* KPI cards row */
+    .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 18px;
+        margin-bottom: 30px;
+    }
 
+    .kpi {
+        flex: 1 1 calc(20% - 14px);
+        min-width: 200px;
+        border-radius: var(--card-radius);
+        background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
+        padding: 18px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .kpi:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+    }
+
+    /* colored left accent */
+    .kpi .accent {
+        width: 8px;
+        height: 48px;
+        border-radius: 6px;
+        float: left;
+        margin-right: 12px;
+    }
+
+    .kpi .title {
+        color: #234;
+        font-weight: 700;
+        margin-bottom: 6px;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .kpi .value {
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: var(--dark-blue);
+        margin-top: 8px;
+    }
+
+    /* Specific card accents */
+    .kpi.total {
+        background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
+    }
+
+    .kpi.total .accent {
+        background: var(--dark-blue);
+    }
+
+    .kpi.due {
+        background: linear-gradient(180deg, #ffffff 0%, #fce2e2 100%);
+    }
+
+    .kpi.due .accent {
+        background: var(--soft-pink);
+    }
+
+    .kpi.overdue {
+        background: linear-gradient(180deg, #ffffff 0%, #fff4d4 100%);
+    }
+
+    .kpi.overdue .accent {
+        background: var(--orange);
+    }
+
+    .kpi.completed {
+        background: linear-gradient(180deg, #ffffff 0%, #e6e2df 100%);
+    }
+
+    .kpi.completed .accent {
+        background: var(--teal);
+    }
+
+    .kpi.customers {
+        background: linear-gradient(180deg, #ffffff 0%, #e8f0ff 100%);
+    }
+
+    .kpi.customers .accent {
+        background: #3699f0;
+        /* blue */
+    }
+
+    /* Card container for charts & table */
+    .panel {
+        border-radius: var(--card-radius);
+        padding: 0;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        background: #fff;
+        margin-bottom: 20px;
+    }
+
+    .panel .panel-header {
+        background: linear-gradient(90deg, var(--dark-blue), #1f2540);
+        color: #fff;
+        padding: 12px 16px;
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .panel .panel-body {
+        padding: 16px;
+    }
+
+    /* Two column charts row */
+    .chart-col,
+    .chart-side {
+        flex: 1 1 50%;
+        min-width: 320px;
+    }
+
+    .chart-col .panel,
+    .chart-side .panel {
+        height: 100%;
+    }
+
+    .chart-side {
+        flex: 1 1 36%;
+        min-width: 300px;
+    }
+
+    /* Table */
+    .table-responsive {
+        padding: 8px 12px;
+    }
+
+    #fmeatable_wrapper {
+        margin-top: 8px;
+    }
+
+    /* Status badges */
+    .badge-status {
+        padding: 6px 8px;
+        border-radius: 8px;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .badge-overdue {
+        background: #eec81eff;
+        color: #0a0a0aff;
+    }
+
+    .badge-duesoon {
+        background: #DB2B39;
+        color: #faf5f6ff;
+    }
+
+    .badge-completed {
+        background: var(--teal);
+    }
+
+    .badge-today {
+        background: #9876e7ff;
+    }
+
+    .badge-scheduled {
+        background: #3699f0ff;
+    }
+
+    /* responsive */
+    @media(max-width: 900px) {
         .kpi {
-            flex: 1 1 calc(20% - 14px);
-            min-width: 200px;
-            border-radius: var(--card-radius);
-            background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
-            padding: 18px;
-            box-shadow: var(--shadow);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            transition: transform .18s ease, box-shadow .18s ease;
+            flex: 1 1 48%;
         }
 
-        .kpi:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+        .kpi-row {
+            grid-template-columns: repeat(2, 1fr);
         }
 
-        /* colored left accent */
-        .kpi .accent {
-            width: 8px;
-            height: 48px;
-            border-radius: 6px;
-            float: left;
-            margin-right: 12px;
-        }
-
-        .kpi .title {
-            color: #234;
-            font-weight: 700;
-            margin-bottom: 6px;
-            font-size: 0.95rem;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .kpi .value {
-            font-size: 1.8rem;
-            font-weight: 800;
-            color: var(--dark-blue);
-            margin-top: 8px;
-        }
-
-        /* Specific card accents */
-        .kpi.total {
-            background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
-        }
-
-        .kpi.total .accent {
-            background: var(--dark-blue);
-        }
-
-        .kpi.due {
-            background: linear-gradient(180deg, #ffffff 0%, #fce2e2 100%);
-        }
-
-        .kpi.due .accent {
-            background: var(--soft-pink);
-        }
-
-        .kpi.overdue {
-            background: linear-gradient(180deg, #ffffff 0%, #fff4d4 100%);
-        }
-
-        .kpi.overdue .accent {
-            background: var(--orange);
-        }
-
-        .kpi.completed {
-            background: linear-gradient(180deg, #ffffff 0%, #e6e2df 100%);
-        }
-
-        .kpi.completed .accent {
-            background: var(--teal);
-        }
-
-        .kpi.customers {
-            background: linear-gradient(180deg, #ffffff 0%, #e8f0ff 100%);
-        }
-
-        .kpi.customers .accent {
-            background: #3699f0; /* blue */
-        }
-
-        /* Card container for charts & table */
-        .panel {
-            border-radius: var(--card-radius);
-            padding: 0;
-            overflow: hidden;
-            box-shadow: var(--shadow);
-            background: #fff;
-            margin-bottom: 20px;
-        }
-
-        .panel .panel-header {
-            background: linear-gradient(90deg, var(--dark-blue), #1f2540);
-            color: #fff;
-            padding: 12px 16px;
-            font-weight: 700;
-            font-size: 1.1rem;
-        }
-
-        .panel .panel-body {
-            padding: 16px;
-        }
-
-        /* Two column charts row */
         .chart-col,
         .chart-side {
-            flex: 1 1 50%;
-            min-width: 320px;
+            flex: 1 1 100%;
         }
-        .chart-col .panel,
-        .chart-side .panel {
-            height: 100%;
-        }
+    }
 
-        .chart-side {
-            flex: 1 1 36%;
-            min-width: 300px;
-        }
+    .filter-icon {
+        cursor: pointer;
+        font-size: 16px;
+    }
 
-        /* Table */
-        .table-responsive {
-            padding: 8px 12px;
-        }
-
-        #fmeatable_wrapper {
-            margin-top: 8px;
-        }
-
-        /* Status badges */
-        .badge-status {
-            padding: 6px 8px;
-            border-radius: 8px;
-            font-weight: 600;
-            color: #fff;
-        }
-
-        .badge-overdue {
-            background: #eec81eff;
-            color: #0a0a0aff;
-        }
-
-        .badge-duesoon {
-            background: #DB2B39;
-            color: #faf5f6ff;
-        }
-
-        .badge-completed {
-            background: var(--teal);
-        }
-
-        .badge-today {
-            background: #9876e7ff;
-        }
-
-        .badge-scheduled {
-            background: #3699f0ff;
-        }
-
-        /* responsive */
-        @media(max-width: 900px) {
-            .kpi {
-                flex: 1 1 48%;
-            }
-            .kpi-row {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .chart-col,
-            .chart-side {
-                flex: 1 1 100%;
-            }
-        }
-        .filter-icon {
-            cursor: pointer;
-            font-size: 16px;
-        }
-
-        .filter-box {
-            position: absolute;
-            top: 25px;
-            right: 0;
-            width: 200px;
-            background: #fff;
-            padding: 12px;
-            border-radius: 8px;
-            box-shadow: 0 6px 18px rgba(0,0,0,0.15);
-            display: none;
-            z-index: 10;
-        }
-    </style>
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-md-11 mt-5">
-                <div class="kpi-row">
-                    <div class="kpi customers">
-                        <div style="display:flex; align-items:center;">
-                            <div class="accent"></div>
-                            <div>
-                                <div class="title">Total Customers</div>
-                                <div class="value">{{ total_customers }}</div>
-                            </div>
+    .filter-box {
+        position: absolute;
+        top: 25px;
+        right: 0;
+        width: 200px;
+        background: #fff;
+        padding: 12px;
+        border-radius: 8px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+        display: none;
+        z-index: 10;
+    }
+</style>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-11 mt-5">
+            <div class="kpi-row">
+                <div class="kpi customers">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Total Customers</div>
+                            <div class="value">{{ total_customers }}</div>
                         </div>
-                        <div style="font-size:0.85rem; color:#334;">Unique customers</div>
                     </div>
-                    <div class="kpi total">
-                        <div style="display:flex; align-items:center;">
-                            <div class="accent"></div>
-                            <div>
-                                <div class="title">Total Parts</div>
-                                <div class="value">{{ total }}</div>
-                            </div>
+                    <div style="font-size:0.85rem; color:#334;">Unique customers</div>
+                </div>
+                <div class="kpi total">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Total Parts</div>
+                            <div class="value">{{ total }}</div>
                         </div>
-                        <div style="font-size:0.85rem; color:#334;">All registered parts</div>
                     </div>
-
-                    <div class="kpi due">
-                        <div style="display:flex; align-items:center;">
-                            <div class="accent"></div>
-                            <div>
-                                <div class="title">Due Soon (10 days)</div>
-                                <div class="value">{{ due_soon }}</div>
-                            </div>
-                        </div>
-                        <div style="font-size:0.85rem; color:#334;">Next review within 10 days</div>
-                    </div>
-
-                    <div class="kpi overdue">
-                        <div style="display:flex; align-items:center;">
-                            <div class="accent"></div>
-                            <div>
-                                <div class="title">Overdue</div>
-                                <div class="value">{{ overdue }}</div>
-                            </div>
-                        </div>
-                        <div style="font-size:0.85rem; color:#334;">Past next review date</div>
-                    </div>
-
-                    <div class="kpi completed">
-                        <div style="display:flex; align-items:center;">
-                            <div class="accent"></div>
-                            <div>
-                                <div class="title">Completed</div>
-                                <div class="value">{{ completed }}</div>
-                            </div>
-                        </div>
-                        <div style="font-size:0.85rem; color:#334;">Reviewed on or after next review</div>
-                    </div>
+                    <div style="font-size:0.85rem; color:#334;">All registered parts</div>
                 </div>
 
-                <div class="row">
-                    <div class="col-6">
-                        <div class="panel">
-                            <div class="panel-header d-flex justify-content-between align-items-center">
-                                <span>Review Status - Bar Chart</span>
-
-                                <!-- Filter Icon -->
-                                {% comment %} <div class="position-relative">
-                                    <i class="fa fa-filter filter-icon" id="filterToggle"></i>
-
-                                    <!-- Filter Dropdown -->
-                                    <div class="filter-box" id="filterBox">
-                                        <div class="mb-2">
-                                            <label class="fw-bold">Month</label>
-                                            <select id="filterMonth" class="form-select form-select-sm">
-                                                <option value="">All</option>
-                                                <option value="0">January</option>
-                                                <option value="1">February</option>
-                                                <option value="2">March</option>
-                                                <option value="3">April</option>
-                                                <option value="4">May</option>
-                                                <option value="5">June</option>
-                                                <option value="6">July</option>
-                                                <option value="7">August</option>
-                                                <option value="8">September</option>
-                                                <option value="9">October</option>
-                                                <option value="10">November</option>
-                                                <option value="11">December</option>
-                                            </select>
-                                        </div>
-
-                                        <div class="mb-2">
-                                            <label class="fw-bold">Year</label>
-                                            <select id="filterYear" class="form-select form-select-sm"></select>
-                                        </div>
-
-                                        <div class="d-flex justify-content-between">
-                                            <button class="btn btn-sm btn-primary" id="applyFilter">Apply</button>
-                                            <button class="btn btn-sm btn-outline-secondary" id="clearFilter">Clear</button>
-                                        </div>
-                                    </div>
-                                </div> {% endcomment %}
-                            </div>
-
-                            <div class="panel-body">
-                                <div id="statusBarChart" style="width:100%; height:320px;"></div>
-                            </div>
+                <div class="kpi due">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Due Soon (10 days)</div>
+                            <div class="value">{{ due_soon }}</div>
                         </div>
-
-                        <input type="hidden" id="statusFilter">
-                        <input type="hidden" id="customerFilter">
                     </div>
+                    <div style="font-size:0.85rem; color:#334;">Next review within 10 days</div>
+                </div>
 
+                <div class="kpi overdue">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Overdue</div>
+                            <div class="value">{{ overdue }}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.85rem; color:#334;">Past next review date</div>
+                </div>
 
-                    <div class="col-6">
-                        <div class="panel">
-                            <div class="panel-header d-flex justify-content-between align-items-center">
-                                <span>Customer Distribution</span>
+                <div class="kpi completed">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Completed</div>
+                            <div class="value">{{ completed }}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.85rem; color:#334;">Reviewed on or after next review</div>
+                </div>
+            </div>
 
-                                <!-- Filter Icon -->
-                                {% comment %} <div class="position-relative">
-                                    <i class="fa fa-filter filter-icon" id="customerFilterToggle"></i>
+            <div class="row">
+                <div class="col-6">
+                    <div class="panel">
+                        <div class="panel-header d-flex justify-content-between align-items-center">
+                            <span>Review Status - Bar Chart</span>
 
-                                    <!-- Filter Box -->
-                                    <div class="filter-box" id="customerFilterBox">
-                                        <label class="fw-bold mb-1">Select Customers</label>
+                            <!-- Filter Icon -->
+                            {% comment %} <div class="position-relative">
+                                <i class="fa fa-filter filter-icon" id="filterToggle"></i>
 
-                                        <select id="customerSelect"
-                                                class="form-select form-select-sm"
-                                                multiple
-                                                size="6">
-                                            {% for c in customer_data %}
-                                            <option value="{{ c.customer }}">{{ c.customer }}</option>
-                                            {% endfor %}
+                                <!-- Filter Dropdown -->
+                                <div class="filter-box" id="filterBox">
+                                    <div class="mb-2">
+                                        <label class="fw-bold">Month</label>
+                                        <select id="filterMonth" class="form-select form-select-sm">
+                                            <option value="">All</option>
+                                            <option value="0">January</option>
+                                            <option value="1">February</option>
+                                            <option value="2">March</option>
+                                            <option value="3">April</option>
+                                            <option value="4">May</option>
+                                            <option value="5">June</option>
+                                            <option value="6">July</option>
+                                            <option value="7">August</option>
+                                            <option value="8">September</option>
+                                            <option value="9">October</option>
+                                            <option value="10">November</option>
+                                            <option value="11">December</option>
                                         </select>
-
-                                        <div class="d-flex justify-content-between mt-2">
-                                            <button class="btn btn-sm btn-primary" id="applyCustomerFilter">Apply</button>
-                                            <button class="btn btn-sm btn-outline-secondary" id="clearCustomerFilter">Clear</button>
-                                        </div>
                                     </div>
-                                </div> {% endcomment %}
-                            </div>
 
-                            <div class="panel-body d-flex align-items-center justify-content-center">
-                                <div id="statusDoughnut" style="width:100%; height:320px;"></div>
-                            </div>
+                                    <div class="mb-2">
+                                        <label class="fw-bold">Year</label>
+                                        <select id="filterYear" class="form-select form-select-sm"></select>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between">
+                                        <button class="btn btn-sm btn-primary" id="applyFilter">Apply</button>
+                                        <button class="btn btn-sm btn-outline-secondary" id="clearFilter">Clear</button>
+                                    </div>
+                                </div>
+                            </div> {% endcomment %}
+                        </div>
+
+                        <div class="panel-body">
+                            <div id="statusBarChart" style="width:100%; height:320px;"></div>
                         </div>
                     </div>
 
+                    <input type="hidden" id="statusFilter">
+                    <input type="hidden" id="customerFilter">
                 </div>
-                <div class="panel">
-                    <div class="panel-header">FMEA Parts Table</div>
-                    <div class="panel-body table-responsive">
-                        <table id="fmeatable" class="display table table-striped table-hover" style="width:100%;">
-                            <thead>
-                                <tr>
-                                    <th>Part No</th>
-                                    <th>Description</th>
-                                    <th>Customer</th>
-                                    <th>Last Review</th>
-                                    <th>Frequency</th>
-                                    <th>Next Review</th>
-                                    <th>Days Until</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <!-- FILTER CONTROLS: moved outside the table -->
-                            <div class="row mb-3 p-3">
-                                <div class="col-md-2">
-                                    <label for="startDate" class="fw-bold">Start Date :</label>
-                                    <input type="date" id="startDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
-                                </div>
-                                <div class="col-md-2">
-                                    <label for="endDate" class="fw-bold">End Date :</label>
-                                    <input type="date" id="endDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
-                                </div>
-                                <div class="col-md-2">
-                                    <label for="monthFilter" class="fw-bold">Select Month :</label>
-                                    <select id="monthFilter" class="form-control form-control-sm">
-                                        <option value="">All Months</option>
-                                        <option value="0">January</option>
-                                        <option value="1">February</option>
-                                        <option value="2">March</option>
-                                        <option value="3">April</option>
-                                        <option value="4">May</option>
-                                        <option value="5">June</option>
-                                        <option value="6">July</option>
-                                        <option value="7">August</option>
-                                        <option value="8">September</option>
-                                        <option value="9">October</option>
-                                        <option value="10">November</option>
-                                        <option value="11">December</option>
+
+
+                <div class="col-6">
+                    <div class="panel">
+                        <div class="panel-header d-flex justify-content-between align-items-center">
+                            <span>Customer Distribution</span>
+
+                            <!-- Filter Icon -->
+                            {% comment %} <div class="position-relative">
+                                <i class="fa fa-filter filter-icon" id="customerFilterToggle"></i>
+
+                                <!-- Filter Box -->
+                                <div class="filter-box" id="customerFilterBox">
+                                    <label class="fw-bold mb-1">Select Customers</label>
+
+                                    <select id="customerSelect" class="form-select form-select-sm" multiple size="6">
+                                        {% for c in customer_data %}
+                                        <option value="{{ c.customer }}">{{ c.customer }}</option>
+                                        {% endfor %}
                                     </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="fw-bold">Year :</label>
-                                    <div class="d-flex gap-2">
-                                        <button id="prevYear" class="btn btn-outline-secondary btn-sm">&lt;</button>
-                                        <input type="number" id="yearFilter" class="form-control form-control-sm text-center" min="2000" max="2099" value="">
-                                        <button id="nextYear" class="btn btn-outline-secondary btn-sm">&gt;</button>
+
+                                    <div class="d-flex justify-content-between mt-2">
+                                        <button class="btn btn-sm btn-primary" id="applyCustomerFilter">Apply</button>
+                                        <button class="btn btn-sm btn-outline-secondary" id="clearCustomerFilter">Clear</button>
                                     </div>
                                 </div>
-                                <div class="col-md-2 d-flex align-items-end gap-2">
-                                    <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
-                                    <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
-                                </div>
-                                <div class="col-md-2 d-flex align-items-end">
-                                    <h6 id="recordCount">Total Records: 0</h6>
+                            </div> {% endcomment %}
+                        </div>
+
+                        <div class="panel-body d-flex align-items-center justify-content-center">
+                            <div id="statusDoughnut" style="width:100%; height:320px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="panel">
+                <div class="panel-header">FMEA Parts Table</div>
+                <div class="panel-body table-responsive">
+                    <table id="fmeatable" class="display table table-striped table-hover" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>Part No</th>
+                                <th>Description</th>
+                                <th>Customer</th>
+                                <th>Last Review</th>
+                                <th>Frequency</th>
+                                <th>Next Review</th>
+                                <th>Days Until</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <!-- FILTER CONTROLS: moved outside the table -->
+                        <div class="row mb-3 p-3">
+                            <div class="col-md-2">
+                                <label for="startDate" class="fw-bold">Start Date :</label>
+                                <input type="date" id="startDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="endDate" class="fw-bold">End Date :</label>
+                                <input type="date" id="endDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="monthFilter" class="fw-bold">Select Month :</label>
+                                <select id="monthFilter" class="form-control form-control-sm">
+                                    <option value="">All Months</option>
+                                    <option value="0">January</option>
+                                    <option value="1">February</option>
+                                    <option value="2">March</option>
+                                    <option value="3">April</option>
+                                    <option value="4">May</option>
+                                    <option value="5">June</option>
+                                    <option value="6">July</option>
+                                    <option value="7">August</option>
+                                    <option value="8">September</option>
+                                    <option value="9">October</option>
+                                    <option value="10">November</option>
+                                    <option value="11">December</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="fw-bold">Year :</label>
+                                <div class="d-flex gap-2">
+                                    <button id="prevYear" class="btn btn-outline-secondary btn-sm">&lt;</button>
+                                    <input type="number" id="yearFilter" class="form-control form-control-sm text-center" min="2000" max="2099" value="">
+                                    <button id="nextYear" class="btn btn-outline-secondary btn-sm">&gt;</button>
                                 </div>
                             </div>
+                            <div class="col-md-2 d-flex align-items-end gap-2">
+                                <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
+                                <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <h6 id="recordCount">Total Records: 0</h6>
+                            </div>
+                        </div>
 
-                            <tbody>
-                                {% for item in parts %}
-                                {% with p=item.part %}
-                                <tr>
-                                    <td>{{ p.part_no }}</td>
-                                    <td>{{ p.part_description }}</td>
-                                    <td>{{ p.customer }}</td>
-                                    <td>{% if p.last_review_date %}{{ p.last_review_date|date:"d-m-Y" }}{% else %}-{% endif %}</td>
-                                    <td>{{ item.part.frequency_number }} {{ item.part.get_frequency_unit_display }}</td>
-                                    <td>{% if p.next_review_date %}{{ p.next_review_date|date:"d-m-Y" }}{% else %}-{% endif %}</td>
-                                    <td>
-                                        {% if item.days_until is None %}
-                                        -
-                                        {% else %}
-                                        {{ item.days_until }}
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if item.days_until < 0 %} <span class="badge-status badge-overdue">Overdue</span>
+                        <tbody>
+                            {% for item in parts %}
+                            {% with p=item.part %}
+                            <tr>
+                                <td>{{ p.part_no }}</td>
+                                <td>{{ p.part_description }}</td>
+                                <td>{{ p.customer }}</td>
+                                <td>{% if p.last_review_date %}{{ p.last_review_date|date:"d-m-Y" }}{% else %}-{% endif %}</td>
+                                <td>{{ item.part.frequency_number }} {{ item.part.get_frequency_unit_display }}</td>
+                                <td>{% if p.next_review_date %}{{ p.next_review_date|date:"d-m-Y" }}{% else %}-{% endif %}</td>
+                                <td>
+                                    {% if item.days_until is None %}
+                                    -
+                                    {% else %}
+                                    {{ item.days_until }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.days_until < 0 %} <span class="badge-status badge-overdue">Overdue</span>
 
-                                            {% elif item.days_until <= 10 %} <span class="badge-status badge-duesoon">Due Soon</span>
+                                        {% elif item.days_until <= 10 %} <span class="badge-status badge-duesoon">Due Soon</span>
 
-                                                {% else %}
-                                                <span class="badge-status badge-scheduled">Scheduled</span>
-                                                {% endif %}
-                                    </td>
-                                    <td class="d-flex gap-2">
-                                        {% if user_role|in_list:'4b'%}
-                                        <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                        <form action="{% url 'fmea_delete_part' p.id %}" method="post" style="display:inline;">
-                                            {% csrf_token %}
-                                             <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                        </form>
-                                        {% endif %}
-                                        <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-outline-info">History</a>
+                                            {% else %}
+                                            <span class="badge-status badge-scheduled">Scheduled</span>
+                                            {% endif %}
+                                </td>
+                                <td class="d-flex gap-2">
+                                    {% if user_role|in_list:'4b,2'%}
+                                    <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <form action="{% url 'fmea_delete_part' p.id %}" method="post" style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                    {% endif %}
+                                    <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-outline-info">History</a>
 
 
-                                    </td>
-                                </tr>
-                                {% endwith %}
-                                {% empty %}
-                                <tr>
-                                    <td colspan="8" class="text-center">No parts available.</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">No parts available.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
-    <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-    <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-    <script src="https://code.highcharts.com/highcharts.js"></script>
-    <script src="https://code.highcharts.com/modules/drilldown.js"></script>
-    <script src="https://code.highcharts.com/modules/exporting.js"></script>
-    <script src="https://code.highcharts.com/highcharts-more.js"></script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="https://code.highcharts.com/highcharts.js"></script>
+<script src="https://code.highcharts.com/modules/drilldown.js"></script>
+<script src="https://code.highcharts.com/modules/exporting.js"></script>
+<script src="https://code.highcharts.com/highcharts-more.js"></script>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
 
-            /* ===============================
-            DJANGO CONTEXT VALUES
-            =============================== */
-            const total = Number({{ total|default:0 }});
-            const dueSoon = Number({{ due_soon|default:0 }});
-            const overdue = Number({{ overdue|default:0 }});
-            const completed = Number({{ completed|default:0 }});
-            const scheduled = Number({{ scheduled|default:0 }});
+        /* ===============================
+        DJANGO CONTEXT VALUES
+        =============================== */
+        const total = Number({{ total|default:0}});
+    const dueSoon = Number({{ due_soon|default:0}});
+    const overdue = Number({{ overdue|default:0}});
+    const completed = Number({{ completed|default:0}});
+    const scheduled = Number({{ scheduled|default:0}});
 
-            const customerData = {{ customer_data|safe }};
+    const customerData = {{ customer_data| safe }};
 
-            const palette = {
-                total: "#DB2B39",
-                dueSoon: "#29335C",
-                overdue: "#F3A712",
-                completed: "#534D41",
-                scheduled: "#eed89dff"
-            };
+    const palette = {
+        total: "#DB2B39",
+        dueSoon: "#29335C",
+        overdue: "#F3A712",
+        completed: "#534D41",
+        scheduled: "#eed89dff"
+    };
 
-            const donutColors = [
-                "#29335C",
-                "#DB2B39",
-                "#F3A712",
-                "#534D41",
-                "#9876e7",
-                "#030a0f",
-                "#0c4222",
-                "#6e1b43"
-            ];
+    const donutColors = [
+        "#29335C",
+        "#DB2B39",
+        "#F3A712",
+        "#534D41",
+        "#9876e7",
+        "#030a0f",
+        "#0c4222",
+        "#6e1b43"
+    ];
 
-            const customerColorMap = {};
-            customerData.forEach((c, i) => {
-                customerColorMap[c.customer] =
-                    donutColors[i % donutColors.length];
-            });
+    const customerColorMap = {};
+    customerData.forEach((c, i) => {
+        customerColorMap[ c.customer ] =
+            donutColors[ i % donutColors.length ];
+    });
 
-            var table = $('#fmeatable').DataTable({
-                pageLength: 10,
-                ordering: true,
-                order: [[5, 'asc']],
-                columnDefs: [{ orderable: false, targets: -1 }]
-            });
+    var table = $('#fmeatable').DataTable({
+        pageLength: 10,
+        ordering: true,
+        order: [ [ 5, 'asc' ] ],
+        columnDefs: [ { orderable: false, targets: -1 } ]
+    });
 
-            $('#recordCount').text("Total Records: " + table.rows().count());
+    $('#recordCount').text("Total Records: " + table.rows().count());
 
-            function extractDMY(dateStr) {
-                if (!dateStr) return null;
-                dateStr = dateStr.replace(/<[^>]*>/g, '').trim();
-                const m = dateStr.match(/(\d{1,2})-(\d{1,2})-(\d{4})/);
-                if (!m) return null;
-                return new Date(m[3], m[2] - 1, m[1]);
+    function extractDMY(dateStr) {
+        if (!dateStr) return null;
+        dateStr = dateStr.replace(/<[^>]*>/g, '').trim();
+        const m = dateStr.match(/(\d{1,2})-(\d{1,2})-(\d{4})/);
+        if (!m) return null;
+        return new Date(m[ 3 ], m[ 2 ] - 1, m[ 1 ]);
+    }
+
+    $.fn.dataTable.ext.search.push(function (settings, data) {
+        if (settings.nTable.id !== "fmeatable") return true;
+
+        const start = $('#startDate').val();
+        const end = $('#endDate').val();
+        const monthFilter = $('#monthFilter').val();
+        const yearFilter = $('#yearFilter').val();
+        const statusFilter = $('#statusFilter').val();
+        const customerFilter = $('#customerFilter').val();
+
+        const customerText = (data[ 2 ] || "").toLowerCase();
+        const statusText = (data[ 7 ] || "").toLowerCase();
+        const nextReview = extractDMY(data[ 5 ]);
+
+        if (!nextReview) return false;
+
+        if (start) {
+            const s = new Date(start);
+            s.setHours(0, 0, 0, 0);
+            if (nextReview < s) return false;
+        }
+
+        if (end) {
+            const e = new Date(end);
+            e.setHours(23, 59, 59, 999);
+            if (nextReview > e) return false;
+        }
+
+        if (monthFilter !== "") {
+            if (nextReview.getMonth() !== parseInt(monthFilter)) return false;
+        }
+
+        if (yearFilter) {
+            if (nextReview.getFullYear() !== parseInt(yearFilter)) return false;
+        }
+
+        if (statusFilter) {
+            if (!statusText.includes(statusFilter.toLowerCase())) return false;
+        }
+
+        if (customerFilter) {
+            if (!customerText.includes(customerFilter.toLowerCase())) return false;
+        }
+
+        return true;
+    });
+
+
+    $('#filterBtn').click(function () {
+        table.draw();
+        $('#recordCount').text(
+            "Total Records: " + table.rows({ search: 'applied' }).count()
+        );
+    });
+
+    $('#clearBtn').click(function () {
+        $('#startDate, #endDate').val('');
+        $('#monthFilter, #yearFilter').val('');
+        $('#statusFilter, #customerFilter').val('');
+
+        table.draw();
+        $('#recordCount').text("Total Records: " + table.rows().count());
+    });
+
+    table.on('draw', function () {
+        $('#recordCount').text(
+            "Total Records: " + table.rows({ search: 'applied' }).count()
+        );
+    });
+
+
+
+
+    let statusBarChartRef = null;
+
+    Highcharts.chart('statusBarChart', {
+        chart: { type: 'column' },
+
+        title: {
+            text: 'Review Status',
+            style: {
+                fontWeight: '700',
+                fontSize: '18px'
             }
+        },
 
-            $.fn.dataTable.ext.search.push(function (settings, data) {
-                if (settings.nTable.id !== "fmeatable") return true;
+        credits: { enabled: false },
+        legend: { enabled: false },
 
-                const start = $('#startDate').val();
-                const end = $('#endDate').val();
-                const monthFilter = $('#monthFilter').val();
-                const yearFilter = $('#yearFilter').val();
-                const statusFilter = $('#statusFilter').val();
-                const customerFilter = $('#customerFilter').val();
-
-                const customerText = (data[2] || "").toLowerCase();
-                const statusText = (data[7] || "").toLowerCase();
-                const nextReview = extractDMY(data[5]);
-
-                if (!nextReview) return false;
-
-                if (start) {
-                    const s = new Date(start);
-                    s.setHours(0,0,0,0);
-                    if (nextReview < s) return false;
+        xAxis: {
+            type: 'category',
+            labels: {
+                style: {
+                    fontWeight: '700',
+                    fontSize: '14px'
                 }
+            }
+        },
 
-                if (end) {
-                    const e = new Date(end);
-                    e.setHours(23,59,59,999);
-                    if (nextReview > e) return false;
+        yAxis: {
+            title: {
+                text: 'Count',
+                style: {
+                    fontWeight: '700',
+                    fontSize: '15px'
                 }
-
-                if (monthFilter !== "") {
-                    if (nextReview.getMonth() !== parseInt(monthFilter)) return false;
+            },
+            allowDecimals: false,
+            labels: {
+                style: {
+                    fontWeight: '700',
+                    fontSize: '13px'
                 }
+            }
+        },
 
-                if (yearFilter) {
-                    if (nextReview.getFullYear() !== parseInt(yearFilter)) return false;
-                }
-
-                if (statusFilter) {
-                    if (!statusText.includes(statusFilter.toLowerCase())) return false;
-                }
-
-                if (customerFilter) {
-                    if (!customerText.includes(customerFilter.toLowerCase())) return false;
-                }
-
-                return true;
-            });
-
-
-            $('#filterBtn').click(function () {
-                table.draw();
-                $('#recordCount').text(
-                    "Total Records: " + table.rows({ search: 'applied' }).count()
-                );
-            });
-
-            $('#clearBtn').click(function () {
-                $('#startDate, #endDate').val('');
-                $('#monthFilter, #yearFilter').val('');
-                $('#statusFilter, #customerFilter').val('');
-
-                table.draw();
-                $('#recordCount').text("Total Records: " + table.rows().count());
-            });
-
-            table.on('draw', function () {
-                $('#recordCount').text(
-                    "Total Records: " + table.rows({ search: 'applied' }).count()
-                );
-            });
-
-
-
-
-            let statusBarChartRef = null;
-
-            Highcharts.chart('statusBarChart', {
-                chart: { type: 'column' },
-
-                title: {
-                    text: 'Review Status',
+        plotOptions: {
+            series: {
+                cursor: 'pointer',
+                dataLabels: {
+                    enabled: true,
+                    format: '{point.y}',
                     style: {
                         fontWeight: '700',
-                        fontSize: '18px'
+                        fontSize: '13px',
+                        textOutline: 'none'
                     }
-                },
-
-                credits: { enabled: false },
-                legend: { enabled: false },
-
-                xAxis: {
-                    type: 'category',
-                    labels: {
-                        style: {
-                            fontWeight: '700',
-                            fontSize: '14px'
-                        }
-                    }
-                },
-
-                yAxis: {
-                    title: {
-                        text: 'Count',
-                        style: {
-                            fontWeight: '700',
-                            fontSize: '15px'
-                        }
-                    },
-                    allowDecimals: false,
-                    labels: {
-                        style: {
-                            fontWeight: '700',
-                            fontSize: '13px'
-                        }
-                    }
-                },
-
-                plotOptions: {
-                    series: {
-                        cursor: 'pointer',
-                        dataLabels: {
-                            enabled: true,
-                            format: '{point.y}',
-                            style: {
-                                fontWeight: '700',
-                                fontSize: '13px',
-                                textOutline: 'none'
-                            }
-                        }
-                    }
-                },
-
-                series: [{
-                    name: 'Status',
-                    data: [
-                        { name: 'Total', y: total, color: palette.total, customStatus: "" },
-                        { name: 'Due Soon', y: dueSoon, color: palette.dueSoon, customStatus: "due soon" },
-                        { name: 'Overdue', y: overdue, color: palette.overdue, customStatus: "overdue" },
-                        { name: 'Scheduled', y: scheduled, color: palette.scheduled, customStatus: "scheduled" },
-                        { name: 'Completed', y: completed, color: palette.completed, customStatus: "completed" }
-                    ],
-
-                    point: {
-                        events: {
-                            click: function () {
-                                if (this.customStatus === "completed") {
-                                    window.location.href = "{% url 'fmea_completed' %}";
-                                    return;
-                                }
-                                $('#statusFilter').val(this.customStatus);
-                                table.draw();
-                                $('#recordCount').text(
-                                    "Total Records: " +
-                                    table.rows({ search: 'applied' }).count()
-                                );
-                            }
-                        }
-                    }
-                }]
-            });
-
-            function gradient(color) {
-                return {
-                    radialGradient: { cx: 0.5, cy: 0.3, r: 0.7 },
-                    stops: [
-                        [0, Highcharts.color(color).brighten(0.2).get('rgb')],
-                        [1, Highcharts.color(color).brighten(-0.2).get('rgb')]
-                    ]
-                };
+                }
             }
-            Highcharts.chart('statusDoughnut', {
-                chart: {
-                    type: 'pie',
-                    style: {
-                        fontWeight: 'bold'   // 🔥 global fallback
+        },
+
+        series: [ {
+            name: 'Status',
+            data: [
+                { name: 'Total', y: total, color: palette.total, customStatus: "" },
+                { name: 'Due Soon', y: dueSoon, color: palette.dueSoon, customStatus: "due soon" },
+                { name: 'Overdue', y: overdue, color: palette.overdue, customStatus: "overdue" },
+                { name: 'Scheduled', y: scheduled, color: palette.scheduled, customStatus: "scheduled" },
+                { name: 'Completed', y: completed, color: palette.completed, customStatus: "completed" }
+            ],
+
+            point: {
+                events: {
+                    click: function () {
+                        if (this.customStatus === "completed") {
+                            window.location.href = "{% url 'fmea_completed' %}";
+                            return;
+                        }
+                        $('#statusFilter').val(this.customStatus);
+                        table.draw();
+                        $('#recordCount').text(
+                            "Total Records: " +
+                            table.rows({ search: 'applied' }).count()
+                        );
                     }
-                },
+                }
+            }
+        } ]
+    });
 
-                title: {
-                    text: 'Customer Distribution',
-                    style: {
-                        fontWeight: 'bold'
-                    }
-                },
+    function gradient(color) {
+        return {
+            radialGradient: { cx: 0.5, cy: 0.3, r: 0.7 },
+            stops: [
+                [ 0, Highcharts.color(color).brighten(0.2).get('rgb') ],
+                [ 1, Highcharts.color(color).brighten(-0.2).get('rgb') ]
+            ]
+        };
+    }
+    Highcharts.chart('statusDoughnut', {
+        chart: {
+            type: 'pie',
+            style: {
+                fontWeight: 'bold'   // 🔥 global fallback
+            }
+        },
 
-                credits: { enabled: false },
+        title: {
+            text: 'Customer Distribution',
+            style: {
+                fontWeight: 'bold'
+            }
+        },
 
-                tooltip: {
+        credits: { enabled: false },
+
+        tooltip: {
+            useHTML: true,
+            style: {
+                fontWeight: 'bold'
+            },
+            pointFormat:
+                '<span style="font-weight:bold">' +
+                '<b>{point.y}</b> Parts ({point.percentage:.1f}%)' +
+                '</span>'
+        },
+
+        legend: {
+            itemStyle: {
+                fontWeight: 'bold'
+            }
+        },
+
+        plotOptions: {
+            pie: {
+                allowPointSelect: true,
+                cursor: 'pointer',
+                borderWidth: 1,
+
+                dataLabels: {
+                    enabled: true,
                     useHTML: true,
-                    style: {
-                        fontWeight: 'bold'
-                    },
-                    pointFormat:
+                    format:
                         '<span style="font-weight:bold">' +
-                        '<b>{point.y}</b> Parts ({point.percentage:.1f}%)' +
-                        '</span>'
-                },
-
-                legend: {
-                    itemStyle: {
-                        fontWeight: 'bold'
+                        '<b>{point.name}</b><br>' +
+                        '{point.y} Parts<br>' +
+                        '{point.percentage:.1f}%' +
+                        '</span>',
+                    distance: 30,
+                    style: {
+                        fontWeight: 'bold',
+                        fontSize: '0.9rem'
                     }
                 },
 
-                plotOptions: {
-                    pie: {
-                        allowPointSelect: true,
-                        cursor: 'pointer',
-                        borderWidth: 1,
-
-                        dataLabels: {
-                            enabled: true,
-                            useHTML: true,
-                            format:
-                                '<span style="font-weight:bold">' +
-                                '<b>{point.name}</b><br>' +
-                                '{point.y} Parts<br>' +
-                                '{point.percentage:.1f}%' +
-                                '</span>',
-                            distance: 30,
-                            style: {
-                                fontWeight: 'bold',
-                                fontSize: '0.9rem'
-                            }
-                        },
-
-                        point: {
-                            events: {
-                                click: function () {
-                                    $('#customerFilter').val(this.name);
-                                    table.draw();
-                                    $('#recordCount').text(
-                                        "Total Records: " +
-                                        table.rows({ search: 'applied' }).count()
-                                    );
-                                }
-                            }
+                point: {
+                    events: {
+                        click: function () {
+                            $('#customerFilter').val(this.name);
+                            table.draw();
+                            $('#recordCount').text(
+                                "Total Records: " +
+                                table.rows({ search: 'applied' }).count()
+                            );
                         }
                     }
-                },
-
-                series: [{
-                    name: 'Customers',
-                    colorByPoint: false,
-                    data: customerData.map(c => ({
-                        name: c.customer,
-                        y: c.count,
-                        color: gradient(customerColorMap[c.customer])
-                    }))
-                }]
-            });
-        });
-
-        $('#customerFilterToggle').on('click', function () {
-            $('#customerFilterBox').toggle();
-        });
-
-        $('#applyCustomerFilter').on('click', function () {
-
-            const selected = $('#customerSelect').val(); // array
-
-            if (!selected || selected.length === 0) return;
-
-            const filteredData = customerData
-                .filter(c => selected.includes(c.customer))
-                .map(c => ({
-                    name: c.customer,
-                    y: c.count,
-                    color: gradient(customerColorMap[c.customer])
-                }));
-
-            customerPieChartRef.series[0].setData(filteredData, true);
-
-            $('#customerFilterBox').hide();
-        });
-
-
-
-        document.addEventListener("DOMContentLoaded", function () {
-
-            const filterBox = document.getElementById("filterBox");
-            const toggle = document.getElementById("filterToggle");
-            const monthSelect = document.getElementById("filterMonth");
-            const yearSelect = document.getElementById("filterYear");
-
-            // Toggle filter box
-            toggle.addEventListener("click", () => {
-                filterBox.style.display = filterBox.style.display === "block" ? "none" : "block";
-            });
-
-            // Populate Year dropdown (last 5 years)
-            const currentYear = new Date().getFullYear();
-            for (let y = currentYear; y >= currentYear - 5; y--) {
-                yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+                }
             }
+        },
 
-            // Default = Current Month & Year
-            const currentMonth = new Date().getMonth();
-            monthSelect.value = currentMonth;
-            yearSelect.value = currentYear;
-
-            // Initial chart load (THIS MONTH)
-            loadStatusChart(currentMonth, currentYear);
-
-            // Apply filter
-            document.getElementById("applyFilter").addEventListener("click", function () {
-                loadStatusChart(monthSelect.value, yearSelect.value);
-                filterBox.style.display = "none";
-            });
-
-            // Clear filter
-            document.getElementById("clearFilter").addEventListener("click", function () {
-                monthSelect.value = "";
-                yearSelect.value = "";
-                loadStatusChart(null, null);
-                filterBox.style.display = "none";
-            });
-
+        series: [ {
+            name: 'Customers',
+            colorByPoint: false,
+            data: customerData.map(c => ({
+                name: c.customer,
+                y: c.count,
+                color: gradient(customerColorMap[ c.customer ])
+            }))
+        } ]
+    });
         });
 
-        /* 🔹 Chart Loader Function */
-        function loadStatusChart(month, year) {
+    $('#customerFilterToggle').on('click', function () {
+        $('#customerFilterBox').toggle();
+    });
 
-                    Highcharts.chart('statusBarChart', {
-                        chart: { type: 'column' },
-                        title: { text: null },
-                        xAxis: { categories: data.categories },
-                        yAxis: {
-                            title: { text: 'Count' },
-                            allowDecimals: false
-                        },
-                        credits: { enabled: false },
-                        accessibility:{
-                            enabled:false
-                        },
-                        series: [{
-                            name: 'Reviews',
-                            data: data.values
-                        }]
-                    });
-                };
+    $('#applyCustomerFilter').on('click', function () {
+
+        const selected = $('#customerSelect').val(); // array
+
+        if (!selected || selected.length === 0) return;
+
+        const filteredData = customerData
+            .filter(c => selected.includes(c.customer))
+            .map(c => ({
+                name: c.customer,
+                y: c.count,
+                color: gradient(customerColorMap[ c.customer ])
+            }));
+
+        customerPieChartRef.series[ 0 ].setData(filteredData, true);
+
+        $('#customerFilterBox').hide();
+    });
+
+
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const filterBox = document.getElementById("filterBox");
+        const toggle = document.getElementById("filterToggle");
+        const monthSelect = document.getElementById("filterMonth");
+        const yearSelect = document.getElementById("filterYear");
+
+        // Toggle filter box
+        toggle.addEventListener("click", () => {
+            filterBox.style.display = filterBox.style.display === "block" ? "none" : "block";
+        });
+
+        // Populate Year dropdown (last 5 years)
+        const currentYear = new Date().getFullYear();
+        for (let y = currentYear; y >= currentYear - 5; y--) {
+            yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+        }
+
+        // Default = Current Month & Year
+        const currentMonth = new Date().getMonth();
+        monthSelect.value = currentMonth;
+        yearSelect.value = currentYear;
+
+        // Initial chart load (THIS MONTH)
+        loadStatusChart(currentMonth, currentYear);
+
+        // Apply filter
+        document.getElementById("applyFilter").addEventListener("click", function () {
+            loadStatusChart(monthSelect.value, yearSelect.value);
+            filterBox.style.display = "none";
+        });
+
+        // Clear filter
+        document.getElementById("clearFilter").addEventListener("click", function () {
+            monthSelect.value = "";
+            yearSelect.value = "";
+            loadStatusChart(null, null);
+            filterBox.style.display = "none";
+        });
+
+    });
+
+    /* 🔹 Chart Loader Function */
+    function loadStatusChart(month, year) {
+
+        Highcharts.chart('statusBarChart', {
+            chart: { type: 'column' },
+            title: { text: null },
+            xAxis: { categories: data.categories },
+            yAxis: {
+                title: { text: 'Count' },
+                allowDecimals: false
+            },
+            credits: { enabled: false },
+            accessibility: {
+                enabled: false
+            },
+            series: [ {
+                name: 'Reviews',
+                data: data.values
+            } ]
+        });
+    };
 
 </script>
 

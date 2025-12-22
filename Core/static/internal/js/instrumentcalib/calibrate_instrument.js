@@ -62,3 +62,48 @@ document
       }
     });
   });
+
+document.addEventListener("DOMContentLoaded", function () {
+  const masterDetailsWrapper = document.getElementById("masterDetailsWrapper");
+  const masterFilesWrapper = document.getElementById("masterFilesWrapper");
+
+  document
+    .getElementById("addMasterDetail")
+    .addEventListener("click", function () {
+      const row = document.createElement("div");
+      row.className = "input-group mb-2 master-detail-row";
+      row.innerHTML = `
+            <input type="text" name="master_details[]" class="form-control"
+                   placeholder="Enter master detail" required>
+            <button type="button" class="btn btn-sm btn-danger remove-row">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+
+      // ✅ APPEND AT BOTTOM
+      masterDetailsWrapper.appendChild(row);
+    });
+
+  document
+    .getElementById("addMasterFile")
+    .addEventListener("click", function () {
+      const row = document.createElement("div");
+      row.className = "input-group mb-2 master-file-row";
+      row.innerHTML = `
+            <input type="file" name="master_files[]" class="form-control" required>
+            <button type="button" class="btn btn-sm btn-danger remove-row">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+
+      // ✅ APPEND AT BOTTOM
+      masterFilesWrapper.appendChild(row);
+    });
+
+  // REMOVE ROW
+  document.addEventListener("click", function (e) {
+    if (e.target.closest(".remove-row")) {
+      e.target.closest(".input-group").remove();
+    }
+  });
+});
