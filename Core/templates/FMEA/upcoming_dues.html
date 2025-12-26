@@ -21,6 +21,7 @@
                                     <th>Description</th>
                                     <th>Last Review</th>
                                     <th>Next Review</th>
+                                    <th>Part Image</th>
                                     <th>Status</th>
                                     <!-- <th>Actions</th> -->
                                 </tr>
@@ -91,6 +92,13 @@
 
                                         {% endif %}
                                     </td>
+                                    <td class="text-center">
+                                        {% if p.image %}
+                                        <img src="{{ p.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
+                                        {% else %}
+                                        <span class="text-muted">No Image</span>
+                                        {% endif %}
+                                    </td>
 
                                     <!-- <td>
                                         <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-info">History</a>
@@ -104,6 +112,23 @@
                                 {% endfor %}
                             </tbody>
                         </table>
+                        {% for p in upcoming %}
+                        {% if p.image %}
+                        <div class="modal fade" id="imgModal{{ p.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h6 class="fw-bold">Part Image – {{ p.part_no }}</h6>
+                                        <button class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body text-center">
+                                        <img src="{{ p.image.url }}" class="img-fluid rounded">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
                     </div>
                 </div>
             </div>

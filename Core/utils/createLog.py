@@ -19,3 +19,7 @@ def CreateLog(request, level, message):
     lvl = level
     msg = message
     AssetLogs.objects.create(ip=ip_add, user=user, level=lvl, message=msg, path=path)
+
+
+"""Provides helpers to create log entries in the QmsLogs model and extract request URLs."""
+

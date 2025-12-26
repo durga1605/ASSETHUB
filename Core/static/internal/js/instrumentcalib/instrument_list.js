@@ -18,7 +18,7 @@ $(document).ready(function () {
     let start = startVal ? new Date(startVal) : null;
     let end = endVal ? new Date(endVal) : null;
 
-    let nextDateText = data[5]; // Next Calibration column
+    let nextDateText = data[6]; // Next Calibration column
     let nextDate = parseDMY(nextDateText);
 
     if (start || end) {
@@ -29,7 +29,7 @@ $(document).ready(function () {
 
     // --- STATUS FILTER ---
     let selectedStatus = $("#status_filter").val();
-    let rowStatus = data[6]; // Status column (badge text)
+    let rowStatus = data[7]; // Status column (badge text)
 
     if (selectedStatus) {
       if (!rowStatus.includes(selectedStatus)) {

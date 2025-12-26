@@ -41,7 +41,13 @@
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Purchase Date</label>
-                                    <input type="date" autocomplete="off" name="purchase_date" id="purchase_date" class="form-control" placeholder="Select Purchase Date" required>
+                                    <input type="text" autocomplete="off" name="purchase_date" id="purchase_date" class="form-control" placeholder="Select Purchase Date" required>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Calibration Date</label>
+                                    <input type="text" autocomplete="off" name="calibration_date" id="calibration_date" class="form-control" placeholder="Select Calibration Date" required>
                                 </div>
                             </div>
                             <div class="col-md-3">
@@ -63,11 +69,6 @@
                                     <input type="text" autocomplete="off" name="issued_location" class="form-control" placeholder="Enter Issued Location">
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="form-group mb-3">
-                                    <input type="hidden" name="calibration_date" id="calibration_date" class="form-control" readonly>
-                                </div>
-                            </div>
                         </div>
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">
@@ -85,12 +86,14 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-<script src="{% static 'internal/js/instrumentcalib/add_instrument.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
 <script>
     const CHECK_INSTRUMENT_URL = "{% url 'check_instrument_id' %}";
 </script>
+
+<script src="{% static 'internal/js/instrumentcalib/add_instrument.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
 {% endwith %}
 
 {% endblock body %}

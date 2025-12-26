@@ -23,6 +23,7 @@
                                     <th>Description</th>
                                     <th>Customer</th>
                                     <th>Review Date</th>
+                                    <th>Part Image</th>
                                     <th>Status</th>
                                     <th>Comments</th>
                                     <!-- <th>Actions</th> -->
@@ -84,6 +85,13 @@
                                     <td>{{ p.part.part_description }}</td>
                                     <td>{{ p.part.customer }}</td>
                                     <td>{{ p.review_date|date:"d-M-Y" }}</td>
+                                    <td class="text-center">
+                                        {% if p.image %}
+                                        <img src="{{ p.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
+                                        {% else %}
+                                        <span class="text-muted">No Image</span>
+                                        {% endif %}
+                                    </td>
                                     <td><span class="badge bg-success">Completed</span></td>
                                     <td>{{ p.comments }}</td>
                                     <!-- <td>
@@ -97,15 +105,29 @@
                                 {% endfor %}
                             </tbody>
                         </table>
+                        {% for p in completed %}
+                        {% if p.image %}
+                        <div class="modal fade" id="imgModal{{ p.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h6 class="fw-bold">Part Image – {{ p.part_no }}</h6>
+                                        <button class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body text-center">
+                                        <img src="{{ p.image.url }}" class="img-fluid rounded">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
                     </div>
-
                     <div class="mt-2">
                         <h6 id="recordCount">Total Records: {{ completed|length }}</h6>
                     </div>
-
                 </div>
             </div>
-
         </div>
     </div>
 </div>

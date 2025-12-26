@@ -76,6 +76,8 @@ class Asset(models.Model):
             buffer = BytesIO()
             qr_img.save(buffer, format="PNG")
             self.qr_code.save(f"{self.machine_id}_qr.png", File(buffer), save=False)
+            self.machine_type = self.machine_type.strip().upper()
+
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -543,6 +545,7 @@ class Instrument(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     instrument_id = models.CharField(max_length=50, unique=True)
     name = models.CharField(max_length=200, null=True)
+    calibration_date = models.DateField()
     purchase_date = models.DateField()
     part_number = models.CharField(
         max_length=100, null=True, blank=True, help_text="Enter part number"
@@ -568,7 +571,7 @@ class Instrument(models.Model):
             self.calibrationrecord_set.filter(status="PASS").order_by("-date").first()
         )
 
-        base_date = last_record.date if last_record else self.purchase_date
+        base_date = last_record.date if last_record else self.calibration_date
 
         if self.calibration_unit == "days":
             return base_date + timedelta(days=self.calibration_frequency)
@@ -668,6 +671,7 @@ class FMEAPart(models.Model):
     )
     next_review_date = models.DateField(blank=True, null=True)
     comments = models.TextField(blank=True, null=True)
+    image = models.ImageField(upload_to="fmea/part_images/", null=True, blank=True)
     updated_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True
     )

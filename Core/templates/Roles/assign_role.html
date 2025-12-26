@@ -1,5 +1,6 @@
 {% load static %}
-<link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
+<link href="{% static 'assets/plugins/SlimSelect/slimselect.css' %}" rel="stylesheet" />
+
 <link rel="stylesheet" href="{% static 'internal/css/Roles/assign_role.css' %}">
 
 <div class="row mb-3 justify-content-end">
@@ -8,7 +9,7 @@
     </div>
 </div>
 
-<div class="row justify-content-center " id="employeeCardsContainer">
+<div class="row" id="employeeCardsContainer">
     {% for emp in employees %}
     <div class="col-md-3 mb-0 mt-3 employee-card-item">
         <div class="card employee-card h-100 d-flex pl-3 justify-content-center">
@@ -16,9 +17,7 @@
                 <div class="employee-name mb-2">
                     <span class="highlight-label">Emp Name:</span> {{ emp.employee_name }}
                     <span class="floatRight">
-                        <div class="row justify-content-center">
-                            <img src="{% static 'assets/img/change_role/change.png' %}" class="change-role-btn ml-2 mr-3 userBtn" data-bs-toggle="tooltip" data-bs-placement="top" title="Change Role" data-employee-id="{{ emp.employee_id }}" data-current-role="{{ emp.role.id }}" alt="Change Role">
-                        </div>
+                        <img src="{% static 'assets/img/change_role/change.png' %}" class="change-role-btn userBtn" data-bs-toggle="tooltip" title="Change Role" data-employee-id="{{ emp.employee_id }}" data-current-role="{{ emp.role.id }}" alt="Change Role">
                     </span>
                 </div>
                 <div>
@@ -38,14 +37,13 @@
 </div>
 
 <input type="hidden" id="availableRolesJson" value="{{ roles_json|escapejs }}">
-<input type="hidden" value="{{ csrf_token }}" id="csrfTokenForRole">
-<!-- Modal -->
+
 <div class="modal fade" id="changeRoleModal" tabindex="-1" aria-labelledby="changeRoleModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="changeRoleModalLabel">Change Employee Role</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="btn-close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -68,6 +66,6 @@
 <script id="availableRolesData" type="application/json">
   {{ roles_json|safe }}
 </script>
-<script src="{% static 'assets/js/plugin/slimselect/slimselectt.js' %}"></script>
+<script src="{% static 'assets/plugins/SlimSelect/slimselect.min.js' %}"></script>
+
 <script src="{% static 'internal/js/Roles/assign_role.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>

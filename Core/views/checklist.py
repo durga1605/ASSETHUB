@@ -120,7 +120,9 @@ def checklist_detail(request, checklist_id):
         machine = submission.machine
 
         # Create a dictionary of label → example image
-        templates = ChecklistTemplate.objects.filter(machine_type=machine.machine_type)
+        templates = ChecklistTemplate.objects.filter(
+            machine_type__iexact=machine.machine_type
+        )
         label_to_image = {
             template.label: template.example_image.url
             for template in templates
@@ -153,7 +155,9 @@ def get_machine_details(request):
     except Asset.DoesNotExist:
         return JsonResponse({"success": False})
 
-    templates = ChecklistTemplate.objects.filter(machine_type=asset.machine_type)
+    templates = ChecklistTemplate.objects.filter(
+        machine_type__iexact=asset.machine_type
+    )
 
     labels_with_images = []
     for template in templates:
@@ -190,11 +194,11 @@ def edit_checklist(request, checklist_id):
         machine = submission.machine
 
         # Map label -> example image URL
-        ChecklistTemplate.objects.filter(machine_type=machine.machine_type)
+        ChecklistTemplate.objects.filter(machine_type__iexact=machine.machine_type)
         label_to_image = {
             t.label: t.example_image.url
             for t in ChecklistTemplate.objects.filter(
-                machine_type=submission.machine.machine_type
+                machine_type__iexact=submission.machine.machine_type
             )
             if t.example_image
         }
@@ -249,11 +253,31 @@ def checklist_template_admin(request):
         return redirect("signin")
 
 
+# views.py
+
+
+def get_machine_types(request):
+    # Fetch all machine types
+    machine_types = Asset.objects.values_list("machine_type", flat=True)
+
+    normalized = {}
+    for mt in machine_types:
+        if not mt:
+            continue
+        key = mt.strip().lower()  # normalize for duplicate check
+        if key not in normalized:
+            normalized[key] = mt.strip().upper()  # display format
+
+    return JsonResponse(
+        {"status": "success", "machine_types": sorted(normalized.values())}
+    )
+
+
 def get_checklist_template(request):
     """Return checklist template labels for a machine type as JSON."""
     machine_type = request.GET.get("machine_type")
     labels = list(
-        ChecklistTemplate.objects.filter(machine_type=machine_type).values_list(
+        ChecklistTemplate.objects.filter(machine_type__iexact=machine_type).values_list(
             "label", flat=True
         )
     )
@@ -269,7 +293,7 @@ def save_checklist_template(request):
         images = request.FILES.getlist("images[]")
 
         # Optional: Reset old entries
-        ChecklistTemplate.objects.filter(machine_type=machine_type).delete()
+        ChecklistTemplate.objects.filter(machine_type__iexact=machine_type).delete()
 
         for i, label in enumerate(labels):
             image = images[i] if i < len(images) else None

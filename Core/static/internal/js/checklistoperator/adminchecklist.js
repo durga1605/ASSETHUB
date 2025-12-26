@@ -122,4 +122,21 @@ document.addEventListener("DOMContentLoaded", function () {
         });
       });
   });
+  const machineTypeSelect = document.getElementById("machineType");
+
+  fetch("/get-machine-types/")
+    .then((response) => response.json())
+    .then((data) => {
+      if (data.status === "success") {
+        data.machine_types.forEach((type) => {
+          const option = document.createElement("option");
+          option.value = type; // saved value
+          option.textContent = type; // shown text
+          machineTypeSelect.appendChild(option);
+        });
+      }
+    })
+    .catch((err) => {
+      console.error("Machine type fetch error:", err);
+    });
 });

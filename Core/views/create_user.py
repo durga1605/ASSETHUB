@@ -140,20 +140,14 @@ def getEmployeeListData(request):
                     }
             except (KeyError, ValueError, TypeError) as e:
                 AssetLogs.log(request, 2, traceback.format_exc())
-                return JsonResponse(
-                    data=str(e), status=404, safe=False
-                )
+                return JsonResponse(data=str(e), status=404, safe=False)
             return JsonResponse(data=empListJson, status=200)
         except (KeyError, ValueError, TypeError) as e:
             AssetLogs.log(request, 2, traceback.format_exc())
-            return JsonResponse(
-                data=str(e), status=400, safe=False
-            )
+            return JsonResponse(data=str(e), status=400, safe=False)
         except requests.RequestException as e:
             AssetLogs.log(request, 2, traceback.format_exc())
-            return JsonResponse(
-                data=str(e), status=503, safe=False
-            )
+            return JsonResponse(data=str(e), status=503, safe=False)
         except:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(

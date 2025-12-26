@@ -11,7 +11,7 @@
                     <h5 class="mb-0 fw-bolder">Add Part</h5>
                 </div>
                 <div class="card-body">
-                    <form method="post">
+                    <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
                         <div class="row g-3 align-items-end">
                             <div class="col-md-3">
@@ -56,6 +56,12 @@
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Comments</label>
                                     <textarea name="comments" class="form-control" autocomplete="off" rows="2">{{ part.comments|default:'' }}</textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Part Images</label>
+                                    <input type="file" name="part_images" class="form-control" multiple accept="image/*">
                                 </div>
                             </div>
                             <div class="row mt-4">

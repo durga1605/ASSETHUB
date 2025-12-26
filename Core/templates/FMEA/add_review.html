@@ -25,6 +25,7 @@
                                     <th>Next Review</th>
                                     <th>Days Until</th>
                                     <th>Status</th>
+                                    <th>Part Image</th>
                                     <th>Add Review</th>
                                 </tr>
                             </thead>
@@ -41,6 +42,13 @@
                                         {% if part.days_until < 0 %} <span class="badge bg-danger">Overdue</span>
                                             {% elif part.days_until <= 10 %} <span class="badge bg-warning text-dark">Due Soon</span>
                                                 {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if part.image %}
+                                        <img src="{{ part.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
+                                        {% else %}
+                                        <span class="text-muted">No Image</span>
+                                        {% endif %}
                                     </td>
                                     <td>
                                         <!-- Add Review toggle button -->
@@ -67,6 +75,23 @@
                                 {% endfor %}
                             </tbody>
                         </table>
+                        {% for part in due_parts %}
+                        {% if part.image %}
+                        <div class="modal fade" id="imgModal{{ part.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h6 class="fw-bold">Part Image</h6>
+                                        <button class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body text-center">
+                                        <img src="{{ part.image.url }}" class="img-fluid rounded">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
                     </div>
                 </div>
             </div>

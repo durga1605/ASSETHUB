@@ -96,7 +96,7 @@ def add_part(request):
             frequency_unit = request.POST.get("frequency_unit")
             customer = request.POST.get("customer")
             comments = request.POST.get("comments")
-
+            part_images = request.FILES.getlist("part_images")
             # Convert last_review_date to date object
             last_review_date = datetime.strptime(
                 last_review_date_str, "%Y-%m-%d"
@@ -111,8 +111,11 @@ def add_part(request):
                 frequency_unit=frequency_unit,
                 comments=comments,
                 customer=customer,
+                image=part_images[0] if part_images else None,
                 updated_by=request.user,
             )
+            print("FILES:", request.FILES)
+            print("IMAGES:", request.FILES.getlist("part_images"))
 
             # Create initial history
             FMEAHistory.objects.create(
@@ -157,6 +160,9 @@ def edit_part(request, part_id):
                 parse_date(last_review_date_str) if last_review_date_str else None
             )
             part.customer = request.POST.get("customer")
+            if part.customer is not None:
+                part.customer = part.customer
+
             part.comments = request.POST.get("comments")
             part.updated_by = request.user
 
@@ -166,7 +172,7 @@ def edit_part(request, part_id):
 
             # Frequency unit from dropdown
             part.frequency_unit = request.POST.get("frequency_unit")
-
+            part.image = request.FILES.get("part_images") or part.image
             part.save()
             messages.success(request, "Part updated successfully")
             return redirect("fmea_dashboard")
@@ -395,3 +401,26 @@ def add_review_for_due_parts(request):
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect("signin")
+
+
+def save_part(request):
+    if request.method == "POST":
+        part = FMEAPart.objects.create(comments=request.POST.get("comments"))
+
+        images = request.FILES.getlist("part_images")
+        for img in images:
+            FMEAPart.objects.create(part=part, image=img)
+
+        return redirect("success_page")
+
+
+def part_list(request):
+    parts = FMEAPart.objects.all().order_by("part_no")
+    return render(
+        request,
+        "FMEA/part_list.html",
+        {
+            "parts": parts,
+            "today": date.today(),
+        },
+    )

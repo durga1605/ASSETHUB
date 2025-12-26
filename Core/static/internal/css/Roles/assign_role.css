@@ -52,3 +52,24 @@
     width: 26px;
     cursor: pointer;
 }
+
+.employee-card {
+    position: relative;
+}
+
+.change-role-wrapper {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+.userBtn {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    display: block;
+}
+
+.userBtn {
+    border: 2px solid red;
+}

@@ -66,6 +66,7 @@ def add_instrument(request):
                 instrument_id=inst_id,
                 name=request.POST.get("name"),
                 part_number=request.POST.get("part_number"),
+                calibration_date=request.POST.get("calibration_date"),
                 purchase_date=request.POST.get("purchase_date"),
                 issued_location=request.POST.get("issued_location"),
                 calibration_frequency=request.POST.get("frequency"),
@@ -239,11 +240,10 @@ def calibration_dashboard(request):
             if last_record and last_record.next_calibration_date:
                 next_due = last_record.next_calibration_date
             else:
-                next_due = inst.purchase_date + timedelta(
+                next_due = inst.calibration_date + timedelta(
                     days=inst.calibration_frequency
                 )
 
-            # Determine status
             if next_due < today:
                 status = "overdue"
             elif today <= next_due <= today + timedelta(days=30):

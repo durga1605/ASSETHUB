@@ -81,6 +81,7 @@ urlpatterns = [
         checklist.checklist_template_admin,
         name="checklist_template_admin",
     ),
+    path("get-machine-types/", checklist.get_machine_types, name="get_machine_types"),
     path(
         "get_checklist_template/",
         checklist.get_checklist_template,
@@ -250,6 +251,7 @@ urlpatterns = [
     path("editpart/<uuid:part_id>/", fmea.edit_part, name="fmea_edit_part"),
     path("deletepart/<uuid:part_id>/", fmea.delete_part, name="fmea_delete_part"),
     path("history/<uuid:part_id>/", fmea.part_history, name="fmea_history"),
+    path("fmea/parts/", fmea.part_list, name="fmea_part_list"),
     path("completed_records/", fmea.completed_reviews, name="fmea_completed"),
     path("pending_records/", fmea.pending_reviews, name="fmea_pending"),
     path("fmea/upcoming-dues/", fmea.upcoming_dues, name="fmea_upcoming_dues"),

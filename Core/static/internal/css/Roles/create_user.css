@@ -1,0 +1,32 @@
+.letterSpace {
+    letter-spacing: 1px;
+}
+
+.font16 {
+    font-size: 14px;
+}
+
+#plant+.ss-main {
+    font-size: 14px;
+}
+
+#department+.ss-main {
+    font-size: 14px;
+}
+
+#newUser+.ss-main {
+    font-size: 14px;
+}
+
+#role+.ss-main {
+    font-size: 14px;
+}
+
+.ss-list .ss-option {
+    font-size: 14px !important;
+    /* Adjust the size as needed */
+}
+
+.text-black {
+    color: black;
+}
