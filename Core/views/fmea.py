@@ -12,12 +12,13 @@ from django.db.models import Count
 from django.db.models import Exists, OuterRef
 from Accounts.models import Employee
 from django.contrib.auth import logout
+from dateutil.relativedelta import relativedelta
 
 
 @login_required
 def dashboard(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         today = timezone.now().date()
         upcoming = today + timezone.timedelta(days=10)
 
@@ -87,7 +88,7 @@ def dashboard(request):
 @login_required
 def add_part(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         if request.method == "POST":
             part_no = request.POST.get("part_no")
             part_description = request.POST.get("part_description")
@@ -147,7 +148,7 @@ def add_part(request):
 @login_required
 def edit_part(request, part_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         part = get_object_or_404(FMEAPart, id=part_id)
 
         if request.method == "POST":
@@ -196,7 +197,7 @@ def edit_part(request, part_id):
 @login_required
 def delete_part(request, part_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         part = get_object_or_404(FMEAPart, id=part_id)
         if request.method == "POST":
             part.delete()
@@ -212,7 +213,7 @@ def delete_part(request, part_id):
 @login_required
 def completed_reviews(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         start = request.GET.get("start")
         end = request.GET.get("end")
         month = request.GET.get("month")
@@ -252,7 +253,7 @@ def completed_reviews(request):
 @login_required
 def pending_reviews(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         today = timezone.now().date()
         pending = FMEAPart.objects.filter(next_review_date__lt=today).order_by(
             "next_review_date"
@@ -271,7 +272,7 @@ def pending_reviews(request):
 @login_required
 def part_history(request, part_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         part = get_object_or_404(FMEAPart, id=part_id)
 
         history = part.history.all().order_by("created_at")[1:]
@@ -314,7 +315,7 @@ def part_history(request, part_id):
 @login_required
 def upcoming_dues(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         today = timezone.now().date()
         upcoming_limit = today + timedelta(days=10)
 
@@ -336,7 +337,7 @@ def upcoming_dues(request):
 @login_required
 def add_review_for_due_parts(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         today = date.today()
 
         # Get parts that are overdue or due soon (next 10 days)
@@ -424,3 +425,42 @@ def part_list(request):
             "today": date.today(),
         },
     )
+
+
+@login_required
+def fmea_review_action(request, pk):
+    history = get_object_or_404(FMEAHistory, pk=pk)
+    part = history.part  # 🔑 linked FMEA Part
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "approve":
+            # ✅ Update history
+            history.approval_status = "approved"
+            history.approved_by = request.user
+            history.approved_at = timezone.now()
+            history.save()
+
+            # ✅ Update PART only after approval
+            part.approval_status = "approved"
+            part.last_review_date = history.review_date
+
+            # Calculate next review date NOW
+            part.next_review_date = history.review_date + relativedelta(
+                **{part.frequency_unit: part.frequency_number}
+            )
+
+            part.save()
+
+        elif action == "reject":
+            history.approval_status = "rejected"
+            history.approved_by = request.user
+            history.approved_at = timezone.now()
+            history.save()
+
+            # ❌ Do NOT update next_review_date
+            part.approval_status = "pending"
+            part.save()
+
+    return redirect("fmea_completed")

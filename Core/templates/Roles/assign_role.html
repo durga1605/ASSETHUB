@@ -2,6 +2,7 @@
 <link href="{% static 'assets/plugins/SlimSelect/slimselect.css' %}" rel="stylesheet" />
 
 <link rel="stylesheet" href="{% static 'internal/css/Roles/assign_role.css' %}">
+<input type="hidden" value="{{ csrf_token }}" id="csrfToken">
 
 <div class="row mb-3 justify-content-end">
     <div class="col-md-3">
@@ -66,6 +67,12 @@
 <script id="availableRolesData" type="application/json">
   {{ roles_json|safe }}
 </script>
+
+<script>
+    csrftoken = document.getElementById('csrfToken').value;
+</script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+
 <script src="{% static 'assets/plugins/SlimSelect/slimselect.min.js' %}"></script>
 
 <script src="{% static 'internal/js/Roles/assign_role.js' %}"></script>

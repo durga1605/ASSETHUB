@@ -469,13 +469,13 @@
                                 <td>
                                     {% if item.days_until < 0 %} <span class="badge-status badge-overdue">Overdue</span>
 
-                                        {% elif item.days_until <= 10 %} <span class="badge-status badge-duesoon">Due Soon</span>
+                                        {% elif item.days_until <= 10 %} <span class="badge-status badge-duesoon">DueSoon</span>
 
                                             {% else %}
                                             <span class="badge-status badge-scheduled">Scheduled</span>
                                             {% endif %}
                                 </td>
-                                <td class="d-flex gap-2">
+                                <td class="text-nowrap">
                                     {% if user_role|in_list:'4b,2'%}
                                     <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
                                     <form action="{% url 'fmea_delete_part' p.id %}" method="post" style="display:inline;">

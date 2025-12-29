@@ -17,6 +17,7 @@ from .views import (
     instcalib,
     powerconsumption,
     fmea,
+    machine_details,
 )
 
 urlpatterns = [
@@ -27,6 +28,8 @@ urlpatterns = [
     path("assets/<uuid:asset_id>/", assets.view_asset, name="view_asset"),
     path("assets/<uuid:asset_id>/edit/", assets.edit_asset, name="edit_asset"),
     path("assets/<uuid:asset_id>/delete/", assets.delete_asset, name="delete_asset"),
+    path("asset/<uuid:asset_id>/files/", assets.asset_files, name="asset_files"),
+    path("asset/qr/<uuid:asset_id>/", assets.asset_qr_view, name="asset_qr_view"),
     path("service/chart/", service.service_status_chart, name="service_status_chart"),
     path("service/", service.service_request_list, name="service_request_list"),
     path("add_service_request/", service.add_service_request, name="addservicerequest"),
@@ -256,4 +259,24 @@ urlpatterns = [
     path("pending_records/", fmea.pending_reviews, name="fmea_pending"),
     path("fmea/upcoming-dues/", fmea.upcoming_dues, name="fmea_upcoming_dues"),
     path("fmea/add-review-due/", fmea.add_review_for_due_parts, name="add_review_due"),
+    path(
+        "fmea/review-action/<uuid:pk>/",
+        fmea.fmea_review_action,
+        name="fmea_review_action",
+    ),
+    path(
+        "operator-machine/upload/",
+        machine_details.operator_machine_upload,
+        name="operator_machine_upload",
+    ),
+    path(
+        "operator-machine/",
+        machine_details.operator_machine_list,
+        name="operator_machine_list",
+    ),
+    path(
+        "submission/<uuid:submission_id>/files/",
+        machine_details.submission_files,
+        name="submission_files",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

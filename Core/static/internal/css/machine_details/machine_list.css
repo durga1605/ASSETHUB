@@ -1,0 +1,37 @@
+    body {
+        background: #f2f5fb;
+    }
+
+    table.dataTable thead {
+        background: #0b1f3a;
+        color: #ffffff;
+    }
+
+    .card-header.bgcolor {
+        background: linear-gradient(90deg, #001f3f, #003366);
+        color: #ffffff;
+    }
+
+    .view-btn {
+        background: #1e5ad7;
+        color: #fff;
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 13px;
+        cursor: pointer;
+        border: none;
+    }
+
+    .doc-item {
+        border-bottom: 1px dashed #d6deeb;
+        padding: 10px 0;
+    }
+
+    .doc-item:last-child {
+        border-bottom: none;
+    }
+
+    .modal-header.bgcolor {
+        background: #bde268;
+        color: #000000;
+    }

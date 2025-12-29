@@ -8,7 +8,7 @@
 <script src="{% static 'assets/js/plugin/webfont/webfont.min.js' %} "></script>
 <script>
     WebFont.load({
-        google: { families: ["Public Sans:300,400,500,600,700"] },
+        google: { families: [ "Public Sans:300,400,500,600,700" ] },
         custom: {
             families: [
                 "Font Awesome 5 Solid",
@@ -16,7 +16,7 @@
                 "Font Awesome 5 Brands",
                 "simple-line-icons",
             ],
-            urls: ["{% static 'assets/css/fonts.min.css' %} "],
+            urls: [ "{% static 'assets/css/fonts.min.css' %} " ],
         },
         active: function () {
             sessionStorage.fonts = true;
@@ -34,9 +34,8 @@
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %} "></script>
 <script src="{% static 'assets/js/kaiadmin.min.js' %} "></script>
 <script src="{% static 'assets/js/setting-demo.js' %} "></script>
-<script src="{% static 'assets/js/demo.js' %} "></script>
 <script>
-    $("#lineChart").sparkline([102, 109, 120, 99, 110, 105, 115], {
+    $("#lineChart").sparkline([ 102, 109, 120, 99, 110, 105, 115 ], {
         type: "line",
         height: "70",
         width: "100%",
@@ -45,7 +44,7 @@
         fillColor: "rgba(23, 125, 255, 0.14)",
     });
 
-    $("#lineChart2").sparkline([99, 125, 122, 105, 110, 124, 115], {
+    $("#lineChart2").sparkline([ 99, 125, 122, 105, 110, 124, 115 ], {
         type: "line",
         height: "70",
         width: "100%",
@@ -54,7 +53,7 @@
         fillColor: "rgba(243, 84, 93, .14)",
     });
 
-    $("#lineChart3").sparkline([105, 103, 123, 100, 95, 105, 115], {
+    $("#lineChart3").sparkline([ 105, 103, 123, 100, 95, 105, 115 ], {
         type: "line",
         height: "70",
         width: "100%",

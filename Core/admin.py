@@ -23,6 +23,7 @@ from .models import (
     CalibrationMasterFile,
     FMEAPart,
     FMEAHistory,
+    MachineFile,
 )
 
 
@@ -35,8 +36,17 @@ class AssetAdmin(admin.ModelAdmin):
         "maintenance_date",
         "min_power",
         "max_power",
+        "machine_model_no",
+        "operator_id",
     )
-    list_filter = ("machine_type", "install_date", "maint_date", "maintenance_date")
+    list_filter = (
+        "machine_type",
+        "install_date",
+        "maint_date",
+        "maintenance_date",
+        "machine_model_no",
+        "operator_id",
+    )
 
 
 class ServiceRequestAdmin(admin.ModelAdmin):
@@ -193,7 +203,13 @@ class FMEApartAdmin(admin.ModelAdmin):
 
 class FMEAHistoryAdmin(admin.ModelAdmin):
     list_display = ("part", "review_date", "reviewer", "created_at")
-    list_filter = ("part", "review_date", "reviewer", "comments", "created_at")
+    list_filter = (
+        "part",
+        "review_date",
+        "reviewer",
+        "comments",
+        "created_at",
+    )
 
 
 class CalibrationMasterDetailAdmin(admin.ModelAdmin):
@@ -202,6 +218,11 @@ class CalibrationMasterDetailAdmin(admin.ModelAdmin):
 
 
 class CalibrationMasterFileAdmin(admin.ModelAdmin):
+    list_display = ("file",)
+    list_filter = ("file",)
+
+
+class MachineFileAdmin(admin.ModelAdmin):
     list_display = ("file",)
     list_filter = ("file",)
 
@@ -227,3 +248,4 @@ admin.site.register(FMEAPart, FMEApartAdmin)
 admin.site.register(FMEAHistory, FMEAHistoryAdmin)
 admin.site.register(CalibrationMasterDetail, CalibrationMasterDetailAdmin)
 admin.site.register(CalibrationMasterFile, CalibrationMasterFileAdmin)
+admin.site.register(MachineFile, MachineFileAdmin)

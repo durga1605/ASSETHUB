@@ -253,9 +253,6 @@ def checklist_template_admin(request):
         return redirect("signin")
 
 
-# views.py
-
-
 def get_machine_types(request):
     # Fetch all machine types
     machine_types = Asset.objects.values_list("machine_type", flat=True)

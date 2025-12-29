@@ -63,7 +63,7 @@ $(document).ready(function () {
     const formData = $(this).serialize();
 
     $.ajax({
-      url: "/change_employee_role/",
+      url: "/assignrole/",
       type: "POST",
       data: formData,
       headers: {

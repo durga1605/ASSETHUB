@@ -5,6 +5,8 @@ from datetime import date
 import qrcode
 from io import BytesIO
 
+from django.urls import reverse
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import models
 from django.utils import timezone
@@ -53,13 +55,15 @@ class AssetLogs(models.Model):
 
 
 class Asset(models.Model):
-    """Model representing an asset."""
+    """Model representing an asset with operator document metadata."""
 
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
         editable=False,
     )
+
+    # -------- Asset details --------
     machine_id = models.CharField(max_length=100, unique=True)
     machine_type = models.CharField(max_length=100)
     install_date = models.DateField()
@@ -69,19 +73,31 @@ class Asset(models.Model):
     max_power = models.DecimalField(max_digits=10, decimal_places=2)
     qr_code = models.ImageField(upload_to="qr_codes/", blank=True, null=True)
 
+    # -------- Operator / Document metadata --------
+    operator_id = models.CharField(max_length=100, null=True, blank=True)
+    machine_model_no = models.CharField(max_length=100, null=True, blank=True)
+    operator_created_at = models.DateTimeField(default=timezone.now)
+
     def save(self, *args, **kwargs):
-        # Generate QR code if not exists
-        if not self.qr_code:
-            qr_img = qrcode.make(self.machine_id)
-            buffer = BytesIO()
-            qr_img.save(buffer, format="PNG")
-            self.qr_code.save(f"{self.machine_id}_qr.png", File(buffer), save=False)
+
+        if self.machine_type:
             self.machine_type = self.machine_type.strip().upper()
 
-        super().save(*args, **kwargs)
+        super().save(*args, **kwargs)  # save first to get self.id
 
-    def __str__(self):
-        return self.machine_id
+        if not self.qr_code:
+            qr_url = settings.SITE_URL + reverse(
+                "asset_qr_view", kwargs={"asset_id": self.id}
+            )
+
+            qr_img = qrcode.make(qr_url)
+            buffer = BytesIO()
+            qr_img.save(buffer, format="PNG")
+            buffer.seek(0)
+
+            self.qr_code.save(f"{self.machine_id}_qr.png", File(buffer), save=False)
+
+            super().save(update_fields=["qr_code"])
 
 
 class ServiceRequest(models.Model):
@@ -677,6 +693,15 @@ class FMEAPart(models.Model):
     )
     updated_at = models.DateTimeField(auto_now=True)
     completed_cycles = models.PositiveIntegerField(default=0)
+    approval_status = models.CharField(
+        max_length=20,
+        choices=[
+            ("pending", "Pending Approval"),
+            ("approved", "Approved"),
+            ("rejected", "Rejected"),
+        ],
+        default="pending",
+    )
 
     def save(self, *args, **kwargs):
         if self.last_review_date and self.frequency_number and self.frequency_unit:
@@ -699,6 +724,11 @@ class FMEAPart(models.Model):
 
 
 class FMEAHistory(models.Model):
+    APPROVAL_CHOICES = (
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+    )
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     part = models.ForeignKey(FMEAPart, on_delete=models.CASCADE, related_name="history")
     review_date = models.DateField(auto_now_add=True)
@@ -706,6 +736,35 @@ class FMEAHistory(models.Model):
     comments = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     completed = models.BooleanField(default=False)
+    approval_status = models.CharField(
+        max_length=10, choices=APPROVAL_CHOICES, default="pending"
+    )
+    approved_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_fmea",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"History for {self.part.part_no}"
+
+
+class MachineFile(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    asset = models.ForeignKey(
+        Asset,
+        related_name="files",
+        on_delete=models.CASCADE,
+        null=True,  # temporary
+        blank=True,
+    )
+
+    file = models.FileField(upload_to="operator_docs/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.file.name

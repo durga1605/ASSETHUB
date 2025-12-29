@@ -7,15 +7,19 @@
 
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/machine_asset/addasset.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/bootstrap icons/bootstrap-icons.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/machine_details/machine_save.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/machine_details/machine_list.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-10">
+        <div class="col-md-11">
             <div class="card mt-5">
                 <div class="card-header rounded text-white bgcolor">
                     <h5 class="mb-0">Add New Asset</h5>
                 </div>
                 <div class="card-body">
-                    <form method="POST" id="assetForm">
+                    <form method="POST" id="assetForm" enctype="multipart/form-data">
                         {% csrf_token %}
                         <div class="row g-3 align-items-end">
                             <div class="col-md-3">
@@ -46,7 +50,28 @@
                                 <label for="max_power" class="form-label fw-bolder">Maximum power</label>
                                 <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="max_power" name="max_power" placeholder="Enter max power of Machine" required />
                             </div>
-                            <div class="row mt-4 ">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Operator ID</label>
+                                <input type="text" name="operator_id" class="form-control scan-input" placeholder="Scan Operator QR / ID" autocomplete="off" required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Machine Model No</label>
+                                <input type="text" name="machine_model_no" class="form-control scan-input" placeholder="Enter Machine Model No" autocomplete="off" required>
+                            </div>
+                            <div class="mandatory-section">
+                                <h5 class="fw-bold text-primary mb-2">
+                                    Upload Documents
+                                </h5>
+                                <small class="text-black d-block mb-2">
+                                    Required documents: Machine Manual, JH Sheet, Manufacturing Validation Report,
+                                    Critical Spares List, PM Checklist, SOPs
+                                </small>
+                                <input type="file" id="fileInput" class="form-control" accept="image/*,.pdf" multiple>
+                                <input type="file" id="finalFiles" name="documents" multiple hidden>
+                                <div id="fileList" class="mt-3"></div>
+                            </div>
+                            <div class="row mt-1">
                                 <div class="col-12 d-flex justify-content-center gap-2">
                                     <button type="submit" class="btn button">Submit</button>
                                     <button type="reset" class="btn btn-danger">Cancel</button>
@@ -58,9 +83,8 @@
             </div>
         </div>
     </div>
-
     <div class="row justify-content-center">
-        <div class="col-md-10">
+        <div class="col-md-11">
             <div class="card mt-3">
                 <div class="card-header rounded text-white bgcolor">
                     <h5 class="mb-0">Assets List</h5>
@@ -72,11 +96,14 @@
                                 <tr>
                                     <th class="fs-6">Asset ID</th>
                                     <th class="fs-6">Asset Type</th>
+                                    <th class="fs-6">Operator ID</th>
+                                    <th class="fs-6">Machine Model No</th>
                                     <th class="fs-6">Installation Date</th>
                                     <th class="fs-6">Initial Maintenance Date</th>
                                     <th class="fs-6">Next Maintennace Date</th>
                                     <th class="fs-6">Min power</th>
                                     <th class="fs-6">Max power</th>
+                                    <th class="fs-6">Document's</th>
                                     <th class="fs-6">Actions</th>
                                 </tr>
                             </thead>
@@ -92,11 +119,18 @@
                                         {{ asset.machine_id }}
                                     </td>
                                     <td>{{ asset.machine_type }}</td>
+                                    <td>{{ asset.operator_id}}</td>
+                                    <td>{{ asset.machine_model_no}}</td>
                                     <td>{{ asset.install_date }}</td>
                                     <td>{{ asset.maint_date }}</td>
                                     <td>{{ asset.maintenance_date}}</td>
                                     <td>{{ asset.min_power }}</td>
                                     <td>{{ asset.max_power }}</td>
+                                    <td>
+                                        <button class="view-btn view-files-btn" data-id="{{ asset.id }}">
+                                            View Files
+                                        </button>
+                                    </td>
                                     <td class="text-nowrap">
                                         <a href="{% url 'view_asset' asset.id %}" class="btn btn-info btn-sm me-1" title="View">
                                             <i class="fa fa-eye"></i>
@@ -114,6 +148,27 @@
                                 {% endfor %}
                             </tbody>
                         </table>
+                        <div class="modal fade" id="docsModal" tabindex="-1">
+                            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                                <div class="modal-content">
+                                    <div class="modal-header bgcolor">
+                                        <h6 class="mb-0 fw-bold">Uploaded Documents</h6>
+                                    </div>
+
+                                    <div class="modal-body">
+                                        <div id="docsContainer" class="text-muted text-center">
+                                            Loading files…
+                                        </div>
+                                    </div>
+
+                                    <div class="modal-footer">
+                                        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                                            Close
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         <div class="modal fade" id="qrModal" tabindex="-1">
                             <div class="modal-dialog modal-dialog-centered text-center">
                                 <div class="modal-content ">
@@ -146,12 +201,74 @@
 <!-- <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script> -->
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
-<script src="{% static 'assets/js/core/popper.min.js' %} "></script>
 <script src="{% static 'assets/js/core/bootstrap.min.js' %} "></script>
-<script src="{% static 'assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %} "></script>
-<script src="{% static 'assets/js/setting-demo2.js' %} "></script>
-<script src="{% static 'internal/datatable/datatables.min.js' %}"></script>
 <script src="{% static 'internal/js/machineasset/addasset.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $("#assetsTable").DataTable();
+    });
+
+    $(document).on("click", ".view-files-btn", function () {
+
+        const submissionId = $(this).data("id");
+        const container = $("#docsContainer");
+        const modal = new bootstrap.Modal(
+            document.getElementById("docsModal")
+        );
+
+        container.html(`<div class="text-center text-muted">Loading files…</div>`);
+
+        $.ajax({
+            url: `/submission/${submissionId}/files/`,   // UUID URL
+            method: "GET",
+            success: function (res) {
+
+                if (!res.files.length) {
+                    container.html(`<p class="text-muted text-center">No files uploaded.</p>`);
+                    return;
+                }
+
+                let html = "";
+
+                res.files.forEach(file => {
+
+                    const isImage = file.url.match(/\.(jpg|jpeg|png|webp)$/i);
+                    const isPdf = file.url.endsWith(".pdf");
+
+                    html += `
+                    <div class="doc-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>${file.name}</strong>
+                            <a href="${file.url}" target="_blank"
+                               class="btn btn-sm btn-outline-primary">
+                                Open
+                            </a>
+                        </div>
+
+                        ${isImage ? `
+                            <img src="${file.url}"
+                                 class="img-fluid rounded mt-2"
+                                 style="max-height:200px;">
+                        ` : ""}
+
+                    </div>
+                `;
+                });
+
+                container.html(html);
+            },
+            error: function () {
+                container.html(
+                    `<p class="text-danger text-center">Failed to load documents.</p>`
+                );
+            }
+        });
+
+        modal.show();
+    });
+</script>
+
 {% endwith %}
 
 {% endblock body %}

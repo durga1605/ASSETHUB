@@ -2,10 +2,10 @@
 {% load static %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/FMEA/completed_records.css' %}">
-
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-10">
+        <div class="col-md-11">
 
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
@@ -22,11 +22,13 @@
                                     <th>Part No</th>
                                     <th>Description</th>
                                     <th>Customer</th>
+                                    <th>Last Review Date</th>
                                     <th>Review Date</th>
+                                    <th>Frequency</th>
                                     <th>Part Image</th>
                                     <th>Status</th>
                                     <th>Comments</th>
-                                    <!-- <th>Actions</th> -->
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <div class="row mb-3 p-3">
@@ -84,19 +86,33 @@
                                     <td>{{ p.part }}</td>
                                     <td>{{ p.part.part_description }}</td>
                                     <td>{{ p.part.customer }}</td>
+                                    <td>{{ p.part.last_review_date|date:"d-M-Y" }}</td>
                                     <td>{{ p.review_date|date:"d-M-Y" }}</td>
+                                    <td>{{ p.part.frequency_number }} {{p.part.frequency_unit}}</td>
                                     <td class="text-center">
                                         {% if p.image %}
-                                        <img src="{{ p.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
+                                        <img src="{{ p.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
                                         {% else %}
                                         <span class="text-muted">No Image</span>
                                         {% endif %}
                                     </td>
                                     <td><span class="badge bg-success">Completed</span></td>
                                     <td>{{ p.comments }}</td>
-                                    <!-- <td>
-                                        <a href="{% url 'fmea_history' p.id %}" class="btn btn-sm btn-warning">History</a>
-                                    </td> -->
+                                    <td class="text-nowrap">
+                                        {% if p.approval_status == "approved" %}
+                                        <span class="badge bg-info">Approved by {{ p.approved_by.username }}</span>
+                                        {% elif p.approval_status == "rejected" %}
+                                        <span class="badge bg-danger">Rejected by{{ p.rejected_by.username }}</span>
+                                        {% else %}
+                                        <button type="button" class="btn btn-info btn-sm review-action-btn" data-id="{{ p.id }}" data-action="approve">
+                                            <i class="bi bi-check-circle"></i> Approve
+                                        </button>
+
+                                        <button type="button" class="btn btn-danger btn-sm review-action-btn ms-1" data-id="{{ p.id }}" data-action="reject">
+                                            <i class="bi bi-x-circle"></i> Reject
+                                        </button>
+                                        {% endif %}
+                                    </td>
                                 </tr>
                                 {% empty %}
                                 <tr>
@@ -105,6 +121,10 @@
                                 {% endfor %}
                             </tbody>
                         </table>
+                        <form id="reviewActionForm" method="post" style="display:none;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" id="reviewActionInput">
+                        </form>
                         {% for p in completed %}
                         {% if p.image %}
                         <div class="modal fade" id="imgModal{{ p.id }}" tabindex="-1">
@@ -135,5 +155,38 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/FMEA/completed_records.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script>
+    document.addEventListener("click", function (e) {
+
+        const btn = e.target.closest(".review-action-btn");
+        if (!btn) return;
+
+        const historyId = btn.dataset.id;
+        const action = btn.dataset.action;
+        const isApprove = action === "approve";
+
+        Swal.fire({
+            title: isApprove ? "Approve Review?" : "Reject Review?",
+            text: isApprove
+                ? "This review will be marked as completed."
+                : "This review will be rejected.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: isApprove ? "#198754" : "#dc3545",
+            cancelButtonColor: "#6c757d",
+            confirmButtonText: "Yes, Confirm",
+            cancelButtonText: "Cancel"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const form = document.getElementById("reviewActionForm");
+                form.action = `/fmea/review-action/${historyId}/`;
+                document.getElementById("reviewActionInput").value = action;
+                form.submit();
+            }
+        });
+    });
+
+</script>
 
 {% endblock body %}
