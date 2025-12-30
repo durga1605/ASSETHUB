@@ -13,6 +13,7 @@ from django.db.models import Exists, OuterRef
 from Accounts.models import Employee
 from django.contrib.auth import logout
 from dateutil.relativedelta import relativedelta
+from ..tasks import send_completed_reviews_mail
 
 
 @login_required
@@ -232,6 +233,16 @@ def completed_reviews(request):
         if year:
             qs = qs.filter(review_date__year=int(year))
 
+        if request.GET.get("send_mail") == "1":
+            send_completed_reviews_mail(
+                to_emails=["n.durgadevi@lgb.co.in"],
+                context={
+                    "completed": qs,
+                    "start": start,
+                    "end": end,
+                },
+            )
+
         return render(
             request,
             "FMEA/completed_records.html",
@@ -258,6 +269,15 @@ def pending_reviews(request):
         pending = FMEAPart.objects.filter(next_review_date__lt=today).order_by(
             "next_review_date"
         )
+        # 🔔 SEND MAIL (example condition)
+        if request.GET.get("send_mail") == "1":
+            send_completed_reviews_mail(
+                to_emails=["n.durgadevi@lgb.co.in"],
+                context={
+                    "pending": pending,
+                    "today": today,
+                },
+            )
         return render(
             request,
             "FMEA/pending_records.html",
@@ -322,7 +342,12 @@ def upcoming_dues(request):
         upcoming = FMEAPart.objects.filter(
             next_review_date__gte=today, next_review_date__lte=upcoming_limit
         ).order_by("next_review_date")
-
+        # 🔔 SEND MAIL (example condition)
+        if request.GET.get("send_mail") == "1":
+            send_completed_reviews_mail(
+                to_emails=["n.durgadevi@lgb.co.in"],
+                context={"upcoming": upcoming, "today": today},
+            )
         return render(
             request,
             "FMEA/upcoming_dues.html",
@@ -430,37 +455,19 @@ def part_list(request):
 @login_required
 def fmea_review_action(request, pk):
     history = get_object_or_404(FMEAHistory, pk=pk)
-    part = history.part  # 🔑 linked FMEA Part
+    part = history.part
 
     if request.method == "POST":
-        action = request.POST.get("action")
+        history.approval_status = "approved"
+        history.approved_by = request.user
+        history.approved_at = timezone.now()
+        history.save()
 
-        if action == "approve":
-            # ✅ Update history
-            history.approval_status = "approved"
-            history.approved_by = request.user
-            history.approved_at = timezone.now()
-            history.save()
-
-            # ✅ Update PART only after approval
-            part.approval_status = "approved"
-            part.last_review_date = history.review_date
-
-            # Calculate next review date NOW
-            part.next_review_date = history.review_date + relativedelta(
-                **{part.frequency_unit: part.frequency_number}
-            )
-
-            part.save()
-
-        elif action == "reject":
-            history.approval_status = "rejected"
-            history.approved_by = request.user
-            history.approved_at = timezone.now()
-            history.save()
-
-            # ❌ Do NOT update next_review_date
-            part.approval_status = "pending"
-            part.save()
+        part.approval_status = "approved"
+        part.last_review_date = history.review_date
+        part.next_review_date = history.review_date + relativedelta(
+            **{part.frequency_unit: part.frequency_number}
+        )
+        part.save()
 
     return redirect("fmea_completed")

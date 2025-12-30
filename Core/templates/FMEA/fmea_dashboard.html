@@ -390,6 +390,49 @@
             <div class="panel">
                 <div class="panel-header">FMEA Parts Table</div>
                 <div class="panel-body table-responsive">
+                    <div class="row mb-3 p-3">
+                        <div class="col-md-2">
+                            <label for="startDate" class="fw-bold">Start Date :</label>
+                            <input type="date" id="startDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="endDate" class="fw-bold">End Date :</label>
+                            <input type="date" id="endDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="monthFilter" class="fw-bold">Select Month :</label>
+                            <select id="monthFilter" class="form-control form-control-sm">
+                                <option value="">All Months</option>
+                                <option value="0">January</option>
+                                <option value="1">February</option>
+                                <option value="2">March</option>
+                                <option value="3">April</option>
+                                <option value="4">May</option>
+                                <option value="5">June</option>
+                                <option value="6">July</option>
+                                <option value="7">August</option>
+                                <option value="8">September</option>
+                                <option value="9">October</option>
+                                <option value="10">November</option>
+                                <option value="11">December</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="fw-bold">Year :</label>
+                            <div class="d-flex gap-2">
+                                <button id="prevYear" class="btn btn-outline-secondary btn-sm">&lt;</button>
+                                <input type="number" id="yearFilter" class="form-control form-control-sm text-center" min="2000" max="2099" value="">
+                                <button id="nextYear" class="btn btn-outline-secondary btn-sm">&gt;</button>
+                            </div>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end gap-2">
+                            <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
+                            <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <h6 id="recordCount">Total Records: 0</h6>
+                        </div>
+                    </div>
                     <table id="fmeatable" class="display table table-striped table-hover" style="width:100%;">
                         <thead>
                             <tr>
@@ -405,49 +448,7 @@
                             </tr>
                         </thead>
                         <!-- FILTER CONTROLS: moved outside the table -->
-                        <div class="row mb-3 p-3">
-                            <div class="col-md-2">
-                                <label for="startDate" class="fw-bold">Start Date :</label>
-                                <input type="date" id="startDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
-                            </div>
-                            <div class="col-md-2">
-                                <label for="endDate" class="fw-bold">End Date :</label>
-                                <input type="date" id="endDate" placeholder="dd-mm-yyyy" class="form-control form-control-sm">
-                            </div>
-                            <div class="col-md-2">
-                                <label for="monthFilter" class="fw-bold">Select Month :</label>
-                                <select id="monthFilter" class="form-control form-control-sm">
-                                    <option value="">All Months</option>
-                                    <option value="0">January</option>
-                                    <option value="1">February</option>
-                                    <option value="2">March</option>
-                                    <option value="3">April</option>
-                                    <option value="4">May</option>
-                                    <option value="5">June</option>
-                                    <option value="6">July</option>
-                                    <option value="7">August</option>
-                                    <option value="8">September</option>
-                                    <option value="9">October</option>
-                                    <option value="10">November</option>
-                                    <option value="11">December</option>
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="fw-bold">Year :</label>
-                                <div class="d-flex gap-2">
-                                    <button id="prevYear" class="btn btn-outline-secondary btn-sm">&lt;</button>
-                                    <input type="number" id="yearFilter" class="form-control form-control-sm text-center" min="2000" max="2099" value="">
-                                    <button id="nextYear" class="btn btn-outline-secondary btn-sm">&gt;</button>
-                                </div>
-                            </div>
-                            <div class="col-md-2 d-flex align-items-end gap-2">
-                                <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
-                                <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
-                            </div>
-                            <div class="col-md-2 d-flex align-items-end">
-                                <h6 id="recordCount">Total Records: 0</h6>
-                            </div>
-                        </div>
+
 
                         <tbody>
                             {% for item in parts %}

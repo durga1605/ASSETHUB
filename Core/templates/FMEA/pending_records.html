@@ -87,7 +87,7 @@
                                     <td>{{ p.next_review_date|date:"Y-m-d" }}</td>
                                     <td class="text-center">
                                         {% if p.image %}
-                                        <img src="{{ p.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
+                                        <img src="{{ p.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
                                         {% else %}
                                         <span class="text-muted">No Image</span>
                                         {% endif %}
@@ -100,12 +100,12 @@
                                 </tr>
                                 {% empty %}
                                 <tr>
-                                    <td colspan="6" class="text-center">No pending reviews.</td>
+                                    <td colspan="7" class="text-center">No pending reviews.</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
-                        {% for p in completed %}
+                        {% for p in pending %}
                         {% if p.image %}
                         <div class="modal fade" id="imgModal{{ p.id }}" tabindex="-1">
                             <div class="modal-dialog modal-dialog-centered modal-lg">

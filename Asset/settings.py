@@ -177,6 +177,15 @@ JAZZMIN_SETTINGS = {
 }
 
 
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "10.17.19.50"
+EMAIL_PORT = 25
+EMAIL_USE_TLS = False
+EMAIL_USE_SSL = False
+
+SENDER_NAME = "Asset Hub"
+SENDER_EMAIL = "alert@lgb.co.in"
+
 if not DEBUG:
     SECURE_HSTS_MAX_AGE = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True

@@ -1,0 +1,62 @@
+<h3>Upcoming FMEA Reviews</h3>
+
+<p>
+    Period:
+    {% if start and end %}
+    {{ start }} to {{ end }}
+    {% else %}
+    All Records
+    {% endif %}
+</p>
+
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+    <thead>
+        <tr>
+            <th>Part No</th>
+            <th>Description</th>
+            <th>Customer</th>
+            <th>Last Review</th>
+            <th>Next Review</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in upcoming %}
+        <tr>
+            <td>{{ p.part_no }}</td>
+            <td>{{ p.part_description }}</td>
+            <td>{{ p.customer}}</td>
+            <td>{{ p.last_review_date }}</td>
+
+            <td>
+                {% if p.next_review_date == today %}
+                <span class="due-today">Today</span>
+                {% else %}
+                {{ p.next_review_date }}
+                {% endif %}
+            </td>
+            <td>
+                {% if p.next_review_date == today %}
+                <span class="due-today">Due Today</span>
+
+                {% elif p.next_review_date == today|add:"1" %}
+                <span class="due-soon">Due Soon</span>
+
+                {% elif p.next_review_date > today %}
+                <span class="due-soon">Due Soon</span>
+
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6" class="text-center">No upcoming dues.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p style="margin-top:15px;">
+    Regards,<br>
+    FMEA System
+</p>

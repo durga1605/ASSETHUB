@@ -16,7 +16,7 @@ def asset_list(request):
     """List assets and handle asset + document creation."""
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         logout(request)
         return redirect("signin")
 
@@ -88,7 +88,7 @@ def edit_asset(request, asset_id):
     """Edit an existing asset."""
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         logout(request)
         return redirect("signin")
 

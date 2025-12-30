@@ -25,7 +25,7 @@ $(document).ready(function () {
     let monthVal = $("#monthFilter").val();
     let yearVal = $("#yearFilter").val();
 
-    let reviewDateStr = data[4]; // column 3
+    let reviewDateStr = data[3]; // column 3
     let review = new Date(reviewDateStr);
 
     if (isNaN(review)) return false;

@@ -21,7 +21,7 @@ from ..models import ServiceRequest, ServiceTask, ServiceTaskImage, AssetLogs
 def service_request_list(request):
     """List all service requests, with optional search by machine ID."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         search_query = request.GET.get("search", "")
 
         if search_query:
@@ -95,7 +95,7 @@ def service_status_chart(request):
 def view_service(request, service_id):
     """View details of a specific service request."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         service.mark_in_progress()
@@ -110,7 +110,7 @@ def view_service(request, service_id):
 def edit_service(request, service_id):
     """Edit a service request."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         if service.status == "Completed":
@@ -207,7 +207,7 @@ def delete_service(request, service_id):
 def update_service(request, service_id):
     """Update a service request."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         service.mark_in_progress()
@@ -276,7 +276,7 @@ def update_service(request, service_id):
 def clear_service_request(request, service_id):
     """Clear a service request and manage related tasks/images."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         # Only mark in progress if required
@@ -398,7 +398,7 @@ def convert_time_to_decimal(time_str):
 def add_service_request(request):
     """Add a new service request."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         if request.method == "POST":
             machine_id = request.POST.get("machine_id")
             machine_name = request.POST.get("machine_name")

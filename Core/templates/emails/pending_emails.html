@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Pending FMEA Reviews</title>
+</head>
+
+<body style="font-family: Arial, sans-serif; font-size: 13px; color: #000;">
+
+    <h3 style="margin-bottom: 5px;">Pending FMEA Reviews</h3>
+
+    <p style="margin-top: 0;">
+        <strong>Total Pending Records:</strong> {{ pending|length }}
+    </p>
+
+    {% if start or end or month or year %}
+    <p>
+        <strong>Filters Applied:</strong>
+        {% if start %} Start: {{ start }} {% endif %}
+        {% if end %} | End: {{ end }} {% endif %}
+        {% if month %} | Month: {{ month }} {% endif %}
+        {% if year %} | Year: {{ year }} {% endif %}
+    </p>
+    {% endif %}
+
+    <table border="1" cellpadding="6" cellspacing="0" width="100%" style="border-collapse: collapse; font-size: 12px;">
+
+        <thead style="background-color: #f2f2f2;">
+            <tr>
+                <th align="left">Part No</th>
+                <th align="left">Description</th>
+                <th align="left">Last Review Date</th>
+                <th align="left">Next Review Date</th>
+                <th align="left">Comments</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for p in pending %}
+            <tr>
+                <td>{{ p.part_no }}</td>
+                <td>{{ p.part_description }}</td>
+                <td>{{ p.last_review_date|date:"d-M-Y" }}</td>
+                <td>{{ p.next_review_date|date:"d-M-Y" }}</td>
+                <td>
+                    {% if p.comments %}
+                    {{ p.comments }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" align="center">
+                    No pending reviews found.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p style="margin-top: 15px;">
+        Regards,<br>
+        <strong>FMEA System</strong>
+    </p>
+
+</body>
+
+</html>
