@@ -1,14 +1,18 @@
 """Views for asset creation, editing, viewing, and deletion."""
 
 import traceback
+import time
+from django.conf import settings
 import qrcode
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
 from django.contrib import messages
 from django.http import JsonResponse
+import requests
 from Accounts.models import Employee
 from ..models import Asset, AssetLogs, MachineFile
+from Asset import settings
 
 
 @login_required(login_url="signin")
@@ -22,7 +26,9 @@ def asset_list(request):
 
     if request.method == "POST":
         try:
-            # ---------- CREATE ASSET ----------
+            # =====================================================
+            # 1️⃣ CREATE ASSET (LOCAL DB)
+            # =====================================================
             asset = Asset.objects.create(
                 machine_id=request.POST.get("machine_id"),
                 machine_type=request.POST.get("machine_type"),
@@ -35,11 +41,113 @@ def asset_list(request):
                 machine_model_no=request.POST.get("machine_model_no"),
             )
 
-            # ---------- FILE UPLOAD ----------
-            files = request.FILES.getlist("documents")
-            for f in files:
-                MachineFile.objects.create(asset=asset, file=f)
+            # =====================================================
+            # 2️⃣ CREATE KNOWLEDGE COLLECTION (API)
+            # =====================================================
+            headers_json = {
+                "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
+                "Content-Type": "application/json",
+            }
 
+            create_collection_url = (
+                f"{settings.RPT_API_BASE_URL}/api/v1/knowledge/create"
+            )
+
+            payload = {
+                "name": f"Asset-{asset.machine_id}",
+                "description": f"Knowledge base for asset {asset.machine_id}",
+            }
+
+            resp = requests.post(
+                create_collection_url, headers=headers_json, json=payload
+            )
+            resp.raise_for_status()
+
+            collection_id = resp.json().get("id")
+            print(f"Created collection ID: {collection_id}")
+
+            # ✅ Update without triggering save() again
+            Asset.objects.filter(id=asset.id).update(collection_id=collection_id)
+
+            # =====================================================
+            # 3️⃣ UPLOAD FILES
+            # =====================================================
+            headers_file = {"Authorization": f"Bearer {settings.RPT_API_TOKEN}"}
+
+            files = request.FILES.getlist("documents")
+
+            for file in files:
+                # ---------- Upload file ----------
+                upload_resp = requests.post(
+                    f"{settings.RPT_API_BASE_URL}/api/v1/files/",
+                    headers=headers_file,
+                    files={"file": (file.name, file.file, file.content_type)},
+                )
+                upload_resp.raise_for_status()
+
+                file_id = upload_resp.json().get("id")
+                print(f"Uploaded file ID: {file_id}")
+
+                # =================================================
+                # 4️⃣ CHECK FILE STATUS
+                # =================================================
+                status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
+
+                for _ in range(5):
+                    status_resp = requests.get(status_url, headers=headers_file)
+                    status_resp.raise_for_status()
+
+                    status = status_resp.json()["data"]["status"]
+                    if status == "processed":
+                        break
+                    time.sleep(1)
+
+                # =================================================
+                # 5️⃣ ADD FILE TO COLLECTION
+                # =================================================
+
+                add_file_url = (
+                    f"{settings.RPT_API_BASE_URL}"
+                    f"/api/v1/knowledge/{collection_id}/file/add"
+                )
+
+                headers_add = {
+                    "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
+                    "Content-Type": "application/json",
+                }
+
+                payload = {"file_id": file_id}
+
+                add_resp = requests.post(
+                    add_file_url,
+                    headers=headers_add,
+                    json=payload,
+                )
+
+                # 👇 Handle "empty content" gracefully
+                if (
+                    add_resp.status_code == 400
+                    and "content provided is empty" in add_resp.text.lower()
+                ):
+                    print(
+                        f"Skipping knowledge attach for file {file.name} (no extractable content)"
+                    )
+                else:
+                    add_resp.raise_for_status()
+                    print(f"Added file {file_id} to collection {collection_id}")
+
+                # =================================================
+                # 6️⃣ SAVE FILE LOCALLY (FIXED)
+                # =================================================
+                MachineFile.objects.create(
+                    asset=asset,
+                    file=file,
+                    file_id=file_id,
+                )
+
+            # =====================================================
+            # 7️⃣ LOG + RESPONSE
+            # =====================================================
             AssetLogs.log(
                 request,
                 "0",
@@ -85,7 +193,7 @@ def view_asset(request, asset_id):
 
 @login_required(login_url="signin")
 def edit_asset(request, asset_id):
-    """Edit an existing asset."""
+    """Edit asset + upload new documents safely"""
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
@@ -95,6 +203,10 @@ def edit_asset(request, asset_id):
     asset = get_object_or_404(Asset, pk=asset_id)
 
     if request.method == "POST":
+
+        # --------------------
+        # Update asset fields
+        # --------------------
         asset.machine_id = request.POST.get("machine_id")
         asset.machine_type = request.POST.get("machine_type")
         asset.install_date = request.POST.get("install_date")
@@ -106,16 +218,68 @@ def edit_asset(request, asset_id):
         asset.machine_model_no = request.POST.get("machine_model_no")
         asset.save()
 
+        if not asset.collection_id:
+            messages.error(request, "Knowledge collection missing.")
+            return redirect("edit_asset", asset.id)
+
+        headers = {
+            "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
+        }
+
+        new_files = request.FILES.getlist("documents")
+
+        for file in new_files:
+            # 1️⃣ Upload file
+            upload_resp = requests.post(
+                f"{settings.RPT_API_BASE_URL}/api/v1/files/",
+                headers=headers,
+                files={"file": (file.name, file.file, file.content_type)},
+            )
+            upload_resp.raise_for_status()
+
+            file_id = upload_resp.json()["id"]
+
+            print("=" * 60)
+            print("Uploading file during EDIT")
+            print("Asset ID      :", asset.machine_id)
+            print("Collection ID :", asset.collection_id)
+            print("File Name     :", file.name)
+            print("File ID       :", file_id)
+            print("=" * 60)
+
+            # 2️⃣ Attach to collection (SAFE)
+            attach_resp = requests.post(
+                f"{settings.RPT_API_BASE_URL}/api/v1/knowledge/{asset.collection_id}/file/add",
+                headers={**headers, "Content-Type": "application/json"},
+                json={"file_id": file_id},
+            )
+
+            if (
+                attach_resp.status_code == 400
+                and "content provided is empty" in attach_resp.text.lower()
+            ):
+                print(
+                    f"⚠️ Skipping knowledge attach for {file.name} "
+                    f"(no extractable content)"
+                )
+            else:
+                attach_resp.raise_for_status()
+                print(f"✅ File {file.name} added to collection {asset.collection_id}")
+
+            # 3️⃣ Save locally ALWAYS
+            MachineFile.objects.create(
+                asset=asset,
+                file=file,
+                file_id=file_id,
+            )
+
         messages.success(request, "Asset updated successfully.")
-        return redirect("asset_list")
+        return redirect("edit_asset", asset.id)
 
     return render(
         request,
         "machine_asset/editasset.html",
-        {
-            "asset": asset,
-            "page_title": "Edit Asset",
-        },
+        {"asset": asset},
     )
 
 
@@ -131,22 +295,22 @@ def delete_asset(request, asset_id):
     return redirect("asset_list")
 
 
+@login_required(login_url="signin")
 def asset_files(request, asset_id):
     asset = get_object_or_404(Asset, id=asset_id)
 
-    files = asset.files.all()
-
-    data = {
-        "files": [
-            {
-                "name": f.file.name.split("/")[-1],
-                "url": f.file.url,
-            }
-            for f in files
-        ]
-    }
-
-    return JsonResponse(data)
+    return JsonResponse(
+        {
+            "files": [
+                {
+                    "id": f.id,
+                    "name": f.file.name.split("/")[-1],
+                    "url": f.file.url,
+                }
+                for f in asset.files.all()
+            ]
+        }
+    )
 
 
 def asset_qr_view(request, asset_id):
@@ -160,3 +324,27 @@ def asset_qr_view(request, asset_id):
             "files": asset.files.all(),
         },
     )
+
+
+@login_required(login_url="signin")
+def delete_asset_file(request, file_id):
+    """Delete uploaded document from API + DB"""
+
+    file_obj = get_object_or_404(MachineFile, id=file_id)
+
+    headers = {
+        "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
+    }
+
+    url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_obj.file_id}"
+    resp = requests.delete(url, headers=headers)
+
+    print("Delete API status:", resp.status_code)
+
+    if resp.status_code not in [200, 204]:
+        return JsonResponse({"error": "Failed to delete file"}, status=400)
+
+    file_obj.file.delete(save=False)
+    file_obj.delete()
+
+    return JsonResponse({"success": True})

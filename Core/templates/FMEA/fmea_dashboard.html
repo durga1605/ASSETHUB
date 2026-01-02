@@ -603,7 +603,29 @@
         }
 
         if (statusFilter) {
-            if (!statusText.includes(statusFilter.toLowerCase())) return false;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const diffDays = Math.ceil(
+                (nextReview - today) / (1000 * 60 * 60 * 24)
+            );
+
+            if (statusFilter === "due soon") {
+                if (!(diffDays >= 0 && diffDays <= 7)) return false;
+            }
+
+            if (statusFilter === "overdue") {
+                if (!(diffDays < 0)) return false;
+            }
+
+            if (statusFilter === "scheduled") {
+                if (!(diffDays > 7)) return false;
+            }
+
+            if (statusFilter === "completed") {
+                if (!statusText.includes("completed")) return false;
+            }
         }
 
         if (customerFilter) {

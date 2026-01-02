@@ -32,6 +32,8 @@
                 <th align="left">Description</th>
                 <th align="left">Last Review Date</th>
                 <th align="left">Next Review Date</th>
+                <th align="left">Status</th>
+                <th align="left">Day until</th>
                 <th align="left">Comments</th>
             </tr>
         </thead>
@@ -44,8 +46,14 @@
                 <td>{{ p.last_review_date|date:"d-M-Y" }}</td>
                 <td>{{ p.next_review_date|date:"d-M-Y" }}</td>
                 <td>
-                    {% if p.comments %}
-                    {{ p.comments }}
+                    {% if p.status == "Overdue" %}
+                    <span class="badge bg-danger">Overdue</span> {% endif %}
+                </td>
+                <td>
+                    {% if p.days_until < 0 %} {{ p.days_until }} {% else %} {{ p.days_until }} {% endif %} </td>
+                <td>
+                    {% if p.comment %}
+                    {{ p.comment }}
                     {% else %}
                     -
                     {% endif %}

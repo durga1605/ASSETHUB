@@ -29,6 +29,7 @@ from .models import (
 
 class AssetAdmin(admin.ModelAdmin):
     list_display = (
+        "id",
         "machine_id",
         "machine_type",
         "install_date",
@@ -38,8 +39,10 @@ class AssetAdmin(admin.ModelAdmin):
         "max_power",
         "machine_model_no",
         "operator_id",
+        "collection_id",
     )
     list_filter = (
+        "id",
         "machine_type",
         "install_date",
         "maint_date",
@@ -190,14 +193,7 @@ class FMEApartAdmin(admin.ModelAdmin):
     list_filter = (
         "part_no",
         "part_description",
-        "last_review_date",
-        "frequency_number",
-        "frequency_unit",
-        "next_review_date",
-        "completed_cycles",
-        "comments",
         "updated_by",
-        "updated_at",
     )
 
 
@@ -223,7 +219,7 @@ class CalibrationMasterFileAdmin(admin.ModelAdmin):
 
 
 class MachineFileAdmin(admin.ModelAdmin):
-    list_display = ("file",)
+    list_display = ("id", "file", "file_id", "uploaded_at")
     list_filter = ("file",)
 
 

@@ -13,7 +13,6 @@ from django.db.models import Exists, OuterRef
 from Accounts.models import Employee
 from django.contrib.auth import logout
 from dateutil.relativedelta import relativedelta
-from ..tasks import send_completed_reviews_mail
 
 
 @login_required
@@ -233,16 +232,6 @@ def completed_reviews(request):
         if year:
             qs = qs.filter(review_date__year=int(year))
 
-        if request.GET.get("send_mail") == "1":
-            send_completed_reviews_mail(
-                to_emails=["n.durgadevi@lgb.co.in"],
-                context={
-                    "completed": qs,
-                    "start": start,
-                    "end": end,
-                },
-            )
-
         return render(
             request,
             "FMEA/completed_records.html",
@@ -264,24 +253,33 @@ def completed_reviews(request):
 @login_required
 def pending_reviews(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
+
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         today = timezone.now().date()
+
         pending = FMEAPart.objects.filter(next_review_date__lt=today).order_by(
             "next_review_date"
         )
-        # 🔔 SEND MAIL (example condition)
-        if request.GET.get("send_mail") == "1":
-            send_completed_reviews_mail(
-                to_emails=["n.durgadevi@lgb.co.in"],
-                context={
-                    "pending": pending,
-                    "today": today,
-                },
-            )
+
+        # 🔹 enrich each object
+        for p in pending:
+            p.days_until = (p.next_review_date - today).days
+
+            if p.days_until < 0:
+                p.status = "Overdue"
+                p.days_display = abs(p.days_until)
+            else:
+                p.status = "Due Soon"
+                p.days_display = p.days_until
+
         return render(
             request,
             "FMEA/pending_records.html",
-            {"pending": pending, "today": today, "page_title": "FMEA"},
+            {
+                "pending": pending,
+                "today": today,
+                "page_title": "FMEA",
+            },
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -342,12 +340,6 @@ def upcoming_dues(request):
         upcoming = FMEAPart.objects.filter(
             next_review_date__gte=today, next_review_date__lte=upcoming_limit
         ).order_by("next_review_date")
-        # 🔔 SEND MAIL (example condition)
-        if request.GET.get("send_mail") == "1":
-            send_completed_reviews_mail(
-                to_emails=["n.durgadevi@lgb.co.in"],
-                context={"upcoming": upcoming, "today": today},
-            )
         return render(
             request,
             "FMEA/upcoming_dues.html",

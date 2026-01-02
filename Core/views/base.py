@@ -22,7 +22,7 @@ def Home(request):
         if employee.role.role_id in ["3a", "3b", "3c"]:
             return redirect("metallurgy_dashboard")
         else:
-            return redirect("about_assethub")
+            return redirect("index")
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)

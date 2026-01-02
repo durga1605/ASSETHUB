@@ -4,6 +4,8 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 
+from Core.views.API.api import GetCollectionIdByMachine
+
 from .views import (
     assets,
     base,
@@ -20,7 +22,17 @@ from .views import (
     machine_details,
 )
 
+
+API_URLPATTERNS = [
+    path(
+        "api/get_collection_id/",
+        GetCollectionIdByMachine.as_view(),
+        name="get_collection_id",
+    ),
+]
+
 urlpatterns = [
+    *API_URLPATTERNS,
     path("home", base.Home, name="home"),
     path("dashboard", base.Index, name="index"),
     path("about-assethub/", base.about_assethub, name="about_assethub"),
@@ -29,6 +41,7 @@ urlpatterns = [
     path("assets/<uuid:asset_id>/edit/", assets.edit_asset, name="edit_asset"),
     path("assets/<uuid:asset_id>/delete/", assets.delete_asset, name="delete_asset"),
     path("asset/<uuid:asset_id>/files/", assets.asset_files, name="asset_files"),
+    path("asset/file/<uuid:file_id>/delete/", assets.delete_asset_file),
     path("asset/qr/<uuid:asset_id>/", assets.asset_qr_view, name="asset_qr_view"),
     path("service/chart/", service.service_status_chart, name="service_status_chart"),
     path("service/", service.service_request_list, name="service_request_list"),

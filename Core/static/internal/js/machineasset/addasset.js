@@ -193,7 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     /* ---- File count validation ---- */
     const fileCount = finalFilesInput.files.length;
-    const minRequired = 7;
+    const minRequired = 6;
 
     if (fileCount < minRequired) {
       Swal.fire({

@@ -1,10 +1,13 @@
 """Django settings for the Asset Management project."""
 
 import sys
+import os
 from pathlib import Path
 from decouple import config  # type: ignore
 
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
 
 SECRET_KEY = config("SecretKey")
 
@@ -32,6 +35,8 @@ INSTALLED_APPS = [
     "Accounts",
     "Core",
     "single_session",
+    "rest_framework",
+    "django_crontab",
 ]
 
 MIDDLEWARE = [
@@ -65,6 +70,8 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "Asset.wsgi.application"
 
+RPT_API_BASE_URL = config("RPT_API_BASE_URL")
+RPT_API_TOKEN = config("RPT_API_TOKEN")
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
 
@@ -175,6 +182,18 @@ JAZZMIN_SETTINGS = {
         "yourapp.ModelName": "fas fa-cogs",
     },
 }
+
+SITE_URL = "http://10.17.19.44:8027"
+
+
+# CRONJOBS = [
+#     ("0 6 * * *", "django.core.management.call_command", ["mails"]),
+#     (
+#         "0 6 * * 1",
+#         "django.core.management.call_command",
+#         ["weekly_mails"],
+#     ),
+# ]
 
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

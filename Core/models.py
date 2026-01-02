@@ -62,9 +62,7 @@ class Asset(models.Model):
         default=uuid.uuid4,
         editable=False,
     )
-
-    # -------- Asset details --------
-    machine_id = models.CharField(max_length=100, unique=True)
+    machine_id = models.CharField(max_length=250, unique=True)
     machine_type = models.CharField(max_length=100)
     install_date = models.DateField()
     maint_date = models.DateField()
@@ -77,27 +75,54 @@ class Asset(models.Model):
     operator_id = models.CharField(max_length=100, null=True, blank=True)
     machine_model_no = models.CharField(max_length=100, null=True, blank=True)
     operator_created_at = models.DateTimeField(default=timezone.now)
+    collection_id = models.CharField(max_length=100, null=True, blank=True)
 
     def save(self, *args, **kwargs):
 
         if self.machine_type:
             self.machine_type = self.machine_type.strip().upper()
 
-        super().save(*args, **kwargs)  # save first to get self.id
+        is_new = self._state.adding
 
-        if not self.qr_code:
-            qr_url = settings.SITE_URL + reverse(
-                "asset_qr_view", kwargs={"asset_id": self.id}
-            )
+        super().save(*args, **kwargs)  # Save first to get ID
+
+        # Generate QR only once
+        if is_new and not self.qr_code:
+
+            site_url = getattr(settings, "SITE_URL", "")
+            qr_url = site_url + reverse("asset_qr_view", kwargs={"asset_id": self.id})
 
             qr_img = qrcode.make(qr_url)
             buffer = BytesIO()
             qr_img.save(buffer, format="PNG")
             buffer.seek(0)
 
-            self.qr_code.save(f"{self.machine_id}_qr.png", File(buffer), save=False)
+            self.qr_code.save(
+                f"{self.machine_id}_qr.png",
+                File(buffer),
+                save=False,
+            )
 
             super().save(update_fields=["qr_code"])
+
+
+class MachineFile(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    asset = models.ForeignKey(
+        Asset,
+        related_name="files",
+        on_delete=models.CASCADE,
+        null=True,  # temporary
+        blank=True,
+    )
+
+    file = models.FileField(upload_to="operator_docs/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    file_id = models.CharField(max_length=250, null=True, blank=True)
+
+    def __str__(self):
+        return self.file.name
 
 
 class ServiceRequest(models.Model):
@@ -686,7 +711,7 @@ class FMEAPart(models.Model):
         max_length=10, default=True, choices=FREQUENCY_UNIT_CHOICES
     )
     next_review_date = models.DateField(blank=True, null=True)
-    comments = models.TextField(blank=True, null=True)
+    comment = models.TextField(blank=True, null=True)
     image = models.ImageField(upload_to="fmea/part_images/", null=True, blank=True)
     updated_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True
@@ -750,21 +775,3 @@ class FMEAHistory(models.Model):
 
     def __str__(self):
         return f"History for {self.part.part_no}"
-
-
-class MachineFile(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-
-    asset = models.ForeignKey(
-        Asset,
-        related_name="files",
-        on_delete=models.CASCADE,
-        null=True,  # temporary
-        blank=True,
-    )
-
-    file = models.FileField(upload_to="operator_docs/")
-    uploaded_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return self.file.name
