@@ -75,11 +75,7 @@
                                     <td>{{ p.last_review_date }}</td>
 
                                     <td>
-                                        {% if p.next_review_date == today %}
-                                        <span class="due-today">Today</span>
-                                        {% else %}
                                         {{ p.next_review_date }}
-                                        {% endif %}
                                     </td>
                                     <td>
                                         {% if p.next_review_date == today %}

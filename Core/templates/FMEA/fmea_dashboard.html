@@ -4,7 +4,6 @@
 {% block browser_title %}FMEA Dashboard{% endblock %}
 
 {% block body %}
-{% with page_title="FMEA Dashboard" %}
 <style>
     :root {
         /* 🎨 Updated Colors */
@@ -603,29 +602,10 @@
         }
 
         if (statusFilter) {
+            const normalizedStatus = statusText.replace(/\s+/g, '');
+            const normalizedFilter = statusFilter.replace(/\s+/g, '');
 
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-
-            const diffDays = Math.ceil(
-                (nextReview - today) / (1000 * 60 * 60 * 24)
-            );
-
-            if (statusFilter === "due soon") {
-                if (!(diffDays >= 0 && diffDays <= 7)) return false;
-            }
-
-            if (statusFilter === "overdue") {
-                if (!(diffDays < 0)) return false;
-            }
-
-            if (statusFilter === "scheduled") {
-                if (!(diffDays > 7)) return false;
-            }
-
-            if (statusFilter === "completed") {
-                if (!statusText.includes("completed")) return false;
-            }
+            if (!normalizedStatus.includes(normalizedFilter)) return false;
         }
 
         if (customerFilter) {
@@ -657,8 +637,6 @@
             "Total Records: " + table.rows({ search: 'applied' }).count()
         );
     });
-
-
 
 
     let statusBarChartRef = null;
@@ -863,8 +841,6 @@
         $('#customerFilterBox').hide();
     });
 
-
-
     document.addEventListener("DOMContentLoaded", function () {
 
         const filterBox = document.getElementById("filterBox");
@@ -931,6 +907,5 @@
 
 </script>
 
-{% endwith %}
 
 {% endblock %}

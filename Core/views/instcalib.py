@@ -22,7 +22,20 @@ from Accounts.models import Employee
 def instrument_list(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
-        instruments = Instrument.objects.all()
+        instruments = []
+
+        for inst in Instrument.objects.all():
+            last_record = (
+                CalibrationRecord.objects.filter(instrument=inst)
+                .order_by("-date")
+                .first()
+            )
+
+            # ❌ Skip instruments whose latest calibration FAILED
+            if last_record and last_record.status == "FAIL":
+                continue
+
+            instruments.append(inst)
 
         today = date.today()
         due_soon_limit = today + timedelta(days=10)
@@ -83,6 +96,52 @@ def add_instrument(request):
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+        logout(request)
+        return redirect("signin")
+
+
+@login_required(login_url="signin")
+def edit_instrument(request, inst_id):
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+        instrument = get_object_or_404(Instrument, id=inst_id)
+
+        if request.method == "POST":
+            new_inst_id = request.POST.get("instrument_id")
+
+            # 🔐 Prevent duplicate Instrument ID (except itself)
+            if (
+                Instrument.objects.filter(instrument_id=new_inst_id)
+                .exclude(id=instrument.id)
+                .exists()
+            ):
+                messages.error(request, "Instrument ID already exists!")
+                return redirect("edit_instrument", inst_id=instrument.id)
+
+            instrument.instrument_id = new_inst_id
+            instrument.name = request.POST.get("name")
+            instrument.part_number = request.POST.get("part_number")
+            instrument.purchase_date = request.POST.get("purchase_date")
+            instrument.calibration_date = request.POST.get("calibration_date")
+            instrument.calibration_frequency = request.POST.get("frequency")
+            instrument.calibration_unit = request.POST.get("calibration_unit")
+            instrument.issued_location = request.POST.get("issued_location")
+            instrument.save()
+
+            messages.success(request, "Instrument updated successfully!")
+            return redirect("instrument_list")
+
+        return render(
+            request,
+            "instrumentcalib/edit_instrument.html",
+            {
+                "instrument": instrument,
+                "page_title": "Instrument Calibration",
+            },
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to edit_instrument")
         logout(request)
         return redirect("signin")
 

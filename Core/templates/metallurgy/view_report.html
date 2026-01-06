@@ -303,7 +303,7 @@
                                     {{ report.verified_by }}
                                     {% else %}
                                     {% if user_role|in_list:'2,3a,3b' %}
-                                    <button type="button" class="btn btn-warning btn-sm" onclick="verifyTicket('{{ report.ticket.report_register_no }}')">
+                                    <button type="button" class="btn btn-warning btn-sm pdf-hide" id="verifyBtn" data-report="{{ report.ticket.report_register_no }}">
                                         Verify
                                     </button>
                                     {% endif %}
@@ -317,7 +317,7 @@
                                     {% else %}
 
                                     {% if user_role|in_list:'2,3a' %}
-                                    <button type="button" class="btn btn-success btn-sm" onclick="approveTicket('{{ report.ticket.report_register_no }}')">
+                                    <button type="button" class="btn btn-success btn-sm pdf-hide" id="approveBtn" data-report="{{ report.ticket.report_register_no }}">
                                         Approve
                                     </button>
                                     {% endif %}
@@ -327,14 +327,34 @@
                             </tr>
                         </table>
                         <br>
-                        <div style="text-align:center;">
-                            <button type="button" id="submitReport" class="btn btn-primary">Update Changes</button>
+                        <div style=" text-align:center;">
+                            <button type="button" id="submitReport" class="btn btn-primary pdf-hide">Update Changes</button>
                         </div>
                     </div>
                 </div>
             </form>
 
             <script>
+                document.addEventListener("DOMContentLoaded", function () {
+
+                    const verifyBtn = document.getElementById("verifyBtn");
+                    const approveBtn = document.getElementById("approveBtn");
+
+                    if (verifyBtn) {
+                        verifyBtn.addEventListener("click", function () {
+                            const reportNo = this.dataset.report;
+                            verifyTicket(reportNo);
+                        });
+                    }
+
+                    if (approveBtn) {
+                        approveBtn.addEventListener("click", function () {
+                            const reportNo = this.dataset.report;
+                            approveTicket(reportNo);
+                        });
+                    }
+                });
+
                 function verifyTicket(reportNo) {
                     fetch(`/metallurgy/verify/${reportNo}/`, {
                         method: "POST",
@@ -342,7 +362,7 @@
                             "X-CSRFToken": "{{ csrf_token }}",
                             "Content-Type": "application/json"
                         },
-                        body: JSON.stringify({ action: "verify" }) // dummy payload
+                        body: JSON.stringify({ action: "verify" })
                     })
                         .then(res => res.json())
                         .then(data => {
@@ -362,7 +382,7 @@
                             "X-CSRFToken": "{{ csrf_token }}",
                             "Content-Type": "application/json"
                         },
-                        body: JSON.stringify({ action: "approve" }) // dummy payload
+                        body: JSON.stringify({ action: "approve" })
                     })
                         .then(res => res.json())
                         .then(data => {
@@ -374,7 +394,7 @@
                             }
                         });
                 }
-                // ✅ Image preview logic
+
                 function previewImage(input, previewId) {
                     const file = input.files[ 0 ];
                     const preview = document.getElementById(previewId);
@@ -745,6 +765,8 @@
                     });
                 });
                 document.getElementById("pdfBtn").addEventListener("click", async function () {
+                    const pdfHideElements = document.querySelectorAll(".pdf-hide");
+                    pdfHideElements.forEach(el => el.style.display = "none");
                     const { jsPDF } = window.jspdf;
                     const pdf = new jsPDF('p', 'mm', 'a4');
                     const reportNo = "{{ report.ticket.report_register_no }}";
@@ -802,6 +824,7 @@
                     );
 
                     pdf.save(`${reportNo}.pdf`);
+                    pdfHideElements.forEach(el => el.style.display = "");
                 });
 
                 // Print

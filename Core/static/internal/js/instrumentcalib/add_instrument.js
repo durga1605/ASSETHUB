@@ -24,13 +24,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // Flatpickr - Purchase Date
   flatpickr("#purchase_date", {
-    dateFormat: "Y-m-d",
+    dateFormat: "d-m-Y",
     allowInput: true,
   });
 
   // Flatpickr - Calibration Date
   flatpickr("#calibration_date", {
-    dateFormat: "Y-m-d",
+    dateFormat: "d-m-Y",
     allowInput: true,
   });
 

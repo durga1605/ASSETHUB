@@ -8,7 +8,6 @@ from decouple import config  # type: ignore
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
 SECRET_KEY = config("SecretKey")
 
 DEBUG = False
@@ -164,6 +163,7 @@ JAZZMIN_UI_TWEAKS = {
     "sidebar": "sidebar-dark-primary",
     "theme_switcher": True,
 }
+
 JAZZMIN_SETTINGS = {
     "site_title": "AssetHub",
     "site_header": " AssetHub Admin",
@@ -186,14 +186,14 @@ JAZZMIN_SETTINGS = {
 SITE_URL = "http://10.17.19.44:8027"
 
 
-# CRONJOBS = [
-#     ("0 6 * * *", "django.core.management.call_command", ["mails"]),
-#     (
-#         "0 6 * * 1",
-#         "django.core.management.call_command",
-#         ["weekly_mails"],
-#     ),
-# ]
+CRONJOBS = [
+    ("0 6 * * *", "django.core.management.call_command", ["mails"]),
+    (
+        "0 6 * * 1",
+        "django.core.management.call_command",
+        ["weekly_mails"],
+    ),
+]
 
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

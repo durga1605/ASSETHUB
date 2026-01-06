@@ -6,9 +6,9 @@
 
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-10">
+        <div class="col-md-11">
             <div class="card mt-5">
-                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background ">
                     <h5 class="mb-0">Instruments</h5>
                     <a href="{% url 'add_instrument' %}" class="btn btn-sm btn-light fw-bold">Add New</a>
                 </div>
@@ -41,7 +41,6 @@
                         </div>
                     </div>
 
-                    <!-- ✅ TABLE -->
                     <div class="table-responsive">
                         <table id="instrumentTable" class="table table-striped table-hover w-100">
                             <thead>
@@ -50,7 +49,8 @@
                                     <th>Instrument Name</th>
                                     <th>Part Number</th>
                                     <th>Issued Location</th>
-                                    <th>Purchase Date</th>
+                                    <!-- <th>Purchase Date</th> -->
+                                    <th>Actual Calibartion Date</th>
                                     <th>Calibration Frequency</th>
                                     <th>Next Calibration</th>
                                     <th>Status</th>
@@ -65,7 +65,8 @@
                                     <td>{{ i.name }}</td>
                                     <td>{{ i.part_number }}</td>
                                     <td>{{ i.issued_location }}</td>
-                                    <td>{{ i.purchase_date|date:"d-m-Y" }}</td>
+                                    <!-- <td>{{ i.purchase_date|date:"d-m-Y" }}</td> -->
+                                    <td>{{i.calibration_date|date:"d-m-Y"}}</td>
                                     <td>
                                         {{ i.calibration_frequency }}
                                         {% if i.calibration_unit == 'days' %} Day(s)
@@ -92,15 +93,15 @@
                                         {% endif %}
                                     </td>
                                     <td class="d-flex gap-2">
+                                        <a href="{% url 'edit_instrument' i.id %}" class="btn btn-sm btn-warning">Edit</a>
                                         <a href="{% url 'calibrate_instrument' i.id %}" class="btn btn-sm btn-info">Calibrate</a>
-                                        <a href="{% url 'instrument_history' i.id %}" class="btn btn-sm btn-warning">History</a>
+                                        <a href="{% url 'instrument_history' i.id %}" class="btn btn-sm btn-black">History</a>
                                     </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
-
                 </div>
             </div>
         </div>

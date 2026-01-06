@@ -1,79 +1,77 @@
-<!DOCTYPE html>
-<html>
+<h3 style="margin-bottom: 5px;">Pending FMEA Reviews</h3>
 
-<head>
-    <meta charset="UTF-8">
-    <title>Pending FMEA Reviews</title>
-</head>
+<p style="margin-top: 0;">
+    <strong>Total Pending Records:</strong> {{ pending|length }}
+</p>
 
-<body style="font-family: Arial, sans-serif; font-size: 13px; color: #000;">
+<table border="1" cellpadding="6" cellspacing="0" width="100%" style="border-collapse: collapse; font-size: 12px;">
 
-    <h3 style="margin-bottom: 5px;">Pending FMEA Reviews</h3>
+    <thead style="background-color: #f2f2f2;">
+        <tr>
+            <th align="left">Part No</th>
+            <th align="left">Description</th>
+            <th align="left">Last Review Date</th>
+            <th align="left">Next Review Date</th>
+            <th align="left">Status</th>
+            <th align="left">Days Until</th>
+            <th align="left">Comments</th>
+        </tr>
+    </thead>
 
-    <p style="margin-top: 0;">
-        <strong>Total Pending Records:</strong> {{ pending|length }}
-    </p>
+    <tbody>
+        {% for p in pending %}
+        <tr>
+            <td>{{ p.part_no }}</td>
+            <td>{{ p.part_description }}</td>
+            <td>{{ p.last_review_date|date:"d-M-Y" }}</td>
+            <td>{{ p.next_review_date|date:"d-M-Y" }}</td>
 
-    {% if start or end or month or year %}
-    <p>
-        <strong>Filters Applied:</strong>
-        {% if start %} Start: {{ start }} {% endif %}
-        {% if end %} | End: {{ end }} {% endif %}
-        {% if month %} | Month: {{ month }} {% endif %}
-        {% if year %} | Year: {{ year }} {% endif %}
-    </p>
-    {% endif %}
+            <!-- STATUS -->
+            <td>
+                {% if p.status == "Overdue" %}
+                <span style="
+                    color:#ffffff;
+                    background:#dc3545;
+                    padding:2px 6px;
+                    border-radius:4px;
+                    font-size:11px;
+                ">
+                    Overdue
+                </span>
+                {% else %}
+                <span style="
+                    color:#ffffff;
+                    background:#6c757d;
+                    padding:2px 6px;
+                    border-radius:4px;
+                    font-size:11px;
+                ">
+                    Due
+                </span>
+                {% endif %}
+            </td>
 
-    <table border="1" cellpadding="6" cellspacing="0" width="100%" style="border-collapse: collapse; font-size: 12px;">
+            <!-- DAYS UNTIL -->
+            <td style="{% if p.days_until < 0 %}color:#dc3545;{% endif %}">
+                {{ p.days_until }}
+            </td>
 
-        <thead style="background-color: #f2f2f2;">
-            <tr>
-                <th align="left">Part No</th>
-                <th align="left">Description</th>
-                <th align="left">Last Review Date</th>
-                <th align="left">Next Review Date</th>
-                <th align="left">Status</th>
-                <th align="left">Day until</th>
-                <th align="left">Comments</th>
-            </tr>
-        </thead>
+            <td>
+                {{ p.comment|default:"-" }}
+            </td>
+        </tr>
 
-        <tbody>
-            {% for p in pending %}
-            <tr>
-                <td>{{ p.part_no }}</td>
-                <td>{{ p.part_description }}</td>
-                <td>{{ p.last_review_date|date:"d-M-Y" }}</td>
-                <td>{{ p.next_review_date|date:"d-M-Y" }}</td>
-                <td>
-                    {% if p.status == "Overdue" %}
-                    <span class="badge bg-danger">Overdue</span> {% endif %}
-                </td>
-                <td>
-                    {% if p.days_until < 0 %} {{ p.days_until }} {% else %} {{ p.days_until }} {% endif %} </td>
-                <td>
-                    {% if p.comment %}
-                    {{ p.comment }}
-                    {% else %}
-                    -
-                    {% endif %}
-                </td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="5" align="center">
-                    No pending reviews found.
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+        {% empty %}
+        <tr>
+            <td colspan="7" align="center">
+                No pending reviews found.
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 
-    <p style="margin-top: 15px;">
-        Regards,<br>
-        <strong>FMEA System</strong>
-    </p>
-
-</body>
-
-</html>
+<p style="margin-top: 15px;">
+    Regards,<br>
+    <strong>FMEA System</strong>
+</p>

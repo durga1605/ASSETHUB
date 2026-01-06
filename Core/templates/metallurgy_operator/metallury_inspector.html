@@ -25,16 +25,16 @@
                                 <th>Received From</th>
                                 <th>Part Number</th>
                                 <th>Part Name</th>
-                                <th>Sampling Qty</th>
+                                <!-- <th>Sampling Qty</th> -->
                                 <th>IOM Ref</th>
                                 <th>Process</th>
-                                <th>Vendor</th>
+                                <!-- <th>Vendor</th> -->
                                 <!-- <th>Batch No</th> -->
                                 <!-- <th>Batch Qty</th> -->
                                 <!-- <th>Result</th> -->
                                 <th>Checked By</th>
                                 <th>Verified By</th>
-                                <th>Approved</th>
+                                <th>Approved By</th>
                                 <th>Status</th>
                                 <th>Report</th>
                             </tr>
@@ -49,24 +49,24 @@
                                 <td>{{ report.ticket.received_from }}</td>
                                 <td>{{ report.ticket.part_number }}</td>
                                 <td>{{ report.ticket.part_name }}</td>
-                                <td>{{ report.ticket.sampling_qty }}</td>
+                                <!-- <td>{{ report.ticket.sampling_qty }}</td> -->
                                 <td>{{ report.ticket.reference_no }}</td>
                                 <td>{{ report.ticket.process }}</td>
-                                <td>{{ report.ticket.vendor_details }}</td>
+                                <!-- <td>{{ report.ticket.vendor_details }}</td> -->
                                 <!-- <td>{{ report.ticket.batch_number }}</td> -->
                                 <!-- <td>{{ report.ticket.batch_qty }}</td> -->
                                 <!-- <td>{{ report.ticket.result }}</td> -->
                                 <td style="font-size: 12px; font-weight: bold;">{{ report.checked_by }}</td>
                                 <td>
                                     {% if report.verified_by %}
-                                    <span class="badge bg-secondary">Verified by {{ report.verified_by }}</span>
+                                    <span class="badge bg-secondary">{{ report.verified_by }}</span>
                                     {% else %}
                                     <span class="text-muted">Pending</span>
                                     {% endif %}
                                 </td>
                                 <td>
                                     {% if report.approved_by %}
-                                    <span class="badge bg-primary">Approved by {{ report.approved_by }}</span>
+                                    <span class="badge bg-primary">{{ report.approved_by }}</span>
                                     {% else %}
                                     <span class="text-muted">Pending</span>
                                     {% endif %}

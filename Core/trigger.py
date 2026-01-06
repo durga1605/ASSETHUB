@@ -18,9 +18,23 @@ def send_daily_fmea_mails():
         next_review_date__lte=today + timezone.timedelta(days=7),
     )
 
+    # 🔹 ADD THIS BLOCK
+    for p in pending:
+        p.days_until = (p.next_review_date - today).days
+        p.status = "Overdue" if p.days_until < 0 else "Due"
+
+    for u in upcoming:
+        u.days_until = (u.next_review_date - today).days
+
+        if u.days_until == 0:
+            u.status = "Due Today"
+        elif u.days_until == 1:
+            u.status = "Due Tomorrow"
+        else:
+            u.status = f"Due in {u.days_until} days"
+
     to_recipients = [
         # "fpdped2@lgb.co.in",
-        # "n.naveenkumar@lgb.co.in"
     ]
     cc_recipients = [
         # "n.lakshmanan@lgb.co.in",
@@ -28,7 +42,7 @@ def send_daily_fmea_mails():
         # "pgr.itd@lgb.co.in",
     ]
     bcc_recipients = [
-        # "n.durgadevi@lgb.co.in",
+        "n.durgadevi@lgb.co.in",
     ]
     send_pending_reviews_mail(
         to_recipients, cc_recipients, bcc_recipients, {"pending": pending}
@@ -59,7 +73,9 @@ def send_weekly_completed_fmea_mails():
         # "n.lakshmanan@lgb.co.in",
         # "k.kumar@lgb.co.in",
         # "pgr.itd@lgb.co.in",
-        # "n.durgadevi@lgb.co.in",
+    ]
+    bcc_recipients = [
+        "n.durgadevi@lgb.co.in",
     ]
 
     context = {
@@ -70,4 +86,4 @@ def send_weekly_completed_fmea_mails():
         "end_str": last_saturday.strftime("%d %b %Y"),
     }
 
-    send_completed_reviews_mail(to_recipients, cc_recipients, context)
+    send_completed_reviews_mail(to_recipients, cc_recipients, bcc_recipients, context)

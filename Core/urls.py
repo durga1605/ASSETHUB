@@ -236,6 +236,11 @@ urlpatterns = [
     ),
     path("instruments/", instcalib.instrument_list, name="instrument_list"),
     path("instruments/add/", instcalib.add_instrument, name="add_instrument"),
+    path(
+        "instrument/<uuid:inst_id>/edit/",
+        instcalib.edit_instrument,
+        name="edit_instrument",
+    ),
     # path(
     #     "instruments/upcoming/",
     #     instcalib.upcoming_calibration,

@@ -1,0 +1,92 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+{% with page_title="Instrument Calibration" %}
+
+<link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_instrument.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Edit Instrument</h5>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="row g-3 align-items-end">
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Instrument Name</label>
+                                <input type="text" name="name" class="form-control" value="{{ instrument.name }}" required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Instrument ID</label>
+                                <input type="text" name="instrument_id" class="form-control" value="{{ instrument.instrument_id }}" required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Part Number</label>
+                                <input type="text" name="part_number" class="form-control" value="{{ instrument.part_number }}">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Purchase Date</label>
+                                <input type="text" name="purchase_date" id="purchase_date" class="form-control" value="{{ instrument.purchase_date|date:'Y-m-d' }}" required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Calibration Date</label>
+                                <input type="text" name="calibration_date" id="calibration_date" class="form-control" value="{{ instrument.calibration_date|date:'Y-m-d' }}" required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Calibration Frequency</label>
+                                <div class="input-group">
+                                    <input type="number" name="frequency" class="form-control" value="{{ instrument.calibration_frequency }}" required>
+
+                                    <select name="calibration_unit" class="form-select Selectwidth">
+                                        <option value="days" '{% if instrument.calibration_unit == "days" %}' selected{% endif %}>Days</option>
+                                        <option value="months" '{% if instrument.calibration_unit == "months" %}' selected{% endif %}>Months</option>
+                                        <option value="years" '{% if instrument.calibration_unit == "years" %}' selected{% endif %}>Years</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Issued Location</label>
+                                <input type="text" name="issued_location" class="form-control" value="{{ instrument.issued_location }}">
+                            </div>
+
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-12 d-flex justify-content-center gap-2">
+                                <button type="submit" class="btn addtool">Update Instrument</button>
+                                <a href="{% url 'instrument_list' %}" class="btn btn-danger">Cancel</a>
+                            </div>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+
+<script>
+    flatpickr("#purchase_date", { dateFormat: "Y-m-d" });
+    flatpickr("#calibration_date", { dateFormat: "Y-m-d" });
+</script>
+
+{% endwith %}
+{% endblock %}

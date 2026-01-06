@@ -25,32 +25,36 @@
         <tr>
             <td>{{ p.part_no }}</td>
             <td>{{ p.part_description }}</td>
-            <td>{{ p.customer}}</td>
-            <td>{{ p.last_review_date }}</td>
+            <td>{{ p.customer }}</td>
+            <td>{{ p.last_review_date|date:"d-M-Y" }}</td>
+            <td>{{ p.next_review_date|date:"d-M-Y" }}</td>
 
+            <!-- STATUS -->
             <td>
-                {% if p.next_review_date == today %}
-                <span class="due-today">Today</span>
+                {% if p.status == "Due Today" %}
+                <span style="color:#ffffff;background:#dc3545;
+                             padding:2px 6px;border-radius:4px;font-size:11px;">
+                    Due Today
+                </span>
+
+                {% elif p.status == "Due Tomorrow" %}
+                <span style="color:#ffffff;background:#fd7e14;
+                             padding:2px 6px;border-radius:4px;font-size:11px;">
+                    Due Tomorrow
+                </span>
+
                 {% else %}
-                {{ p.next_review_date }}
-                {% endif %}
-            </td>
-            <td>
-                {% if p.next_review_date == today %}
-                <span class="due-today">Due Today</span>
-
-                {% elif p.next_review_date == today|add:"1" %}
-                <span class="due-soon">Due Soon</span>
-
-                {% elif p.next_review_date > today %}
-                <span class="due-soon">Due Soon</span>
-
+                <span style="color:#ffffff;background:#ffc107;
+                             padding:2px 6px;border-radius:4px;font-size:11px;">
+                    {{ p.status }}
+                </span>
                 {% endif %}
             </td>
         </tr>
+
         {% empty %}
         <tr>
-            <td colspan="6" class="text-center">No upcoming dues.</td>
+            <td colspan="6" align="center">No upcoming dues.</td>
         </tr>
         {% endfor %}
     </tbody>

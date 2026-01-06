@@ -110,7 +110,7 @@ def add_part(request):
                 last_review_date=last_review_date,
                 frequency_number=int(frequency_number) if frequency_number else None,
                 frequency_unit=frequency_unit,
-                comments=comments,
+                comment=comments,
                 customer=customer,
                 image=part_images[0] if part_images else None,
                 updated_by=request.user,
@@ -123,7 +123,7 @@ def add_part(request):
                 part=part,
                 review_date=part.last_review_date,
                 reviewer=request.user,
-                comments=part.comments or "Initial entry",
+                comments=part.comment or "Initial entry",
                 completed=False,
             )
 
@@ -164,7 +164,7 @@ def edit_part(request, part_id):
             if part.customer is not None:
                 part.customer = part.customer
 
-            part.comments = request.POST.get("comments")
+            part.comment = request.POST.get("comments")
             part.updated_by = request.user
 
             # Frequency number

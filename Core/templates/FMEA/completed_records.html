@@ -87,7 +87,7 @@
                                     <td>{{ p.part.frequency_number }} {{p.part.frequency_unit}}</td>
                                     <td class="text-center">
                                         {% if p.image %}
-                                        <img src="{{ p.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
+                                        <img src="{{ p.part.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
                                         {% else %}
                                         <span class="text-muted">No Image</span>
                                         {% endif %}
@@ -128,7 +128,7 @@
                                         <button class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
                                     <div class="modal-body text-center">
-                                        <img src="{{ p.image.url }}" class="img-fluid rounded">
+                                        <img src="{{ p.part.image.url }}" class="img-fluid rounded">
                                     </div>
                                 </div>
                             </div>

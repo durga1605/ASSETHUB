@@ -1,9 +1,11 @@
 {% load static %}
+
 <!-- Bootstrap & FontAwesome -->
 <link rel="stylesheet" href="{% static 'assets/css/bootstrap.min.css' %}">
 <link rel="stylesheet" href="{% static 'assets/css/bootstrapcdn_fontawesome.min.css' %}">
 <link rel="stylesheet" href="{% static 'assets/css/kaiadmin.min.css' %}">
 <link rel="icon" href="{% static 'assets/img/LGB_Logo.png' %}" type="image/x-icon">
+
 <style>
     * {
         box-sizing: border-box;
@@ -19,159 +21,95 @@
         animation: gradientShift 18s ease infinite;
     }
 
-    .login {
-        background: rgba(0, 0, 0, 0.6);
-        border-radius: 50%;
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        margin: auto;
-        height: 25rem;
-        width: 25rem;
-        padding: 3rem;
-        box-shadow: inset 0 0 0.4rem 0.1rem rgba(0, 0, 0, 0.6);
-        overflow: hidden;
-        z-index: 4;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .login input {
-        border: 0;
-        border-radius: 2rem;
-        height: 3rem;
-        margin: 0.5rem 0;
-        padding: 0.5rem 1rem;
-        width: 80%;
-        display: none;
-    }
-
-    .login input[type="submit"] {
-        background: #e48912;
-        color: white;
-        font-weight: bold;
-        transition: background 0.3s;
-    }
-
-    .login input[type="submit"]:hover {
-        background: #e48912;
-    }
-
-    .login.show-inputs input {
-        display: block;
-    }
-
-    .login .circle {
-        position: absolute;
-        top: 0;
-        left: 0;
-        height: 100%;
-        width: 100%;
-        background: #ecf0f1;
-        border-radius: 50%;
-        z-index: 5;
-        transition: transform 1s ease;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-    }
-
-    .login .circle h3 {
-        color: rgba(0, 0, 0, 0.25);
-        font-size: 3rem;
-        text-align: center;
-        text-transform: uppercase;
-        text-shadow: 0 0 2px rgba(255, 255, 255, 0.3);
-        margin: 0;
-    }
-
-    .login .circle h3::before {
-        content: '\f013';
-        /* Gear icon */
-        display: block;
-        font-family: FontAwesome;
-        font-size: 5rem;
-        margin-bottom: 0.5rem;
-        animation: spin 2s linear infinite;
-    }
-
-    .login-frame {
-        background: rgba(0, 0, 0, 0.2);
-        border-radius: 50%;
-        box-shadow: 0 0 4px rgba(0, 0, 0, 0.4),
-            inset 0 0 4px rgba(0, 0, 0, 0.4);
-        height: 27rem;
-        width: 27rem;
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        margin: auto;
-        z-index: 3;
-    }
-
     @keyframes gradientShift {
         0% {
             background-position: 0% 50%;
-        }
-
-        25% {
-            background-position: 50% 50%;
         }
 
         50% {
             background-position: 100% 50%;
         }
 
-        75% {
-            background-position: 50% 50%;
-        }
-
         100% {
             background-position: 0% 50%;
         }
     }
 
-    @keyframes spin {
-        0% {
-            transform: rotate(0deg);
-        }
+    /* Center Wrapper */
+    .login-wrapper {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
 
-        100% {
-            transform: rotate(360deg);
-        }
+    /* Login Card */
+    .login-card {
+        width: 400px;
+        background: rgba(0, 0, 0, 0.65);
+        padding: 30px 28px;
+        border-radius: 8px;
+        /* Square feel */
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        color: #fff;
+    }
+
+    .login-card h5 {
+        text-align: center;
+        margin-bottom: 20px;
+        font-weight: 600;
+    }
+
+    /* Inputs */
+    .login-card input[type="text"],
+    .login-card input[type="password"] {
+        width: 100%;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+        border-radius: 4px;
+        border: none;
+        font-size: 14px;
+    }
+
+    .login-card input:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(228, 137, 18, 0.6);
+    }
+
+    /* Submit */
+    .login-card input[type="submit"] {
+        width: 100%;
+        padding: 10px;
+        background: #e48912;
+        border: none;
+        border-radius: 4px;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s ease;
+    }
+
+    .login-card input[type="submit"]:hover {
+        background: #cf7b10;
     }
 </style>
 
-<div class="div">
-    <form method="post" class="login" id="loginForm">
+<div class="login-wrapper">
+    <form method="post" class="login-card">
         {% csrf_token %}
-        <div class="circle" id="loginCircle">
-            <h3>Login</h3>
+
+        <div class="text-center mb-3">
+            <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="Logo" width="110">
         </div>
-        <div class="text-center mb-4">
-            <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="Logo" width="100" />
-        </div>
+
+        <h5>Login to Assethub!!</h5>
+
         <input type="text" name="username" placeholder="Username" autocomplete="off" required>
         <input type="password" name="password" placeholder="Password" autocomplete="off" required>
-        <input type="submit" value="Submit">
-    </form>
-    <div class="login-frame"></div>
-</div>
 
+        <div class="text-center">
+            <input type="submit" style="width: max-content;" value="Submit">
+        </div>
+    </form>
+</div>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script>
-    $(document).ready(function () {
-        $('#loginCircle').on('click', function () {
-            $('#loginForm .circle').addClass('clicked');
-            $('#loginForm input').fadeIn();
-            $('#loginForm .circle').css('transform', 'translateX(30rem) rotate(180deg)');
-        });
-    });
-</script>

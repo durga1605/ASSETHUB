@@ -49,26 +49,30 @@
                                         {% else %} - {% endif %}
                                     </td>
                                     <td>
-                                        {% with rec.calibrationmasterdetail_set.all as details %}
+                                        {% with rec.master_details_list.all as details %}
                                         {% if details %}
-                                        <ul class="mb-0 ps-3">
-                                            {% for d in details %}
-                                            <li>{{ d.detail }}</li>
-                                            {% endfor %}
-                                        </ul>
+                                        <div style="max-height:120px; overflow-y:auto;">
+                                            <ul class="mb-0 ps-3">
+                                                {% for d in details %}
+                                                <li>{{ d.detail }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
                                         {% else %}
                                         -
                                         {% endif %}
                                         {% endwith %}
                                     </td>
                                     <td>
-                                        {% with rec.calibrationmasterfile_set.all as files %}
+                                        {% with rec.master_files.all as files %}
                                         {% if files %}
-                                        {% for f in files %}
-                                        <a href="{{ f.file.url }}" target="_blank" class="d-block">
-                                            📄 File {{ forloop.counter }}
-                                        </a>
-                                        {% endfor %}
+                                        <div style="max-height:120px; overflow-y:auto;">
+                                            {% for f in files %}
+                                            <a href="{{ f.file.url }}" target="_blank" class="d-block">
+                                                📄 File {{ forloop.counter }}
+                                            </a>
+                                            {% endfor %}
+                                        </div>
                                         {% else %}
                                         -
                                         {% endif %}
