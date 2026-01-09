@@ -1,4 +1,19 @@
 {% load static %}
+
+{% if messages %}
+<script nonce="{{csp_nonce}}">
+    document.addEventListener("DOMContentLoaded", function () {
+        "{% for message in messages %}"
+        Swal.fire({
+            title: "{{ message.tags|capfirst }}",  // Use capfirst for better title display
+            text: "{{ message|escapejs }}",
+            icon: "{{ message.tags }}",
+            timer: 2000,
+        });
+        "{% endfor %}"
+    });
+</script>
+{% endif %}
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
 <script src="{% static 'assets/js/core/popper.min.js' %} "></script>
 <script src="{% static 'assets/js/core/bootstrap.min.js' %} "></script>
@@ -43,6 +58,8 @@
         lineColor: "#177dff",
         fillColor: "rgba(23, 125, 255, 0.14)",
     });
+
+
 
     $("#lineChart2").sparkline([ 99, 125, 122, 105, 110, 124, 115 ], {
         type: "line",

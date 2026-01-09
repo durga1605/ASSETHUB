@@ -343,7 +343,7 @@
                         </div>
 
                         <div class="panel-body">
-                            <div id="statusBarChart" style="width:100%; height:320px;"></div>
+                            <div id="statusBarChart" style="width:100%; height:400px;"></div>
                         </div>
                     </div>
 
@@ -380,11 +380,10 @@
                         </div>
 
                         <div class="panel-body d-flex align-items-center justify-content-center">
-                            <div id="statusDoughnut" style="width:100%; height:320px;"></div>
+                            <div id="statusDoughnut" style="width:100%; height:400px;"></div>
                         </div>
                     </div>
                 </div>
-
             </div>
             <div class="panel">
                 <div class="panel-header">FMEA Parts Table</div>
@@ -515,7 +514,7 @@
         /* ===============================
         DJANGO CONTEXT VALUES
         =============================== */
-        const total = Number({{ total|default:0}});
+    const total = Number({{ total|default:0}});
     const dueSoon = Number({{ due_soon|default:0}});
     const overdue = Number({{ overdue|default:0}});
     const completed = Number({{ completed|default:0}});
@@ -739,7 +738,7 @@
         chart: {
             type: 'pie',
             style: {
-                fontWeight: 'bold'   // 🔥 global fallback
+                fontWeight: 'bold'
             }
         },
 
@@ -771,6 +770,7 @@
 
         plotOptions: {
             pie: {
+                size: '85%',
                 allowPointSelect: true,
                 cursor: 'pointer',
                 borderWidth: 1,

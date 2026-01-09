@@ -1,0 +1,84 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+
+<link rel="stylesheet" href="{% static 'internal/css/mbd_machine/machine_master.css' %}">
+<link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white bgcolor">
+                    <h5 class="mb-0">Machine Master Details</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="machineForm">
+                        {% csrf_token %}
+
+                        <div id="step1">
+                            <h6 class="fw-bold mb-3">Step 1 : Machine Details</h6>
+                            <div id="keyValueWrapper">
+                                <div class="row mb-2 key-row">
+                                    <div class="col-md-5">
+                                        <select name="key[]" class="form-select slim-key" required>
+                                            <option value="">-- Select Field --</option>
+                                            {% for f in fields %}
+                                            <option value="{{ f.name }}">{{ f.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <input type="text" name="value[]" class="form-control" placeholder="Value" required>
+                                    </div>
+
+                                    <div class="col-md-2 d-flex gap-1">
+                                        <button type="button" class="btn btn-sm addRow fw-bold">+</button>
+                                        <button type="button" class="btn btn-danger btn-sm removeRow">−</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-end mt-4">
+                                <button type="button" class="btn btn-primary btn-sm" id="nextStepBtn">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                        <div id="step2" style="display:none;">
+                            <h6 class="fw-bold text-center mb-3">
+                                Machine Related Documents
+                            </h6>
+                            <div class="doc-grid">
+                                {% for key, label in doc_types %}
+                                <div class="doc-item">
+                                    <button type="button" class="doc-btn btn-sm doc-upload-btn" data-key="{{ key }}">
+                                        {{ label }}
+                                    </button>
+
+                                    <input type="file" id="file_{{ key }}" multiple hidden>
+
+                                    <ul id="list_{{ key }}" class="file-list"></ul>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="d-flex justify-content-between mt-4">
+                                <button type="button" class="btn btn-secondary btn-sm" id="backStepBtn">
+                                    Back
+                                </button>
+                                <button type="submit" class="btn" id="submitBtn">
+                                    Submit & Generate QR
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/mbd_machine/dynamic_fields.js' %}"></script>
+<script src="{% static 'assets/js/plugin/slimselect/slimselectt.js' %}"></script>
+
+{% endblock body %}

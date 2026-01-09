@@ -1,0 +1,36 @@
+.btn {
+    background-color: #bde268;
+}
+
+.bgcolor {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.doc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    max-width: 900px;
+    margin: auto;
+}
+
+.doc-btn {
+    width: 80%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #999;
+    background: linear-gradient(#f2f2f2, #d9d9d9);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.doc-btn:hover {
+    background: linear-gradient(#e6e6e6, #cfcfcf);
+}
+
+.file-list {
+    margin-top: 8px;
+    font-size: 13px;
+    padding-left: 15px;
+}

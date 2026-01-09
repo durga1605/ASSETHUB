@@ -34,12 +34,12 @@ def send_daily_fmea_mails():
             u.status = f"Due in {u.days_until} days"
 
     to_recipients = [
-        # "fpdped2@lgb.co.in",
+        "fpdped2@lgb.co.in",
     ]
     cc_recipients = [
-        # "n.lakshmanan@lgb.co.in",
-        # "k.kumar@lgb.co.in",
-        # "pgr.itd@lgb.co.in",
+        "n.lakshmanan@lgb.co.in",
+        "k.kumar@lgb.co.in",
+        "pgr.itd@lgb.co.in",
     ]
     bcc_recipients = [
         "n.durgadevi@lgb.co.in",
@@ -67,12 +67,12 @@ def send_weekly_completed_fmea_mails():
         return
 
     to_recipients = [
-        # "fpdped2@lgb.co.in",
+        "fpdped2@lgb.co.in",
     ]
     cc_recipients = [
-        # "n.lakshmanan@lgb.co.in",
-        # "k.kumar@lgb.co.in",
-        # "pgr.itd@lgb.co.in",
+        "n.lakshmanan@lgb.co.in",
+        "k.kumar@lgb.co.in",
+        "pgr.itd@lgb.co.in",
     ]
     bcc_recipients = [
         "n.durgadevi@lgb.co.in",

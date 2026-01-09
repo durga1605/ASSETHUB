@@ -629,6 +629,7 @@ STATUS_CHOICES = (
     ("PASS", "Pass"),
     ("FAIL", "Fail"),
     ("REWORK", "Rework"),
+    ("STO", "STO"),
 )
 
 
@@ -668,9 +669,12 @@ class CalibrationRecord(models.Model):
         super().save(*args, **kwargs)
 
     def badge_color(self):
-        return {"PASS": "green", "FAIL": "red", "REWORK": "orange"}.get(
-            self.status, "gray"
-        )
+        return {
+            "PASS": "green",
+            "FAIL": "red",
+            "REWORK": "yellow",
+            "STO": "orange",
+        }.get(self.status, "gray")
 
 
 class CalibrationMasterDetail(models.Model):
@@ -773,3 +777,54 @@ class FMEAHistory(models.Model):
 
     def __str__(self):
         return f"History for {self.part.part_no}"
+
+
+class MachineMaster(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    qr_code = models.ImageField(upload_to="qr_codes/", blank=True, null=True)
+
+    def __str__(self):
+        return str(self.id)
+
+
+class MachineMasterDetail(models.Model):
+    master = models.ForeignKey(
+        MachineMaster, related_name="details", on_delete=models.CASCADE
+    )
+    key = models.CharField(max_length=200)
+    value = models.TextField()
+
+    def __str__(self):
+        return f"{self.key} : {self.value}"
+
+
+class MachineDocument(models.Model):
+    DOCUMENT_TYPES = [
+        ("manual", "Machine Manual"),
+        ("jh", "JH Sheet"),
+        ("validation", "Mfg Validation Report"),
+        ("spares", "Critical Spares List"),
+        ("pm", "PM Check List"),
+        ("sop", "SOPs"),
+    ]
+
+    master = models.ForeignKey(
+        MachineMaster, related_name="documents", on_delete=models.CASCADE
+    )
+    doc_type = models.CharField(max_length=20, choices=DOCUMENT_TYPES)
+    file = models.FileField(upload_to="machine_documents/")
+
+    def __str__(self):
+        return f"{self.master} - {self.doc_type}"
+
+
+class MachineFieldMaster(models.Model):
+    name = models.CharField(max_length=200, unique=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name

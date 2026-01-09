@@ -1,7 +1,7 @@
 import calendar
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
-from datetime import timedelta, date
+from datetime import datetime, timedelta, date
 from ..models import (
     Instrument,
     CalibrationRecord,
@@ -70,6 +70,11 @@ def add_instrument(request):
         if request.method == "POST":
 
             inst_id = request.POST.get("instrument_id")
+            calibration_date = request.POST.get("calibration_date")
+            purchase_date = request.POST.get("purchase_date")
+
+            calibration_date = datetime.strptime(calibration_date, "%Y-%m-%d").date()
+            purchase_date = datetime.strptime(purchase_date, "%Y-%m-%d").date()
 
             if Instrument.objects.filter(instrument_id=inst_id).exists():
                 messages.error(request, "Instrument ID already exists!")
@@ -79,8 +84,8 @@ def add_instrument(request):
                 instrument_id=inst_id,
                 name=request.POST.get("name"),
                 part_number=request.POST.get("part_number"),
-                calibration_date=request.POST.get("calibration_date"),
-                purchase_date=request.POST.get("purchase_date"),
+                calibration_date=calibration_date,
+                purchase_date=purchase_date,
                 issued_location=request.POST.get("issued_location"),
                 calibration_frequency=request.POST.get("frequency"),
                 calibration_unit=request.POST.get("calibration_unit"),

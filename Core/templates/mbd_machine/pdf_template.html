@@ -1,0 +1,17 @@
+<h3>COLD FORGING MACHINE</h3>
+
+<table border="1" width="100%" cellpadding="5">
+    {% for d in master.details.all %}
+    <tr>
+        <td><b>{{ d.key }}</b></td>
+        <td>{{ d.value }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h4>Machine Related Documents</h4>
+<ul>
+    {% for doc in master.documents.all %}
+    <li>{{ doc.get_doc_type_display }}</li>
+    {% endfor %}
+</ul>

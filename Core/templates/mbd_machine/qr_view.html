@@ -1,0 +1,23 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <h4>QR Code</h4>
+            {% if master.qr_code %}
+            <img src="{{ master.qr_code.url }}" width="200">
+            {% else %}
+            <p class="text-danger">QR code not generated.</p>
+            {% endif %}
+
+            <br><br>
+            <a href="{% url 'pdf_view' master.id %}" target="_blank" class="btn btn-primary">
+                View PDF
+            </a>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+
+{% endblock body %}

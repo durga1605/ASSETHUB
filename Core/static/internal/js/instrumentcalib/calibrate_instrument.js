@@ -1,6 +1,14 @@
-flatpickr("#calibration_date", {
-  dateFormat: "Y-m-d",
-  allowInput: true,
+document.addEventListener("DOMContentLoaded", function () {
+  const today = new Date();
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(today.getDate() - 7);
+
+  flatpickr("#calibration_date", {
+    dateFormat: "d-m-Y",
+    maxDate: today, // ❌ No future dates
+    minDate: sevenDaysAgo, // ✅ Only last 7 days
+    allowInput: false,
+  });
 });
 
 document
