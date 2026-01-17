@@ -58,7 +58,7 @@
 
                                         <!-- Inline form hidden by default -->
                                         <div id="review-form-{{ part.id }}" style="display:none; margin-top:8px;">
-                                            <form method="post" class="d-flex flex-column gap-1">
+                                            <form method="post" class="d-flex flex-column gap-1 form-comment">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="part_id" value="{{ part.id }}">
                                                 <input type="date" name="review_date" class="form-control" value="{{ today|date:'Y-m-d' }}" required>

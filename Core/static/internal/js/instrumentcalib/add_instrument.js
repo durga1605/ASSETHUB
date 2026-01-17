@@ -22,17 +22,17 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // Flatpickr - Purchase Date
-  flatpickr("#purchase_date", {
-    dateFormat: "Y-m-d",
-    allowInput: true,
-  });
+  // // Flatpickr - Purchase Date
+  // flatpickr("#purchase_date", {
+  //   dateFormat: "Y-m-d",
+  //   allowInput: true,
+  // });
 
-  // Flatpickr - Calibration Date
-  flatpickr("#calibration_date", {
-    dateFormat: "Y-m-d",
-    allowInput: true,
-  });
+  // // Flatpickr - Calibration Date
+  // flatpickr("#calibration_date", {
+  //   dateFormat: "Y-m-d",
+  //   allowInput: true,
+  // });
 
   // Submit confirmation
   const form = document.getElementById("assetForm");
@@ -53,4 +53,36 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   }
+});
+
+$(document).ready(function () {
+  $('#assetForm input[type="text"]').on("input", function () {
+    this.value = this.value.toUpperCase();
+  });
+});
+
+$(document).ready(function () {
+  const freqInput = $('input[name="frequency"]');
+  const unitSelect = $("#calibration_unit");
+
+  function validateFrequency() {
+    const freq = parseInt(freqInput.val(), 10);
+    const unit = unitSelect.val();
+
+    if (!freq || freq <= 0) return;
+
+    if ((unit === "months" || unit === "years") && freq > 1) {
+      Swal.fire({
+        icon: "warning",
+        title: "Invalid Frequency",
+        text: `For ${unit.toUpperCase()}, maximum allowed value is 1.`,
+        confirmButtonText: "OK",
+      });
+
+      freqInput.val(1); // auto-correct
+    }
+  }
+
+  freqInput.on("input", validateFrequency);
+  unitSelect.on("change", validateFrequency);
 });

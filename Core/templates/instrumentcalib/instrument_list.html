@@ -27,9 +27,9 @@
                             <label class="fw-bold">Status</label>
                             <select id="status_filter" class="form-select form-select-sm">
                                 <option value="">All</option>
-                                <option value="Overdue">Overdue</option>
-                                <option value="Due Soon">Due Soon</option>
-                                <option value="Scheduled">Scheduled</option>
+                                <option value="OVERDUE">Overdue</option>
+                                <option value="DUE SOON">Due Soon</option>
+                                <option value="SCHEDULED">Scheduled</option>
                             </select>
                         </div>
                         <div class="col-md-2 d-flex align-items-end gap-2">
@@ -47,12 +47,12 @@
                                 <tr>
                                     <th>Instrument ID</th>
                                     <th>Instrument Name</th>
-                                    <th>Part Number</th>
-                                    <th>Issued Location</th>
                                     <!-- <th>Purchase Date</th> -->
-                                    <th>Actual Calibartion Date</th>
+                                    <th>Last Calibration Date</th>
                                     <th>Calibration Frequency</th>
-                                    <th>Next Calibration</th>
+                                    <th>Planned Calibration Date</th>
+                                    <th>Actual Calibration Date</th>
+                                    <th>Next Calibration Date</th>
                                     <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
@@ -63,39 +63,51 @@
                                 <tr>
                                     <td>{{ i.instrument_id }}</td>
                                     <td>{{ i.name }}</td>
-                                    <td>{{ i.part_number }}</td>
-                                    <td>{{ i.issued_location }}</td>
+                                    <!-- Purchase Date -->
                                     <!-- <td>{{ i.purchase_date|date:"d-m-Y" }}</td> -->
-                                    <td>{{i.calibration_date|date:"d-m-Y"}}</td>
+
+                                    <!-- 1️⃣ Last Calibration -->
+                                    <td>{{ i.last_calibration_date|date:"d-m-Y" }}</td>
+                                    <!-- Frequency -->
                                     <td>
                                         {{ i.calibration_frequency }}
-                                        {% if i.calibration_unit == 'days' %} Day(s)
-                                        {% elif i.calibration_unit == 'months' %} Month(s)
-                                        {% elif i.calibration_unit == 'years' %} Year(s)
+                                        {% if i.calibration_unit == "days" %} Day(s)
+                                        {% elif i.calibration_unit == "months" %} Month(s)
+                                        {% elif i.calibration_unit == "years" %} Year(s)
                                         {% endif %}
                                     </td>
+                                    <!-- 2️⃣ Planned Calibration -->
+                                    <td>{{ i.planned_calibration_date|date:"d-m-Y" }}</td>
+
+                                    <!-- 3️⃣ Actual Calibration -->
                                     <td>
-                                        {% if i.next_calibration_date %}
-                                        {{ i.next_calibration_date|date:"d-m-Y" }}
+                                        {% if i.actual_calibration_date %}
+                                        {{ i.actual_calibration_date|date:"d-m-Y" }}
                                         {% else %}
-                                        No Record
+                                        -
                                         {% endif %}
                                     </td>
+                                    <!-- 4️⃣ Next Calibration -->
+                                    <td>{{ i.next_calibration_date_view|date:"d-m-Y" }}</td>
+
+                                    <!-- Status -->
                                     <td>
-                                        {% if i.status == "Overdue" %}
+                                        {% if i.status == "OVERDUE" %}
                                         <span class="badge bg-danger">Overdue</span>
-                                        {% elif i.status == "Due Soon" %}
+                                        {% elif i.status == "DUE SOON" %}
                                         <span class="badge bg-warning text-dark">Due Soon</span>
-                                        {% elif i.status == "Scheduled" %}
+                                        {% elif i.status == "SCHEDULED" %}
                                         <span class="badge bg-success">Scheduled</span>
                                         {% else %}
-                                        <span class="badge bg-secondary">No Record</span>
+                                        <span class="badge bg-secondary">No Plan</span>
                                         {% endif %}
                                     </td>
+
+                                    <!-- Actions -->
                                     <td class="d-flex gap-2">
                                         <a href="{% url 'edit_instrument' i.id %}" class="btn btn-sm btn-warning">Edit</a>
                                         <a href="{% url 'calibrate_instrument' i.id %}" class="btn btn-sm btn-info">Calibrate</a>
-                                        <a href="{% url 'instrument_history' i.id %}" class="btn btn-sm btn-black">History</a>
+                                        <a href="{% url 'instrument_history' i.id %}" class="btn btn-sm btn-dark">History</a>
                                     </td>
                                 </tr>
                                 {% endfor %}

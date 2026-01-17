@@ -90,13 +90,13 @@ def add_part(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         if request.method == "POST":
-            part_no = request.POST.get("part_no")
-            part_description = request.POST.get("part_description")
+            part_no = request.POST.get("part_no", "").upper()
+            part_description = request.POST.get("part_description", "").upper()
             last_review_date_str = request.POST.get("last_review_date")
             frequency_number = request.POST.get("frequency_number")
             frequency_unit = request.POST.get("frequency_unit")
-            customer = request.POST.get("customer")
-            comments = request.POST.get("comments")
+            customer = request.POST.get("customer", "").upper()
+            comments = request.POST.get("comments", "").upper()
             part_images = request.FILES.getlist("part_images")
             # Convert last_review_date to date object
             last_review_date = datetime.strptime(
@@ -376,7 +376,7 @@ def add_review_for_due_parts(request):
         if request.method == "POST":
             part_id = request.POST.get("part_id")
             review_date_str = request.POST.get("review_date")
-            comments = request.POST.get("comments")
+            comments = request.POST.get("comments", "").upper()
 
             part = get_object_or_404(FMEAPart, id=part_id)
 

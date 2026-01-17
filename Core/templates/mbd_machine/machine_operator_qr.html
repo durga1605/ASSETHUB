@@ -1,0 +1,106 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+<title>Asset Hub | Machine Document View</title>
+{% endblock title %}
+
+{% block body %}
+
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card mt-5">
+
+                <div class="card-header position-relative p-3">
+                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width:75px;height:40px;">
+                    <h4 class="position-absolute top-50 start-50 translate-middle fw-bold mb-0">
+                        Machine Document Viewer
+                    </h4>
+                </div>
+
+                <div class="card-body">
+                    <form method="post" id="scanForm">
+                        {% csrf_token %}
+
+                        <div class="row justify-content-center">
+                            <div class="col-md-8 mb-3">
+                                <label class="fw-extrabold">
+                                    Machine QR Code / UIN
+                                </label>
+
+                                <div class="d-flex mt-3">
+                                    <input type="text" name="machineQR" id="machineQR" class="form-control me-2 text-center fs-6" placeholder="Scan or enter Machine UIN" autocomplete="off" autofocus required>
+
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="scanMachineBtn">
+                                        <i class="fas fa-qrcode"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if error %}
+                        <div class="text-danger text-center fw-bold mt-3">
+                            {{ error }}
+                        </div>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+
+            <!-- Camera QR Reader -->
+            <div class="text-center mt-3">
+                <div id="qr-reader" style="display:none; width:100%; max-width:400px; margin:auto;">
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'internal/plugin/html5-qrcode.js' %}"></script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+
+<script>
+    const input = document.getElementById("machineQR");
+    const form = document.getElementById("scanForm");
+    const scanBtn = document.getElementById("scanMachineBtn");
+    const qrReaderDiv = document.getElementById("qr-reader");
+
+    let scanTimer = null;
+    let html5QrCode = null;
+
+    /* ✅ AUTO SUBMIT (keyboard scanner / typing) */
+    input.addEventListener("input", function () {
+        clearTimeout(scanTimer);
+        scanTimer = setTimeout(() => {
+            if (input.value.trim() !== "") {
+                form.submit();
+            }
+        }, 300);
+    });
+
+    /* ✅ CAMERA SCAN BUTTON */
+    scanBtn.addEventListener("click", function () {
+        qrReaderDiv.style.display = "block";
+
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("qr-reader");
+        }
+
+        html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 250 },
+            (decodedText) => {
+                input.value = decodedText;
+                html5QrCode.stop();
+                qrReaderDiv.style.display = "none";
+                form.submit();
+            }
+        );
+    });
+</script>
+
+{% endblock body %}

@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
   sevenDaysAgo.setDate(today.getDate() - 7);
 
   flatpickr("#calibration_date", {
-    dateFormat: "d-m-Y",
+    dateFormat: "Y-m-d",
     maxDate: today, // ❌ No future dates
     minDate: sevenDaysAgo, // ✅ Only last 7 days
     allowInput: false,
@@ -112,6 +112,19 @@ document.addEventListener("DOMContentLoaded", function () {
   document.addEventListener("click", function (e) {
     if (e.target.closest(".remove-row")) {
       e.target.closest(".input-group").remove();
+    }
+  });
+  $('#calibrationForm input[type="text"], #calibrationForm textarea').on(
+    "input",
+    function () {
+      this.value = this.value.toUpperCase();
+    }
+  );
+  unitSelect.on("change", function () {
+    if (this.value === "months" || this.value === "years") {
+      freqInput.attr("max", 1);
+    } else {
+      freqInput.removeAttr("max");
     }
   });
 });

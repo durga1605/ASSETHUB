@@ -104,6 +104,27 @@ class Asset(models.Model):
             super().save(update_fields=["qr_code"])
 
 
+class AssetDetail(models.Model):
+    asset = models.ForeignKey(Asset, related_name="details", on_delete=models.CASCADE)
+    key = models.CharField(max_length=200)
+    value = models.TextField()
+
+    def __str__(self):
+        return f"{self.key}: {self.value}"
+
+
+def machine_file_upload_path(instance, filename):
+    """
+    Store files under:
+    operator_docs/<machine_id>/<filename>
+    """
+    if instance.asset and instance.asset.machine_id:
+        return f"operator_docs/{instance.asset.machine_id}/{filename}"
+
+    # fallback (should not normally happen)
+    return f"operator_docs/unassigned/{filename}"
+
+
 class MachineFile(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -111,16 +132,14 @@ class MachineFile(models.Model):
         Asset,
         related_name="files",
         on_delete=models.CASCADE,
-        null=True,  # temporary
-        blank=True,
     )
 
-    file = models.FileField(upload_to="operator_docs/")
+    file = models.FileField(upload_to=machine_file_upload_path)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     file_id = models.CharField(max_length=250, null=True, blank=True)
 
     def __str__(self):
-        return self.file.name
+        return f"{self.asset.machine_id} - {self.file.name}"
 
 
 class ServiceRequest(models.Model):
@@ -621,6 +640,17 @@ class Instrument(models.Model):
 
         return None
 
+    def save(self, *args, **kwargs):
+        if self.instrument_id:
+            self.instrument_id = self.instrument_id.upper()
+        if self.name:
+            self.name = self.name.upper()
+        if self.part_number:
+            self.part_number = self.part_number.upper()
+        if self.issued_location:
+            self.issued_location = self.issued_location.upper()
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.instrument_id
 
@@ -647,14 +677,25 @@ class CalibrationRecord(models.Model):
     date = models.DateField(default=timezone.now)
     next_calibration_date = models.DateField(blank=True, null=True)
 
-    from dateutil.relativedelta import relativedelta
-
     def save(self, *args, **kwargs):
-        # Normalize date if string
+        # 🔹 Normalize date if string
         if isinstance(self.date, str):
             self.date = datetime.strptime(self.date, "%Y-%m-%d").date()
 
-        # Auto-calc next date only if missing
+        # 🔹 Force CAPS for text fields
+        if self.calibrated_by:
+            self.calibrated_by = self.calibrated_by.upper()
+
+        if self.calibration_location:
+            self.calibration_location = self.calibration_location.upper()
+
+        if self.status:
+            self.status = self.status.upper()
+
+        if self.comments:
+            self.comments = self.comments.upper()
+
+        # 🔹 Auto-calculate next calibration date (only if missing)
         if not self.next_calibration_date and self.instrument:
             unit = self.instrument.calibration_unit
             freq = self.instrument.calibration_frequency
@@ -731,6 +772,15 @@ class FMEAPart(models.Model):
     )
 
     def save(self, *args, **kwargs):
+        if self.part_no:
+            self.part_no = self.part_no.upper()
+        if self.part_description:
+            self.part_description = self.part_description.upper()
+        if self.customer:
+            self.customer = self.customer.upper()
+        if self.comment:
+            self.comment = self.comment.upper()
+
         if self.last_review_date and self.frequency_number and self.frequency_unit:
             if self.frequency_unit == "days":
                 self.next_review_date = self.last_review_date + timedelta(
@@ -744,6 +794,7 @@ class FMEAPart(models.Model):
                 self.next_review_date = self.last_review_date + relativedelta(
                     years=self.frequency_number
                 )
+
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -775,14 +826,26 @@ class FMEAHistory(models.Model):
     )
     approved_at = models.DateTimeField(null=True, blank=True)
 
+    def save(self, *args, **kwargs):
+        if self.comments:
+            self.comments = self.comments.upper()
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"History for {self.part.part_no}"
 
 
 class MachineMaster(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    machine_name = models.CharField(max_length=255, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     qr_code = models.ImageField(upload_to="qr_codes/", blank=True, null=True)
+
+    def save(self, *args, **kwargs):
+        if self.machine_name:
+            self.machine_name = self.machine_name.upper()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return str(self.id)

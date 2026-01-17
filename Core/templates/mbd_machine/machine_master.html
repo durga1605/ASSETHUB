@@ -15,9 +15,14 @@
                 <div class="card-body">
                     <form method="post" enctype="multipart/form-data" id="machineForm">
                         {% csrf_token %}
-
+                        <div class="row mb-3">
+                            <div class="col-md-4 align-self-center">
+                                <input type="text" name="machine_name" class="form-control" placeholder="Enter Machine Name" style="text-transform: uppercase;" required>
+                            </div>
+                        </div>
                         <div id="step1">
                             <h6 class="fw-bold mb-3">Step 1 : Machine Details</h6>
+
                             <div id="keyValueWrapper">
                                 <div class="row mb-2 key-row">
                                     <div class="col-md-5">
@@ -28,8 +33,9 @@
                                             {% endfor %}
                                         </select>
                                     </div>
+
                                     <div class="col-md-5">
-                                        <input type="text" name="value[]" class="form-control" placeholder="Value" required>
+                                        <textarea name="value[]" class="form-control" placeholder="Enter value" rows="1" required></textarea>
                                     </div>
 
                                     <div class="col-md-2 d-flex gap-1">
@@ -38,6 +44,7 @@
                                     </div>
                                 </div>
                             </div>
+
                             <div class="text-end mt-4">
                                 <button type="button" class="btn btn-primary btn-sm" id="nextStepBtn">
                                     Next
@@ -72,13 +79,18 @@
                         </div>
                     </form>
                 </div>
+                <input type="hidden" id="redirectUrl" value="{% url 'machine_master_list' %}">
             </div>
         </div>
     </div>
 </div>
+<script>
+    const MACHINE_MASTER_LIST_URL = "{% url 'machine_master_list' %}";
+</script>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/mbd_machine/dynamic_fields.js' %}"></script>
 <script src="{% static 'assets/js/plugin/slimselect/slimselectt.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
 {% endblock body %}

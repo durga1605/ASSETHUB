@@ -6,3 +6,8 @@
 .add-part {
     background-color: #bde268;
 }
+
+form input[type="text"],
+form textarea {
+    text-transform: uppercase;
+}

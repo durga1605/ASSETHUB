@@ -1,3 +1,7 @@
 .Background {
     background: linear-gradient(90deg, #001f3f, #003366);
 }
+
+.form-comment textarea {
+    text-transform: uppercase;
+}

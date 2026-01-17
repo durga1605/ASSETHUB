@@ -24,6 +24,10 @@ from .models import (
     FMEAPart,
     FMEAHistory,
     MachineFile,
+    MachineMaster,
+    MachineMasterDetail,
+    MachineFieldMaster,
+    AssetDetail,
 )
 
 
@@ -219,8 +223,31 @@ class CalibrationMasterFileAdmin(admin.ModelAdmin):
 
 
 class MachineFileAdmin(admin.ModelAdmin):
-    list_display = ("id", "file", "file_id", "uploaded_at")
+    list_display = ("file", "uploaded_at")
     list_filter = ("file",)
+
+
+class MachineMasterAdmin(admin.ModelAdmin):
+    list_display = ("machine_name", "created_at", "qr_code")
+    list_filter = ("machine_name",)
+
+
+class MachineMasterDetailAdmin(admin.ModelAdmin):
+    list_display = (
+        "key",
+        "value",
+    )
+
+
+class AssetDetailAdmin(admin.ModelAdmin):
+    list_display = (
+        "key",
+        "value",
+    )
+
+
+class MachineFieldMasterAdmin(admin.ModelAdmin):
+    list_display = ("name",)
 
 
 # Register your models here.
@@ -245,3 +272,7 @@ admin.site.register(FMEAHistory, FMEAHistoryAdmin)
 admin.site.register(CalibrationMasterDetail, CalibrationMasterDetailAdmin)
 admin.site.register(CalibrationMasterFile, CalibrationMasterFileAdmin)
 admin.site.register(MachineFile, MachineFileAdmin)
+admin.site.register(MachineMaster, MachineMasterAdmin)
+admin.site.register(MachineMasterDetail, MachineMasterDetailAdmin)
+admin.site.register(MachineFieldMaster, MachineFieldMasterAdmin)
+admin.site.register(AssetDetail, AssetDetailAdmin)

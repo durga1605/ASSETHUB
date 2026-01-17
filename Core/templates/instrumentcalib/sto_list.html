@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/rejection_list.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white">
+                    <h5 class="mb-0">STO Calibration List</h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="stotable" class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Instrument ID</th>
+                                    <th>Instrument Name</th>
+                                    <th>Calibration Date</th>
+                                    <th>Location</th>
+                                    <th>Comments</th>
+                                    <th>Certificate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for rec in sto_records %}
+                                <tr>
+                                    <td>{{ rec.instrument.instrument_id }}</td>
+                                    <td>{{ rec.instrument.name }}</td>
+                                    <td>{{ rec.date|date:"d-m-Y" }}</td>
+                                    <td>{{ rec.calibration_location }}</td>
+                                    <td>{{ rec.comments }}</td>
+                                    <td>
+                                        {% if rec.certificate %}
+                                        <a href="{{ rec.certificate.url }}" target="_blank">View</a>
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center">No STO records found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/instrumentcalib/sto_list.js' %}"></script>
+{% endblock %}

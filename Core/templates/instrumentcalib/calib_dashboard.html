@@ -1,244 +1,258 @@
-{% extends 'layout.html' %}
+{% extends "layout.html" %}
 {% load static %}
-
 {% block body %}
 
-{% with page_title="Instrument Calibration" %}
+<!-- ================= HIGHCHARTS ================= -->
+<script src="https://code.highcharts.com/highcharts.js"></script>
+<script src="https://code.highcharts.com/highcharts-more.js"></script>
+<script src="https://code.highcharts.com/modules/solid-gauge.js"></script>
+<script src="https://code.highcharts.com/modules/exporting.js"></script>
 
-<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/calib_dashboard.css' %}">
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-11">
-            <h3 class="mb-4 fw-bold">Instrument Calibration Dashboard</h3>
-            <div class="row mb-4">
-                <div class="col-md-2">
-                    <div class="card text-dark fw-bolder shadow-sm card-orange">
-                        <div class="card-body">
-                            <h6 class="fw-bolder">Total Instruments</h6>
-                            <h3 class="fw-bold">{{ total_instruments }}</h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card card-dark fw-bolder shadow-sm">
-                        <div class="card-body">
-                            <h6 class="fw-bolder">This Month Calibrated</h6>
-                            <h3 class="fw-bold">{{ month_records.count }}</h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card card-light shadow-sm fw-bolder">
-                        <div class="card-body">
-                            <h6 class="fw-bolder">Total Calibrated</h6>
-                            <h3 class="fw-bold">{{ total_calibrated }}</h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card shadow-sm" style="background: var(--c-yellow); color: #033047;">
-                        <div class="card-body">
-                            <h6 class="fw-bolder">Calibration Pending</h6>
-                            <h3 class="fw-bold">{{ pending_calibration }}</h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card card-light shadow-sm">
-                        <div class="card-body">
-                            <h6 class="fw-bolder">Upcoming Dues (30 days)</h6>
-                            <h3 class="fw-bold">{{ upcoming|length }}</h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card card-mid shadow-sm">
-                        <div class="card-body">
-                            <h6 class="fw-bolder">Overdue Instruments</h6>
-                            <h3 class="fw-bold">{{ overdue|length }}</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<!-- ================= COLOR SYSTEM ================= -->
+<style>
+:root {
+    --paprika: #E4572E;     /* Alerts / FAIL */
+    --indigo:  #29335C;     /* Primary */
+    --orange:  #F3A712;     /* Pending / TAT */
+    --olive:   #A8C686;     /* PASS / On-time */
+    --steel:   #669BBC;     /* Neutral */
+    --bg:      #F6F8FB;
+}
 
-            <!-- Charts Section -->
-            <div class="row mt-5">
-                <div class="col-md-7">
-                    <div class="card shadow-lg rounded-4">
-                        <div class="card-header rounded">
-                            <h5 class="fw-bolder mb-0">Calibrations Last 6 Months</h5>
-                        </div>
-                        <canvas id="monthlyChart" style="height: 300px;"></canvas>
-                    </div>
-                </div>
+.card {
+    border-radius: 14px;
+    border: none;
+}
 
-                <div class="col-md-5">
-                    <div class="card shadow-lg rounded-4">
-                        <div class="card-header rounded">
-                            <h5 class="fw-bolder mb-0">Status Distribution</h5>
-                        </div>
-                        <div style="width: 220px; height: 300px; margin: auto;">
-                            <canvas id="statusChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </div>
+.chart-box {
+    height: 300px;
+}
+</style>
 
-            <!-- Tables Section -->
-            <div class="row mt-5">
-                <!-- Upcoming Table -->
-                <div class="col-md-6">
-                    <div class="card shadow-lg rounded-4">
-                        <div class="card-header rounded">
-                            <h5 class="fw-bolder mb-0">Upcoming Dues</h5>
-                        </div>
+<div class="container-fluid px-4 mt-4">
+    <h3 class="fw-bold mb-4">Instrument Calibration Dashboard</h3>
 
-                        <div class="card-body table-responsive">
-                            <table id="upcomingduestable" class="table table-striped table-hover mt-3">
-                                <thead>
-                                    <tr>
-                                        <th>Instrument</th>
-                                        <th>Due Date</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for i in upcoming %}
-                                    <tr>
-                                        <td>{{ i.instrument.instrument_id }}</td>
-                                        <td>{{ i.next_due|date:"d-m-Y" }}</td>
-                                    </tr>
-                                    {% empty %}
-                                    <tr>
-                                        <td colspan="2">No upcoming instruments</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+    <!-- ================= KPI CARDS ================= -->
+    <div class="row g-3 mb-4">
 
-                <!-- Overdue Table -->
-                <div class="col-md-6">
-                    <div class="card shadow-lg rounded-4">
-                        <div class="card-header rounded">
-                            <h5 class="fw-bolder mb-0">Overdue Instruments</h5>
-                        </div>
-
-                        <div class="card-body table-responsive">
-                            <table id="overduetable" class="table table-striped table-hover mt-3">
-                                <thead>
-                                    <tr>
-                                        <th>Instrument</th>
-                                        <th>Due Date</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for i in overdue %}
-                                    <tr>
-                                        <td>{{ i.instrument.instrument_id }}</td>
-                                        <td>{{ i.next_due|date:"d-m-Y" }}</td>
-                                    </tr>
-                                    {% empty %}
-                                    <tr>
-                                        <td colspan="2">No overdue instruments</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-white text-center" style="background:var(--indigo)">
+                TOTAL INSTRUMENTS
+                <h2 class="fw-bold">{{ total_instruments }}</h2>
             </div>
         </div>
+
+        <div class="col-md-3">
+            <div class="card p-3 text-dark text-center" style="background:var(--olive)">
+                CALIBRATED
+                <h2 class="fw-bold">{{ total_calibrated }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card p-3 text-dark text-center" style="background:var(--orange)">
+                PENDING
+                <h2 class="fw-bold">{{ pending_calibration }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card p-3 text-white text-center" style="background:var(--paprika)">
+                OVERDUE
+                <h2 class="fw-bold">{{ overdue|length }}</h2>
+            </div>
+        </div>
+
     </div>
+
+    <!-- ================= GAUGES ================= -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4"><div id="complianceGauge" class="chart-box"></div></div>
+        <div class="col-md-4"><div id="passGauge" class="chart-box"></div></div>
+        <div class="col-md-4"><div id="failGauge" class="chart-box"></div></div>
+    </div>
+
+    <!-- ================= ROW 1 ANALYTICS ================= -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4"><div id="upcomingByMonth" class="chart-box"></div></div>
+        <div class="col-md-4"><div id="pastChart" class="chart-box"></div></div>
+        <div class="col-md-4"><div id="freqChart" class="chart-box"></div></div>
+    </div>
+
+    <!-- ================= ROW 2 ANALYTICS ================= -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4"><div id="statusDonut" class="chart-box"></div></div>
+        <div class="col-md-4"><div id="tatChart" class="chart-box"></div></div>
+        <div class="col-md-4"><div id="onTimeChart" class="chart-box"></div></div>
+    </div>
+
 </div>
-<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
+<!-- ================= HIGHCHARTS LOGIC ================= -->
 <script>
-    // Datatables
-    $(document).ready(function () {
-        $("#overduetable").DataTable();
-        $("#upcomingduestable").DataTable();
-    });
+Highcharts.setOptions({ credits: { enabled: false } });
 
-    // Monthly Chart
-    const monthlyLabels = [
-        {% for item in monthly_data %}
-    "{{ item.month|date:'M Y' }}",
-        {% endfor %}
-    ];
-
-    const monthlyValues = [
-        {% for item in monthly_data %}
-    "{{ item.total }}",
-        {% endfor %}
-    ];
-
-    new Chart(document.getElementById('monthlyChart'), {
-        type: 'line',
-        data: {
-            labels: monthlyLabels,
-            datasets: [ {
-                label: 'Calibrations',
-                data: monthlyValues,
-                fill: false,
-                tension: 0.4,          // smooth curve
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                borderWidth: 3,
-                borderColor: "#1E89AC",
-                pointBackgroundColor: "#F8C200",
-            } ]
+// ---------- GAUGE ----------
+function gauge(id, val, color, title) {
+    Highcharts.chart(id, {
+        chart: { type: 'solidgauge' },
+        title: { text: title },
+        pane: {
+            startAngle: -90,
+            endAngle: 90,
+            background: {
+                innerRadius: '80%',
+                outerRadius: '100%',
+                shape: 'arc'
+            }
         },
-        options: {
-            responsive: true,
-            plugins: {
-                legend: {
-                    display: true
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true
-                }
+        yAxis: {
+            min: 0,
+            max: 100,
+            stops: [[1, color]],
+            labels: { enabled: false }
+        },
+        series: [{
+            data: [val],
+            dataLabels: {
+                format: '<span style="font-size:22px;font-weight:600">{y}%</span>'
+            }
+        }]
+    });
+}
+
+gauge("complianceGauge", {{ compliance_percent }}, "#29335C", "Compliance");
+gauge("passGauge", {{ pass_percent }}, "#A8C686", "PASS Rate");
+gauge("failGauge", {{ fail_percent }}, "#E4572E", "FAIL Rate");
+
+// ---------- UPCOMING ----------
+Highcharts.chart('upcomingByMonth', {
+    chart: { type: 'column' },
+    title: { text: 'Upcoming Calibrations by Month' },
+    xAxis: {
+        title: { text: 'Month' },
+        categories: {{ upcoming_months|safe }}
+    },
+    yAxis: {
+        title: { text: 'Number of Instruments' },
+        allowDecimals: false
+    },
+    series: [{
+        name: 'Upcoming Calibrations',
+        data: {{ upcoming_counts|safe }},
+        color: '#669BBC'
+    }]
+});
+
+
+// ---------- PAST ----------
+Highcharts.chart('pastChart', {
+    chart: { type: 'column' },
+    title: { text: 'Past Calibrations by Month' },
+    xAxis: {
+        title: { text: 'Month' },
+        categories: {{ past_months|safe }}
+    },
+    yAxis: {
+        title: { text: 'Calibration Count' },
+        allowDecimals: false,
+        stackLabels: { enabled: true }
+    },
+    plotOptions: {
+        column: { stacking: 'normal' }
+    },
+    series: [
+        {
+            name: 'PASS',
+            data: {{ pass_series|safe }},
+            color: '#A8C686'
+        },
+        {
+            name: 'FAIL',
+            data: {{ fail_series|safe }},
+            color: '#E4572E'
+        }
+    ]
+});
+
+
+// ---------- FREQUENCY ----------
+Highcharts.chart('freqChart', {
+    chart: { type: 'pie' },
+    title: { text: 'Equipment by Calibration Frequency' },
+    series: [{
+        name: 'Instrument Count',
+        data: [
+            { name: 'Days', y: {{ freq_days }}, color: '#669BBC' },
+            { name: 'Months', y: {{ freq_months }}, color: '#A8C686' },
+            { name: 'Years', y: {{ freq_years }}, color: '#29335C' }
+        ]
+    }]
+});
+
+
+// ---------- STATUS ----------
+Highcharts.chart('statusDonut', {
+    chart: { type: 'pie' },
+    title: { text: 'Equipment by Calibration Status' },
+    plotOptions: {
+        pie: {
+            innerSize: '65%',
+            dataLabels: {
+                format: '{point.name}: {point.y}'
             }
         }
-    });
+    },
+    series: [{
+        name: 'Instrument Count',
+        data: [
+            { name: 'PASS', y: {{ pass_count }}, color: '#A8C686' },
+            { name: 'FAIL', y: {{ fail_count }}, color: '#E4572E' },
+            { name: 'STO',  y: {{ sto_count }},  color: '#F3A712' }
+        ]
+    }]
+});
 
 
-    // Status Chart
-    const statusLabels = [
-        {% for item in status_data %}
-    "{{ item.status }}",
-        {% endfor %}
-    ];
+// ---------- TAT ----------
+Highcharts.chart('tatChart', {
+    chart: { type: 'line' },
+    title: { text: 'Service Turn-Around Time' },
+    xAxis: {
+        title: { text: 'Month' },
+        categories: {{ tat_months|safe }}
+    },
+    yAxis: {
+        title: { text: 'Average Days' }
+    },
+    series: [{
+        name: 'Turn-Around Time (Days)',
+        data: {{ tat_values|safe }},
+        color: '#F3A712'
+    }]
+});
 
-    const statusValues = [
-        {% for item in status_data %}
-    "{{ item.total }}",
-        {% endfor %}
-    ];
 
-    new Chart(document.getElementById('statusChart'), {
-        type: 'doughnut',
-        data: {
-            labels: statusLabels,
-            datasets: [ {
-                data: statusValues,
-                backgroundColor: [
-                    "#F5A623",
-                    "#1E89AC",
-                    "#F8C200",
-                    "#F8C200",
-                    "#F5A623"
-                ],
-            } ]
-        }
-    });
+// ---------- ON TIME ----------
+Highcharts.chart('onTimeChart', {
+    chart: { type: 'line' },
+    title: { text: 'On-Time Calibrations Trend' },
+    xAxis: {
+        title: { text: 'Month' },
+        categories: {{ ontime_months|safe }}
+    },
+    yAxis: {
+        title: { text: 'On-Time Calibration Count' },
+        allowDecimals: false
+    },
+    series: [{
+        name: 'On-Time Calibrations',
+        data: {{ ontime_counts|safe }},
+        color: '#A8C686',
+        marker: { enabled: true }
+    }]
+});
+
 </script>
-{% endwith %}
 
 {% endblock %}

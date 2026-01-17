@@ -1,0 +1,54 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+
+<link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
+
+<div class="container">
+    <div class="card mt-5">
+        <div class="card-header bgcolor text-white">
+            <h5>Add New Asset</h5>
+        </div>
+
+        <div class="card-body">
+            <form method="POST" id="assetForm">
+                {% csrf_token %}
+
+                <div id="assetKeyValueWrapper">
+                    <div class="row mb-2 asset-key-row align-items-end">
+                        <div class="col-md-5">
+                            <label class="fw-bolder">Field</label>
+                            <select name="key[]" class="form-select slim-key" required>
+                                <option value="">-- Select Field --</option>
+                                {% for f in fields %}
+                                <option value="{{ f.name }}">{{ f.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label class="fw-bolder">Value</label>
+                            <textarea name="value[]" class="form-control" rows="1" required></textarea>
+                        </div>
+
+                        <div class="col-md-2 d-flex gap-1">
+                            <button type="button" class="btn btn-sm addAssetRow fw-bold">+</button>
+                            <button type="button" class="btn btn-danger btn-sm removeAssetRow">−</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-primary">Save Asset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/plugin/slimselect/slimselect.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/machineasset/addasset.js' %}"></script>
+
+{% endblock %}

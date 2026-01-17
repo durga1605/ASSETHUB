@@ -99,7 +99,7 @@
                                         <span class="badge bg-primary">Approved by {{ p.approved_by.username }}</span>
                                         {% else %}
 
-                                        {% if user_role|in_list:'4c,2' %}
+                                        {% if user_role|in_list:'2,4c' %}
                                         <button type="button" class="btn btn-primary btn-sm review-action-btn" data-id="{{ p.id }}" data-action="approve">
                                             <i class="bi bi-check-circle"></i> Approve
                                         </button>

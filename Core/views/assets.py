@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 import requests
 from Accounts.models import Employee
-from ..models import Asset, AssetLogs, MachineFile
+from ..models import Asset, AssetLogs, MachineFile, MachineFieldMaster, AssetDetail
 from Asset import settings
 
 
@@ -24,6 +24,7 @@ def asset_list(request):
         logout(request)
         return redirect("signin")
 
+    fields = MachineFieldMaster.objects.filter(is_active=True)
     if request.method == "POST":
         try:
             # =====================================================
@@ -40,7 +41,11 @@ def asset_list(request):
                 operator_id=request.POST.get("operator_id"),
                 machine_model_no=request.POST.get("machine_model_no"),
             )
-
+            keys = request.POST.getlist("key[]")
+            values = request.POST.getlist("value[]")
+            for k, v in zip(keys, values):
+                if k and v:
+                    AssetDetail.objects.create(asset=asset, key=k, value=v)
             # =====================================================
             # 2️⃣ CREATE KNOWLEDGE COLLECTION (API)
             # =====================================================
@@ -172,6 +177,7 @@ def asset_list(request):
         {
             "assets": assets,
             "page_title": "Assets",
+            "fields": fields,
         },
     )
 

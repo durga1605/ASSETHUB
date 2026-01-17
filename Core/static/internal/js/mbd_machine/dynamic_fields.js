@@ -48,11 +48,7 @@ document.addEventListener("click", function (e) {
         </div>
 
         <div class="col-md-5">
-            <input type="text"
-                name="value[]"
-                class="form-control"
-                placeholder="Value"
-                required>
+            <textarea name="value[]" class="form-control" placeholder="Enter value" rows="1" required></textarea>
         </div>
 
         <div class="col-md-2 d-flex gap-1">
@@ -190,7 +186,7 @@ document.getElementById("machineForm").addEventListener("submit", function (e) {
     method: "POST",
     body: formData,
   }).then(() => {
-    window.location.href = "{% url 'machine_master_list' %}";
+    window.location.href = MACHINE_MASTER_LIST_URL;
   });
   const rows = document.querySelectorAll("#keyValueWrapper .key-row");
 

@@ -10,3 +10,8 @@
     color: red;
     margin-left: 2px;
 }
+
+#calibrateForm input[type="text"],
+#calibrateForm input[type="number"] {
+    text-transform: uppercase;
+}

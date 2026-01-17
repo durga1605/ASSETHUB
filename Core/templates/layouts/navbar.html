@@ -105,6 +105,11 @@
                                     <span class="sub-item fw-bolder">Rejection List</span>
                                 </a>
                             </li>
+                            <li>
+                                <a href="{% url 'sto_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'sto_list' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">STO List</span>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </li>
@@ -301,7 +306,7 @@
                 {% endif %}
                 <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#mbdMenu" aria-expanded="false" aria-controls="mbdMenu">
-                        <img src="{% static 'assets/img/nav/customer-service.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
+                        <img src="{% static 'assets/img/nav/factory-machine.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
                         <p class="fw-bolder">MBD</p>
                         <span class="caret"></span>
                     </a>
@@ -315,6 +320,11 @@
                             <li>
                                 <a href="{% url 'machine_master_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'machine_master_list' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Machine List</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'machine_pdf_operator' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'machine_pdf_operator' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Scan Machine</span>
                                 </a>
                             </li>
                         </ul>

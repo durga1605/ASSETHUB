@@ -27,10 +27,11 @@
                                     <td>{{ row.uin }}</td>
                                     <td>{{ row.created_at|date:"d-m-Y H:i" }}</td>
                                     <td>
-                                        <a href="{% url 'qr_view' row.id %}" class="btn btn-sm btn-primary">
+                                        <button type="button" class="btn btn-sm btn-primary view-qr-btn" data-id="{{ row.id }}" data-uin="{{ row.uin }}" data-qr="{{ row.qr_url }}">
                                             View QR
-                                        </a>
-                                        <a href="{% url 'pdf_view' row.id %}" target="_blank" class="btn btn-sm btn-success">
+                                        </button>
+
+                                        <a href="{% url 'machine_web_view' row.id %}" target="_blank" class="btn btn-sm btn-success">
                                             View PDF
                                         </a>
                                     </td>
@@ -42,6 +43,39 @@
                                 {% endfor %}
                             </tbody>
                         </table>
+                        <!-- QR MODAL -->
+                        <div class="modal fade" id="qrModal" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content text-center">
+
+                                    <div class="modal-header text-white bgcolor">
+                                        <h5 class="modal-title mb-0">Machine QR Code</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+
+                                    <div class="modal-body">
+                                        <p class="fw-bold">
+                                            UIN No :
+                                            <span id="modalUin" class="text-primary"></span>
+                                        </p>
+
+                                        <div id="modalQrBox" class="mb-3">
+                                            <img id="modalQrImg" width="200">
+                                        </div>
+
+                                        <div class="d-flex justify-content-center gap-2">
+                                            <button class="btn btn-warning btn-sm" id="printQrBtn">
+                                                Print QR
+                                            </button>
+
+                                            <a class="btn btn-info btn-sm" id="downloadQrBtn" download>
+                                                Download QR
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -49,10 +83,51 @@
     </div>
 </div>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
 <script>
     $(document).ready(function () {
         $("#machinetable").DataTable();
     });
+    document.addEventListener("DOMContentLoaded", function () {
 
+        const qrModal = new bootstrap.Modal(document.getElementById("qrModal"));
+
+        document.querySelectorAll(".view-qr-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+
+                const uin = this.dataset.uin;
+                const qrUrl = this.dataset.qr;
+
+                document.getElementById("modalUin").textContent = uin;
+                document.getElementById("modalQrImg").src = qrUrl;
+                document.getElementById("downloadQrBtn").href = qrUrl;
+                document.getElementById("downloadQrBtn").download = `QR_${uin}.png`;
+
+                qrModal.show();
+            });
+        });
+
+        document.getElementById("printQrBtn").addEventListener("click", function () {
+            const qrHtml = document.getElementById("modalQrBox").innerHTML;
+            const uin = document.getElementById("modalUin").textContent;
+
+            const win = window.open("", "", "width=600,height=600");
+            win.document.write(`
+            <html>
+                <head><title>Print QR</title></head>
+                <body style="text-align:center;font-family:Arial;">
+                    <h3>UIN No : ${uin}</h3>
+                    ${qrHtml}
+                </body>
+            </html>
+        `);
+            win.document.close();
+            win.print();
+            win.close();
+        });
+
+    });
 </script>
+
 {% endblock body %}

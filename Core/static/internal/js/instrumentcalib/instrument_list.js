@@ -1,5 +1,5 @@
 function parseDMY(dateStr) {
-  if (!dateStr || dateStr === "No Record") return null;
+  if (!dateStr || dateStr === "-") return null;
   let p = dateStr.split("-");
   return new Date(p[2], p[1] - 1, p[0]);
 }
@@ -9,16 +9,15 @@ $(document).ready(function () {
     ordering: true,
   });
 
-  // ✅ DataTables official date filter
   $.fn.dataTable.ext.search.push(function (settings, data) {
-    // --- DATE FILTER ---
+    // ================= DATE FILTER =================
     let startVal = $("#start_date").val();
     let endVal = $("#end_date").val();
 
     let start = startVal ? new Date(startVal) : null;
     let end = endVal ? new Date(endVal) : null;
 
-    let nextDateText = data[7]; // Next Calibration column
+    let nextDateText = data[4]; // ✅ Next Calibration Date
     let nextDate = parseDMY(nextDateText);
 
     if (start || end) {
@@ -27,12 +26,12 @@ $(document).ready(function () {
       if (end && nextDate > end) return false;
     }
 
-    // --- STATUS FILTER ---
-    let selectedStatus = $("#status_filter").val();
-    let rowStatus = data[8]; // Status column (badge text)
+    // ================= STATUS FILTER =================
+    let selectedStatus = $("#status_filter").val().toUpperCase();
+    let rowStatus = $("<div>").html(data[7]).text().toUpperCase(); // ✅ strip HTML
 
     if (selectedStatus) {
-      if (!rowStatus.includes(selectedStatus)) {
+      if (rowStatus !== selectedStatus) {
         return false;
       }
     }
@@ -55,7 +54,7 @@ $(document).ready(function () {
 
   function updateCount() {
     let total = table.rows({ filter: "applied" }).count();
-    $("#recordCount").text("Total Records: " + total);
+    $("#recordCount").text("Total Records : " + total);
   }
 
   updateCount();

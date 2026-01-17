@@ -1,17 +1,290 @@
-<h3>COLD FORGING MACHINE</h3>
+{% load static %}
+<!DOCTYPE html>
+<html>
 
-<table border="1" width="100%" cellpadding="5">
-    {% for d in master.details.all %}
-    <tr>
-        <td><b>{{ d.key }}</b></td>
-        <td>{{ d.value }}</td>
-    </tr>
-    {% endfor %}
-</table>
+<head>
+    <meta charset="utf-8">
+    <title>{{ master.machine_name }}</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            color: #000;
+            background: #cfcfcf;
+            margin: 0;
+            padding: 20px 0;
+        }
 
-<h4>Machine Related Documents</h4>
-<ul>
-    {% for doc in master.documents.all %}
-    <li>{{ doc.get_doc_type_display }}</li>
-    {% endfor %}
-</ul>
+        /* A4 page simulation */
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: auto;
+            background: #fff;
+            border: 1.5px solid #000;
+            padding: 10mm;
+            box-sizing: border-box;
+        }
+
+        /* Print friendly */
+        @media print {
+            body {
+                background: none;
+                padding: 0;
+            }
+
+            .page {
+                margin: 0;
+                border: 1.5px solid #000;
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .logo-wrapper {
+            margin-bottom: 6px;
+        }
+
+        .logo {
+            width: 90px;
+        }
+
+        .header-text {
+            line-height: 1.3;
+        }
+
+        .company {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .division {
+            font-size: 13px;
+        }
+
+        .address {
+            font-size: 12px;
+        }
+
+        .title {
+            text-align: center;
+            font-weight: bold;
+            margin: 8px 0;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        .field-section {
+            margin-top: 8px;
+        }
+
+        .field-row {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+
+        .field-label {
+            width: 260px;
+            font-weight: bold;
+        }
+
+        .field-sep {
+            width: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .field-value {
+            flex: 1;
+            border: 1px solid #000;
+            padding: 4px 6px;
+            min-height: 20px;
+            white-space: pre-line;
+        }
+
+        .docs {
+            margin-top: 16px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        /* Button grid */
+        .doc-table {
+            margin-top: 10px;
+            padding: 0 4px;
+        }
+
+        .doc-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .doc-cell {
+            width: 32%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .doc-box {
+            border: 1.5px solid #000;
+            border-radius: 3PX;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            background: #d9d9d9;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s ease;
+        }
+
+        .doc-box:hover {
+            background: #f2f2f2;
+        }
+
+        .doc-box.active {
+            background: #d9d9d9;
+        }
+
+        .doc-list-wrapper {
+            display: none;
+            margin-top: 6px;
+            padding-left: 16px;
+        }
+
+        .doc-list {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        .doc-list li {
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .doc-list a {
+            color: #000;
+            text-decoration: underline;
+        }
+
+        a {
+            color: #000;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const buttons = document.querySelectorAll(".doc-btn");
+
+        buttons.forEach(btn => {
+            btn.addEventListener("click", () => {
+                const target = btn.dataset.target;
+
+                // Close all lists
+                document.querySelectorAll(".doc-list-wrapper")
+                    .forEach(l => l.style.display = "none");
+
+                // Remove active state
+                buttons.forEach(b => b.classList.remove("active"));
+
+                // Open the selected list
+                const list = document.getElementById(target);
+                if (list) {
+                    list.style.display = "block";
+                }
+
+                btn.classList.add("active");
+            });
+        });
+    });
+</script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
+<body>
+    <div class="page">
+        <div class="header">
+            <div class="logo-wrapper">
+                <img src="{% static 'assets/img/LGB_Logo.png' %}" class="logo">
+            </div>
+            <div class="header-text">
+                <div class="company">L.G. BALAKRISHNAN &amp; BROS LTD</div>
+                <div class="division">MACHINE BUILDING DIVISION</div>
+                <div class="address">
+                    6 / 16 / 13 Krishnarayapuram Road<br>
+                    Ganapathy, Coimbatore - 641006<br>
+                    Tamil Nadu, India
+                </div>
+            </div>
+        </div>
+        <div class="title">{{ master.machine_name }}</div>
+        <br>
+        <div class="field-section">
+            {% for d in master.details.all %}
+            <div class="field-row">
+                <div class="field-label">{{ d.key }}</div>
+                <div class="field-sep">:</div>
+                <div class="field-value">{{ d.value }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="docs">Machine Related Documents :</div>
+
+        {% regroup master.documents.all by get_doc_type_display as doc_groups %}
+
+        <div class="doc-table">
+            {% for group in doc_groups %}
+            {% if forloop.first or forloop.counter0|divisibleby:3 %}
+            <div class="doc-row">
+                {% endif %}
+
+                <div class="doc-cell">
+                    <!-- BUTTON -->
+                    <div class="doc-box doc-btn" data-target="doc-{{ forloop.counter }}">
+                        {{ group.grouper }}
+                    </div>
+
+                    <!-- DOCUMENT LIST (UNDER SAME BUTTON) -->
+                    <div class="doc-list-wrapper" id="doc-{{ forloop.counter }}">
+                        <ul class="doc-list">
+                            {% for doc in group.list %}
+                            <li>
+                                <a href="{{ doc.file.url }}" target="_blank">
+                                    {{ doc.file.name|cut:"documents/" }}
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                {% if forloop.counter|divisibleby:3 or forloop.last %}
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        {% for group in doc_groups %}
+        <div class="doc-list-wrapper" id="doc-{{ forloop.counter }}">
+            <ul class="doc-list">
+                {% for doc in group.list %}
+                <li>
+                    <a href="{{ doc.file.url }}" target="_blank">
+                        {{ doc.file.name|cut:"documents/" }}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+
+</html>

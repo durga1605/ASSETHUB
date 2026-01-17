@@ -268,6 +268,7 @@ urlpatterns = [
         instcalib.calibration_dashboard,
         name="calibration_dashboard",
     ),
+    path("sto-list/", instcalib.sto_list, name="sto_list"),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),
     path("editpart/<uuid:part_id>/", fmea.edit_part, name="fmea_edit_part"),
@@ -300,6 +301,13 @@ urlpatterns = [
     ),
     path("create/", mbd_machine.create_machine_master, name="create_machine_master"),
     path("qr/<uuid:pk>/", mbd_machine.qr_view, name="qr_view"),
-    path("pdf/<uuid:pk>/", mbd_machine.pdf_view, name="pdf_view"),
+    path(
+        "machine/view/<uuid:pk>/", mbd_machine.machine_web_view, name="machine_web_view"
+    ),
     path("list/", mbd_machine.machine_master_list, name="machine_master_list"),
+    path(
+        "operator/machine-pdf/",
+        mbd_machine.machine_pdf_operator_view,
+        name="machine_pdf_operator",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

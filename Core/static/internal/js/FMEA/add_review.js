@@ -9,3 +9,10 @@ function toggleReviewForm(partId) {
     formDiv.style.display = "none";
   }
 }
+document.addEventListener("DOMContentLoaded", function () {
+  document.addEventListener("input", function (e) {
+    if (e.target.closest(".form-comment") && e.target.tagName === "TEXTAREA") {
+      e.target.value = e.target.value.toUpperCase();
+    }
+  });
+});
