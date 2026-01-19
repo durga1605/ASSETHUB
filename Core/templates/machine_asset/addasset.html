@@ -11,7 +11,6 @@
 <link rel="stylesheet" href="{% static 'internal/css/machine_details/machine_save.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/machine_details/machine_list.css' %}">
 <link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
-<link rel="stylesheet" href="{% static 'internal/css/machine_asset/addasset.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11">
@@ -20,89 +19,22 @@
                     <h5 class="mb-0">Add New Asset</h5>
                 </div>
                 <div class="card-body">
-                    <form method="POST" id="assetForm" enctype="multipart/form-data">
-                        {% csrf_token %}
-                        <div class="row g-3 align-items-end">
-                            <div class="col-md-3">
-                                <label for="machine_id" class="form-label fw-bolder">Asset ID</label>
-                                <input type="text" autocomplete="off" class="form-control" id="machine_id" name="machine_id" placeholder="Enter Machine ID" required />
-                            </div>
-                            <div class="col-md-3">
-                                <label for="machine_type" class="form-label fw-bolder">Asset Type</label>
-                                <input type="text" autocomplete="off" class="form-control" id="machine_type" name="machine_type" placeholder="Enter Machine Name" required />
-                            </div>
-                            <div class="col-md-3">
-                                <label for="install_date" class="form-label fw-bolder">Installation Date</label>
-                                <input type="date" autocomplete="off" class="form-control" id="install_date" placeholder="Select Installation Date" name="install_date" required />
-                            </div>
-                            <div class="col-md-3">
-                                <label for="maint_date" class="form-label fw-bolder">Initial Maintenance Date</label>
-                                <input type="date" autocomplete="off" class="form-control" id="maint_date" placeholder="Select Initial maintenance date" name="maint_date" required />
-                            </div>
-                            <div class="col-md-3">
-                                <label for="maintenance_date" class="form-label fw-bolder">Next Maintenance Date</label>
-                                <input type="date" autocomplete="off" class="form-control" id="maintenance_date" placeholder="Select Next maintenance date" name="maintenance_date" required />
-                            </div>
-                            <div class="col-md-3">
-                                <label for="min_power" class="form-label fw-bolder">Mininum power</label>
-                                <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="min_power" name="min_power" placeholder="Enter min power of Machine" required />
-                            </div>
-                            <div class="col-md-3">
-                                <label for="max_power" class="form-label fw-bolder">Maximum power</label>
-                                <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="max_power" name="max_power" placeholder="Enter max power of Machine" required />
-                            </div>
-                            <!-- <div class="col-md-3">
-                                <label class="form-label fw-bolder">Operator ID</label>
-                                <input type="text" name="operator_id" class="form-control scan-input" placeholder="Scan Operator QR / ID" autocomplete="off" required>
-                            </div> -->
+                    <form method="POST" id="assetForm" enctype="multipart/form-data"> {% csrf_token %} <div class="row g-3 align-items-end">
+                            <div class="col-md-3"> <label for="machine_id" class="form-label fw-bolder">Asset ID</label> <input type="text" autocomplete="off" class="form-control" id="machine_id" name="machine_id" placeholder="Enter Machine ID" /> </div>
+                            <div class="col-md-3"> <label for="machine_type" class="form-label fw-bolder">Asset Type</label> <input type="text" autocomplete="off" class="form-control" id="machine_type" name="machine_type" placeholder="Enter Machine Name" /> </div>
+                            <div class="col-md-3"> <label for="install_date" class="form-label fw-bolder">Installation Date</label> <input type="date" autocomplete="off" class="form-control" id="install_date" placeholder="Select Installation Date" name="install_date" /> </div>
+                            <div class="col-md-3"> <label for="maint_date" class="form-label fw-bolder">Initial Maintenance Date</label> <input type="date" autocomplete="off" class="form-control" id="maint_date" placeholder="Select Initial maintenance date" name="maint_date" /> </div>
+                            <div class="col-md-3"> <label for="maintenance_date" class="form-label fw-bolder">Next Maintenance Date</label> <input type="date" autocomplete="off" class="form-control" id="maintenance_date" placeholder="Select Next maintenance date" name="maintenance_date" /> </div>
+                            <div class="col-md-3"> <label for="min_power" class="form-label fw-bolder">Mininum power</label> <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="min_power" name="min_power" placeholder="Enter min power of Machine" /> </div>
+                            <div class="col-md-3"> <label for="max_power" class="form-label fw-bolder">Maximum power</label> <input type="number" autocomplete="off" step="100 KWh" class="form-control" id="max_power" name="max_power" placeholder="Enter max power of Machine" /> </div> <!-- <div class="col-md-3"> <label class="form-label fw-bolder">Operator ID</label> <input type="text" name="operator_id" class="form-control scan-input" placeholder="Scan Operator QR / ID" autocomplete="off" required> </div> -->
+                            <div class="col-md-3"> <label class="form-label fw-bolder">Machine Model No</label> <input type="text" name="machine_model_no" class="form-control scan-input" placeholder="Enter Machine Model No" autocomplete="off" required> </div>
 
-                            <div class="col-md-3">
-                                <label class="form-label fw-bolder">Machine Model No</label>
-                                <input type="text" name="machine_model_no" class="form-control scan-input" placeholder="Enter Machine Model No" autocomplete="off" required>
-                            </div>
                             <div class="mandatory-section">
-                                <h5 class="fw-bold text-primary mb-2">
-                                    Upload Documents
-                                </h5>
-                                <button type="button" id="addManualBtn" class="btn button btn-sm fw-bold">
-                                    Add Manual
-                                </button>
-                                <small class="text-black d-block mb-2">
-                                    Required documents: Machine Manual, JH Sheet, Manufacturing Validation Report,
-                                    Critical Spares List, PM Checklist, SOPs
-                                </small>
-                                <input type="file" id="fileInput" class="form-control" accept="image/*,.pdf" multiple>
-                                <input type="file" id="finalFiles" name="documents" multiple hidden>
+                                <h5 class="fw-bold text-primary mb-2"> Upload Documents </h5> <small class="text-black d-block mb-2"> Required documents: Machine Manual, JH Sheet, Manufacturing Validation Report, Critical Spares List, PM Checklist, SOPs </small> <input type="file" id="fileInput" class="form-control" accept="image/*,.pdf" multiple> <input type="file" id="finalFiles" name="documents" multiple hidden>
                                 <div id="fileList" class="mt-3"></div>
                             </div>
-                            <div id="manualSection" style="display:none;">
-                                <div id="keyValueWrapper">
-                                    <div class="row mb-2 key-row">
-                                        <div class="col-md-5">
-                                            <select name="key[]" class="form-select slim-key" required>
-                                                <option value="">-- Select Field --</option>
-                                                {% for f in fields %}
-                                                <option value="{{ f.name }}">{{ f.name }}</option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-
-                                        <div class="col-md-5">
-                                            <textarea name="value[]" class="form-control" placeholder="Enter value" rows="1" required></textarea>
-                                        </div>
-
-                                        <div class="col-md-2 d-flex gap-1">
-                                            <button type="button" class="btn button btn-sm addRow fw-bold">+</button>
-                                            <button type="button" class="btn btn-danger btn-sm removeRow">−</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
                             <div class="row mt-1">
-                                <div class="col-12 d-flex justify-content-center gap-2">
-                                    <button type="submit" class="btn button">Submit</button>
-                                    <button type="reset" class="btn btn-danger">Cancel</button>
-                                </div>
+                                <div class="col-12 d-flex justify-content-center gap-2"> <button type="submit" class="btn button">Submit</button> <button type="reset" class="btn btn-danger">Cancel</button> </div>
                             </div>
                         </div>
                     </form>
@@ -134,17 +66,8 @@
                                     <th class="fs-6">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                {% for asset in assets %}
-                                <tr>
-                                    <td>
-                                        {% if asset.qr_code %}
-                                        <i class="fa fa-qrcode text-primary qr-icon" style="cursor:pointer;" data-id="{{ asset.machine_id }}" data-src="{{ asset.qr_code.url }}" title="View QR"></i>
-                                        {% else %}
-                                        <i class="fa fa-qrcode text-muted" title="QR not generated"></i>
-                                        {% endif %}
-                                        {{ asset.machine_id }}
-                                    </td>
+                            <tbody> {% for asset in assets %} <tr>
+                                    <td> {% if asset.qr_code %} <i class="fa fa-qrcode text-primary qr-icon" style="cursor:pointer;" data-id="{{ asset.machine_id }}" data-src="{{ asset.qr_code.url }}" title="View QR"></i> {% else %} <i class="fa fa-qrcode text-muted" title="QR not generated"></i> {% endif %} {{ asset.machine_id }} </td>
                                     <td>{{ asset.machine_type }}</td>
                                     <td>{{ asset.operator_id}}</td>
                                     <td>{{ asset.machine_model_no}}</td>
@@ -153,27 +76,9 @@
                                     <td>{{ asset.maintenance_date}}</td>
                                     <td>{{ asset.min_power }}</td>
                                     <td>{{ asset.max_power }}</td>
-                                    <td>
-                                        <button class="view-btn view-files-btn" data-id="{{ asset.id }}">
-                                            View Files
-                                        </button>
-                                    </td>
-                                    <td class="text-nowrap">
-                                        <a href="{% url 'view_asset' asset.id %}" class="btn btn-info btn-sm me-1" title="View">
-                                            <i class="fa fa-eye"></i>
-                                        </a>
-                                        <a href="{% url 'edit_asset' asset.id %}" class="btn btn-warning btn-sm me-1" title="Edit">
-                                            <i class="fa fa-edit"></i>
-                                        </a>
-                                        {% if user_role|in_list:'2'%}
-                                        <a href="{% url 'delete_asset' asset.id %}" class="btn btn-danger btn-sm delete-btn" title="Delete" data-confirm-url="{% url 'delete_asset' asset.id %}">
-                                            <i class="fa fa-trash"></i>
-                                        </a>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
+                                    <td> <button class="view-btn view-files-btn" data-id="{{ asset.id }}"> View Files </button> </td>
+                                    <td class="text-nowrap"> <a href="{% url 'view_asset' asset.id %}" class="btn btn-info btn-sm me-1" title="View"> <i class="fa fa-eye"></i> </a> <a href="{% url 'edit_asset' asset.id %}" class="btn btn-warning btn-sm me-1" title="Edit"> <i class="fa fa-edit"></i> </a> {% if user_role|in_list:'2'%} <a href="{% url 'delete_asset' asset.id %}" class="btn btn-danger btn-sm delete-btn" title="Delete" data-confirm-url="{% url 'delete_asset' asset.id %}"> <i class="fa fa-trash"></i> </a> {% endif %} </td>
+                                </tr> {% endfor %} </tbody>
                         </table>
                         <div class="modal fade" id="docsModal" tabindex="-1">
                             <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
@@ -181,18 +86,10 @@
                                     <div class="modal-header bgcolor">
                                         <h6 class="mb-0 fw-bold">Uploaded Documents</h6>
                                     </div>
-
                                     <div class="modal-body">
-                                        <div id="docsContainer" class="text-muted text-center">
-                                            Loading files…
-                                        </div>
+                                        <div id="docsContainer" class="text-muted text-center"> Loading files… </div>
                                     </div>
-
-                                    <div class="modal-footer">
-                                        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
-                                            Close
-                                        </button>
-                                    </div>
+                                    <div class="modal-footer"> <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal"> Close </button> </div>
                                 </div>
                             </div>
                         </div>
@@ -200,21 +97,12 @@
                             <div class="modal-dialog modal-dialog-centered text-center">
                                 <div class="modal-content ">
                                     <div class="modal-header bg-danger-gradient text-white">
-                                        <h5 class="modal-title m-0">Machine QR Code</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        <h5 class="modal-title m-0">Machine QR Code</h5> <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
-                                    <div class="modal-body">
-                                        <img id="qrImage" src="" alt="QR Code" width="200" height="200">
+                                    <div class="modal-body"> <img id="qrImage" src="" alt="QR Code" width="200" height="200">
                                         <h5 id="qrAssetId" class="mt-2"></h5>
                                     </div>
-                                    <div class="modal-footer justify-content-center">
-                                        <button type="button" class="btn btn-outline-primary btn-sm me-2" id="printQR" data-asset-id="{{ asset.machine_id }}">
-                                            <i class="fa fa-print me-2"></i>Print
-                                        </button>
-                                        <button type="button" class="btn btn-outline-success btn-sm" id="downloadQR" data-asset-id="{{ asset.machine_id }}" data-filename="{{ asset.machine_id }}_QR.png">
-                                            <i class="fa fa-download me-2"></i>Download
-                                        </button>
-                                    </div>
+                                    <div class="modal-footer justify-content-center"> <button type="button" class="btn btn-outline-primary btn-sm me-2" id="printQR" data-asset-id="{{ asset.machine_id }}"> <i class="fa fa-print me-2"></i>Print </button> <button type="button" class="btn btn-outline-success btn-sm" id="downloadQR" data-asset-id="{{ asset.machine_id }}" data-filename="{{ asset.machine_id }}_QR.png"> <i class="fa fa-download me-2"></i>Download </button> </div>
                                 </div>
                             </div>
                         </div>
@@ -223,9 +111,7 @@
             </div>
         </div>
     </div>
-</div>
-
-<!-- <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script> -->
+</div> <!-- <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script> -->
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
 <script src="{% static 'assets/js/core/bootstrap.min.js' %} "></script>
@@ -233,206 +119,73 @@
 <script src="{% static 'internal/js/machineasset/addasset.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script>
-    /* =========================================================
-       GLOBALS
-    ========================================================= */
-    let slimInstances = [];
-    let MASTER_OPTIONS = [];
+    $(document).ready(function () {
+        $("#assetsTable").DataTable();
+    });
 
-    /* =========================================================
-       STYLE ADD BUTTON
-    ========================================================= */
-    function styleAddButton(btn) {
-        if (!btn) return;
-        btn.style.backgroundColor = "#bde268";
-        btn.style.borderColor = "#bde268";
-        btn.style.color = "#000";
-    }
-
-    /* =========================================================
-       INIT SLIMSELECT
-    ========================================================= */
-    function initSlimSelect(context = document) {
-
-        context.querySelectorAll(".slim-key").forEach(select => {
-
-            if (select.slim) return;
-
-            const slim = new SlimSelect({
-                select: select,
-                placeholder: "Select Field",
-                allowDeselect: true,
-                deselectLabel: "<span>✖</span>",
-                onChange: updateSlimSelectOptions
-            });
-
-            slimInstances.push(slim);
-        });
-
-        updateSlimSelectOptions();
-    }
-
-    /* =========================================================
-       DUPLICATE PREVENTION (CORE LOGIC)
-    ========================================================= */
-    function updateSlimSelectOptions() {
-
-        // Remove destroyed instances
-        slimInstances = slimInstances.filter(inst =>
-            document.body.contains(inst.select.select)
+    $(document).on("click", ".view-files-btn", function () {
+        const submissionId = $(this).data("id");
+        const container = $("#docsContainer");
+        const modal = new bootstrap.Modal(
+            document.getElementById("docsModal")
         );
 
-        const selectedValues = Array.from(
-            document.querySelectorAll("#manualSection .slim-key")
-        )
-            .map(s => s.value)
-            .filter(v => v !== "");
+        container.html(
+            '<div class="text-center text-muted">Loading files…</div>'
+        );
 
-        slimInstances.forEach(instance => {
+        $.ajax({
+            url: `/submission/${submissionId}/files/`, // UUID URL
+            method: "GET",
+            success: function (res) {
+                if (!res.files.length) {
+                    container.html(
+                        '<p class="text-muted text-center">No files uploaded.</p>'
+                    );
+                    return;
+                }
 
-            const currentValue = instance.select.select.value;
+                let html = "";
 
-            const data = MASTER_OPTIONS.map(opt => ({
-                text: opt.text,
-                value: opt.value,
-                disabled:
-                    selectedValues.includes(opt.value) &&
-                    opt.value !== currentValue
-            }));
+                res.files.forEach((file) => {
+                    const isImage = file.url.match(
+                        /\.(jpg|jpeg|png|webp)$/i
+                    );
+                    const isPdf = file.url.endsWith(".pdf");
 
-            instance.setData(data);
+                    html += `
+                        <div class="doc-item mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>${file.name}</strong>
+                                <a href="${file.url}"
+                                   target="_blank"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Open
+                                </a>
+                            </div>
 
-            if (currentValue) {
-                instance.setSelected(currentValue);
-            }
-        });
-    }
-
-    /* =========================================================
-       ADD / REMOVE ROWS
-    ========================================================= */
-    document.addEventListener("click", function (e) {
-
-        /* ---------- ADD ROW ---------- */
-        if (e.target.classList.contains("addRow")) {
-
-            const wrapper = e.target.closest("#manualSection")
-                ?.querySelector("#keyValueWrapper");
-
-            if (!wrapper) return;
-
-            // Hide + on all rows
-            wrapper.querySelectorAll(".addRow").forEach(btn => {
-                btn.style.display = "none";
-            });
-
-            const selectHTML = MASTER_OPTIONS
-                .map(o => `<option value="${o.value}">${o.text}</option>`)
-                .join("");
-
-            const row = `
-        <div class="row mb-2 key-row">
-            <div class="col-md-5">
-                <select name="key[]" class="form-select slim-key" required>
-                    ${selectHTML}
-                </select>
-            </div>
-
-            <div class="col-md-5">
-                <textarea name="value[]" class="form-control"
-                          placeholder="Enter value" rows="1" required></textarea>
-            </div>
-
-            <div class="col-md-2 d-flex gap-1">
-                <button type="button" class="btn btn-sm addRow fw-bold">+</button>
-                <button type="button" class="btn btn-danger btn-sm removeRow">−</button>
-            </div>
-        </div>`;
-
-            wrapper.insertAdjacentHTML("beforeend", row);
-
-            const newRow = wrapper.querySelector(".key-row:last-child");
-
-            initSlimSelect(newRow);
-
-            styleAddButton(newRow.querySelector(".addRow"));
-        }
-
-        /* ---------- REMOVE ROW ---------- */
-        if (e.target.classList.contains("removeRow")) {
-
-            const wrapper = e.target.closest("#manualSection")
-                ?.querySelector("#keyValueWrapper");
-
-            if (!wrapper) return;
-
-            const rows = wrapper.querySelectorAll(".key-row");
-
-            if (rows.length === 1) {
-                Swal.fire({
-                    icon: "warning",
-                    title: "Action not allowed",
-                    text: "At least one machine detail row is required.",
-                    confirmButtonColor: "#bde268",
+                            ${isImage
+                            ? `<img src="${file.url}"
+                                           class="img-fluid rounded mt-2"
+                                           style="max-height:200px;">`
+                            : ""
+                        }
+                        </div>
+                    `;
                 });
-                return;
-            }
 
-            e.target.closest(".key-row").remove();
-
-            updateSlimSelectOptions();
-
-            const remainingRows = wrapper.querySelectorAll(".key-row");
-            const lastAddBtn =
-                remainingRows[ remainingRows.length - 1 ].querySelector(".addRow");
-
-            lastAddBtn.style.display = "inline-block";
-            styleAddButton(lastAddBtn);
-        }
-    });
-
-    /* =========================================================
-       ADD MANUAL BUTTON
-    ========================================================= */
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const addManualBtn = document.getElementById("addManualBtn");
-        const manualSection = document.getElementById("manualSection");
-
-        if (!addManualBtn || !manualSection) return;
-
-        addManualBtn.addEventListener("click", function () {
-
-            manualSection.style.display = "block";
-            addManualBtn.style.display = "none";
-
-            const wrapper = manualSection.querySelector("#keyValueWrapper");
-            if (!wrapper) return;
-
-            const firstSelect = wrapper.querySelector(".slim-key");
-
-            // Capture master options ONCE
-            if (MASTER_OPTIONS.length === 0 && firstSelect) {
-                MASTER_OPTIONS = Array.from(firstSelect.options).map(opt => ({
-                    text: opt.text,
-                    value: opt.value
-                }));
-            }
-
-            initSlimSelect(wrapper);
-            wrapper.querySelectorAll(".addRow").forEach(styleAddButton);
+                container.html(html);
+            },
+            error: function () {
+                container.html(
+                    '<p class="text-danger text-center">Failed to load documents.</p>'
+                );
+            },
         });
-    });
 
-    /* =========================================================
-       DATATABLE
-    ========================================================= */
-    $(document).ready(function () {
-        if (!$.fn.DataTable.isDataTable("#assetsTable")) {
-            $("#assetsTable").DataTable();
-        }
+        modal.show();
     });
 </script>
-{% endwith %}
 
+{% endwith %}
 {% endblock body %}

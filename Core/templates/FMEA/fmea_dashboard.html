@@ -36,14 +36,14 @@
     /* KPI cards row */
     .kpi-row {
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 18px;
         margin-bottom: 30px;
     }
 
     .kpi {
         flex: 1 1 calc(20% - 14px);
-        min-width: 200px;
+        min-width: 0;
         border-radius: var(--card-radius);
         background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
         padding: 18px;
@@ -116,6 +116,13 @@
 
     .kpi.completed .accent {
         background: var(--teal);
+    }
+    .kpi.approved {
+        background: linear-gradient(180deg, #ffffff 0%, #e8f5e9 100%);
+    }
+
+    .kpi.approved .accent {
+        background-color: #4caf50;
     }
 
     .kpi.customers {
@@ -295,6 +302,18 @@
                         </div>
                     </div>
                     <div style="font-size:0.85rem; color:#334;">Reviewed on or after next review</div>
+                </div>
+                <div class="kpi approved">
+                    <div style="display:flex; align-items:center;">
+                        <div class="accent"></div>
+                        <div>
+                            <div class="title">Approved Parts</div>
+                            <div class="value">{{ approved_parts }}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.85rem; color:#334;">
+                        Parts with approved FMEA
+                    </div>
                 </div>
             </div>
 
@@ -514,7 +533,7 @@
         /* ===============================
         DJANGO CONTEXT VALUES
         =============================== */
-    const total = Number({{ total|default:0}});
+        const total = Number({{ total|default:0}});
     const dueSoon = Number({{ due_soon|default:0}});
     const overdue = Number({{ overdue|default:0}});
     const completed = Number({{ completed|default:0}});

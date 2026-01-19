@@ -139,88 +139,57 @@ document.addEventListener("DOMContentLoaded", function () {
      FORM SUBMIT (ALL VALIDATIONS)
   ================================ */
   form.addEventListener("submit", function (e) {
-    e.preventDefault(); // 🔴 critical
+    e.preventDefault();
 
     if (!form.checkValidity()) {
       form.reportValidity();
       return;
     }
 
-    const install = installDateInput.value
-      ? new Date(installDateInput.value)
-      : null;
-    const maint = initialMaintDateInput.value
-      ? new Date(initialMaintDateInput.value)
-      : null;
-    const nextMaint = nextMaintDateInput.value
-      ? new Date(nextMaintDateInput.value)
-      : null;
+    const install = new Date(installDateInput.value);
+    const maint = new Date(initialMaintDateInput.value);
+    const nextMaint = new Date(nextMaintDateInput.value);
 
-    const minPower = parseFloat(document.getElementById("min_power").value);
-    const maxPower = parseFloat(document.getElementById("max_power").value);
+    const minPower = Number(document.getElementById("min_power").value);
+    const maxPower = Number(document.getElementById("max_power").value);
 
-    /* ---- Date validation ---- */
-    if (maint && install && maint <= install) {
-      Swal.fire({
-        icon: "error",
-        title: "Invalid Date",
-        text: "Initial Maintenance Date must be after Installation Date.",
-        confirmButtonColor: "#d33",
-      });
+    if (maint < install) {
+      Swal.fire(
+        "Error",
+        "Initial Maintenance Date must be after Installation Date",
+        "error",
+      );
       return;
     }
 
-    if (nextMaint && maint && nextMaint <= maint) {
-      Swal.fire({
-        icon: "error",
-        title: "Invalid Date",
-        text: "Next Maintenance Date must be after Initial Maintenance Date.",
-        confirmButtonColor: "#d33",
-      });
+    if (nextMaint < maint) {
+      Swal.fire(
+        "Error",
+        "Next Maintenance Date must be after Initial Maintenance Date",
+        "error",
+      );
       return;
     }
 
-    /* ---- Power validation ---- */
-    if (!isNaN(minPower) && !isNaN(maxPower) && minPower >= maxPower) {
-      Swal.fire({
-        icon: "error",
-        title: "Invalid Power Values",
-        text: "Maximum Power must be greater than Minimum Power.",
-        confirmButtonColor: "#d33",
-      });
+    if (minPower >= maxPower) {
+      Swal.fire("Error", "Max Power must be greater than Min Power", "error");
       return;
     }
 
-    /* ---- File count validation ---- */
-    const fileCount = finalFilesInput.files.length;
-    const minRequired = 6;
-
-    if (fileCount < minRequired) {
-      Swal.fire({
-        icon: "warning",
-        title: "Minimum documents required",
-        html: `
-          You have uploaded <b>${fileCount}</b> document(s).<br>
-          Please upload at least <b>${minRequired}</b> documents.
-        `,
-        confirmButtonColor: "#0d6efd",
-      });
+    if (finalFilesInput.files.length < 3) {
+      Swal.fire("Warning", "Upload at least 3 documents", "warning");
       return;
     }
 
-    /* ---- Final confirmation ---- */
     Swal.fire({
-      title: "Are you sure?",
-      text: "Do you want to submit this form?",
+      title: "Confirm Submission",
+      text: "Do you want to submit this asset?",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, submit it!",
-      cancelButtonText: "Cancel",
+      confirmButtonText: "Submit",
     }).then((result) => {
       if (result.isConfirmed) {
-        form.submit(); // ✅ submit once, at the very end
+        form.submit(); // ✅ THIS IS THE ACTUAL SUBMIT
       }
     });
   });

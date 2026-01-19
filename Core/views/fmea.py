@@ -32,7 +32,12 @@ def dashboard(request):
         overdue = FMEAPart.objects.filter(next_review_date__lt=today).count()
         scheduled = max(0, total - (due_soon + overdue))
         completed = FMEAHistory.objects.filter(completed=True).count()
-
+        approved_parts = (
+            FMEAHistory.objects.filter(approval_status="approved")
+            .values("part")
+            .distinct()
+            .count()
+        )
         # DAILY COMPLETED TREND (CHART)
         daily_completed = (
             FMEAHistory.objects.filter(
@@ -73,6 +78,7 @@ def dashboard(request):
                 "scheduled": scheduled,
                 "completed": completed,  # KPI & chart ONLY
                 "parts": parts_with_days,
+                "approved_parts": approved_parts,
                 "daily_labels": dates,
                 "daily_counts": counts,
                 "customer_data": list(customer_data),
