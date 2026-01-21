@@ -4,7 +4,11 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 
-from Core.views.API.api import GetCollectionIdByMachine
+from Core.views.API.api import (
+    GetCollectionIdByMachine,
+    GetCollectionIdByMachineMaster,
+    MachineUploadedFilesAPI,
+)
 
 from .views import (
     assets,
@@ -29,6 +33,16 @@ API_URLPATTERNS = [
         "api/get_collection_id/",
         GetCollectionIdByMachine.as_view(),
         name="get_collection_id",
+    ),
+    path(
+        "api/machine/files/",
+        MachineUploadedFilesAPI.as_view(),
+        name="machine-uploaded-files",
+    ),
+    path(
+        "api/get-collection-id-by-machine-master/",
+        GetCollectionIdByMachineMaster.as_view(),
+        name="get_collection_id_by_machine_master",
     ),
 ]
 
@@ -267,6 +281,12 @@ urlpatterns = [
         "instrument/calibration/dashboard/",
         instcalib.calibration_dashboard,
         name="calibration_dashboard",
+    ),
+    path("calibrated-parts/", instcalib.calibrated_parts, name="calibrated_parts"),
+    path(
+        "calibrated-parts/approve/<uuid:record_id>/",
+        instcalib.approve_calibration,
+        name="approve_calibration",
     ),
     path("sto-list/", instcalib.sto_list, name="sto_list"),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),

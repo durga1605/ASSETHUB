@@ -33,3 +33,15 @@ def user_role(request):
             "userPlant": None,
             "userDepartment": None,
         }
+
+
+def plant_context(request):
+    if request.user.is_authenticated:
+        try:
+            employee = Employee.objects.select_related("plant").get(
+                employee_code=request.user
+            )
+            return {"plant_code": employee.plant.code if employee.plant else None}
+        except Employee.DoesNotExist:
+            pass
+    return {"plant_code": None}

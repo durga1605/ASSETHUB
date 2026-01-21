@@ -16,6 +16,8 @@
                                 <tr>
                                     <th>S.No</th>
                                     <th>Machine UIN No</th>
+                                    <th>Machine ID</th>
+                                    <th>Machine Type</th>
                                     <th>Created Date</th>
                                     <th>Actions</th>
                                 </tr>
@@ -25,6 +27,8 @@
                                 <tr>
                                     <td>{{ forloop.counter }}</td>
                                     <td>{{ row.uin }}</td>
+                                    <td>{{ row.machine_name}}</td>
+                                    <td>{{ row.machine_unique_id}}</td>
                                     <td>{{ row.created_at|date:"d-m-Y H:i" }}</td>
                                     <td>
                                         <button type="button" class="btn btn-sm btn-primary view-qr-btn" data-id="{{ row.id }}" data-uin="{{ row.uin }}" data-qr="{{ row.qr_url }}">

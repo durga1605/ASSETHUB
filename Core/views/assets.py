@@ -86,7 +86,7 @@ def asset_list(request):
                 upload_resp = requests.post(
                     f"{settings.RPT_API_BASE_URL}/api/v1/files/",
                     headers=headers_file,
-                    files={"file": (file.name, file.file, file.content_type)},
+                    files={"file": (file.id, file.file, file.content_type)},
                 )
                 upload_resp.raise_for_status()
 
@@ -135,7 +135,7 @@ def asset_list(request):
                     and "content provided is empty" in add_resp.text.lower()
                 ):
                     print(
-                        f"Skipping knowledge attach for file {file.name} (no extractable content)"
+                        f"Skipping knowledge attach for file {file.id} (no extractable content)"
                     )
                 else:
                     add_resp.raise_for_status()

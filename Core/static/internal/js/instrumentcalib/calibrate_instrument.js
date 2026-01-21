@@ -15,6 +15,22 @@ document
   .getElementById("calibrateForm")
   .addEventListener("submit", function (e) {
     e.preventDefault();
+    /* ================= FILE SIZE CHECK (BEFORE CONFIRMATION) ================= */
+    const fileInput = document.querySelector('input[name="certificate"]');
+    const MAX_SIZE_BYTES = 7 * 1024 * 1024;
+
+    if (fileInput && fileInput.files.length > 0) {
+      const file = fileInput.files[0];
+
+      if (file.size > MAX_SIZE_BYTES) {
+        Swal.fire({
+          icon: "error",
+          title: "File Too Large",
+          text: "Certificate file size must not exceed 7 MB.",
+        });
+        return; // ❌ STOP SUBMIT FLOW
+      }
+    }
 
     let missingFields = [];
 
@@ -118,7 +134,7 @@ document.addEventListener("DOMContentLoaded", function () {
     "input",
     function () {
       this.value = this.value.toUpperCase();
-    }
+    },
   );
   unitSelect.on("change", function () {
     if (this.value === "months" || this.value === "years") {

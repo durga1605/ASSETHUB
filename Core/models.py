@@ -658,7 +658,7 @@ class Instrument(models.Model):
 STATUS_CHOICES = (
     ("PASS", "Pass"),
     ("FAIL", "Fail"),
-    ("REWORK", "Rework"),
+    ("SERVICE", "Service"),
     ("STO", "STO"),
 )
 
@@ -676,6 +676,9 @@ class CalibrationRecord(models.Model):
     comments = models.TextField(blank=True, null=True)
     date = models.DateField(default=timezone.now)
     next_calibration_date = models.DateField(blank=True, null=True)
+    is_approved = models.BooleanField(default=False)
+    approved_by = models.CharField(max_length=200, blank=True, null=True)
+    approved_at = models.DateTimeField(blank=True, null=True)
 
     def save(self, *args, **kwargs):
         # 🔹 Normalize date if string
@@ -713,7 +716,7 @@ class CalibrationRecord(models.Model):
         return {
             "PASS": "green",
             "FAIL": "red",
-            "REWORK": "yellow",
+            "SERVICE": "yellow",
             "STO": "orange",
         }.get(self.status, "gray")
 
@@ -839,8 +842,11 @@ class FMEAHistory(models.Model):
 class MachineMaster(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     machine_name = models.CharField(max_length=255, null=True, blank=True)
+    machine_unique_id = models.CharField(max_length=200, null=True, blank=True)
+    installation_date = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     qr_code = models.ImageField(upload_to="qr_codes/", blank=True, null=True)
+    collection_id = models.CharField(max_length=100, null=True, blank=True)
 
     def save(self, *args, **kwargs):
         if self.machine_name:
@@ -877,6 +883,7 @@ class MachineDocument(models.Model):
     )
     doc_type = models.CharField(max_length=20, choices=DOCUMENT_TYPES)
     file = models.FileField(upload_to="machine_documents/")
+    file_id = models.CharField(max_length=250, null=True, blank=True)
 
     def __str__(self):
         return f"{self.master} - {self.doc_type}"

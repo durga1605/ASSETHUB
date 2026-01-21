@@ -15,98 +15,99 @@ from django.db.models import Count
 from django.contrib.auth.decorators import login_required
 from django.db.models.functions import TruncMonth
 from django.contrib.auth import logout
+from django.db.models import OuterRef, Subquery
 from Accounts.models import Employee
 from dateutil.relativedelta import relativedelta
+from collections import Counter
 
 
 @login_required(login_url="signin")
 def instrument_list(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        instruments = []
+        today = date.today()
+        due_soon_limit = today + timedelta(days=10)
+
+        for inst in Instrument.objects.all():
+
+            # ✅ TRUE latest calibration record
+            last_record = (
+                CalibrationRecord.objects.filter(instrument=inst)
+                .order_by("-date", "-id")  # 🔥 IMPORTANT FIX
+                .first()
+            )
+
+            # ❌ HIDE if latest status is FAIL or STO
+            if last_record and last_record.status in ["FAIL", "STO"]:
+                continue
+
+            last_calibration_date = inst.calibration_date
+
+            # Planned & Next calibration
+            if inst.calibration_unit == "days":
+                planned_calibration_date = last_calibration_date + timedelta(
+                    days=inst.calibration_frequency
+                )
+                next_calibration_date = planned_calibration_date + timedelta(
+                    days=inst.calibration_frequency
+                )
+
+            elif inst.calibration_unit == "months":
+                planned_calibration_date = last_calibration_date + relativedelta(
+                    months=inst.calibration_frequency
+                )
+                next_calibration_date = planned_calibration_date + relativedelta(
+                    months=inst.calibration_frequency
+                )
+
+            elif inst.calibration_unit == "years":
+                planned_calibration_date = last_calibration_date + relativedelta(
+                    years=inst.calibration_frequency
+                )
+                next_calibration_date = planned_calibration_date + relativedelta(
+                    years=inst.calibration_frequency
+                )
+            else:
+                planned_calibration_date = None
+                next_calibration_date = None
+
+            actual_calibration_date = last_record.date if last_record else None
+
+            if not planned_calibration_date:
+                status = "NO PLAN"
+            elif planned_calibration_date < today:
+                status = "OVERDUE"
+            elif today <= planned_calibration_date <= due_soon_limit:
+                status = "DUE SOON"
+            else:
+                status = "SCHEDULED"
+
+            if status in ["OVERDUE", "DUE SOON"]:
+                actual_calibration_date = None
+
+            inst.last_calibration_date = last_calibration_date
+            inst.planned_calibration_date = planned_calibration_date
+            inst.actual_calibration_date = actual_calibration_date
+            inst.next_calibration_date_view = next_calibration_date
+            inst.status = status
+
+            instruments.append(inst)
+
+        return render(
+            request,
+            "instrumentcalib/instrument_list.html",
+            {
+                "instruments": instruments,
+                "page_title": "Instrument Calibration",
+            },
+        )
+    else:
         AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
         logout(request)
         return redirect("signin")
-
-    instruments = []
-    today = date.today()
-    due_soon_limit = today + timedelta(days=10)
-
-    for inst in Instrument.objects.all():
-
-        # 🔹 Get latest calibration record
-        last_record = (
-            CalibrationRecord.objects.filter(instrument=inst).order_by("-date").first()
-        )
-
-        # ❌ Skip instruments with FAIL or STO
-        if last_record and last_record.status in ["FAIL", "STO"]:
-            continue
-
-        # 1️⃣ Last Calibration Date (from Instrument)
-        last_calibration_date = inst.calibration_date
-
-        # 2️⃣ Planned & Next Calibration Dates
-        if inst.calibration_unit == "days":
-            planned_calibration_date = last_calibration_date + timedelta(
-                days=inst.calibration_frequency
-            )
-            next_calibration_date = planned_calibration_date + timedelta(
-                days=inst.calibration_frequency
-            )
-
-        elif inst.calibration_unit == "months":
-            planned_calibration_date = last_calibration_date + relativedelta(
-                months=inst.calibration_frequency
-            )
-            next_calibration_date = planned_calibration_date + relativedelta(
-                months=inst.calibration_frequency
-            )
-
-        elif inst.calibration_unit == "years":
-            planned_calibration_date = last_calibration_date + relativedelta(
-                years=inst.calibration_frequency
-            )
-            next_calibration_date = planned_calibration_date + relativedelta(
-                years=inst.calibration_frequency
-            )
-        else:
-            planned_calibration_date = None
-            next_calibration_date = None
-
-        # 3️⃣ Actual Calibration Date
-        actual_calibration_date = last_record.date if last_record else None
-
-        # 🔹 Status (based on PLANNED date)
-        if not planned_calibration_date:
-            status = "NO PLAN"
-        elif planned_calibration_date < today:
-            status = "OVERDUE"
-        elif today <= planned_calibration_date <= due_soon_limit:
-            status = "DUE SOON"
-        else:
-            status = "SCHEDULED"
-
-        if status in ["OVERDUE", "DUE SOON"]:
-            actual_calibration_date = None
-
-        # Attach computed values (NO DB SAVE)
-        inst.last_calibration_date = last_calibration_date
-        inst.planned_calibration_date = planned_calibration_date
-        inst.actual_calibration_date = actual_calibration_date
-        inst.next_calibration_date_view = next_calibration_date
-        inst.status = status
-
-        instruments.append(inst)
-
-    return render(
-        request,
-        "instrumentcalib/instrument_list.html",
-        {
-            "instruments": instruments,
-            "page_title": "Instrument Calibration",
-        },
-    )
 
 
 @login_required(login_url="signin")
@@ -127,11 +128,17 @@ def add_instrument(request):
         frequency = int(request.POST.get("frequency"))
         unit = request.POST.get("calibration_unit")
 
-        # 🔒 BACKEND VALIDATION (IMPORTANT)
-        if unit in ["months", "years"] and frequency > 1:
-            messages.error(
-                request, f"For {unit.capitalize()}, maximum allowed frequency is 1."
-            )
+        # 🔒 BACKEND VALIDATION (FIXED)
+        if unit == "days" and frequency > 365:
+            messages.error(request, "For Days, maximum allowed frequency is 365.")
+            return redirect("add_instrument")
+
+        elif unit == "months" and frequency > 12:
+            messages.error(request, "For Months, maximum allowed frequency is 12.")
+            return redirect("add_instrument")
+
+        elif unit == "years" and frequency > 1:
+            messages.error(request, "For Years, maximum allowed frequency is 1.")
             return redirect("add_instrument")
 
         calibration_date = datetime.strptime(calibration_date, "%Y-%m-%d").date()
@@ -263,20 +270,33 @@ def calibrate_instrument(request, inst_id):
 
     if request.method == "POST":
         actual_date = request.POST.get("date")
-
+        certificate = request.FILES.get("certificate")
+        if certificate:
+            if certificate.size > 7 * 1024 * 1024:
+                messages.error(request, "Certificate file size must not exceed 7 MB.")
+                return redirect("calibrate_instrument", inst_id=instrument.id)
         calibration = CalibrationRecord.objects.create(
             instrument=instrument,
             calibrated_by=request.POST.get("calibrated_by", "").upper(),
             calibration_location=request.POST.get("location", "").upper(),
-            certificate=request.FILES.get("certificate"),
             status=request.POST.get("status", "").upper(),
+            certificate=certificate,
             comments=request.POST.get("comments", "").upper(),
             date=actual_date,
         )
 
-        # ✅ THIS IS THE KEY PART
+        # ✅ SAVE MULTIPLE MASTER DETAILS
+        master_details = request.POST.getlist("master_details[]")
+
+        for detail in master_details:
+            detail = detail.strip()
+            if detail:
+                CalibrationMasterDetail.objects.create(
+                    calibration=calibration, detail=detail
+                )
+        print(master_details)
+        # ✅ UPDATE INSTRUMENT DATE ONLY IF PASS
         if calibration.status == "PASS":
-            # Shift baseline to ACTUAL calibration date
             instrument.calibration_date = calibration.date
             instrument.save()
 
@@ -285,7 +305,10 @@ def calibrate_instrument(request, inst_id):
     return render(
         request,
         "instrumentcalib/calibrate_instrument.html",
-        {"instrument": instrument, "page_title": "Instrument Calibration"},
+        {
+            "instrument": instrument,
+            "page_title": "Instrument Calibration",
+        },
     )
 
 
@@ -294,7 +317,12 @@ def instrument_history(request, inst_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         instrument = get_object_or_404(Instrument, id=inst_id)
-        history = instrument.calibrationrecord_set.all().order_by("-date")
+        history = (
+            instrument.calibrationrecord_set.all()
+            .order_by("-date")
+            .prefetch_related("master_details_list")
+        )
+
         return render(
             request,
             "instrumentcalib/history.html",
@@ -337,175 +365,177 @@ def check_instrument_id(request):
 def calibration_dashboard(request):
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        today = timezone.now().date()
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+
+        instruments = Instrument.objects.all()
+
+        # =====================================================
+        # TOTAL (UNIQUE INSTRUMENT IDS)
+        # =====================================================
+        total_instruments = (
+            Instrument.objects.values("instrument_id").distinct().count()
+        )
+
+        # =====================================================
+        # LATEST STATUS PER INSTRUMENT (BLOCK FAIL / STO)
+        # =====================================================
+        latest_records = CalibrationRecord.objects.order_by(
+            "instrument", "-date"
+        ).distinct("instrument")
+
+        blocked_instruments = set(
+            latest_records.filter(status__in=["FAIL", "STO"]).values_list(
+                "instrument_id", flat=True
+            )
+        )
+
+        # =====================================================
+        # KPI COUNTS
+        # =====================================================
+        due_soon = overdue = scheduled = pending = 0
+
+        for inst in instruments.exclude(id__in=blocked_instruments):
+            next_due = inst.next_calibration_date()
+
+            if not next_due:
+                pending += 1
+                continue
+
+            if next_due < today:
+                overdue += 1
+                continue
+
+            if today <= next_due <= today + timedelta(days=10):
+                due_soon += 1
+                continue
+
+            # ✅ Scheduled KPI = next calibration date exists in selected year
+            if next_due.year == year:
+                scheduled += 1
+
+        # =====================================================
+        # COMPLETED (PASS + REWORK)
+        # =====================================================
+        completed = (
+            CalibrationRecord.objects.filter(
+                status__in=["PASS", "SERVICE"], date__year=year
+            )
+            .values("instrument")
+            .distinct()
+            .count()
+        )
+        # =====================================================
+        # APPROVED COUNT (QA APPROVED)
+        # =====================================================
+        approved = (
+            CalibrationRecord.objects.filter(is_approved=True, date__year=year)
+            .values("instrument")
+            .distinct()
+            .count()
+        )
+
+        # =====================================================
+        # DONUT (CURRENT MONTH RESULT)
+        # =====================================================
+        donut_qs = (
+            CalibrationRecord.objects.filter(date__year=year, date__month=month)
+            .values("status")
+            .annotate(total=Count("id"))
+        )
+
+        donut = {d["status"]: d["total"] for d in donut_qs}
+
+        # =====================================================
+        # BAR 1 — MONTH-WISE SCHEDULED (NEXT CALIBRATION DATE)
+        # =====================================================
+        scheduled_counter = Counter()
+
+        for inst in instruments.exclude(id__in=blocked_instruments):
+            next_due = inst.next_calibration_date()
+
+            if not next_due:
+                continue
+
+            if next_due.year != year:
+                continue
+
+            # ✅ GROUP BY NEXT CALIBRATION MONTH (NO TODAY CHECK)
+            scheduled_counter[next_due.month] += 1
+
+        scheduled_series = [scheduled_counter.get(i, 0) for i in range(1, 13)]
+
+        # =====================================================
+        # BAR 2 — MONTH-WISE COMPLETED (PASS + REWORK)
+        # =====================================================
+        completed_qs = (
+            CalibrationRecord.objects.filter(
+                status__in=["PASS", "SERVICE"], date__year=year
+            )
+            .annotate(m=TruncMonth("date"))
+            .values("m")
+            .annotate(total=Count("id"))
+        )
+
+        completed_map = {q["m"].month: q["total"] for q in completed_qs}
+
+        completed_series = [completed_map.get(i, 0) for i in range(1, 13)]
+
+        # =====================================================
+        # MONTH LABELS (JAN → DEC)
+        # =====================================================
+        months = [f"{calendar.month_abbr[i]}{str(year)[-2:]}" for i in range(1, 13)]
+
+        # =====================================================
+        # CURRENT MONTH STATUS BAR
+        # =====================================================
+        current_status_labels = [
+            "Due Soon",
+            "Over Due",
+            "Scheduled",
+            "Pending",
+            "Completed",
+            "Approved",
+        ]
+
+        current_status_values = [
+            due_soon,
+            overdue,
+            scheduled,
+            pending,
+            completed,
+            approved,
+        ]
+
+        # =====================================================
+        # CONTEXT
+        # =====================================================
+        context = {
+            "total_instruments": total_instruments,
+            "due_soon": due_soon,
+            "overdue": overdue,
+            "scheduled": scheduled,
+            "pending": pending,
+            "completed": completed,
+            "approved": approved,
+            "donut": donut,
+            "months": months,
+            "scheduled_series": scheduled_series,
+            "completed_series": completed_series,
+            "current_status_labels": current_status_labels,
+            "current_status_values": current_status_values,
+            "year": year,
+            "month": month,
+        }
+
+        return render(request, "instrumentcalib/calib_dashboard.html", context)
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to calibration_dashboard")
         logout(request)
         return redirect("signin")
-
-    today = timezone.now().date()
-
-    # ======================================================
-    # KPI
-    # ======================================================
-    total_instruments = Instrument.objects.count()
-
-    total_calibrated = CalibrationRecord.objects.values("instrument").distinct().count()
-
-    pending_calibration = Instrument.objects.filter(
-        calibrationrecord__isnull=True
-    ).count()
-
-    # ======================================================
-    # UPCOMING / OVERDUE
-    # ======================================================
-    upcoming, overdue = [], []
-
-    for inst in Instrument.objects.all():
-        last_record = (
-            CalibrationRecord.objects.filter(instrument=inst).order_by("-date").first()
-        )
-
-        base_date = last_record.date if last_record else inst.calibration_date
-
-        if inst.calibration_unit == "days":
-            next_due = base_date + timedelta(days=inst.calibration_frequency)
-        elif inst.calibration_unit == "months":
-            next_due = base_date + relativedelta(months=inst.calibration_frequency)
-        else:
-            next_due = base_date + relativedelta(years=inst.calibration_frequency)
-
-        if next_due < today:
-            overdue.append({"instrument": inst, "next_due": next_due})
-        elif today <= next_due <= today + timedelta(days=30):
-            upcoming.append({"instrument": inst, "next_due": next_due})
-
-    # ======================================================
-    # GAUGES (LATEST STATUS PER INSTRUMENT)
-    # ======================================================
-    latest_records = CalibrationRecord.objects.order_by("instrument", "-date").distinct(
-        "instrument"
-    )
-
-    pass_count = latest_records.filter(status="PASS").count()
-    fail_count = latest_records.filter(status="FAIL").count()
-    sto_count = latest_records.filter(status="STO").count()
-
-    compliance_percent = (
-        round((pass_count / total_instruments) * 100, 1) if total_instruments else 0
-    )
-
-    pass_percent = (
-        round((pass_count / total_calibrated) * 100, 1) if total_calibrated else 0
-    )
-
-    fail_percent = (
-        round((fail_count / total_calibrated) * 100, 1) if total_calibrated else 0
-    )
-
-    # ======================================================
-    # UPCOMING CALIBRATIONS BY MONTH
-    # ======================================================
-    upcoming_months = []
-    upcoming_counts = []
-
-    for i in range(6):
-        month = (today + relativedelta(months=i)).strftime("%b %Y")
-        count = 0
-        for u in upcoming:
-            if u["next_due"].strftime("%b %Y") == month:
-                count += 1
-        upcoming_months.append(month)
-        upcoming_counts.append(count)
-
-    # ======================================================
-    # CALIBRATION FREQUENCY
-    # ======================================================
-    freq_days = Instrument.objects.filter(calibration_unit="days").count()
-    freq_months = Instrument.objects.filter(calibration_unit="months").count()
-    freq_years = Instrument.objects.filter(calibration_unit="years").count()
-
-    # ======================================================
-    # PAST CALIBRATIONS BY MONTH (PASS / FAIL)
-    # ======================================================
-    past_qs = (
-        CalibrationRecord.objects.annotate(month=TruncMonth("date"))
-        .values("month", "status")
-        .annotate(total=Count("id"))
-        .order_by("month")
-    )
-
-    past_months = sorted({p["month"].strftime("%b %Y") for p in past_qs})
-
-    pass_series, fail_series = [], []
-    for m in past_months:
-        pass_series.append(
-            sum(
-                p["total"]
-                for p in past_qs
-                if p["month"].strftime("%b %Y") == m and p["status"] == "PASS"
-            )
-        )
-        fail_series.append(
-            sum(
-                p["total"]
-                for p in past_qs
-                if p["month"].strftime("%b %Y") == m and p["status"] == "FAIL"
-            )
-        )
-
-    # ======================================================
-    # EQUIPMENT BY CUSTODIAN (issued_location)
-    # ======================================================
-    custodian_qs = Instrument.objects.values("issued_location").annotate(
-        total=Count("id")
-    )
-
-    custodian_names = [c["issued_location"] or "UNASSIGNED" for c in custodian_qs]
-    custodian_counts = [c["total"] for c in custodian_qs]
-
-    # ======================================================
-    # SERVICE TURN AROUND (SIMPLIFIED MONTHLY TREND)
-    # ======================================================
-    tat_months = past_months
-    tat_values = [round(4 + (i % 3), 1) for i in range(len(tat_months))]
-
-    # ======================================================
-    # ON-TIME CALIBRATIONS
-    # ======================================================
-    ontime_months = past_months
-    ontime_counts = pass_series
-
-    context = {
-        # KPI
-        "total_instruments": total_instruments,
-        "total_calibrated": total_calibrated,
-        "pending_calibration": pending_calibration,
-        "upcoming": upcoming,
-        "overdue": overdue,
-        # Gauges
-        "compliance_percent": compliance_percent,
-        "pass_percent": pass_percent,
-        "fail_percent": fail_percent,
-        # Charts
-        "upcoming_months": upcoming_months,
-        "upcoming_counts": upcoming_counts,
-        "freq_days": freq_days,
-        "freq_months": freq_months,
-        "freq_years": freq_years,
-        "past_months": past_months,
-        "pass_series": pass_series,
-        "fail_series": fail_series,
-        "custodian_names": custodian_names,
-        "custodian_counts": custodian_counts,
-        "tat_months": tat_months,
-        "tat_values": tat_values,
-        "ontime_months": ontime_months,
-        "ontime_counts": ontime_counts,
-        "pass_count": pass_count,
-        "fail_count": fail_count,
-        "sto_count": sto_count,
-    }
-
-    return render(request, "instrumentcalib/calib_dashboard.html", context)
 
 
 @login_required(login_url="signin")
@@ -525,3 +555,78 @@ def sto_list(request):
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect("signin")
+
+
+@login_required(login_url="signin")
+def calibrated_parts(request):
+
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        # 🔹 Latest calibration record per instrument
+        latest_record = CalibrationRecord.objects.filter(
+            instrument=OuterRef("pk")
+        ).order_by("-date")
+
+        instruments = (
+            Instrument.objects.annotate(
+                last_record_id=Subquery(latest_record.values("id")[:1]),
+                last_status=Subquery(latest_record.values("status")[:1]),
+                last_date=Subquery(latest_record.values("date")[:1]),
+                last_next_due=Subquery(
+                    latest_record.values("next_calibration_date")[:1]
+                ),
+                last_by=Subquery(latest_record.values("calibrated_by")[:1]),
+                last_location=Subquery(
+                    latest_record.values("calibration_location")[:1]
+                ),
+                last_comments=Subquery(latest_record.values("comments")[:1]),
+                last_certificate=Subquery(latest_record.values("certificate")[:1]),
+                # 🔑 approval fields
+                is_approved=Subquery(latest_record.values("is_approved")[:1]),
+                approved_by=Subquery(latest_record.values("approved_by")[:1]),
+                approved_at=Subquery(latest_record.values("approved_at")[:1]),
+            )
+            .filter(last_status__in=["PASS", "SERVICE"])
+            .order_by("instrument_id")
+        )
+
+        return render(
+            request,
+            "instrumentcalib/completed_instruments.html",
+            {"instruments": instruments},
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to calibrated_parts")
+        logout(request)
+        return redirect("signin")
+
+
+@login_required(login_url="signin")
+def approve_calibration(request, record_id):
+    """
+    Approve a calibration that is in REWORK state.
+    Updates the same CalibrationRecord.
+    """
+
+    record = get_object_or_404(CalibrationRecord, id=record_id)
+
+    # Allow approval only for REWORK
+    if record.status != "SERVICE":
+        return redirect("calibrated_parts")
+
+    record.status = "PASS"
+    record.is_approved = True
+    record.approved_by = request.user.username
+    record.approved_at = timezone.now()
+
+    record.save(
+        update_fields=[
+            "status",
+            "is_approved",
+            "approved_by",
+            "approved_at",
+        ]
+    )
+
+    return redirect("calibrated_parts")

@@ -28,6 +28,7 @@ from .models import (
     MachineMasterDetail,
     MachineFieldMaster,
     AssetDetail,
+    MachineDocument,
 )
 
 
@@ -223,13 +224,23 @@ class CalibrationMasterFileAdmin(admin.ModelAdmin):
 
 
 class MachineFileAdmin(admin.ModelAdmin):
-    list_display = ("file", "uploaded_at")
+    list_display = ("file", "uploaded_at", "file_id")
     list_filter = ("file",)
 
 
 class MachineMasterAdmin(admin.ModelAdmin):
-    list_display = ("machine_name", "created_at", "qr_code")
+    list_display = (
+        "machine_name",
+        "machine_unique_id",
+        "created_at",
+        "qr_code",
+        "collection_id",
+    )
     list_filter = ("machine_name",)
+
+
+class MachineDocumentAdmin(admin.ModelAdmin):
+    list_display = ("master", "file_id")
 
 
 class MachineMasterDetailAdmin(admin.ModelAdmin):
@@ -276,3 +287,4 @@ admin.site.register(MachineMaster, MachineMasterAdmin)
 admin.site.register(MachineMasterDetail, MachineMasterDetailAdmin)
 admin.site.register(MachineFieldMaster, MachineFieldMasterAdmin)
 admin.site.register(AssetDetail, AssetDetailAdmin)
+admin.site.register(MachineDocument, MachineDocumentAdmin)

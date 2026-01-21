@@ -2,279 +2,141 @@
 {% load static %}
 {% block body %}
 
-<!-- ================= HIGHCHARTS ================= -->
 <script src="https://code.highcharts.com/highcharts.js"></script>
-<script src="https://code.highcharts.com/highcharts-more.js"></script>
-<script src="https://code.highcharts.com/modules/solid-gauge.js"></script>
-<script src="https://code.highcharts.com/modules/exporting.js"></script>
 
-<!-- ================= COLOR SYSTEM ================= -->
 <style>
     :root {
-        --paprika: #E4572E;
-        /* Alerts / FAIL */
-        --indigo: #29335C;
-        /* Primary */
-        --orange: #F3A712;
-        /* Pending / TAT */
-        --olive: #A8C686;
-        /* PASS / On-time */
-        --steel: #669BBC;
-        /* Neutral */
-        --bg: #F6F8FB;
+        --primary: #124E78;
+        --neutral: #F0F0C9;
+        --warning: #F2BB05;
+        --danger: #D74E09;
+        --success: #6E0E0A;
+        --green: #198754;
     }
 
     .card {
-        border-radius: 14px;
+        border-radius: 12px;
         border: none;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, .08);
     }
 
     .chart-box {
-        height: 300px;
+        height: 320px;
     }
 </style>
 
-<div class="container-fluid px-4 mt-4">
-    <h3 class="fw-bold mb-4">Instrument Calibration Dashboard</h3>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-11 mt-5">
 
-    <div class="row g-3 mb-4">
+            <!-- ================= KPI ================= -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-2">
+                    <div class="card p-3 text-center text-white" style="background:var(--primary)">TOTAL<h3>{{ total_instruments }}</h3>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card p-3 text-center" style="background:var(--warning)">DUE SOON<h3>{{ due_soon }}</h3>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card p-3 text-center text-white" style="background:var(--danger)">OVERDUE<h3>{{ overdue }}</h3>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card p-3 text-center text-white" style="background:var(--primary)">SCHEDULED<h3>{{ scheduled }}</h3>
+                    </div>
+                </div>
+                {% comment %} <div class="col-md-2">
+                    <div class="card p-3 text-center" style="background:var(--neutral)">PENDING<h3>{{ pending }}</h3>
+                    </div>
+                </div> {% endcomment %}
+                <div class="col-md-2">
+                    <div class="card p-3 text-center text-white" style="background:var(--success)">COMPLETED<h3>{{ completed }}</h3>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card p-3 text-center text-white" style="background:var(--green)">
+                        APPROVED
+                        <h3>{{ approved }}</h3>
+                    </div>
+                </div>
 
-        <div class="col-md-2">
-            <div class="card p-3 text-white text-center" style="background:var(--indigo)">
-                TOTAL INSTRUMENTS
-                <h2 class="fw-bold">{{ total_instruments }}</h2>
             </div>
-        </div>
 
-        <div class="col-md-2">
-            <div class="card p-3 text-dark text-center" style="background:var(--olive)">
-                CALIBRATED
-                <h2 class="fw-bold">{{ total_calibrated }}</h2>
+            <!-- ================= DONUT + BAR ================= -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div id="donutChart" class="chart-box"></div>
+                </div>
+                <div class="col-md-8">
+                    <div id="scheduledChart" class="chart-box"></div>
+                </div>
             </div>
-        </div>
 
-        <div class="col-md-2">
-            <div class="card p-3 text-dark text-center" style="background:var(--orange)">
-                PENDING
-                <h2 class="fw-bold">{{ pending_calibration }}</h2>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div id="scheduledCompletedChart" class="chart-box"></div>
+                </div>
+                <div class="col-md-6">
+                    <div id="currentStatusChart" class="chart-box"></div>
+                </div>
             </div>
-        </div>
 
-        <div class="col-md-2">
-            <div class="card p-3 text-white text-center" style="background:var(--paprika)">
-                OVERDUE
-                <h2 class="fw-bold">{{ overdue|length }}</h2>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- ================= GAUGES ================= -->
-    <div class="row g-4 mb-5">
-        <div class="col-md-4">
-            <div id="complianceGauge" class="chart-box"></div>
-        </div>
-        <div class="col-md-4">
-            <div id="passGauge" class="chart-box"></div>
-        </div>
-        <div class="col-md-4">
-            <div id="failGauge" class="chart-box"></div>
-        </div>
-    </div>
-
-    <!-- ================= ROW 1 ANALYTICS ================= -->
-    <div class="row g-4 mb-5">
-        <div class="col-md-4">
-            <div id="upcomingByMonth" class="chart-box"></div>
-        </div>
-        <div class="col-md-4">
-            <div id="pastChart" class="chart-box"></div>
-        </div>
-        <div class="col-md-4">
-            <div id="freqChart" class="chart-box"></div>
-        </div>
-    </div>
-
-    <!-- ================= ROW 2 ANALYTICS ================= -->
-    <div class="row g-4 mb-5">
-        <div class="col-md-4">
-            <div id="statusDonut" class="chart-box"></div>
-        </div>
-        <div class="col-md-4">
-            <div id="tatChart" class="chart-box"></div>
-        </div>
-        <div class="col-md-4">
-            <div id="onTimeChart" class="chart-box"></div>
         </div>
     </div>
-
 </div>
 
-<!-- ================= HIGHCHARTS LOGIC ================= -->
 <script>
     Highcharts.setOptions({ credits: { enabled: false } });
 
-    // ---------- GAUGE ----------
-    function gauge(id, val, color, title) {
-        Highcharts.chart(id, {
-            chart: { type: 'solidgauge' },
-            title: { text: title },
-            pane: {
-                startAngle: -90,
-                endAngle: 90,
-                background: {
-                    innerRadius: '80%',
-                    outerRadius: '100%',
-                    shape: 'arc'
-                }
-            },
-            yAxis: {
-                min: 0,
-                max: 100,
-                stops: [ [ 1, color ] ],
-                labels: { enabled: false }
-            },
-            series: [ {
-                data: [ val ],
-                dataLabels: {
-                    format: '<span style="font-size:22px;font-weight:600">{y}%</span>'
-                }
-            } ]
-        });
-    }
-
-    gauge("complianceGauge", {{ compliance_percent }}, "#29335C", "Compliance");
-    gauge("passGauge", {{ pass_percent }}, "#A8C686", "PASS Rate");
-    gauge("failGauge", {{ fail_percent }}, "#E4572E", "FAIL Rate");
-
-    // ---------- UPCOMING ----------
-    Highcharts.chart('upcomingByMonth', {
-        chart: { type: 'column' },
-        title: { text: 'Upcoming Calibrations by Month' },
-        xAxis: {
-            title: { text: 'Month' },
-            categories: {{ upcoming_months| safe }}
-    },
-        yAxis: {
-        title: { text: 'Number of Instruments' },
-        allowDecimals: false
-    },
+    Highcharts.chart('donutChart', {
+        chart: { type: 'pie' },
+        title: { text: 'Current Month Result' },
+        plotOptions: { pie: { innerSize: '65%' } },
         series: [ {
-            name: 'Upcoming Calibrations',
-            data: {{ upcoming_counts| safe }},
-        color: '#669BBC'
-    } ]
+            data: [
+                { name: 'PASS', y: {{ donut.PASS |default:0}}, color: '#6E0E0A' },
+        { name: 'FAIL', y: {{ donut.FAIL |default:0}}, color: '#D74E09' },
+        { name: 'SERVICE', y: {{ donut.SERVICE |default:0}}, color: '#F2BB05' },
+        { name: 'STO', y: {{ donut.STO |default:0}}, color: '#F0F0C9' }
+    ]}]
 });
 
-
-    // ---------- PAST ----------
-    Highcharts.chart('pastChart', {
+    Highcharts.chart('scheduledChart', {
         chart: { type: 'column' },
-        title: { text: 'Past Calibrations by Month' },
-        xAxis: {
-            title: { text: 'Month' },
-            categories: {{ past_months| safe }}
-    },
-        yAxis: {
-        title: { text: 'Calibration Count' },
-        allowDecimals: false,
-        stackLabels: { enabled: true }
-    },
-        plotOptions: {
-        column: { stacking: 'normal' }
-    },
+        title: { text: '{{ year }} Scheduled' },
+        xAxis: { categories: {{ months| safe }} },
+        yAxis: { title: { text: 'Count' }, allowDecimals: false },
+        series: [ { name: 'Scheduled', data: {{ scheduled_series| safe }}, color: '#124E78' } ]
+});
+
+    Highcharts.chart('scheduledCompletedChart', {
+        chart: { type: 'column' },
+        title: { text: '{{ year }} Scheduled vs Completed' },
+        xAxis: { categories: {{ months| safe }} },
+        yAxis: { title: { text: 'Count' }, allowDecimals: false },
         series: [
-        {
-            name: 'PASS',
-            data: {{ pass_series| safe }},
-        color: '#A8C686'
-        },
-        {
-            name: 'FAIL',
-            data: {{ fail_series| safe }},
-        color: '#E4572E'
-        }
+        { name: 'Scheduled', data: {{ scheduled_series| safe }}, color: '#124E78' },
+        { name: 'Completed', data: {{ completed_series| safe }}, color: '#6E0E0A' }
     ]
 });
 
-
-    // ---------- FREQUENCY ----------
-    Highcharts.chart('freqChart', {
-        chart: { type: 'pie' },
-        title: { text: 'Equipment by Calibration Frequency' },
+    Highcharts.chart('currentStatusChart', {
+        chart: { type: 'column' },
+        title: { text: 'Current Month Status' },
+        xAxis: { categories: {{ current_status_labels| safe }} },
+        yAxis: { title: { text: 'Count' }, allowDecimals: false },
         series: [ {
-            name: 'Instrument Count',
             data: [
-                { name: 'Days', y: {{ freq_days }}, color: '#669BBC' },
-        { name: 'Months', y: {{ freq_months }}, color: '#A8C686' },
-        { name: 'Years', y: {{ freq_years }}, color: '#29335C' }
-        ]
-    }]
+                { y: {{ due_soon }}, color: '#F2BB05' },
+        { y: {{ overdue }}, color: '#D74E09' },
+        { y: {{ scheduled }}, color: '#124E78' },
+        { y: {{ pending }}, color: '#F0F0C9' },
+        { y: {{ completed }}, color: '#6E0E0A' },
+        { y:{{ approved }}, color:'#198754' }
+    ]}]
 });
-
-
-    // ---------- STATUS ----------
-    Highcharts.chart('statusDonut', {
-        chart: { type: 'pie' },
-        title: { text: 'Equipment by Calibration Status' },
-        plotOptions: {
-            pie: {
-                innerSize: '65%',
-                dataLabels: {
-                    format: '{point.name}: {point.y}'
-                }
-            }
-        },
-        series: [ {
-            name: 'Instrument Count',
-            data: [
-                { name: 'PASS', y: {{ pass_count }}, color: '#A8C686' },
-        { name: 'FAIL', y: {{ fail_count }}, color: '#E4572E' },
-        { name: 'STO', y: {{ sto_count }}, color: '#F3A712' }
-        ]
-    }]
-});
-
-
-    // ---------- TAT ----------
-    Highcharts.chart('tatChart', {
-        chart: { type: 'line' },
-        title: { text: 'Service Turn-Around Time' },
-        xAxis: {
-            title: { text: 'Month' },
-            categories: {{ tat_months| safe }}
-    },
-        yAxis: {
-        title: { text: 'Average Days' }
-    },
-        series: [ {
-            name: 'Turn-Around Time (Days)',
-            data: {{ tat_values| safe }},
-        color: '#F3A712'
-    } ]
-});
-
-
-    // ---------- ON TIME ----------
-    Highcharts.chart('onTimeChart', {
-        chart: { type: 'line' },
-        title: { text: 'On-Time Calibrations Trend' },
-        xAxis: {
-            title: { text: 'Month' },
-            categories: {{ ontime_months| safe }}
-    },
-        yAxis: {
-        title: { text: 'On-Time Calibration Count' },
-        allowDecimals: false
-    },
-        series: [ {
-            name: 'On-Time Calibrations',
-            data: {{ ontime_counts| safe }},
-        color: '#A8C686',
-        marker: { enabled: true }
-    } ]
-});
-
 </script>
 
 {% endblock %}

@@ -246,6 +246,7 @@
         z-index: 10;
     }
 </style>
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11 mt-5">
@@ -442,6 +443,12 @@
                                 <button id="nextYear" class="btn btn-outline-secondary btn-sm">&gt;</button>
                             </div>
                         </div>
+                        <div class="col-md-2">
+                            <label for="customerFilter" class="fw-bold">Customer :</label>
+                            <select id="customerFilter" class="form-control form-control-sm">
+                                <option value="">All Customers</option>
+                            </select>
+                        </div>
                         <div class="col-md-2 d-flex align-items-end gap-2">
                             <button id="filterBtn" class="btn btn-primary btn-sm">Filter</button>
                             <button id="clearBtn" class="btn btn-secondary btn-sm">Clear</button>
@@ -571,6 +578,40 @@
         ordering: true,
         order: [ [ 5, 'asc' ] ],
         columnDefs: [ { orderable: false, targets: -1 } ]
+    });
+
+    /* ===============================
+    CUSTOMER FILTER (UNIQUE)
+    =============================== */
+
+    function populateCustomerFilter() {
+        const customerSet = new Set();
+
+        table.rows().every(function () {
+            const data = this.data();
+
+            const customer = (data[3] || "")
+                .replace(/<[^>]*>/g, '')
+                .trim();
+
+            if (customer) customerSet.add(customer);
+        });
+
+        const customerFilter = $('#customerFilter');
+        customerFilter.empty();
+        customerFilter.append('<option value="">All Customers</option>');
+
+        [...customerSet].sort().forEach(c => {
+            customerFilter.append(`<option value="${c}">${c}</option>`);
+        });
+    }
+
+    // ✅ THIS WAS MISSING
+    populateCustomerFilter();
+
+    // ✅ KEEP DROPDOWN UPDATED
+    table.on('draw', function () {
+        populateCustomerFilter();
     });
 
     $('#recordCount').text("Total Records: " + table.rows().count());
@@ -925,6 +966,5 @@
     };
 
 </script>
-
 
 {% endblock %}

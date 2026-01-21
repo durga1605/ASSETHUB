@@ -24,7 +24,7 @@
                                     <th>Comments</th>
                                     <th>Certificate</th>
                                     <th>Master Details</th>
-                                    <th>Master Files</th>
+                                    <!-- <th>Master Files</th> -->
                                     <th>Next Calibration</th>
                                 </tr>
                             </thead>
@@ -49,11 +49,10 @@
                                         {% else %} - {% endif %}
                                     </td>
                                     <td>
-                                        {% with rec.master_details_list.all as details %}
-                                        {% if details %}
+                                        {% if rec.master_details_list.all %}
                                         <div style="max-height:120px; overflow-y:auto;">
                                             <ul class="mb-0 ps-3">
-                                                {% for d in details %}
+                                                {% for d in rec.master_details_list.all %}
                                                 <li>{{ d.detail }}</li>
                                                 {% endfor %}
                                             </ul>
@@ -61,9 +60,8 @@
                                         {% else %}
                                         -
                                         {% endif %}
-                                        {% endwith %}
                                     </td>
-                                    <td>
+                                    <!-- <td>
                                         {% with rec.master_files.all as files %}
                                         {% if files %}
                                         <div style="max-height:120px; overflow-y:auto;">
@@ -77,7 +75,7 @@
                                         -
                                         {% endif %}
                                         {% endwith %}
-                                    </td>
+                                    </td> -->
                                     <td>{{ rec.next_calibration_date }}</td>
                                 </tr>
                                 {% endfor %}

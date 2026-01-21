@@ -101,6 +101,11 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{% url 'calibrated_parts' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'calibrated_parts' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Completed List</span>
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{% url 'rejection_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'rejection_list' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Rejection List</span>
                                 </a>
@@ -193,7 +198,6 @@
                     </div>
                 </li>
                 {% endif %}
-
                 <!-- <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#toolmanagementMenu" aria-expanded="false" aria-controls="toolmanagementMenu">
                         <img src="{% static 'assets/img/nav/account-maintenance.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">

@@ -50,9 +50,9 @@
                                     <!-- <th>Purchase Date</th> -->
                                     <th>Last Calibration Date</th>
                                     <th>Calibration Frequency</th>
-                                    <th>Planned Calibration Date</th>
-                                    <th>Actual Calibration Date</th>
                                     <th>Next Calibration Date</th>
+                                    <!-- <th>Actual Calibration Date</th>
+                                    <th>Next Calibration Date</th> -->
                                     <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
@@ -80,15 +80,14 @@
                                     <td>{{ i.planned_calibration_date|date:"d-m-Y" }}</td>
 
                                     <!-- 3️⃣ Actual Calibration -->
-                                    <td>
+                                    <!-- <td>
                                         {% if i.actual_calibration_date %}
                                         {{ i.actual_calibration_date|date:"d-m-Y" }}
                                         {% else %}
                                         -
                                         {% endif %}
                                     </td>
-                                    <!-- 4️⃣ Next Calibration -->
-                                    <td>{{ i.next_calibration_date_view|date:"d-m-Y" }}</td>
+                                    <td>{{ i.next_calibration_date_view|date:"d-m-Y" }}</td> -->
 
                                     <!-- Status -->
                                     <td>

@@ -176,8 +176,8 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    if (finalFilesInput.files.length < 3) {
-      Swal.fire("Warning", "Upload at least 3 documents", "warning");
+    if (finalFilesInput.files.length < 1) {
+      Swal.fire("Warning", "Upload at least 1 document", "warning");
       return;
     }
 

@@ -1,0 +1,129 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/completed_parts.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white">
+                    <h5 class="mb-0">Calibrated Instruments</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="completed_parts" class="table table-bordered table-striped align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Instrument ID</th>
+                                    <th>Name</th>
+                                    <th>Calibration Date</th>
+                                    <th>Next Due</th>
+                                    <th>Status</th>
+                                    <th>Calibrated By</th>
+                                    <th>Location</th>
+                                    <th>Comments</th>
+                                    <th>Certificate</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for inst in instruments %}
+                                <tr>
+                                    <td class="fw-bold">{{ inst.instrument_id }}</td>
+                                    <td>{{ inst.name }}</td>
+                                    <td>{{ inst.last_date }}</td>
+                                    <td>{{ inst.last_next_due|default:"-" }}</td>
+
+                                    <td>
+                                        {% if inst.last_status == "PASS" %}
+                                        <span class="badge bg-success">PASS</span>
+                                        {% else %}
+                                        <span class="badge bg-warning text-dark">SERVICE</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ inst.last_by|default:"-" }}</td>
+                                    <td>{{ inst.last_location|default:"-" }}</td>
+                                    <td>{{ inst.last_comments|default:"-" }}</td>
+
+                                    <td>
+                                        {% if inst.last_certificate %}
+                                        <a href="{{ inst.last_certificate.url }}" target="_blank">View</a>
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if not inst.is_approved %}
+                                        <form method="post" action="{% url 'approve_calibration' inst.last_record_id %}" class="approve-form">
+                                            {% csrf_token %}
+                                            <button type="button" class="btn btn-sm btn-success approve-btn" data-instrument="{{ inst.instrument_id }}">
+                                                Approve
+                                            </button>
+                                        </form>
+                                        {% else %}
+                                        <span class="badge bg-success" title="Approved on {{ inst.approved_at }}">
+                                            Approved by {{ inst.approved_by }}
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="10" class="text-center text-muted">
+                                        No calibrated instruments found
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        document.querySelectorAll(".approve-btn").forEach(function (btn) {
+
+            btn.addEventListener("click", function () {
+
+                const form = btn.closest(".approve-form");
+                const instrument = btn.dataset.instrument;
+
+                Swal.fire({
+                    title: "Approve Calibration?",
+                    text: `Are you sure you want to approve instrument ${instrument}?`,
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonColor: "#198754",
+                    cancelButtonColor: "#dc3545",
+                    confirmButtonText: "Yes, Approve",
+                    cancelButtonText: "Cancel"
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+
+            });
+
+        });
+        $(document).ready(function () {
+            $("#completed_parts").DataTable();
+        });
+
+    });
+</script>
+
+{% endblock %}

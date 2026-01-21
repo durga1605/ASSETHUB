@@ -33,6 +33,50 @@ document.addEventListener("DOMContentLoaded", function () {
   //   dateFormat: "Y-m-d",
   //   allowInput: true,
   // });
+  $(document).ready(function () {
+    const freqInput = $('input[name="frequency"]');
+    const unitSelect = $("#calibration_unit");
+
+    function validateFrequency() {
+      const freq = Number(freqInput.val());
+      const unit = unitSelect.val()?.toLowerCase().trim();
+
+      if (!freq || freq <= 0) return;
+
+      if (unit === "days" && freq > 365) {
+        Swal.fire({
+          icon: "warning",
+          title: "Invalid Frequency",
+          text: "For DAYS, maximum allowed value is 365.",
+          confirmButtonText: "OK",
+        });
+        freqInput.val(365);
+      }
+
+      if (unit === "months" && freq > 12) {
+        Swal.fire({
+          icon: "warning",
+          title: "Invalid Frequency",
+          text: "For MONTHS, maximum allowed value is 12.",
+          confirmButtonText: "OK",
+        });
+        freqInput.val(12);
+      }
+
+      if (unit === "years" && freq > 1) {
+        Swal.fire({
+          icon: "warning",
+          title: "Invalid Frequency",
+          text: "For YEARS, maximum allowed value is 1.",
+          confirmButtonText: "OK",
+        });
+        freqInput.val(1);
+      }
+    }
+
+    freqInput.on("input", validateFrequency);
+    unitSelect.on("change", validateFrequency);
+  });
 
   // Submit confirmation
   const form = document.getElementById("assetForm");
@@ -53,36 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   }
-});
-
-$(document).ready(function () {
   $('#assetForm input[type="text"]').on("input", function () {
     this.value = this.value.toUpperCase();
   });
-});
-
-$(document).ready(function () {
-  const freqInput = $('input[name="frequency"]');
-  const unitSelect = $("#calibration_unit");
-
-  function validateFrequency() {
-    const freq = parseInt(freqInput.val(), 10);
-    const unit = unitSelect.val();
-
-    if (!freq || freq <= 0) return;
-
-    if ((unit === "months" || unit === "years") && freq > 1) {
-      Swal.fire({
-        icon: "warning",
-        title: "Invalid Frequency",
-        text: `For ${unit.toUpperCase()}, maximum allowed value is 1.`,
-        confirmButtonText: "OK",
-      });
-
-      freqInput.val(1); // auto-correct
-    }
-  }
-
-  freqInput.on("input", validateFrequency);
-  unitSelect.on("change", validateFrequency);
 });
