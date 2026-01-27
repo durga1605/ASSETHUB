@@ -8,7 +8,7 @@
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded Background text-white">
-                    <h5 class="mb-0">STO Calibration List</h5>
+                    <h5 class="mb-0">Instruments Under STO</h5>
                 </div>
 
                 <div class="card-body">
@@ -18,7 +18,8 @@
                                 <tr>
                                     <th>Instrument ID</th>
                                     <th>Instrument Name</th>
-                                    <th>Calibration Date</th>
+                                    <th>Date</th>
+                                    <th>STO</th>
                                     <th>Location</th>
                                     <th>Comments</th>
                                     <th>Certificate</th>
@@ -30,6 +31,11 @@
                                     <td>{{ rec.instrument.instrument_id }}</td>
                                     <td>{{ rec.instrument.name }}</td>
                                     <td>{{ rec.date|date:"d-m-Y" }}</td>
+                                    <td>
+                                        <span class="badge bg-info">
+                                            {{ rec.status }}
+                                        </span>
+                                    </td>
                                     <td>{{ rec.calibration_location }}</td>
                                     <td>{{ rec.comments }}</td>
                                     <td>

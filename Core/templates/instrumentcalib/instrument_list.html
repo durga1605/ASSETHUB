@@ -10,7 +10,7 @@
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background ">
                     <h5 class="mb-0">Instruments</h5>
-                    <a href="{% url 'add_instrument' %}" class="btn btn-sm btn-light fw-bold">Add New</a>
+                    <a href="{% url 'calibration_dashboard' %}" class="btn btn-sm btn-light fw-bold">Back</a>
                 </div>
 
                 <div class="card-body">
@@ -53,6 +53,7 @@
                                     <th>Next Calibration Date</th>
                                     <!-- <th>Actual Calibration Date</th>
                                     <th>Next Calibration Date</th> -->
+                                    <th>Procedure File</th>
                                     <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
@@ -88,6 +89,16 @@
                                         {% endif %}
                                     </td>
                                     <td>{{ i.next_calibration_date_view|date:"d-m-Y" }}</td> -->
+                                    <!-- Procedure File -->
+                                    <td class="text-center">
+                                        {% if i.procedure_file %}
+                                        <a href="{{ i.procedure_file.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            View
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
 
                                     <!-- Status -->
                                     <td>
@@ -122,5 +133,26 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/instrumentcalib/instrument_list.js' %}"></script>
+<script>
+    $(document).ready(function () {
+
+        const table = $("#instrumentTable").DataTable();
+
+        // 🔍 Read URL param
+        const params = new URLSearchParams(window.location.search);
+        const status = params.get("status");
+
+        if (status) {
+            $("#status_filter").val(status);
+
+            // Apply filter to Status column (index = 6)
+            table.column(6).search(status).draw();
+
+            $("#recordCount").text(
+                "Total Records : " + table.rows({ search: "applied" }).count()
+            );
+        }
+    });
+</script>
 
 {% endblock body %}

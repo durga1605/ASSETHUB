@@ -20,7 +20,7 @@
                                 <input type="text" name="machine_name" class="form-control" placeholder="Enter Machine Name" style="text-transform: uppercase;" required>
                             </div>
                             <div class="col-md-4 align-self-center">
-                                <input type="text" name="machine_id" class="form-control" placeholder="Enter Machine ID" style="text-transform: uppercase;">
+                                <input type="text" name="machine_unique_id" class="form-control" placeholder="Enter Machine ID" style="text-transform: uppercase;">
                             </div>
                             <div class="col-md-4 align-self-center">
                                 <input type="date" autocomplete="off" class="form-control" placeholder="Select Installation Date" name="installation_date">
@@ -90,6 +90,7 @@
         </div>
     </div>
 </div>
+
 <script>
     const MACHINE_MASTER_LIST_URL = "{% url 'machine_master_list' %}";
 </script>
@@ -97,6 +98,27 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/mbd_machine/dynamic_fields.js' %}"></script>
 <script src="{% static 'assets/js/plugin/slimselect/slimselectt.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script>
+    document.getElementById("machineForm").addEventListener("submit", function () {
 
+        // Disable submit button
+        const submitBtn = document.getElementById("submitBtn");
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Submitting...";
+
+        // SweetAlert loader
+        Swal.fire({
+            title: "Uploading Documents",
+            text: "Please wait while we process the machine details and files.",
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+    });
+</script>
 {% endblock body %}

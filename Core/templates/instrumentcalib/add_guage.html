@@ -1,0 +1,232 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Add Gauge</h5>
+                    <a href="{% url 'add_instrument' %}" class="btn btn-sm btn-light fw-bold">Back</a>
+
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <div class=" form-group mb-3">
+                            <label class="fw-bolder">
+                                Gauge Name <span class="text-danger">*</span>
+                            </label>
+                            <div id="gaugeWrapper">
+
+                                <!-- ✅ FIRST ROW -->
+                                <div class="input-group mb-2 gauge-row">
+                                    <input type="text" name="gauge_name[]" class="form-control" placeholder="ENTER GUAGE NAME" autocomplete="off" required>
+
+                                    <button type="button" class="btn btn-sm add-gauge">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Procedure File
+                                    </label>
+                                    <input type="file" name="procedure_file" class="form-control" accept=".pdf,.doc,.docx,.xlsx">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- <div class="form-group mb-3">
+                            <label class="fw-bolder">
+                                Location <span class="text-danger">*</span>
+                            </label>
+                            <select name="location" class="form-select" required>
+                                <option value="">-- Select Location --</option>
+                                {% for loc in locations %}
+                                <option value="{{ loc.id }}">
+                                    {{ loc.location_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div> -->
+
+                        <div class="d-flex justify-content-center gap-2 mt-4">
+                            <button type="submit" class="btn addguage">Save</button>
+                            <button type="reset" class="btn btn-danger">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Guage List</h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="gaugeTable" class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Gauge Name</th>
+                                    <th>Procedure</th>
+                                    <th style="width:140px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for g in gauges %}
+                                <tr data-id="{{ g.id }}">
+                                    <td>{{ forloop.counter }}</td>
+                                    <td class="gauge-name">{{ g.gauge_name }}</td>
+                                    <td class="text-center">
+                                        {% if g.procedure_file %}
+                                        <a href="{{ g.procedure_file.url }}" target="_blank" class="btn btn-sm btn-warning">
+                                            View
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-primary edit-gauge">Edit</button>
+                                        <button class="btn btn-sm btn-danger delete-gauge">Delete</button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const gaugeWrapper = document.getElementById("gaugeWrapper");
+
+        // ➕ ADD & ❌ REMOVE
+        gaugeWrapper.addEventListener("click", function (e) {
+
+            if (e.target.closest(".add-gauge")) {
+                const row = document.createElement("div");
+                row.className = "input-group mb-2 gauge-row";
+                row.innerHTML = `
+                <input type="text"
+                       name="gauge_name[]"
+                       class="form-control"
+                       placeholder="ENTER GAUGE NAME"
+                       autocomplete="off"
+                       required>
+
+                <button type="button"
+                        class="btn btn-sm btn-danger remove-gauge">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+                gaugeWrapper.appendChild(row);
+            }
+
+            if (e.target.closest(".remove-gauge")) {
+                e.target.closest(".gauge-row").remove();
+            }
+        });
+
+        // 🔠 FORCE UPPERCASE (ALL GAUGE INPUTS)
+        document.addEventListener("input", function (e) {
+            if (e.target.name === "gauge_name[]") {
+                e.target.value = e.target.value.toUpperCase();
+            }
+        });
+
+        // 🟡 SWEETALERT CONFIRM
+        document.querySelector("form").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            Swal.fire({
+                title: "Save Gauge?",
+                text: "Do you want to save the gauge(s)?",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "Yes, Save",
+                cancelButtonText: "Cancel",
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.submit();
+                }
+            });
+        });
+    });
+    $(document).ready(function () {
+
+        $("#gaugeTable").DataTable();
+
+        // ✏️ EDIT GAUGE
+        $(document).on("click", ".edit-gauge", function () {
+            const row = $(this).closest("tr");
+            const id = row.data("id");
+            const oldName = row.find(".gauge-name").text();
+
+            Swal.fire({
+                title: "Edit Gauge",
+                input: "text",
+                inputValue: oldName,
+                showCancelButton: true,
+                confirmButtonText: "Update",
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    $.post(`/gauge/edit/${id}/`, {
+                        gauge_name: result.value,
+                        csrfmiddlewaretoken: "{{ csrf_token }}"
+                    }).done(() => {
+                        row.find(".gauge-name").text(result.value.toUpperCase());
+                        Swal.fire("Updated!", "Gauge updated", "success");
+                    }).fail(res => {
+                        Swal.fire("Error", res.responseJSON.error, "error");
+                    });
+                }
+            });
+        });
+
+        // 🗑️ DELETE GAUGE
+        $(document).on("click", ".delete-gauge", function () {
+            const row = $(this).closest("tr");
+            const id = row.data("id");
+
+            Swal.fire({
+                title: "Delete Gauge?",
+                text: "This action cannot be undone",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Yes, Delete",
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post(`/gauge/delete/${id}/`, {
+                        csrfmiddlewaretoken: "{{ csrf_token }}"
+                    }).done(() => {
+                        row.remove();
+                        Swal.fire("Deleted!", "Gauge removed", "success");
+                    });
+                }
+            });
+        });
+
+    });
+</script>
+
+
+{% endblock %}

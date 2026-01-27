@@ -1,0 +1,200 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-4">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Username Master</h5>
+                    <a href="{% url 'add_instrument' %}" class="btn btn-sm btn-light fw-bold ">Back</a>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" id="usernameForm">
+                        {% csrf_token %}
+
+                        <div class="form-group mb-3">
+                            <label class="fw-bolder">
+                                Username <span class="text-danger">*</span>
+                            </label>
+
+                            <div id="usernameWrapper">
+                                <!-- First row -->
+                                <div class="input-group mb-2 username-row">
+                                    <input type="text" name="username[]" class="form-control" placeholder="ENTER USERNAME" required>
+
+                                    <button type="button" class="btn btn-sm add-username">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2 mt-4">
+                            <button type="submit" class="btn">
+                                Save
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Location List</h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="usernameTable" class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Username</th>
+                                    <th style="width:130px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for u in usernames %}
+                                <tr data-id="{{ u.id }}">
+                                    <td>{{ forloop.counter }}</td>
+                                    <td class="username-text">{{ u.username }}</td>
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-primary edit-username">Edit</button>
+                                        <button class="btn btn-sm btn-danger delete-username">Delete</button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+
+<script>
+    document.addEventListener("click", function (e) {
+        if (e.target.closest(".add-username")) {
+            const wrapper = document.getElementById("usernameWrapper");
+
+            const row = document.createElement("div");
+            row.className = "input-group mb-2 username-row";
+            row.innerHTML = `
+            <input type="text" name="username[]" class="form-control" placeholder="ENTER USERNAME" required>
+            <button type="button" class="btn btn-sm btn-danger remove-username">
+                <i class="fas fa-minus"></i>
+            </button>
+        `;
+            wrapper.appendChild(row);
+        }
+
+        if (e.target.closest(".remove-username")) {
+            e.target.closest(".username-row").remove();
+        }
+    });
+    document.getElementById("usernameForm").addEventListener("submit", function (e) {
+        e.preventDefault(); // stop normal submit
+
+        const inputs = document.querySelectorAll('input[name="username[]"]');
+        let hasValue = false;
+
+        inputs.forEach(input => {
+            if (input.value.trim() !== "") {
+                hasValue = true;
+            }
+        });
+
+        if (!hasValue) {
+            Swal.fire({
+                icon: "warning",
+                title: "No Username",
+                text: "Please enter at least one username.",
+            });
+            return;
+        }
+
+        Swal.fire({
+            title: "Save Username(s)?",
+            text: "Do you want to save the entered username(s)?",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Yes, Save",
+            cancelButtonText: "Cancel",
+            confirmButtonColor: "#0d6efd",
+            cancelButtonColor: "#6c757d",
+        }).then((result) => {
+            if (result.isConfirmed) {
+                e.target.submit(); // submit form
+            }
+        });
+    });
+    $(document).ready(function () {
+
+        $("#usernameTable").DataTable();
+
+        // ✏️ EDIT USERNAME
+        $(document).on("click", ".edit-username", function () {
+            const row = $(this).closest("tr");
+            const id = row.data("id");
+            const oldName = row.find(".username-text").text();
+
+            Swal.fire({
+                title: "Edit Username",
+                input: "text",
+                inputValue: oldName,
+                showCancelButton: true,
+                confirmButtonText: "Update",
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    $.post(`/username/edit/${id}/`, {
+                        username: result.value,
+                        csrfmiddlewaretoken: "{{ csrf_token }}"
+                    }).done(() => {
+                        row.find(".username-text").text(result.value);
+                        Swal.fire("Updated!", "Username updated", "success");
+                    }).fail(res => {
+                        Swal.fire("Error", res.responseJSON.error, "error");
+                    });
+                }
+            });
+        });
+
+        // 🗑️ DELETE USERNAME
+        $(document).on("click", ".delete-username", function () {
+            const row = $(this).closest("tr");
+            const id = row.data("id");
+
+            Swal.fire({
+                title: "Delete Username?",
+                text: "This action cannot be undone",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Yes, Delete",
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post(`/username/delete/${id}/`, {
+                        csrfmiddlewaretoken: "{{ csrf_token }}"
+                    }).done(() => {
+                        row.remove();
+                        Swal.fire("Deleted!", "Username removed", "success");
+                    });
+                }
+            });
+        });
+
+    });
+</script>
+
+{% endblock %}

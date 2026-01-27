@@ -23,27 +23,27 @@
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Instrument Name</label>
-                                <input type="text" name="name" class="form-control" value="{{ instrument.name }}" required>
+                                <input type="text" name="name" class="form-control" value="{{ instrument.name }}" readonly required>
                             </div>
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Instrument ID</label>
-                                <input type="text" name="instrument_id" class="form-control" value="{{ instrument.instrument_id }}" required>
+                                <input type="text" name="instrument_id" class="form-control" value="{{ instrument.instrument_id }}" readonly required>
                             </div>
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Part Number</label>
-                                <input type="text" name="part_number" class="form-control" value="{{ instrument.part_number }}">
+                                <input type="text" name="part_number" class="form-control" value="{{ instrument.part_number }}" readonly>
                             </div>
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Purchase Date</label>
-                                <input type="text" name="purchase_date" id="purchase_date" class="form-control" value="{{ instrument.purchase_date|date:'Y-m-d' }}" required>
+                                <input type="text" name="purchase_date" id="purchase_date" class="form-control" value="{{ instrument.purchase_date|date:'Y-m-d' }}" readonly required>
                             </div>
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Calibration Date</label>
-                                <input type="text" name="calibration_date" id="calibration_date" class="form-control" value="{{ instrument.calibration_date|date:'Y-m-d' }}" required>
+                                <input type="text" name="calibration_date" id="calibration_date" class="form-control" value="{{ instrument.calibration_date|date:'Y-m-d' }}" readonly required>
                             </div>
 
                             <div class="col-md-3">
@@ -61,7 +61,14 @@
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Issued Location</label>
-                                <input type="text" name="issued_location" class="form-control" value="{{ instrument.issued_location }}">
+                                <select name="issued_location" class="form-select" required>
+                                    <option value="">-- Select Location --</option>
+                                    {% for loc in locations %}
+                                    <option value="{{ loc.location_name }}">
+                                        {{ loc.location_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
                             </div>
 
                         </div>

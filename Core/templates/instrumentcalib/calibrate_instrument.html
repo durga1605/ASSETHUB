@@ -18,16 +18,31 @@
                         {% csrf_token %}
 
                         <div class="row g-3">
+
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Calibrated By <span class="required-star">*</span></label>
-                                    <input type="text" name="calibrated_by" class="form-control" placeholder="Enter name" autocomplete="off" required>
+                                    <select name="calibrated_by" class="form-select" required>
+                                        <option value="">-- Select Names --</option>
+                                        {% for name in username %}
+                                        <option value="{{ name.username }}">
+                                            {{ name.username }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Location <span class="required-star">*</span></label>
-                                    <input type="text" name="location" class="form-control" placeholder="Enter location" autocomplete="off" required>
+                                    <label class="form-label fw-bolder">Issued Location <span class="required-star">*</span></label>
+                                    <select name="location" class="form-select" required>
+                                        <option value="">-- Select Location --</option>
+                                        {% for loc in locations %}
+                                        <option value="{{ loc.location_name }}">
+                                            {{ loc.location_name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
                                 </div>
                             </div>
                             <div class="col-md-3">
@@ -48,6 +63,20 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="col-md-3 d-none" id="reactionPlanWrapper">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Reaction Plan <span class="required-star">*</span>
+                                    </label>
+                                    <select name="reaction_plan" id="reaction_plan" class="form-select">
+                                        <option value="">-- Select Reaction Plan --</option>
+                                        <option value="ALTERNATIVE">Alternative</option>
+                                        <option value="SENT_FOR_SERVICE">Sent for service</option>
+                                        <option value="REPLACEMENT">Replacement / Re-Purchase</option>
+                                    </select>
+                                </div>
+                            </div>
+
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Comments <span class="required-star">*</span></label>
@@ -110,4 +139,23 @@
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/instrumentcalib/calibrate_instrument.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        const statusSelect = $('select[name="status"]');
+        const reactionWrapper = $('#reactionPlanWrapper');
+        const reactionSelect = $('#reaction_plan');
+
+        function toggleReactionPlan() {
+            if (statusSelect.val() === 'FAIL') {
+                reactionWrapper.removeClass('d-none');
+                reactionSelect.prop('required', true);
+            } else {
+                reactionWrapper.addClass('d-none');
+                reactionSelect.prop('required', false).val('');
+            }
+        }
+
+        statusSelect.on('change', toggleReactionPlan);
+    });
+</script>
 {% endblock body %}

@@ -14,16 +14,34 @@
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">Add Instrument</h5>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'add_location' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Location
+                        </a>
+                        <a href="{% url 'add_gauge' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Gauge
+                        </a>
+                        <a href="{% url 'add_username' %}" class="btn btn-sm btn-light fw-bold">
+                            Add User
+                        </a>
+                    </div>
                 </div>
                 <div class="card-body">
-                    <form method="POST" id="assetForm">
+                    <form method="POST" id="assetForm" enctype="multipart/form-data">
                         {% csrf_token %}
 
                         <div class="row g-3 align-items-end">
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Instrument Name</label>
-                                    <input type="text" autocomplete="off" name="name" class="form-control" placeholder="Enter Instrument Name" required>
+                                    <select name="name" class="form-select" required>
+                                        <option value="">-- Select Gauge --</option>
+                                        {% for g in gauges %}
+                                        <option value="{{ g.gauge_name }}">
+                                            {{ g.gauge_name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
                                 </div>
                             </div>
                             <div class="col-md-3">
@@ -66,9 +84,17 @@
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Issued Location</label>
-                                    <input type="text" autocomplete="off" name="issued_location" class="form-control" placeholder="Enter Issued Location">
+                                    <select name="issued_location" class="form-select" required>
+                                        <option value="">-- Select Location --</option>
+                                        {% for loc in locations %}
+                                        <option value="{{ loc.location_name }}">
+                                            {{ loc.location_name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
                                 </div>
                             </div>
+
                         </div>
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">

@@ -32,27 +32,37 @@
                             <thead>
                                 <tr>
                                     <th>Instrument</th>
+                                    <th>Instrument Name</th>
                                     <th>Date</th>
+                                    <th>Status</th>
                                     <th>Reason</th>
                                     <th>Certificate</th>
+                                    <th>Reaction Plan</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for r in rejected %}
                                 <tr>
                                     <td>{{ r.instrument.instrument_id }}</td>
+                                    <td>{{ r.instrument.name }}</td>
                                     <td>{{ r.date|date:"d-m-Y" }}</td>
                                     <td>
-                                        <span class="badge" style="background-color: {{ r.badge_color }};">
+                                        <span class="badge bg-danger">
                                             {{ r.status }}
                                         </span>
                                     </td>
+                                    <td>{{ r.comments }}</td>
                                     <td>
                                         {% if r.certificate %}
                                         <a href="{{ r.certificate.url }}" target="_blank">Download</a>
                                         {% else %}
                                         -
                                         {% endif %}
+                                    </td>
+                                    <td>{{r.reaction_plan}}</td>
+                                    <td class="d-flex gap-2">
+                                        <a href="{% url 'instrument_history' r.instrument.id %}" class="btn btn-sm btn-dark">History</a>
                                     </td>
                                 </tr>
                                 {% endfor %}

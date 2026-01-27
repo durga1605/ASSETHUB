@@ -6,7 +6,6 @@ from django.urls import path
 
 from Core.views.API.api import (
     GetCollectionIdByMachine,
-    GetCollectionIdByMachineMaster,
     MachineUploadedFilesAPI,
 )
 
@@ -39,11 +38,11 @@ API_URLPATTERNS = [
         MachineUploadedFilesAPI.as_view(),
         name="machine-uploaded-files",
     ),
-    path(
-        "api/get-collection-id-by-machine-master/",
-        GetCollectionIdByMachineMaster.as_view(),
-        name="get_collection_id_by_machine_master",
-    ),
+    # path(
+    #     "api/get-collection-id-by-machine-master/",
+    #     GetCollectionIdByMachineMaster.as_view(),
+    #     name="get_collection_id_by_machine_master",
+    # ),
 ]
 
 urlpatterns = [
@@ -289,6 +288,24 @@ urlpatterns = [
         name="approve_calibration",
     ),
     path("sto-list/", instcalib.sto_list, name="sto_list"),
+    path(
+        "instrument/service/",
+        instcalib.service_instrument_list,
+        name="service_instrument_list",
+    ),
+    path("masters/location/add/", instcalib.add_location, name="add_location"),
+    path("location/edit/<uuid:pk>/", instcalib.edit_location, name="edit_location"),
+    path(
+        "location/delete/<uuid:pk>/", instcalib.delete_location, name="delete_location"
+    ),
+    path("masters/gauge/add/", instcalib.add_gauge, name="add_gauge"),
+    path("gauge/edit/<uuid:pk>/", instcalib.edit_gauge, name="edit_gauge"),
+    path("gauge/delete/<uuid:pk>/", instcalib.delete_gauge, name="delete_gauge"),
+    path("add-username/", instcalib.add_username, name="add_username"),
+    path("username/edit/<uuid:pk>/", instcalib.edit_username, name="edit_username"),
+    path(
+        "username/delete/<uuid:pk>/", instcalib.delete_username, name="delete_username"
+    ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),
     path("editpart/<uuid:part_id>/", fmea.edit_part, name="fmea_edit_part"),

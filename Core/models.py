@@ -612,6 +612,7 @@ class Instrument(models.Model):
     calibration_frequency = models.PositiveIntegerField(
         help_text="Enter frequency value"
     )
+
     calibration_unit = models.CharField(
         max_length=10,
         choices=[("days", "Days"), ("months", "Months"), ("years", "Years")],
@@ -673,6 +674,7 @@ class CalibrationRecord(models.Model):
     status = models.CharField(
         max_length=10, choices=STATUS_CHOICES, null=True, default=True
     )
+    reaction_plan = models.CharField(max_length=50, null=True, blank=True)
     comments = models.TextField(blank=True, null=True)
     date = models.DateField(default=timezone.now)
     next_calibration_date = models.DateField(blank=True, null=True)
@@ -739,6 +741,57 @@ class CalibrationMasterFile(models.Model):
 
     def __str__(self):
         return self.file.name
+
+
+class LocationMaster(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
+    location_name = models.CharField(max_length=200, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.location_name
+
+
+class GaugeMaster(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
+    gauge_name = models.CharField(max_length=200, unique=True)
+    location = models.ForeignKey(
+        LocationMaster,
+        on_delete=models.PROTECT,
+        related_name="gauges",
+        default=True,
+        null=True,  # 👈 TEMPORARY
+        blank=True,  # 👈 TEMPORARY
+    )
+    procedure_file = models.FileField(
+        upload_to="procedure_files/", null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        if self.gauge_name:
+            self.gauge_name = self.gauge_name.upper()
+        return self.gauge_name
+
+    def __str__(self):
+        return self.gauge_name
+
+
+class UserNameMaster(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    username = models.CharField(max_length=150, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        if self.username:
+            self.username = self.username.upper()
+        return self.username
+
+    def __str__(self):
+        return self.username
 
 
 class FMEAPart(models.Model):

@@ -5,15 +5,6 @@
 <script src="https://code.highcharts.com/highcharts.js"></script>
 
 <style>
-    :root {
-        --primary: #124E78;
-        --neutral: #F0F0C9;
-        --warning: #F2BB05;
-        --danger: #D74E09;
-        --success: #6E0E0A;
-        --green: #198754;
-    }
-
     .card {
         border-radius: 12px;
         border: none;
@@ -23,120 +14,401 @@
     .chart-box {
         height: 320px;
     }
+    /* KPI GRID */
+    .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 1rem;
+    }
+
+    /* BASE KPI CARD */
+    .kpi-card {
+        border-radius: 14px;
+        color: #fff;
+        text-align: center;
+        padding: 1rem;
+        font-weight: 600;
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        transition: all 0.25s ease-in-out;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* NUMBER STYLE */
+    .kpi-card h3 {
+        margin: 0;
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    /* COLORS */
+    .kpi-total { background: #124E78; }
+    .kpi-due { background: #F2BB05; color: #000; }
+    .kpi-overdue { background: #D74E09; }
+    .kpi-scheduled { background: #0d6efd; }
+    .kpi-completed { background: #6E0E0A; }
+    .kpi-approved { background: #198754; }
+    .kpi-fail { background: #b02a37; }
+    .kpi-service { background: #ffc107; color: #000; }
+    .kpi-sto { background: #328ba7; color: #000; }
+
+    /* ✨ HOVER EFFECT */
+    .kpi-card:hover {
+        transform: translateY(-6px) scale(1.02);
+        box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+    }
+
+    /* Glow highlight */
+    .kpi-card::before {
+        content: "";
+        position: absolute;
+        top: -100%;
+        left: -100%;
+        width: 200%;
+        height: 200%;
+        background: rgba(255,255,255,0.12);
+        transform: rotate(25deg);
+        transition: 0.5s;
+    }
+
+    .kpi-card:hover::before {
+        top: -50%;
+        left: -50%;
+    }
+
 </style>
 
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11 mt-5">
+            <div class="kpi-row mb-4">
 
-            <!-- ================= KPI ================= -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-2">
-                    <div class="card p-3 text-center text-white" style="background:var(--primary)">TOTAL<h3>{{ total_instruments }}</h3>
-                    </div>
+                <div class="kpi-card kpi-total">
+                    TOTAL
+                    <h3>{{ total_instruments }}</h3>
                 </div>
-                <div class="col-md-2">
-                    <div class="card p-3 text-center" style="background:var(--warning)">DUE SOON<h3>{{ due_soon }}</h3>
-                    </div>
+
+                <div class="kpi-card kpi-due" data-status="DUE SOON">
+                    DUE SOON
+                    <h3>{{ due_soon }}</h3>
                 </div>
-                <div class="col-md-2">
-                    <div class="card p-3 text-center text-white" style="background:var(--danger)">OVERDUE<h3>{{ overdue }}</h3>
-                    </div>
+
+                <div class="kpi-card kpi-overdue" data-status="OVERDUE">
+                    OVERDUE
+                    <h3>{{ overdue }}</h3>
                 </div>
-                <div class="col-md-2">
-                    <div class="card p-3 text-center text-white" style="background:var(--primary)">SCHEDULED<h3>{{ scheduled }}</h3>
-                    </div>
+
+                <div class="kpi-card kpi-scheduled" data-status="SCHEDULED">
+                    SCHEDULED
+                    <h3>{{ scheduled }}</h3>
                 </div>
-                {% comment %} <div class="col-md-2">
-                    <div class="card p-3 text-center" style="background:var(--neutral)">PENDING<h3>{{ pending }}</h3>
-                    </div>
-                </div> {% endcomment %}
-                <div class="col-md-2">
-                    <div class="card p-3 text-center text-white" style="background:var(--success)">COMPLETED<h3>{{ completed }}</h3>
-                    </div>
+
+                <div class="kpi-card kpi-completed"
+                    data-link="{% url 'calibrated_parts' %}">
+                    COMPLETED
+                    <h3>{{ completed }}</h3>
                 </div>
-                <div class="col-md-2">
-                    <div class="card p-3 text-center text-white" style="background:var(--green)">
-                        APPROVED
-                        <h3>{{ approved }}</h3>
-                    </div>
+
+                <div class="kpi-card kpi-approved">
+                    APPROVED
+                    <h3>{{ approved }}</h3>
                 </div>
+
+                <div class="kpi-card kpi-fail"
+                    data-link="{% url 'rejection_list' %}">
+                    FAIL
+                    <h3>{{ fail_count }}</h3>
+                </div>
+
+                <div class="kpi-card kpi-service"
+                    data-link="{% url 'service_instrument_list' %}">
+                    SERVICE
+                    <h3>{{ service_count }}</h3>
+                </div>
+
+                <div class="kpi-card kpi-sto"
+                    data-link="{% url 'sto_list' %}">
+                    STO
+                    <h3>{{ sto_count }}</h3>
+                </div>
+
 
             </div>
-
-            <!-- ================= DONUT + BAR ================= -->
             <div class="row g-4 mb-4">
                 <div class="col-md-4">
                     <div id="donutChart" class="chart-box"></div>
                 </div>
-                <div class="col-md-8">
-                    <div id="scheduledChart" class="chart-box"></div>
+                <div class="col-md-4">
+                    <div id="gaugeDonutChart" class="chart-box"></div>
+                </div>
+                <div class="col-md-4">
+                    <div id="locationDonutChart" class="chart-box"></div>
                 </div>
             </div>
-
-            <div class="row g-4">
+            <!-- ================= DONUT + BAR ================= -->
+            <div class="row g-4 mb-4">
                 <div class="col-md-6">
-                    <div id="scheduledCompletedChart" class="chart-box"></div>
+                    <div id="scheduledChart" class="chart-box"></div>
                 </div>
                 <div class="col-md-6">
                     <div id="currentStatusChart" class="chart-box"></div>
                 </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-12">
+                    <div id="scheduledCompletedChart" class="chart-box"></div>
+                </div>
+
             </div>
 
         </div>
     </div>
 </div>
 
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
 <script>
     Highcharts.setOptions({ credits: { enabled: false } });
+    const donutColors = [
+        '#124E78', // blue
+        '#0d6efd', // scheduled blue
+        '#198754', // green
+        '#F2BB05', // yellow
+        '#D74E09', // orange-red
+        '#b02a37', // fail red
+        '#6E0E0A', // maroon
+        '#ffc107', // service yellow
+        '#328ba7'  // teal
+    ];
+    const axisBold = {
+        style: {
+            fontWeight: 'bold',
+            fontSize: '12px',
+            color: '#000'
+        }
+    };
+    const barValueLabels = {
+        enabled: true,
+        formatter: function () {
+            return this.y > 0 ? this.y : null; // ❌ hide 0
+        },
+        style: {
+            fontWeight: 'bold',
+            fontSize: '11px',
+            color: '#000'
+        }
+    };
+    const scheduledTotal = {{ scheduled_series|safe }}.reduce(
+        (sum, val) => sum + val,
+        0
+    );
+
 
     Highcharts.chart('donutChart', {
         chart: { type: 'pie' },
         title: { text: 'Current Month Result' },
-        plotOptions: { pie: { innerSize: '65%' } },
-        series: [ {
+        plotOptions: {
+            pie: {
+                innerSize: '65%',
+                dataLabels: {
+                    enabled: true,
+                    formatter: function () {
+                        return this.y > 0
+                            ? `<b>${this.point.name}</b><br>${this.y}`
+                            : null;   // ❌ hide 0
+                    },
+                    style: {
+                        fontWeight: 'bold',
+                        fontSize: '12px',
+                        textOutline: 'none'
+                    }
+                }
+            }
+        },
+        tooltip: { enabled: false }, // no hover
+        series: [{
             data: [
-                { name: 'PASS', y: {{ donut.PASS |default:0}}, color: '#6E0E0A' },
-        { name: 'FAIL', y: {{ donut.FAIL |default:0}}, color: '#D74E09' },
-        { name: 'SERVICE', y: {{ donut.SERVICE |default:0}}, color: '#F2BB05' },
-        { name: 'STO', y: {{ donut.STO |default:0}}, color: '#F0F0C9' }
-    ]}]
-});
+                { name: 'PASS', y: {{ donut.PASS|default:0 }}, color: '#6E0E0A' },
+                { name: 'FAIL', y: {{ donut.FAIL|default:0 }}, color: '#b02a37' },
+                { name: 'SERVICE', y: {{ donut.SERVICE|default:0 }}, color: '#F2BB05' },
+                { name: 'STO', y: {{ donut.STO|default:0 }}, color: '#328ba7' }
+            ]
+        }]
+    });
 
     Highcharts.chart('scheduledChart', {
         chart: { type: 'column' },
         title: { text: '{{ year }} Scheduled' },
-        xAxis: { categories: {{ months| safe }} },
-        yAxis: { title: { text: 'Count' }, allowDecimals: false },
-        series: [ { name: 'Scheduled', data: {{ scheduled_series| safe }}, color: '#124E78' } ]
-});
+
+        subtitle: {
+            text: `Total : ${scheduledTotal}`,
+            align: 'right',
+            verticalAlign: 'top',
+            style: {
+                fontWeight: 'bold',
+                fontSize: '14px',
+                color: '#124E78'
+            }
+        },
+
+        xAxis: {
+            categories: {{ months|safe }},
+            labels: axisBold
+        },
+        yAxis: {
+            title: {
+                text: 'Count',
+                style: axisBold.style
+            },
+            labels: axisBold,
+            allowDecimals: false
+        },
+        series: [{
+            name: 'Scheduled',
+            data: {{ scheduled_series|safe }},
+            color: '#124E78',
+            dataLabels: barValueLabels
+        }]
+    });
 
     Highcharts.chart('scheduledCompletedChart', {
         chart: { type: 'column' },
-        title: { text: '{{ year }} Scheduled vs Completed' },
-        xAxis: { categories: {{ months| safe }} },
-        yAxis: { title: { text: 'Count' }, allowDecimals: false },
+        title: { text: 'Scheduled vs Completed (Last 12 Months)' },
+        xAxis: {
+            categories: {{ months_12|safe }},
+            labels: axisBold
+        },
+        yAxis: {
+            title: { text: 'Count', style: axisBold.style },
+            labels: axisBold,
+            allowDecimals: false
+        },
+        plotOptions: {
+            column: {
+                dataLabels: barValueLabels
+            }
+        },
         series: [
-        { name: 'Scheduled', data: {{ scheduled_series| safe }}, color: '#124E78' },
-        { name: 'Completed', data: {{ completed_series| safe }}, color: '#6E0E0A' }
-    ]
-});
+            {
+                name: 'Scheduled',
+                data: {{ scheduled_12_series|safe }},
+                color: '#124E78'
+            },
+            {
+                name: 'Completed',
+                data: {{ completed_12_series|safe }},
+                color: '#6E0E0A'
+            }
+        ]
+    });
 
     Highcharts.chart('currentStatusChart', {
         chart: { type: 'column' },
         title: { text: 'Current Month Status' },
-        xAxis: { categories: {{ current_status_labels| safe }} },
-        yAxis: { title: { text: 'Count' }, allowDecimals: false },
-        series: [ {
+        xAxis: {
+            categories: {{ current_status_labels|safe }},
+            labels: axisBold
+        },
+        yAxis: {
+            title: { text: 'Count', style: axisBold.style },
+            labels: axisBold,
+            allowDecimals: false
+        },
+        plotOptions: {
+            column: {
+                dataLabels: barValueLabels
+            }
+        },
+        series: [{
             data: [
                 { y: {{ due_soon }}, color: '#F2BB05' },
-        { y: {{ overdue }}, color: '#D74E09' },
-        { y: {{ scheduled }}, color: '#124E78' },
-        { y: {{ pending }}, color: '#F0F0C9' },
-        { y: {{ completed }}, color: '#6E0E0A' },
-        { y:{{ approved }}, color:'#198754' }
-    ]}]
-});
+                { y: {{ overdue }}, color: '#D74E09' },
+                { y: {{ scheduled }}, color: '#124E78' },
+                { y: {{ pending }}, color: '#F0F0C9' },
+                { y: {{ completed }}, color: '#6E0E0A' },
+                { y: {{ approved }}, color: '#198754' }
+            ]
+        }]
+    });
+
+    Highcharts.chart('gaugeDonutChart', {
+        chart: {
+            type: 'pie',
+        },
+        title: {
+            text: 'Gauge-wise Instruments',
+        },
+        colors: donutColors,
+        plotOptions: {
+            pie: {
+                innerSize: '65%',
+                borderWidth: 0,
+                dataLabels: {
+                    enabled: true,
+                    format: '<b>{point.name}</b><br>{point.y}',
+                    style: {
+                        fontSize: '12px',
+                        textOutline: 'none',
+                        color: '#000'
+                    }
+                }
+            }
+        },
+        tooltip: { enabled: false },
+        series: [{
+            name: 'Count',
+            data: {{ gauge_donut|safe }}
+        }]
+    });
+
+    Highcharts.chart('locationDonutChart', {
+        chart: {
+            type: 'pie',
+        },
+        title: {
+            text: 'Location-wise Instruments',
+        },
+        colors: donutColors,
+        plotOptions: {
+            pie: {
+                innerSize: '65%',
+                borderWidth: 0,
+                dataLabels: {
+                    enabled: true,
+                    format: '<b>{point.name}</b><br>{point.y}',
+                    style: {
+                        fontSize: '12px',
+                        textOutline: 'none',
+                        color: '#000'
+                    }
+                }
+            }
+        },
+        tooltip: { enabled: false },
+        series: [{
+            name: 'Count',
+            data: {{ location_donut|safe }}
+        }]
+    });
+    document.querySelectorAll('.kpi-card').forEach(card => {
+        card.addEventListener('click', function () {
+
+            // 🔹 Direct page navigation
+            if (this.dataset.link) {
+                window.location.href = this.dataset.link;
+                return;
+            }
+
+            // 🔹 Status-based navigation
+            if (this.dataset.status) {
+                const baseUrl = "{% url 'instrument_list' %}";
+                const status = this.dataset.status;
+                window.location.href = `${baseUrl}?status=${encodeURIComponent(status)}`;
+            }
+        });
+    });
 </script>
 
 {% endblock %}

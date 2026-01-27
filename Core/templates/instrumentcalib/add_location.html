@@ -1,0 +1,207 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_location.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Add Location</h5>
+                    <a href="{% url 'add_instrument' %}" class="btn btn-sm btn-light fw-bold">Back</a>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="form-group mb-3">
+                            <label class="fw-bolder">
+                                Location Name <span class="text-danger">*</span>
+                            </label>
+
+                            <!-- ✅ WRAPPER -->
+                            <div id="locationWrapper">
+
+                                <!-- ✅ FIRST ROW -->
+                                <div class="input-group mb-2 location-row">
+                                    <input type="text" name="location_name[]" class="form-control" placeholder="ENTER LOCATION NAME" autocomplete="off" required>
+
+                                    <button type="button" class="btn btn-sm add-location">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="submit" class="btn addloc">Save</button>
+                            <button type="reset" class="btn btn-danger">Cancel</button>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5">
+            <!-- 🔹 LIST TABLE -->
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Location List</h5>
+                </div>
+
+                <div class="card-body">
+                    <table id="locationTable" class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Location Name</th>
+                                <th style="width:130px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loc in locations %}
+                            <tr data-id="{{ loc.id }}">
+                                <td>{{ forloop.counter }}</td>
+                                <td class="loc-name">{{ loc.location_name }}</td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-primary edit-location">
+                                        Edit
+                                    </button>
+                                    <button class="btn btn-sm btn-danger delete-location">
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const locationWrapper = document.getElementById("locationWrapper");
+
+        // ➕ ADD & ❌ REMOVE LOCATION ROW
+        locationWrapper.addEventListener("click", function (e) {
+
+            if (e.target.closest(".add-location")) {
+                const row = document.createElement("div");
+                row.className = "input-group mb-2 location-row";
+                row.innerHTML = `
+                <input type="text"
+                       name="location_name[]"
+                       class="form-control"
+                       placeholder="ENTER LOCATION NAME"
+                       autocomplete="off"
+                       required>
+
+                <button type="button"
+                        class="btn btn-sm btn-danger remove-location">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+                locationWrapper.appendChild(row);
+            }
+
+            if (e.target.closest(".remove-location")) {
+                e.target.closest(".location-row").remove();
+            }
+        });
+
+        // 🔠 FORCE UPPERCASE (ALL LOCATION INPUTS)
+        document.addEventListener("input", function (e) {
+            if (e.target.name === "location_name[]") {
+                e.target.value = e.target.value.toUpperCase();
+            }
+        });
+
+        // 🟡 SWEETALERT CONFIRMATION
+        document.querySelector("form").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            Swal.fire({
+                title: "Save Location?",
+                text: "Do you want to save the location(s)?",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "Yes, Save",
+                cancelButtonText: "Cancel",
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.submit();
+                }
+            });
+        });
+    });
+    $(document).ready(function () {
+
+        // ✅ DataTable
+        $("#locationTable").DataTable();
+
+        // ✏️ EDIT LOCATION
+        $(document).on("click", ".edit-location", function () {
+            const row = $(this).closest("tr");
+            const id = row.data("id");
+            const oldName = row.find(".loc-name").text();
+
+            Swal.fire({
+                title: "Edit Location",
+                input: "text",
+                inputValue: oldName,
+                showCancelButton: true,
+                confirmButtonText: "Update",
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    $.post(`/location/edit/${id}/`, {
+                        location_name: result.value,
+                        csrfmiddlewaretoken: "{{ csrf_token }}"
+                    }).done(() => {
+                        row.find(".loc-name").text(result.value.toUpperCase());
+                        Swal.fire("Updated!", "Location updated", "success");
+                    }).fail(res => {
+                        Swal.fire("Error", res.responseJSON.error, "error");
+                    });
+                }
+            });
+        });
+
+        // 🗑️ DELETE LOCATION
+        $(document).on("click", ".delete-location", function () {
+            const row = $(this).closest("tr");
+            const id = row.data("id");
+
+            Swal.fire({
+                title: "Delete Location?",
+                text: "This action cannot be undone",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Yes, Delete",
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post(`/location/delete/${id}/`, {
+                        csrfmiddlewaretoken: "{{ csrf_token }}"
+                    }).done(() => {
+                        row.remove();
+                        Swal.fire("Deleted!", "Location removed", "success");
+                    });
+                }
+            });
+        });
+
+    });
+</script>
+
+{% endblock %}

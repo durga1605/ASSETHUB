@@ -29,6 +29,9 @@ from .models import (
     MachineFieldMaster,
     AssetDetail,
     MachineDocument,
+    GaugeMaster,
+    LocationMaster,
+    UserNameMaster,
 )
 
 
@@ -178,6 +181,7 @@ class CalibrationRecordAdmin(admin.ModelAdmin):
         "instrument",
         "certificate",
         "status",
+        "reaction_plan",
         "date",
         "next_calibration_date",
     )
@@ -261,6 +265,18 @@ class MachineFieldMasterAdmin(admin.ModelAdmin):
     list_display = ("name",)
 
 
+class GaugeMasterAdmin(admin.ModelAdmin):
+    list_display = ("gauge_name", "procedure_file")
+
+
+class LocationMasterAdmin(admin.ModelAdmin):
+    list_display = ("location_name",)
+
+
+class UserNameMasterAdmin(admin.ModelAdmin):
+    list_display = ("username",)
+
+
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)
 admin.site.register(ServiceRequest, ServiceRequestAdmin)
@@ -288,3 +304,6 @@ admin.site.register(MachineMasterDetail, MachineMasterDetailAdmin)
 admin.site.register(MachineFieldMaster, MachineFieldMasterAdmin)
 admin.site.register(AssetDetail, AssetDetailAdmin)
 admin.site.register(MachineDocument, MachineDocumentAdmin)
+admin.site.register(GaugeMaster, GaugeMasterAdmin)
+admin.site.register(LocationMaster, LocationMasterAdmin)
+admin.site.register(UserNameMaster, UserNameMasterAdmin)

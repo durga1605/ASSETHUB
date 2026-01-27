@@ -97,15 +97,23 @@ document.addEventListener("DOMContentLoaded", function () {
       const row = document.createElement("div");
       row.className = "input-group mb-2 master-detail-row";
       row.innerHTML = `
-            <input type="text" name="master_details[]" class="form-control"
-                   placeholder="Enter master detail" required>
-            <button type="button" class="btn btn-sm btn-danger remove-row">
-                <i class="fas fa-times"></i>
-            </button>
-        `;
+        <input type="text" name="master_details[]" class="form-control"
+              placeholder="Enter master detail" required>
+        <button type="button" class="btn btn-sm btn-danger remove-row">
+            <i class="fas fa-times"></i>
+        </button>
+      `;
 
       // ✅ APPEND AT BOTTOM
       masterDetailsWrapper.appendChild(row);
+    });
+  document
+    .getElementById("masterDetailsWrapper")
+    .addEventListener("click", function (e) {
+      const btn = e.target.closest(".remove-row");
+      if (!btn) return;
+
+      btn.closest(".master-detail-row").remove();
     });
 
   document

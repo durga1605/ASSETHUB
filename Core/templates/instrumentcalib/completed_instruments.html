@@ -48,11 +48,14 @@
                                     <td>{{ inst.last_location|default:"-" }}</td>
                                     <td>{{ inst.last_comments|default:"-" }}</td>
 
-                                    <td>
+
+                                    <td class="text-center">
                                         {% if inst.last_certificate %}
-                                        <a href="{{ inst.last_certificate.url }}" target="_blank">View</a>
+                                        <a href="{% get_media_prefix %}{{ inst.last_certificate }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            View
+                                        </a>
                                         {% else %}
-                                        -
+                                        <span class="text-muted">-</span>
                                         {% endif %}
                                     </td>
 
@@ -81,7 +84,6 @@
                             </tbody>
                         </table>
                     </div>
-
                 </div>
             </div>
         </div>

@@ -7,7 +7,9 @@ from ..models import (
     CalibrationRecord,
     AssetLogs,
     CalibrationMasterDetail,
-    CalibrationMasterFile,
+    LocationMaster,
+    GaugeMaster,
+    UserNameMaster,
 )
 from django.contrib import messages
 from django.http import JsonResponse
@@ -93,6 +95,8 @@ def instrument_list(request):
             inst.actual_calibration_date = actual_calibration_date
             inst.next_calibration_date_view = next_calibration_date
             inst.status = status
+            gauge = GaugeMaster.objects.filter(gauge_name__iexact=inst.name).first()
+            inst.procedure_file = gauge.procedure_file if gauge else None
 
             instruments.append(inst)
 
@@ -114,59 +118,57 @@ def instrument_list(request):
 def add_instrument(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        locations = LocationMaster.objects.all().order_by("location_name")
+        gauges = GaugeMaster.objects.all().order_by("gauge_name")
+        if request.method == "POST":
+            inst_id = request.POST.get("instrument_id")
+            calibration_date = request.POST.get("calibration_date")
+            purchase_date = request.POST.get("purchase_date")
+            frequency = int(request.POST.get("frequency"))
+            unit = request.POST.get("calibration_unit")
+            # 🔒 BACKEND VALIDATION (FIXED)
+            if unit == "days" and frequency > 365:
+                messages.error(request, "For Days, maximum allowed frequency is 365.")
+                return redirect("add_instrument")
+            elif unit == "months" and frequency > 12:
+                messages.error(request, "For Months, maximum allowed frequency is 12.")
+                return redirect("add_instrument")
+            elif unit == "years" and frequency > 1:
+                messages.error(request, "For Years, maximum allowed frequency is 1.")
+                return redirect("add_instrument")
+
+            calibration_date = datetime.strptime(calibration_date, "%Y-%m-%d").date()
+            purchase_date = datetime.strptime(purchase_date, "%Y-%m-%d").date()
+            if Instrument.objects.filter(instrument_id=inst_id).exists():
+                messages.error(request, "Instrument ID already exists!")
+                return redirect("add_instrument")
+            Instrument.objects.create(
+                instrument_id=inst_id.upper(),
+                name=request.POST.get("name", "").upper(),
+                part_number=request.POST.get("part_number", "").upper(),
+                calibration_date=calibration_date,
+                purchase_date=purchase_date,
+                issued_location=request.POST.get("issued_location", "").upper(),
+                calibration_frequency=frequency,
+                calibration_unit=unit,
+            )
+            messages.success(request, "Instrument added successfully!")
+            return redirect("instrument_list")
+        return render(
+            request,
+            "instrumentcalib/add_instrument.html",
+            {
+                "page_title": "Instrument Calibration",
+                "locations": locations,
+                "gauges": gauges,
+            },
+        )
+    else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect("signin")
-
-    if request.method == "POST":
-
-        inst_id = request.POST.get("instrument_id")
-        calibration_date = request.POST.get("calibration_date")
-        purchase_date = request.POST.get("purchase_date")
-
-        frequency = int(request.POST.get("frequency"))
-        unit = request.POST.get("calibration_unit")
-
-        # 🔒 BACKEND VALIDATION (FIXED)
-        if unit == "days" and frequency > 365:
-            messages.error(request, "For Days, maximum allowed frequency is 365.")
-            return redirect("add_instrument")
-
-        elif unit == "months" and frequency > 12:
-            messages.error(request, "For Months, maximum allowed frequency is 12.")
-            return redirect("add_instrument")
-
-        elif unit == "years" and frequency > 1:
-            messages.error(request, "For Years, maximum allowed frequency is 1.")
-            return redirect("add_instrument")
-
-        calibration_date = datetime.strptime(calibration_date, "%Y-%m-%d").date()
-        purchase_date = datetime.strptime(purchase_date, "%Y-%m-%d").date()
-
-        if Instrument.objects.filter(instrument_id=inst_id).exists():
-            messages.error(request, "Instrument ID already exists!")
-            return redirect("add_instrument")
-
-        Instrument.objects.create(
-            instrument_id=inst_id.upper(),
-            name=request.POST.get("name", "").upper(),
-            part_number=request.POST.get("part_number", "").upper(),
-            calibration_date=calibration_date,
-            purchase_date=purchase_date,
-            issued_location=request.POST.get("issued_location", "").upper(),
-            calibration_frequency=frequency,
-            calibration_unit=unit,
-        )
-
-        messages.success(request, "Instrument added successfully!")
-        return redirect("instrument_list")
-
-    return render(
-        request,
-        "instrumentcalib/add_instrument.html",
-        {"page_title": "Instrument Calibration"},
-    )
 
 
 @login_required(login_url="signin")
@@ -175,6 +177,7 @@ def edit_instrument(request, inst_id):
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
         instrument = get_object_or_404(Instrument, id=inst_id)
+        locations = LocationMaster.objects.all().order_by("location_name")
 
         if request.method == "POST":
             new_inst_id = request.POST.get("instrument_id")
@@ -206,6 +209,7 @@ def edit_instrument(request, inst_id):
             "instrumentcalib/edit_instrument.html",
             {
                 "instrument": instrument,
+                "locations": locations,
                 "page_title": "Instrument Calibration",
             },
         )
@@ -261,55 +265,72 @@ def edit_instrument(request, inst_id):
 def calibrate_instrument(request, inst_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        locations = LocationMaster.objects.all().order_by("location_name")
+        instrument = get_object_or_404(Instrument, id=inst_id)
+        username = UserNameMaster.objects.all().order_by("username")
+
+        if request.method == "POST":
+            actual_date = request.POST.get("date")
+            status = request.POST.get("status", "").upper()
+            reaction_plan = request.POST.get("reaction_plan")
+            certificate = request.FILES.get("certificate")
+
+            # ✅ FILE SIZE VALIDATION
+            if certificate and certificate.size > 7 * 1024 * 1024:
+                messages.error(request, "Certificate file size must not exceed 7 MB.")
+                return redirect("calibrate_instrument", inst_id=instrument.id)
+
+            # ❌ FAIL WITHOUT REACTION PLAN — BLOCK SAVE
+            if status == "FAIL" and not reaction_plan:
+                messages.error(
+                    request, "Reaction plan is required when status is FAIL."
+                )
+                return redirect("calibrate_instrument", inst_id=instrument.id)
+
+            # ✅ CREATE CALIBRATION RECORD
+            calibration = CalibrationRecord.objects.create(
+                instrument=instrument,
+                calibrated_by=request.POST.get("calibrated_by", "").upper(),
+                calibration_location=request.POST.get("location", "").upper(),
+                status=status,
+                reaction_plan=reaction_plan if status == "FAIL" else None,
+                certificate=certificate,
+                comments=request.POST.get("comments", "").upper(),
+                date=actual_date,
+            )
+
+            # ✅ SAVE MULTIPLE MASTER DETAILS
+            master_details = request.POST.getlist("master_details[]")
+            for detail in master_details:
+                detail = detail.strip()
+                if detail:
+                    CalibrationMasterDetail.objects.create(
+                        calibration=calibration, detail=detail
+                    )
+
+            # ✅ UPDATE INSTRUMENT DATE ONLY IF PASS
+            if status == "PASS":
+                instrument.calibration_date = actual_date
+                instrument.save()
+
+            return redirect("instrument_history", inst_id=instrument.id)
+
+        return render(
+            request,
+            "instrumentcalib/calibrate_instrument.html",
+            {
+                "instrument": instrument,
+                "locations": locations,
+                "username": username,
+                "page_title": "Instrument Calibration",
+            },
+        )
+    else:
         AssetLogs.log(request, "2", "Unauthorized access to calibrate_instrument")
         logout(request)
         return redirect("signin")
-
-    instrument = get_object_or_404(Instrument, id=inst_id)
-
-    if request.method == "POST":
-        actual_date = request.POST.get("date")
-        certificate = request.FILES.get("certificate")
-        if certificate:
-            if certificate.size > 7 * 1024 * 1024:
-                messages.error(request, "Certificate file size must not exceed 7 MB.")
-                return redirect("calibrate_instrument", inst_id=instrument.id)
-        calibration = CalibrationRecord.objects.create(
-            instrument=instrument,
-            calibrated_by=request.POST.get("calibrated_by", "").upper(),
-            calibration_location=request.POST.get("location", "").upper(),
-            status=request.POST.get("status", "").upper(),
-            certificate=certificate,
-            comments=request.POST.get("comments", "").upper(),
-            date=actual_date,
-        )
-
-        # ✅ SAVE MULTIPLE MASTER DETAILS
-        master_details = request.POST.getlist("master_details[]")
-
-        for detail in master_details:
-            detail = detail.strip()
-            if detail:
-                CalibrationMasterDetail.objects.create(
-                    calibration=calibration, detail=detail
-                )
-        print(master_details)
-        # ✅ UPDATE INSTRUMENT DATE ONLY IF PASS
-        if calibration.status == "PASS":
-            instrument.calibration_date = calibration.date
-            instrument.save()
-
-        return redirect("instrument_history", inst_id=instrument.id)
-
-    return render(
-        request,
-        "instrumentcalib/calibrate_instrument.html",
-        {
-            "instrument": instrument,
-            "page_title": "Instrument Calibration",
-        },
-    )
 
 
 @login_required(login_url="signin")
@@ -341,15 +362,34 @@ def instrument_history(request, inst_id):
 @login_required(login_url="signin")
 def rejection_list(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
+
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
-        rejected = CalibrationRecord.objects.filter(status="FAIL").order_by("-date")
+        # 🔥 Subquery to get latest calibration record per instrument
+        latest_record = (
+            CalibrationRecord.objects.filter(instrument=OuterRef("instrument"))
+            .order_by("-date", "-id")
+            .values("id")[:1]
+        )
+
+        # ✅ Only instruments whose LATEST record is FAIL
+        rejected = (
+            CalibrationRecord.objects.filter(
+                id__in=Subquery(latest_record), status="FAIL"
+            )
+            .select_related("instrument")
+            .order_by("-date")
+        )
+
         return render(
             request,
             "instrumentcalib/rejection_list.html",
-            {"rejected": rejected, "page_title": "Instrument Calibration"},
+            {
+                "rejected": rejected,
+                "page_title": "Rejected Instruments",
+            },
         )
     else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+        AssetLogs.log(request, "2", "Unauthorized access to rejection_list")
         logout(request)
         return redirect("signin")
 
@@ -386,6 +426,9 @@ def calibration_dashboard(request):
         latest_records = CalibrationRecord.objects.order_by(
             "instrument", "-date"
         ).distinct("instrument")
+        fail_count = latest_records.filter(status="FAIL").count()
+        sto_count = latest_records.filter(status="STO").count()
+        service_count = latest_records.filter(status="SERVICE").count()
 
         blocked_instruments = set(
             latest_records.filter(status__in=["FAIL", "STO"]).values_list(
@@ -450,8 +493,23 @@ def calibration_dashboard(request):
         donut = {d["status"]: d["total"] for d in donut_qs}
 
         # =====================================================
-        # BAR 1 — MONTH-WISE SCHEDULED (NEXT CALIBRATION DATE)
+        # ROLLING 12 MONTH RANGE (Feb25 → Jan26 style)
         # =====================================================
+        end_date = today.replace(day=1)
+        start_date = end_date - relativedelta(months=11)
+
+        # Generate last 12 months list
+        month_list = []
+        current = start_date
+        while current <= end_date:
+            month_list.append(current)
+            current += relativedelta(months=1)
+
+        # Labels like: Feb25, Mar25, ..., Jan26
+        months_12 = [
+            f"{calendar.month_abbr[m.month]}{str(m.year)[-2:]}" for m in month_list
+        ]
+
         scheduled_counter = Counter()
 
         for inst in instruments.exclude(id__in=blocked_instruments):
@@ -467,27 +525,74 @@ def calibration_dashboard(request):
             scheduled_counter[next_due.month] += 1
 
         scheduled_series = [scheduled_counter.get(i, 0) for i in range(1, 13)]
+        scheduled_12_counter = Counter()
+
+        for inst in instruments.exclude(id__in=blocked_instruments):
+            next_due = inst.next_calibration_date()
+            if not next_due:
+                continue
+
+            # Only if within rolling 12 months
+            if start_date <= next_due.replace(day=1) <= end_date:
+                key = (next_due.year, next_due.month)
+                scheduled_12_counter[key] += 1
+
+        scheduled_12_series = [
+            scheduled_12_counter.get((m.year, m.month), 0) for m in month_list
+        ]
 
         # =====================================================
         # BAR 2 — MONTH-WISE COMPLETED (PASS + REWORK)
         # =====================================================
         completed_qs = (
             CalibrationRecord.objects.filter(
-                status__in=["PASS", "SERVICE"], date__year=year
+                status__in=["PASS", "SERVICE"],
+                date__gte=start_date,
+                date__lte=end_date + relativedelta(months=1),
             )
             .annotate(m=TruncMonth("date"))
             .values("m")
             .annotate(total=Count("id"))
         )
 
-        completed_map = {q["m"].month: q["total"] for q in completed_qs}
+        completed_map = {(q["m"].year, q["m"].month): q["total"] for q in completed_qs}
 
-        completed_series = [completed_map.get(i, 0) for i in range(1, 13)]
+        completed_12_series = [
+            completed_map.get((m.year, m.month), 0) for m in month_list
+        ]
 
         # =====================================================
         # MONTH LABELS (JAN → DEC)
         # =====================================================
         months = [f"{calendar.month_abbr[i]}{str(year)[-2:]}" for i in range(1, 13)]
+
+        # =====================================================
+        # GAUGE-WISE INSTRUMENT COUNT (CORRECT)
+        # =====================================================
+        gauge_qs = (
+            Instrument.objects.exclude(name__isnull=True)
+            .exclude(name__exact="")
+            .values("name")  # ANG-ANGLE GUAGE
+            .annotate(total=Count("id"))  # COUNT INSTRUMENTS
+            .order_by("name")
+        )
+
+        gauge_donut = [{"name": g["name"], "y": g["total"]} for g in gauge_qs]
+
+        # =====================================================
+        # LOCATION-WISE INSTRUMENT COUNT
+        # =====================================================
+        location_qs = (
+            Instrument.objects.exclude(issued_location__isnull=True)
+            .exclude(issued_location__exact="")
+            .values("issued_location")
+            .annotate(total=Count("id"))
+            .order_by("issued_location")
+        )
+
+        location_donut = [
+            {"name": l["issued_location"], "y": l["total"]} for l in location_qs
+        ]
 
         # =====================================================
         # CURRENT MONTH STATUS BAR
@@ -524,11 +629,18 @@ def calibration_dashboard(request):
             "donut": donut,
             "months": months,
             "scheduled_series": scheduled_series,
-            "completed_series": completed_series,
+            "months_12": months_12,
+            "scheduled_12_series": scheduled_12_series,
+            "completed_12_series": completed_12_series,
+            "gauge_donut": gauge_donut,
+            "location_donut": location_donut,
             "current_status_labels": current_status_labels,
             "current_status_values": current_status_values,
             "year": year,
             "month": month,
+            "fail_count": fail_count,
+            "sto_count": sto_count,
+            "service_count": service_count,
         }
 
         return render(request, "instrumentcalib/calib_dashboard.html", context)
@@ -558,15 +670,106 @@ def sto_list(request):
 
 
 @login_required(login_url="signin")
+def service_instrument_list(request):
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+        service_records = CalibrationRecord.objects.filter(status="SERVICE").order_by(
+            "-date"
+        )
+        return render(
+            request,
+            "instrumentcalib/service_list.html",
+            {
+                "service_records": service_records,
+                "page_title": "STO Instruments",
+            },
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+        logout(request)
+        return redirect("signin")
+
+
+@login_required(login_url="signin")
+def service(request):
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        # 🔥 Latest calibration record per instrument
+        latest_record = CalibrationRecord.objects.filter(
+            instrument=OuterRef("instrument")
+        ).order_by("-date", "-id")
+
+        service_records = (
+            CalibrationRecord.objects.filter(status="SERVICE")
+            .annotate(latest_status=Subquery(latest_record.values("status")[:1]))
+            .filter(latest_status="SERVICE")
+            .select_related("instrument")
+            .order_by("-date")
+        )
+
+        # Enrich instrument data (same as before)
+        for record in service_records:
+            inst = record.instrument
+            last_calibration_date = inst.calibration_date
+
+            if inst.calibration_unit == "days":
+                planned_calibration_date = last_calibration_date + timedelta(
+                    days=inst.calibration_frequency
+                )
+                next_calibration_date = planned_calibration_date + timedelta(
+                    days=inst.calibration_frequency
+                )
+
+            elif inst.calibration_unit == "months":
+                planned_calibration_date = last_calibration_date + relativedelta(
+                    months=inst.calibration_frequency
+                )
+                next_calibration_date = planned_calibration_date + relativedelta(
+                    months=inst.calibration_frequency
+                )
+
+            elif inst.calibration_unit == "years":
+                planned_calibration_date = last_calibration_date + relativedelta(
+                    years=inst.calibration_frequency
+                )
+                next_calibration_date = planned_calibration_date + relativedelta(
+                    years=inst.calibration_frequency
+                )
+            else:
+                planned_calibration_date = None
+                next_calibration_date = None
+
+            record.last_calibration_date = last_calibration_date
+            record.planned_calibration_date = planned_calibration_date
+            record.actual_calibration_date = None
+            record.next_calibration_date_view = next_calibration_date
+
+        return render(
+            request,
+            "instrumentcalib/service_list.html",
+            {
+                "service_records": service_records,
+                "page_title": "Instruments Under Service",
+            },
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to service_instrument_list")
+        logout(request)
+        return redirect("signin")
+
+
+@login_required(login_url="signin")
 def calibrated_parts(request):
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
 
-        # 🔹 Latest calibration record per instrument
+        # 🔹 Latest calibration record per instrument (order by date + id for consistency)
         latest_record = CalibrationRecord.objects.filter(
             instrument=OuterRef("pk")
-        ).order_by("-date")
+        ).order_by("-date", "-id")
 
         instruments = (
             Instrument.objects.annotate(
@@ -604,21 +807,17 @@ def calibrated_parts(request):
 
 @login_required(login_url="signin")
 def approve_calibration(request, record_id):
-    """
-    Approve a calibration that is in REWORK state.
-    Updates the same CalibrationRecord.
-    """
 
     record = get_object_or_404(CalibrationRecord, id=record_id)
 
-    # Allow approval only for REWORK
-    if record.status != "SERVICE":
-        return redirect("calibrated_parts")
-
-    record.status = "PASS"
+    # ✅ Do not block by status
     record.is_approved = True
     record.approved_by = request.user.username
     record.approved_at = timezone.now()
+
+    # Optional: if SERVICE, convert to PASS
+    if record.status == "SERVICE":
+        record.status = "PASS"
 
     record.save(
         update_fields=[
@@ -630,3 +829,221 @@ def approve_calibration(request, record_id):
     )
 
     return redirect("calibrated_parts")
+
+
+@login_required(login_url="signin")
+def add_location(request):
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        if request.method == "POST":
+            location_names = request.POST.getlist("location_name[]")
+
+            if not location_names:
+                messages.error(request, "At least one location name is required.")
+                return redirect("add_location")
+
+            for name in location_names:
+                name = name.strip().upper()
+
+                if not name:
+                    continue
+
+                if LocationMaster.objects.filter(location_name=name).exists():
+                    messages.error(request, f"Location '{name}' already exists.")
+                    return redirect("add_location")
+
+                LocationMaster.objects.create(location_name=name)
+
+            messages.success(request, "Location(s) added successfully.")
+            return redirect("add_location")
+
+        # ✅ LIST FOR DATATABLE
+        locations = LocationMaster.objects.all().order_by("location_name")
+
+        return render(
+            request,
+            "instrumentcalib/add_location.html",
+            {
+                "page_title": "Location Master",
+                "locations": locations,
+            },
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to add_location")
+        return redirect("signin")
+
+
+@login_required(login_url="signin")
+def edit_location(request, pk):
+    if request.method == "POST":
+        loc = get_object_or_404(LocationMaster, pk=pk)
+        name = request.POST.get("location_name", "").strip().upper()
+
+        if not name:
+            return JsonResponse({"error": "Invalid name"}, status=400)
+
+        if LocationMaster.objects.exclude(pk=pk).filter(location_name=name).exists():
+            return JsonResponse({"error": "Already exists"}, status=400)
+
+        loc.location_name = name
+        loc.save()
+        return JsonResponse({"success": True})
+
+
+@login_required(login_url="signin")
+def delete_location(request, pk):
+    if request.method == "POST":
+        loc = get_object_or_404(LocationMaster, pk=pk)
+        loc.delete()
+        return JsonResponse({"success": True})
+
+
+@login_required(login_url="signin")
+def add_gauge(request):
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        if request.method == "POST":
+            gauge_names = request.POST.getlist("gauge_name[]")
+            procedure_file = request.FILES.get("procedure_file")
+
+            if not gauge_names:
+                messages.error(request, "At least one gauge name is required.")
+                return redirect("add_gauge")
+
+            if procedure_file and procedure_file.size > 7 * 1024 * 1024:
+                messages.error(request, "Procedure file must not exceed 7 MB.")
+                return redirect("add_gauge")
+
+            for name in gauge_names:
+                name = name.strip().upper()
+
+                if not name:
+                    continue
+
+                if GaugeMaster.objects.filter(gauge_name=name).exists():
+                    messages.error(request, f"Gauge '{name}' already exists.")
+                    return redirect("add_gauge")
+
+                GaugeMaster.objects.create(
+                    gauge_name=name,
+                    procedure_file=procedure_file,
+                    location=None,
+                )
+
+            messages.success(request, "Gauge(s) added successfully.")
+            return redirect("add_gauge")
+
+        # ✅ LIST FOR DATATABLE
+        gauges = GaugeMaster.objects.all().order_by("gauge_name")
+
+        return render(
+            request,
+            "instrumentcalib/add_guage.html",
+            {
+                "page_title": "Gauge Master",
+                "gauges": gauges,
+            },
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to add_gauge")
+        return redirect("signin")
+
+
+@login_required(login_url="signin")
+def edit_gauge(request, pk):
+    if request.method == "POST":
+        gauge = get_object_or_404(GaugeMaster, pk=pk)
+        name = request.POST.get("gauge_name", "").strip().upper()
+
+        if not name:
+            return JsonResponse({"error": "Invalid gauge name"}, status=400)
+
+        if GaugeMaster.objects.exclude(pk=pk).filter(gauge_name=name).exists():
+            return JsonResponse({"error": "Gauge already exists"}, status=400)
+
+        gauge.gauge_name = name
+        gauge.save()
+
+        return JsonResponse({"success": True})
+
+
+@login_required(login_url="signin")
+def delete_gauge(request, pk):
+    if request.method == "POST":
+        gauge = get_object_or_404(GaugeMaster, pk=pk)
+        gauge.delete()
+        return JsonResponse({"success": True})
+
+
+@login_required(login_url="signin")
+def add_username(request):
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+
+        if request.method == "POST":
+            usernames = request.POST.getlist("username[]")
+
+            if not usernames:
+                messages.error(request, "At least one username is required.")
+                return redirect("add_username")
+
+            for name in usernames:
+                name = name.strip()
+
+                if not name:
+                    continue
+
+                if UserNameMaster.objects.filter(username__iexact=name).exists():
+                    messages.error(request, f"Username '{name}' already exists.")
+                    return redirect("add_username")
+
+                UserNameMaster.objects.create(username=name)
+
+            messages.success(request, "Username(s) added successfully.")
+            return redirect("add_username")
+
+        # ✅ LIST FOR TABLE
+        usernames = UserNameMaster.objects.all().order_by("username")
+
+        return render(
+            request,
+            "instrumentcalib/add_username.html",
+            {
+                "page_title": "Username Master",
+                "usernames": usernames,
+            },
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to add_username")
+        return redirect("signin")
+
+
+@login_required(login_url="signin")
+def edit_username(request, pk):
+    if request.method == "POST":
+        user = get_object_or_404(UserNameMaster, pk=pk)
+        name = request.POST.get("username", "").strip()
+
+        if not name:
+            return JsonResponse({"error": "Invalid username"}, status=400)
+
+        if UserNameMaster.objects.exclude(pk=pk).filter(username__iexact=name).exists():
+            return JsonResponse({"error": "Username already exists"}, status=400)
+
+        user.username = name
+        user.save()
+
+        return JsonResponse({"success": True})
+
+
+@login_required(login_url="signin")
+def delete_username(request, pk):
+    if request.method == "POST":
+        user = get_object_or_404(UserNameMaster, pk=pk)
+        user.delete()
+        return JsonResponse({"success": True})

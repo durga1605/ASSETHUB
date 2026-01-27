@@ -28,7 +28,7 @@ $(document).ready(function () {
 
     // ================= STATUS FILTER =================
     let selectedStatus = $("#status_filter").val().toUpperCase();
-    let rowStatus = $("<div>").html(data[7]).text().toUpperCase(); // ✅ strip HTML
+    let rowStatus = $("<div>").html(data[6]).text().toUpperCase(); // ✅ strip HTML
 
     if (selectedStatus) {
       if (rowStatus !== selectedStatus) {
