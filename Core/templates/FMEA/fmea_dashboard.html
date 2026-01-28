@@ -117,6 +117,7 @@
     .kpi.completed .accent {
         background: var(--teal);
     }
+
     .kpi.approved {
         background: linear-gradient(180deg, #ffffff 0%, #e8f5e9 100%);
     }
@@ -406,7 +407,7 @@
                 </div>
             </div>
             <div class="panel">
-                <div class="panel-header">FMEA Parts Table</div>
+                <div class="panel-header">PFMEA Parts Table</div>
                 <div class="panel-body table-responsive">
                     <div class="row mb-3 p-3">
                         <div class="col-md-2">
@@ -590,7 +591,7 @@
         table.rows().every(function () {
             const data = this.data();
 
-            const customer = (data[3] || "")
+            const customer = (data[ 3 ] || "")
                 .replace(/<[^>]*>/g, '')
                 .trim();
 
@@ -601,7 +602,7 @@
         customerFilter.empty();
         customerFilter.append('<option value="">All Customers</option>');
 
-        [...customerSet].sort().forEach(c => {
+        [ ...customerSet ].sort().forEach(c => {
             customerFilter.append(`<option value="${c}">${c}</option>`);
         });
     }

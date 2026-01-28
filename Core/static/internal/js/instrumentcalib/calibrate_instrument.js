@@ -5,8 +5,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   flatpickr("#calibration_date", {
     dateFormat: "Y-m-d",
-    maxDate: today, // ❌ No future dates
-    minDate: sevenDaysAgo, // ✅ Only last 7 days
+    // maxDate: today, // ❌ No future dates
+    // minDate: sevenDaysAgo, // ✅ Only last 7 days
     allowInput: false,
   });
 });
@@ -15,67 +15,91 @@ document
   .getElementById("calibrateForm")
   .addEventListener("submit", function (e) {
     e.preventDefault();
-    /* ================= FILE SIZE CHECK (BEFORE CONFIRMATION) ================= */
+
+    /* ================= MASTER DUE / OVERDUE (FIRST) ================= */
+
+    const today = new Date().toISOString().split("T")[0];
+    const selectedMasters = document.querySelectorAll(
+      "select[name='master_details[]']",
+    );
+
+    let overdue = [];
+    let due = [];
+
+    selectedMasters.forEach((sel) => {
+      const id = sel.value;
+      if (!id) return;
+
+      const dueDate = masterDueDates[id];
+      if (!dueDate) return;
+
+      if (dueDate < today) overdue.push(id);
+      else if (dueDate === today) due.push(id);
+    });
+
+    if (overdue.length || due.length) {
+      Swal.fire({
+        title: "Calibration Alert",
+        html: `
+      ${overdue.length ? "<b>Overdue Instruments:</b><br>" + overdue.join(", ") + "<br><br>" : ""}
+      ${due.length ? "<b>Due Today:</b><br>" + due.join(", ") : ""}
+    `,
+        icon: overdue.length ? "error" : "warning",
+        confirmButtonText: "OK",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+      }).then(() => {
+        // user clicked OK – do nothing, just stay on page
+      });
+
+      return; // ⛔ submit never continues
+    }
+
+    /* ================= FILE SIZE ================= */
+
     const fileInput = document.querySelector('input[name="certificate"]');
     const MAX_SIZE_BYTES = 7 * 1024 * 1024;
 
-    if (fileInput && fileInput.files.length > 0) {
-      const file = fileInput.files[0];
-
-      if (file.size > MAX_SIZE_BYTES) {
-        Swal.fire({
-          icon: "error",
-          title: "File Too Large",
-          text: "Certificate file size must not exceed 7 MB.",
-        });
-        return; // ❌ STOP SUBMIT FLOW
-      }
+    if (
+      fileInput &&
+      fileInput.files.length &&
+      fileInput.files[0].size > MAX_SIZE_BYTES
+    ) {
+      Swal.fire("File Too Large", "Certificate must not exceed 7 MB.", "error");
+      return;
     }
+
+    /* ================= REQUIRED FIELDS ================= */
 
     let missingFields = [];
 
-    // Check text inputs
     document
-      .querySelectorAll("#calibrateForm input[required]")
-      .forEach(function (input) {
-        if (!input.value) {
-          let label = input
+      .querySelectorAll(
+        "#calibrateForm input[required], #calibrateForm select[required]",
+      )
+      .forEach((el) => {
+        if (!el.value) {
+          const label = el
             .closest(".form-group")
-            .querySelector("label")
-            .innerText.replace("*", "");
-          missingFields.push(label.trim());
+            ?.querySelector("label")
+            ?.innerText.replace("*", "");
+          if (label) missingFields.push(label.trim());
         }
       });
 
-    // Check selects
-    document
-      .querySelectorAll("#calibrateForm select[required]")
-      .forEach(function (select) {
-        if (!select.value) {
-          let label = select
-            .closest(".form-group")
-            .querySelector("label")
-            .innerText.replace("*", "");
-          missingFields.push(label.trim());
-        }
-      });
-
-    if (missingFields.length > 0) {
+    if (missingFields.length) {
       Swal.fire({
         icon: "error",
         title: "Missing Fields",
-        html:
-          "Please fill the following required fields:<br><b>" +
-          missingFields.join(", ") +
-          "</b>",
+        html: "Please fill:<br><b>" + missingFields.join(", ") + "</b>",
       });
-      return false;
+      return;
     }
 
-    // Confirm submission
+    /* ================= CONFIRM ONLY IF EVERYTHING IS CLEAN ================= */
+
     Swal.fire({
       title: "Confirm Calibration?",
-      text: "Do you want to submit this calibration record?",
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Yes, Submit",
@@ -96,9 +120,13 @@ document.addEventListener("DOMContentLoaded", function () {
     .addEventListener("click", function () {
       const row = document.createElement("div");
       row.className = "input-group mb-2 master-detail-row";
+      const template = document.getElementById("masterTemplate").innerHTML;
+
       row.innerHTML = `
-        <input type="text" name="master_details[]" class="form-control"
-              placeholder="Enter master detail" required>
+        <select name="master_details[]" class="form-select" required>
+            ${template}
+        </select>
+
         <button type="button" class="btn btn-sm btn-danger remove-row">
             <i class="fas fa-times"></i>
         </button>

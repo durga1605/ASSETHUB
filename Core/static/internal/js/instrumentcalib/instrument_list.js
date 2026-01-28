@@ -1,61 +1,155 @@
-function parseDMY(dateStr) {
-  if (!dateStr || dateStr === "-") return null;
-  let p = dateStr.split("-");
-  return new Date(p[2], p[1] - 1, p[0]);
-}
+document.addEventListener("DOMContentLoaded", function () {
+  const instruments = JSON.parse(
+    document.getElementById("instrument-data").textContent,
+  );
 
-$(document).ready(function () {
-  var table = $("#instrumentTable").DataTable({
-    ordering: true,
+  const table = new Tabulator("#instrumentTable", {
+    data: instruments,
+    layout: "fitColumns",
+    pagination: "local",
+    paginationSize: 10,
+    responsiveLayout: "collapse",
+
+    columns: [
+      { title: "Instrument ID", field: "instrument_id" },
+      { title: "Instrument Name", field: "name" },
+
+      {
+        title: "Last Calibration",
+        field: "last_calibration_date",
+        formatter: (c) =>
+          c.getValue() ? new Date(c.getValue()).toLocaleDateString() : "-",
+      },
+
+      {
+        title: "Frequency",
+        formatter: (cell) => {
+          let r = cell.getRow().getData();
+          return `${r.calibration_frequency} ${r.calibration_unit}`;
+        },
+      },
+
+      {
+        title: "Next Calibration",
+        field: "planned_calibration_date",
+        formatter: (c) =>
+          c.getValue() ? new Date(c.getValue()).toLocaleDateString() : "-",
+      },
+
+      {
+        title: "Procedure",
+        formatter: (cell) => {
+          let r = cell.getRow().getData();
+          return r.procedure_file
+            ? `<a href="${r.procedure_file}" target="_blank" class="btn btn-sm btn-outline-primary">View</a>`
+            : "-";
+        },
+      },
+
+      {
+        title: "Status",
+        field: "status",
+        formatter: (cell) => {
+          let v = cell.getValue();
+          if (v === "OVERDUE")
+            return `<span class="badge bg-danger">Overdue</span>`;
+          if (v === "DUE SOON")
+            return `<span class="badge bg-warning text-dark">Due Soon</span>`;
+          if (v === "SCHEDULED")
+            return `<span class="badge bg-success">Scheduled</span>`;
+          return `<span class="badge bg-secondary">No Plan</span>`;
+        },
+      },
+
+      {
+        title: "Actions",
+        width: 260, // 👈 force enough space for 3 buttons
+        hozAlign: "center",
+        formatter: (cell) => {
+          let r = cell.getRow().getData();
+          return `
+            <a href="/instrument/${r.id}/edit/" class="btn btn-sm btn-warning">Edit</a>
+            <a href="/instrument/${r.id}/calibrate/" class="btn btn-sm btn-info">Calibrate</a>
+            <a href="/instrument/${r.id}/history/" class="btn btn-sm btn-dark">History</a>
+          `;
+        },
+      },
+    ],
   });
 
-  $.fn.dataTable.ext.search.push(function (settings, data) {
-    // ================= DATE FILTER =================
-    let startVal = $("#start_date").val();
-    let endVal = $("#end_date").val();
-
-    let start = startVal ? new Date(startVal) : null;
-    let end = endVal ? new Date(endVal) : null;
-
-    let nextDateText = data[4]; // ✅ Next Calibration Date
-    let nextDate = parseDMY(nextDateText);
-
-    if (start || end) {
-      if (!nextDate) return false;
-      if (start && nextDate < start) return false;
-      if (end && nextDate > end) return false;
-    }
-
-    // ================= STATUS FILTER =================
-    let selectedStatus = $("#status_filter").val().toUpperCase();
-    let rowStatus = $("<div>").html(data[6]).text().toUpperCase(); // ✅ strip HTML
-
-    if (selectedStatus) {
-      if (rowStatus !== selectedStatus) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-
-  $("#applyFilter").on("click", function () {
-    table.draw();
-    updateCount();
-  });
-
-  $("#clearFilter").on("click", function () {
-    $("#start_date").val("");
-    $("#end_date").val("");
-    $("#status_filter").val("");
-    table.draw();
-    updateCount();
-  });
-
+  // ✅ Record count
   function updateCount() {
-    let total = table.rows({ filter: "applied" }).count();
-    $("#recordCount").text("Total Records : " + total);
+    document.getElementById("recordCount").innerText =
+      "Total Records : " + table.getDataCount("active");
   }
 
-  updateCount();
+  // Update on any filter
+  table.on("dataFiltered", updateCount);
+
+  // ✅ Initial count AFTER table builds
+  table.on("tableBuilt", updateCount);
+
+  // URL param status
+  const params = new URLSearchParams(window.location.search);
+  const urlStatus = params.get("status");
+
+  if (urlStatus) {
+    document.getElementById("status_filter").value = urlStatus;
+    table.setFilter("status", "=", urlStatus);
+  }
+
+  // APPLY FILTER
+  document.getElementById("applyFilter").addEventListener("click", function () {
+    let start = document.getElementById("start_date").value;
+    let end = document.getElementById("end_date").value;
+    let status = document.getElementById("status_filter").value;
+
+    let filters = [];
+
+    if (status) filters.push({ field: "status", type: "=", value: status });
+    if (start)
+      filters.push({
+        field: "planned_calibration_date",
+        type: ">=",
+        value: start,
+      });
+    if (end)
+      filters.push({
+        field: "planned_calibration_date",
+        type: "<=",
+        value: end,
+      });
+
+    table.setFilter(filters);
+  });
+
+  // CLEAR FILTER
+  document.getElementById("clearFilter").addEventListener("click", function () {
+    table.clearFilter();
+    document.getElementById("start_date").value = "";
+    document.getElementById("end_date").value = "";
+    document.getElementById("status_filter").value = "";
+    updateCount();
+  });
+  document
+    .getElementById("download-xlsx")
+    .addEventListener("click", function () {
+      table.download("xlsx", "Instrument_List.xlsx", {
+        sheetName: "Instruments",
+      });
+    });
+
+  document
+    .getElementById("download-pdf")
+    .addEventListener("click", function () {
+      table.download("pdf", "Instrument_List.pdf", {
+        orientation: "landscape",
+        title: "Instrument Calibration Report",
+
+        autoTable: {
+          headStyles: { fillColor: [60, 130, 246], textColor: 255 },
+          showHead: "everyPage", // 👈 THIS is the key line
+        },
+      });
+    });
 });

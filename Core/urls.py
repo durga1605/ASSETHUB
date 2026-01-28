@@ -293,6 +293,11 @@ urlpatterns = [
         instcalib.service_instrument_list,
         name="service_instrument_list",
     ),
+    path(
+        "calibration/history/<uuid:instrument_id>/",
+        instcalib.instrument_calibration_history,
+        name="instrument_calibration_history",
+    ),
     path("masters/location/add/", instcalib.add_location, name="add_location"),
     path("location/edit/<uuid:pk>/", instcalib.edit_location, name="edit_location"),
     path(
@@ -305,6 +310,17 @@ urlpatterns = [
     path("username/edit/<uuid:pk>/", instcalib.edit_username, name="edit_username"),
     path(
         "username/delete/<uuid:pk>/", instcalib.delete_username, name="delete_username"
+    ),
+    path("instrument-master/", instcalib.instrument_master, name="instrument_master"),
+    path(
+        "instrument-master/edit/<int:pk>/",
+        instcalib.edit_instrument_master,
+        name="edit_instrument_master",
+    ),
+    path(
+        "instrument-master/delete/<int:pk>/",
+        instcalib.delete_instrument_master,
+        name="delete_instrument_master",
     ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),

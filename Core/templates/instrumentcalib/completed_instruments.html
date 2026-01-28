@@ -20,10 +20,10 @@
                                     <th>Calibration Date</th>
                                     <th>Next Due</th>
                                     <th>Status</th>
-                                    <th>Calibrated By</th>
+                                    <!-- <th>Calibrated By</th>
                                     <th>Location</th>
                                     <th>Comments</th>
-                                    <th>Certificate</th>
+                                    <th>Certificate</th> -->
                                     <th>Action</th>
                                 </tr>
                             </thead>
@@ -44,7 +44,7 @@
                                         {% endif %}
                                     </td>
 
-                                    <td>{{ inst.last_by|default:"-" }}</td>
+                                    <!-- <td>{{ inst.last_by|default:"-" }}</td>
                                     <td>{{ inst.last_location|default:"-" }}</td>
                                     <td>{{ inst.last_comments|default:"-" }}</td>
 
@@ -57,10 +57,14 @@
                                         {% else %}
                                         <span class="text-muted">-</span>
                                         {% endif %}
-                                    </td>
+                                    </td> -->
 
-                                    <td>
-                                        {% if not inst.is_approved %}
+                                    <td class="text-center">
+                                        <a href="{% url 'instrument_calibration_history' inst.id %}" class="btn btn-primary btn-sm">
+                                            View All
+                                        </a>
+
+                                        <!-- {% if not inst.is_approved %}
                                         <form method="post" action="{% url 'approve_calibration' inst.last_record_id %}" class="approve-form">
                                             {% csrf_token %}
                                             <button type="button" class="btn btn-sm btn-success approve-btn" data-instrument="{{ inst.instrument_id }}">
@@ -71,7 +75,7 @@
                                         <span class="badge bg-success" title="Approved on {{ inst.approved_at }}">
                                             Approved by {{ inst.approved_by }}
                                         </span>
-                                        {% endif %}
+                                        {% endif %} -->
                                     </td>
                                 </tr>
                                 {% empty %}

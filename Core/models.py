@@ -794,6 +794,18 @@ class UserNameMaster(models.Model):
         return self.username
 
 
+class InstrumentMaster(models.Model):
+
+    instrument_id = models.CharField(max_length=100, unique=True)
+    due_date = models.DateField()
+    certificate = models.FileField(upload_to="instrument_certificates/", blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.instrument_id
+
+
 class FMEAPart(models.Model):
     FREQUENCY_UNIT_CHOICES = (
         ("days", "Days"),

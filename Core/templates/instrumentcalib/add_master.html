@@ -1,0 +1,174 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+
+        <!-- ================= LEFT : CREATE MASTER ================= -->
+        <div class="col-md-5">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Create Instrument Master</h5>
+                    <a href="{% url 'add_instrument' %}" class="btn btn-sm btn-light fw-bold">Back</a>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" id="masterForm">
+                        {% csrf_token %}
+
+                        <div class="form-group mb-3">
+                            <label class="fw-bolder">Instrument ID <span class="text-danger">*</span></label>
+                            <input type="text" name="instrument_id" class="form-control" placeholder="ENTER MASTER ID" required autocomplete="off">
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="fw-bolder">Due Date <span class="text-danger">*</span></label>
+                            <input type="date" name="due_date" class="form-control" required>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="fw-bolder">Certificate <span class="text-danger">*</span></label>
+                            <input type="file" name="certificate" class="form-control" required accept=".pdf,.jpg,.png,.doc,.docx">
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2 mt-4">
+                            <button type="submit" class="btn addguage">Save</button>
+                            <button type="reset" class="btn btn-danger">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= RIGHT : MASTER LIST ================= -->
+        <div class="col-md-6">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white">
+                    <h5 class="mb-0">Instrument Master List</h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="masterTable" class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Instrument ID</th>
+                                    <th>Due Date</th>
+                                    <th>Certificate</th>
+                                    <th style="width:140px;">Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for m in masters %}
+                                <tr data-id="{{ m.id }}">
+                                    <td>{{ forloop.counter }}</td>
+                                    <td class="instrument-id">{{ m.instrument_id }}</td>
+                                    <td>{{ m.due_date }}</td>
+                                    <td class="text-center">
+                                        {% if m.certificate %}
+                                        <a href="{{ m.certificate.url }}" target="_blank" class="btn btn-sm btn-warning">View</a>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-primary edit-master">Edit</button>
+                                        <button class="btn btn-sm btn-danger delete-master">Delete</button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
+<script>
+    $(document).ready(function () {
+
+        $("#masterTable").DataTable();
+
+        // ✅ SAVE CONFIRM
+        $("#masterForm").on("submit", function (e) {
+            e.preventDefault();
+
+            Swal.fire({
+                title: "Save Instrument?",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "Yes, Save"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.submit();
+                }
+            });
+        });
+
+        // ✏️ EDIT (Instrument ID only – simple inline like Gauge)
+        $(document).on("click", ".edit-master", function () {
+            const row = $(this).closest("tr");
+            const id = row.data("id");
+            const oldVal = row.find(".instrument-id").text();
+
+            Swal.fire({
+                title: "Edit Instrument ID",
+                input: "text",
+                inputValue: oldVal,
+                showCancelButton: true,
+                confirmButtonText: "Update"
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    $.post(`/instrument-master/edit/${id}/`, {
+                        instrument_id: result.value,
+                        csrfmiddlewaretoken: "{{ csrf_token }}"
+                    }).done(() => {
+                        row.find(".instrument-id").text(result.value.toUpperCase());
+                        Swal.fire("Updated", "Instrument updated", "success");
+                    });
+                }
+            });
+        });
+
+        // 🗑 DELETE
+        $(document).on("click", ".delete-master", function () {
+            const row = $(this).closest("tr");
+            const id = row.data("id");
+
+            Swal.fire({
+                title: "Delete?",
+                text: "Cannot be undone",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Yes"
+            }).then((res) => {
+                if (res.isConfirmed) {
+                    $.post(`/instrument-master/delete/${id}/`, {
+                        csrfmiddlewaretoken: "{{ csrf_token }}"
+                    }).done(() => {
+                        row.remove();
+                        Swal.fire("Deleted", "Removed", "success");
+                    });
+                }
+            });
+        });
+        $("input[name='instrument_id']").on("input", function () {
+            this.value = this.value.toUpperCase();
+        });
+    });
+</script>
+
+{% endblock %}

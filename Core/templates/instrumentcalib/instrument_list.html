@@ -3,6 +3,8 @@
 
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/instrument_list.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.min.css' %}">
 
 <div class="container">
     <div class="row justify-content-center">
@@ -39,91 +41,14 @@
                         <div class="col-md-3 d-flex align-items-end">
                             <h6 id="recordCount">Total Records : 0 </h6>
                         </div>
+                        <div class="d-flex align-items-end gap-2 mb-3 mt-3">
+                            <button id="download-xlsx" class="btn btn-success btn-sm">Download Excel</button>
+                            <button id="download-pdf" class="btn btn-danger btn-sm">Download PDF</button>
+                        </div>
                     </div>
 
-                    <div class="table-responsive">
-                        <table id="instrumentTable" class="table table-striped table-hover w-100">
-                            <thead>
-                                <tr>
-                                    <th>Instrument ID</th>
-                                    <th>Instrument Name</th>
-                                    <!-- <th>Purchase Date</th> -->
-                                    <th>Last Calibration Date</th>
-                                    <th>Calibration Frequency</th>
-                                    <th>Next Calibration Date</th>
-                                    <!-- <th>Actual Calibration Date</th>
-                                    <th>Next Calibration Date</th> -->
-                                    <th>Procedure File</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {% for i in instruments %}
-                                <tr>
-                                    <td>{{ i.instrument_id }}</td>
-                                    <td>{{ i.name }}</td>
-                                    <!-- Purchase Date -->
-                                    <!-- <td>{{ i.purchase_date|date:"d-m-Y" }}</td> -->
-
-                                    <!-- 1️⃣ Last Calibration -->
-                                    <td>{{ i.last_calibration_date|date:"d-m-Y" }}</td>
-                                    <!-- Frequency -->
-                                    <td>
-                                        {{ i.calibration_frequency }}
-                                        {% if i.calibration_unit == "days" %} Day(s)
-                                        {% elif i.calibration_unit == "months" %} Month(s)
-                                        {% elif i.calibration_unit == "years" %} Year(s)
-                                        {% endif %}
-                                    </td>
-                                    <!-- 2️⃣ Planned Calibration -->
-                                    <td>{{ i.planned_calibration_date|date:"d-m-Y" }}</td>
-
-                                    <!-- 3️⃣ Actual Calibration -->
-                                    <!-- <td>
-                                        {% if i.actual_calibration_date %}
-                                        {{ i.actual_calibration_date|date:"d-m-Y" }}
-                                        {% else %}
-                                        -
-                                        {% endif %}
-                                    </td>
-                                    <td>{{ i.next_calibration_date_view|date:"d-m-Y" }}</td> -->
-                                    <!-- Procedure File -->
-                                    <td class="text-center">
-                                        {% if i.procedure_file %}
-                                        <a href="{{ i.procedure_file.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                            View
-                                        </a>
-                                        {% else %}
-                                        <span class="text-muted">-</span>
-                                        {% endif %}
-                                    </td>
-
-                                    <!-- Status -->
-                                    <td>
-                                        {% if i.status == "OVERDUE" %}
-                                        <span class="badge bg-danger">Overdue</span>
-                                        {% elif i.status == "DUE SOON" %}
-                                        <span class="badge bg-warning text-dark">Due Soon</span>
-                                        {% elif i.status == "SCHEDULED" %}
-                                        <span class="badge bg-success">Scheduled</span>
-                                        {% else %}
-                                        <span class="badge bg-secondary">No Plan</span>
-                                        {% endif %}
-                                    </td>
-
-                                    <!-- Actions -->
-                                    <td class="d-flex gap-2">
-                                        <a href="{% url 'edit_instrument' i.id %}" class="btn btn-sm btn-warning">Edit</a>
-                                        <a href="{% url 'calibrate_instrument' i.id %}" class="btn btn-sm btn-info">Calibrate</a>
-                                        <a href="{% url 'instrument_history' i.id %}" class="btn btn-sm btn-dark">History</a>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    <div id="instrumentTable"></div>
+                    {{ instruments|json_script:"instrument-data" }}
                 </div>
             </div>
         </div>
@@ -133,26 +58,10 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/instrumentcalib/instrument_list.js' %}"></script>
-<script>
-    $(document).ready(function () {
-
-        const table = $("#instrumentTable").DataTable();
-
-        // 🔍 Read URL param
-        const params = new URLSearchParams(window.location.search);
-        const status = params.get("status");
-
-        if (status) {
-            $("#status_filter").val(status);
-
-            // Apply filter to Status column (index = 6)
-            table.column(6).search(status).draw();
-
-            $("#recordCount").text(
-                "Total Records : " + table.rows({ search: "applied" }).count()
-            );
-        }
-    });
-</script>
+<script src="{% static 'assets/plugins/tabulator/js/tabulator.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/js/tabulator.min.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
 
 {% endblock body %}

@@ -2,6 +2,8 @@ import calendar
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from datetime import datetime, timedelta, date
+
+from Core.utils import get_instrument_status
 from ..models import (
     Instrument,
     CalibrationRecord,
@@ -10,6 +12,7 @@ from ..models import (
     LocationMaster,
     GaugeMaster,
     UserNameMaster,
+    InstrumentMaster,
 )
 from django.contrib import messages
 from django.http import JsonResponse
@@ -98,7 +101,31 @@ def instrument_list(request):
             gauge = GaugeMaster.objects.filter(gauge_name__iexact=inst.name).first()
             inst.procedure_file = gauge.procedure_file if gauge else None
 
-            instruments.append(inst)
+            instruments.append(
+                {
+                    "id": inst.id,
+                    "instrument_id": inst.instrument_id,
+                    "name": inst.name,
+                    "last_calibration_date": (
+                        last_calibration_date.isoformat()
+                        if last_calibration_date
+                        else None
+                    ),
+                    "planned_calibration_date": (
+                        planned_calibration_date.isoformat()
+                        if planned_calibration_date
+                        else None
+                    ),
+                    "calibration_frequency": inst.calibration_frequency,
+                    "calibration_unit": inst.calibration_unit,
+                    "status": status,
+                    "procedure_file": (
+                        gauge.procedure_file.url
+                        if gauge and gauge.procedure_file
+                        else None
+                    ),
+                }
+            )
 
         return render(
             request,
@@ -155,7 +182,7 @@ def add_instrument(request):
                 calibration_unit=unit,
             )
             messages.success(request, "Instrument added successfully!")
-            return redirect("instrument_list")
+            return redirect("add_instrument")
         return render(
             request,
             "instrumentcalib/add_instrument.html",
@@ -270,6 +297,9 @@ def calibrate_instrument(request, inst_id):
         locations = LocationMaster.objects.all().order_by("location_name")
         instrument = get_object_or_404(Instrument, id=inst_id)
         username = UserNameMaster.objects.all().order_by("username")
+        master = InstrumentMaster.objects.all().order_by("instrument_id")
+
+        today = date.today()
 
         if request.method == "POST":
             actual_date = request.POST.get("date")
@@ -289,6 +319,22 @@ def calibrate_instrument(request, inst_id):
                 )
                 return redirect("calibrate_instrument", inst_id=instrument.id)
 
+            master_details = request.POST.getlist("master_details[]")
+
+            for mid in master_details:
+                try:
+                    master_obj = InstrumentMaster.objects.get(instrument_id=mid)
+                except InstrumentMaster.DoesNotExist:
+                    continue
+
+                # ❌ BLOCK IF DUE OR OVERDUE
+                if master_obj.due_date <= today:
+                    messages.error(
+                        request,
+                        f"Master Instrument {mid} is Due / Overdue. Calibration blocked.",
+                    )
+                    return redirect("calibrate_instrument", inst_id=instrument.id)
+
             # ✅ CREATE CALIBRATION RECORD
             calibration = CalibrationRecord.objects.create(
                 instrument=instrument,
@@ -302,7 +348,6 @@ def calibrate_instrument(request, inst_id):
             )
 
             # ✅ SAVE MULTIPLE MASTER DETAILS
-            master_details = request.POST.getlist("master_details[]")
             for detail in master_details:
                 detail = detail.strip()
                 if detail:
@@ -324,6 +369,7 @@ def calibrate_instrument(request, inst_id):
                 "instrument": instrument,
                 "locations": locations,
                 "username": username,
+                "master": master,
                 "page_title": "Instrument Calibration",
             },
         )
@@ -441,45 +487,36 @@ def calibration_dashboard(request):
         # =====================================================
         due_soon = overdue = scheduled = pending = 0
 
-        for inst in instruments.exclude(id__in=blocked_instruments):
-            next_due = inst.next_calibration_date()
+        for inst in Instrument.objects.all():
+            status, planned = get_instrument_status(inst, today)
 
-            if not next_due:
-                pending += 1
+            if status == "BLOCKED":
                 continue
 
-            if next_due < today:
+            if status == "OVERDUE":
                 overdue += 1
-                continue
-
-            if today <= next_due <= today + timedelta(days=10):
+            elif status == "DUE SOON":
                 due_soon += 1
-                continue
-
-            # ✅ Scheduled KPI = next calibration date exists in selected year
-            if next_due.year == year:
+            elif status == "SCHEDULED":
                 scheduled += 1
+            else:
+                pending += 1
 
+        print(due_soon, overdue, scheduled, pending)
         # =====================================================
         # COMPLETED (PASS + REWORK)
         # =====================================================
-        completed = (
-            CalibrationRecord.objects.filter(
-                status__in=["PASS", "SERVICE"], date__year=year
-            )
-            .values("instrument")
-            .distinct()
-            .count()
+        latest = CalibrationRecord.objects.filter(instrument=OuterRef("pk")).order_by(
+            "-date", "-id"
         )
+        completed = CalibrationRecord.objects.filter(
+            status__in=["PASS", "SERVICE"], date__year=year
+        ).count()
+
         # =====================================================
         # APPROVED COUNT (QA APPROVED)
         # =====================================================
-        approved = (
-            CalibrationRecord.objects.filter(is_approved=True, date__year=year)
-            .values("instrument")
-            .distinct()
-            .count()
-        )
+        approved = CalibrationRecord.objects.filter(is_approved=True).count()
 
         # =====================================================
         # DONUT (CURRENT MONTH RESULT)
@@ -512,29 +549,29 @@ def calibration_dashboard(request):
 
         scheduled_counter = Counter()
 
-        for inst in instruments.exclude(id__in=blocked_instruments):
-            next_due = inst.next_calibration_date()
+        for inst in Instrument.objects.all():
+            status, planned = get_instrument_status(inst, today)
 
-            if not next_due:
+            # skip blocked
+            if status != "SCHEDULED":
                 continue
 
-            if next_due.year != year:
+            if planned.year != year:
                 continue
 
-            # ✅ GROUP BY NEXT CALIBRATION MONTH (NO TODAY CHECK)
-            scheduled_counter[next_due.month] += 1
+            scheduled_counter[planned.month] += 1
 
         scheduled_series = [scheduled_counter.get(i, 0) for i in range(1, 13)]
         scheduled_12_counter = Counter()
 
-        for inst in instruments.exclude(id__in=blocked_instruments):
-            next_due = inst.next_calibration_date()
-            if not next_due:
+        for inst in Instrument.objects.all():
+            status, planned = get_instrument_status(inst, today)
+
+            if status != "SCHEDULED":
                 continue
 
-            # Only if within rolling 12 months
-            if start_date <= next_due.replace(day=1) <= end_date:
-                key = (next_due.year, next_due.month)
+            if start_date <= planned.replace(day=1) <= end_date:
+                key = (planned.year, planned.month)
                 scheduled_12_counter[key] += 1
 
         scheduled_12_series = [
@@ -810,7 +847,6 @@ def approve_calibration(request, record_id):
 
     record = get_object_or_404(CalibrationRecord, id=record_id)
 
-    # ✅ Do not block by status
     record.is_approved = True
     record.approved_by = request.user.username
     record.approved_at = timezone.now()
@@ -828,7 +864,10 @@ def approve_calibration(request, record_id):
         ]
     )
 
-    return redirect("calibrated_parts")
+    # 🔥 Redirect back to same instrument history page
+    return redirect(
+        "instrument_calibration_history", instrument_id=record.instrument.id
+    )
 
 
 @login_required(login_url="signin")
@@ -1047,3 +1086,70 @@ def delete_username(request, pk):
         user = get_object_or_404(UserNameMaster, pk=pk)
         user.delete()
         return JsonResponse({"success": True})
+
+
+# ================= LIST + CREATE =================
+def instrument_master(request):
+
+    if request.method == "POST":
+        instrument_id = request.POST.get("instrument_id")
+        due_date = request.POST.get("due_date")
+        certificate = request.FILES.get("certificate")
+
+        InstrumentMaster.objects.create(
+            instrument_id=instrument_id.upper(),
+            due_date=due_date,
+            certificate=certificate,
+        )
+
+        return redirect("instrument_master")
+
+    masters = InstrumentMaster.objects.all().order_by("-id")
+
+    return render(request, "instrumentcalib/add_master.html", {"masters": masters})
+
+
+# ================= EDIT =================
+def edit_instrument_master(request, pk):
+
+    master = get_object_or_404(InstrumentMaster, pk=pk)
+
+    if request.method == "POST":
+        instrument_id = request.POST.get("instrument_id")
+
+        master.instrument_id = instrument_id.upper()
+        master.save()
+
+        return JsonResponse({"status": "success"})
+
+    return JsonResponse({"error": "Invalid request"}, status=400)
+
+
+# ================= DELETE =================
+def delete_instrument_master(request, pk):
+
+    master = get_object_or_404(InstrumentMaster, pk=pk)
+    master.delete()
+
+    return JsonResponse({"status": "deleted"})
+
+
+@login_required(login_url="signin")
+def instrument_calibration_history(request, instrument_id):
+
+    records = (
+        CalibrationRecord.objects.select_related("instrument")
+        .filter(instrument_id=instrument_id)
+        .order_by("-date", "-id")
+    )
+
+    instrument = Instrument.objects.get(id=instrument_id)
+
+    return render(
+        request,
+        "instrumentcalib/instrument_calibration_history.html",
+        {
+            "records": records,
+            "instrument": instrument,
+        },
+    )

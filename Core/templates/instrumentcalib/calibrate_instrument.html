@@ -85,12 +85,18 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">
-                                        Master Details <span class="required-star">*</span>
-                                    </label>
+                                    <label class="form-label fw-bolder">Master Details<span class="required-star">*</span></label>
+
                                     <div id="masterDetailsWrapper">
                                         <div class="input-group mb-2 gap-2 master-detail-row">
-                                            <input type="text" name="master_details[]" class="form-control" placeholder="Enter master detail" required>
+                                            <select name="master_details[]" class="form-select" required>
+                                                <option value="">-- Select Master --</option>
+                                                {% for m in master %}
+                                                <option value="{{ m.instrument_id }}">
+                                                    {{ m.instrument_id }}
+                                                </option>
+                                                {% endfor %}
+                                            </select>
                                             <button type="button" class="btn btn-sm btn-success" id="addMasterDetail">
                                                 <i class="fas fa-plus"></i>
                                             </button>
@@ -134,6 +140,20 @@
         </div>
     </div>
 </div>
+<select id="masterTemplate" class="d-none">
+    <option value="">-- Select Master --</option>
+    {% for m in master %}
+    <option value="{{ m.instrument_id }}">{{ m.instrument_id }}</option>
+    {% endfor %}
+</select>
+<script>
+    const masterDueDates = {
+    {% for m in master %}
+    "{{ m.instrument_id }}": "{{ m.due_date }}",
+        {% endfor %}
+};
+</script>
+
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>

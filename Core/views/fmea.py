@@ -71,7 +71,7 @@ def dashboard(request):
             request,
             "FMEA/fmea_dashboard.html",
             {
-                "page_title": "FMEA Dashboard",
+                "page_title": "PFMEA Review Dashboard",
                 "total": total,
                 "due_soon": due_soon,
                 "overdue": overdue,
@@ -140,7 +140,7 @@ def add_part(request):
             request,
             "FMEA/add_part.html",
             {
-                "page_title": "FMEA",
+                "page_title": "PFMEA",
                 "action": "Add",
                 "frequency_choices": FMEAPart.FREQUENCY_UNIT_CHOICES,
             },
@@ -188,7 +188,7 @@ def edit_part(request, part_id):
             request,
             "FMEA/edit_part.html",
             {
-                "page_title": "FMEA",
+                "page_title": "PFMEA",
                 "part": part,
                 "action": "Edit",
                 "frequency_choices": FMEAPart.FREQUENCY_UNIT_CHOICES,
@@ -242,7 +242,7 @@ def completed_reviews(request):
             request,
             "FMEA/completed_records.html",
             {
-                "page_title": "FMEA",
+                "page_title": "PFMEA",
                 "completed": qs,
                 "start": start,
                 "end": end,
@@ -284,7 +284,7 @@ def pending_reviews(request):
             {
                 "pending": pending,
                 "today": today,
-                "page_title": "FMEA",
+                "page_title": "PFMEA",
             },
         )
     else:
@@ -328,7 +328,7 @@ def part_history(request, part_id):
         return render(
             request,
             "FMEA/history.html",
-            {"part": part, "history": history, "page_title": "FMEA"},
+            {"part": part, "history": history, "page_title": "PFMEA"},
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -349,7 +349,7 @@ def upcoming_dues(request):
         return render(
             request,
             "FMEA/upcoming_dues.html",
-            {"page_title": "FMEA", "upcoming": upcoming, "today": today},
+            {"page_title": "PFMEA", "upcoming": upcoming, "today": today},
         )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -416,7 +416,7 @@ def add_review_for_due_parts(request):
             request,
             "FMEA/add_review.html",
             {
-                "page_title": "FMEA",
+                "page_title": "PFMEA",
                 "due_parts": due_parts,
                 "today": today,
             },
