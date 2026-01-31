@@ -1,0 +1,246 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Edit - {{ master.machine_name }}</title>
+
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            color: #000;
+            background: #cfcfcf;
+            margin: 0;
+            padding: 20px 0;
+        }
+
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: auto;
+            background: #fff;
+            border: 1.5px solid #000;
+            padding: 10mm;
+            box-sizing: border-box;
+        }
+
+        @media print {
+            body {
+                background: none;
+                padding: 0;
+            }
+
+            .page {
+                margin: 0;
+                border: 1.5px solid #000;
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .logo {
+            width: 90px;
+        }
+
+        .company {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .division {
+            font-size: 13px;
+        }
+
+        .address {
+            font-size: 12px;
+        }
+
+        .title {
+            text-align: center;
+            font-weight: bold;
+            margin: 8px 0;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        .field-section {
+            margin-top: 8px;
+        }
+
+        .field-row {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+
+        .field-label {
+            width: 260px;
+            font-weight: bold;
+        }
+
+        .field-sep {
+            width: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .field-value {
+            flex: 1;
+            border: 1px solid #000;
+            padding: 2px;
+            min-height: 22px;
+        }
+
+        .field-value input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 13px;
+            padding: 3px;
+        }
+
+        .docs {
+            margin-top: 16px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .doc-table {
+            margin-top: 10px;
+        }
+
+        .doc-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .doc-cell {
+            width: 32%;
+        }
+
+        .doc-box {
+            border: 1.5px solid #000;
+            border-radius: 3px;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            background: #d9d9d9;
+        }
+
+        .doc-list {
+            margin-top: 5px;
+            padding-left: 18px;
+            font-size: 12px;
+        }
+
+        .save-btn {
+            margin-top: 25px;
+            text-align: center;
+        }
+
+        .save-btn button {
+            padding: 6px 25px;
+            font-size: 14px;
+            font-weight: bold;
+            border: 1.5px solid #000;
+            background: #d9d9d9;
+            cursor: pointer;
+        }
+
+        a {
+            color: #000;
+        }
+    </style>
+</head>
+
+<body>
+
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="page">
+
+            <div class="header">
+                <img src="{% static 'assets/img/LGB_Logo.png' %}" class="logo">
+
+                <div class="company">L.G. BALAKRISHNAN &amp; BROS LTD</div>
+                <div class="division">MACHINE BUILDING DIVISION</div>
+                <div class="address">
+                    6 / 16 / 13 Krishnarayapuram Road<br>
+                    Ganapathy, Coimbatore - 641006<br>
+                    Tamil Nadu, India
+                </div>
+            </div>
+
+            <div class="title">{{ master.machine_name }}</div>
+
+            <div class="field-section">
+
+                {% for d in master.details.all %}
+
+                <div class="field-row">
+                    <div class="field-label">{{ d.key }}</div>
+                    <div class="field-sep">:</div>
+
+                    <div class="field-value">
+                        <input type="text" name="field_{{ d.id }}" value="{{ d.value }}">
+                    </div>
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="docs">Machine Related Documents :</div>
+
+            {% regroup master.documents.all by get_doc_type_display as doc_groups %}
+
+            <div class="doc-table">
+
+                {% for group in doc_groups %}
+                {% if forloop.first or forloop.counter0|divisibleby:3 %}
+                <div class="doc-row">
+                    {% endif %}
+
+                    <div class="doc-cell">
+                        <div class="doc-box">{{ group.grouper }}</div>
+
+                        <ul class="doc-list">
+                            {% for doc in group.list %}
+                            <li>
+                                <a href="{{ doc.file.url }}" target="_blank">
+                                    {{ doc.file.name|cut:"documents/" }}
+                                </a>
+                                <input type="file" name="{{ group.list.0.doc_type }}" multiple style="font-size:12px;margin-top:5px;">
+
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    {% if forloop.counter|divisibleby:3 or forloop.last %}
+                </div>
+                {% endif %}
+                {% endfor %}
+
+            </div>
+
+            <div class="save-btn">
+                <button type="submit">Save Changes</button>
+            </div>
+
+        </div>
+
+    </form>
+
+</body>
+
+</html>

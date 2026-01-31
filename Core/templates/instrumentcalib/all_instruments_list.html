@@ -1,0 +1,76 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Overall Instruments</h5>
+                </div>
+                <div class="card-body">
+                    <table id="table_list" class="table table-striped table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Instrument</th>
+                                <th>Instrument Name</th>
+                                <th>Part No</th>
+                                <th>Location</th>
+                                <th>Last Calibration</th>
+                                <th>Calibration Frequency</th>
+                                <th>Next Calibration</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for r in rows %}
+                            <tr>
+                                <td>{{ r.instrument.instrument_id }}</td>
+                                <td>{{ r.instrument.name }}</td>
+                                <td>{{ r.instrument.part_number }}</td>
+                                <td>{{r.instrument.issued_location}}</td>
+                                <td>{{ r.last_date }}</td>
+                                <td>{{r.instrument.calibration_frequency}} {{r.instrument.calibration_unit}}</td>
+                                <td>
+                                    {% if r.next_date %}
+                                    {{ r.next_date }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if r.status == "PASS" %}
+                                    <span class="badge bg-success">PASS & UPCOMING</span>
+
+                                    {% elif r.status == "FAIL" %}
+                                    <span class="badge bg-danger">FAIL</span>
+
+                                    {% elif r.status == "SERVICE" %}
+                                    <span class="badge bg-warning">SERVICE</span>
+
+                                    {% elif r.status == "STO" %}
+                                    <span class="badge bg-secondary">STO</span>
+
+                                    {% elif r.status == "UPCOMING" %}
+                                    <span class="badge bg-info">UPCOMING</span>
+
+                                    {% else %}
+                                    <span class="badge bg-light text-dark">NA</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/instrumentcalib/all_instruments_list.js' %}"></script>
+{% endblock body %}

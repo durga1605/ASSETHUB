@@ -1,0 +1,22 @@
+{% extends 'layout.html' %}
+
+{% block body %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-body">
+                    <select name="plant" class="form-control" required>
+                        <option value="">-- Select Plant --</option>
+
+                        {% for p in plants %}
+                        <option value="{{ p.code }}">{{ p.name }} ({{ p.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock body %}

@@ -17,6 +17,9 @@
             {% include 'layouts/header.html' %}
 
             {% block body %}
+            <span class="badge bg-info">
+                {{ request.session.plant_code }}
+            </span>
 
             {% endblock body %}
 
@@ -37,7 +40,7 @@
                             <button type="button" class="changeLogoHeaderColor" data-color="orange"></button>
                             <button type="button" class="changeLogoHeaderColor" data-color="red"></button>
                             <button type="button" class="changeLogoHeaderColor" data-color="white"></button>
-                            <br/>
+                            <br />
                             <button type="button" class="changeLogoHeaderColor" data-color="dark2"></button>
                             <button type="button" class="changeLogoHeaderColor" data-color="blue2"></button>
                             <button type="button" class="changeLogoHeaderColor" data-color="purple2"></button>

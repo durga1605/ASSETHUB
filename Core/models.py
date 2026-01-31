@@ -798,7 +798,9 @@ class InstrumentMaster(models.Model):
 
     instrument_id = models.CharField(max_length=100, unique=True)
     due_date = models.DateField()
-    certificate = models.FileField(upload_to="instrument_certificates/", blank=True, null=True)
+    certificate = models.FileField(
+        upload_to="instrument_certificates/", blank=True, null=True
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 

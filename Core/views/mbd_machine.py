@@ -301,3 +301,132 @@ def machine_pdf_operator_view(request):
         return redirect(reverse("machine_web_view", args=[detail.master.id]))
 
     return render(request, "mbd_machine/machine_operator_qr.html")
+
+
+@login_required
+def machine_edit(request, id):
+
+    master = MachineMaster.objects.get(id=id)
+
+    doc_types = [
+        ("manual", "Machine Manual"),
+        ("jh", "JH Sheet"),
+        ("validation", "Mfg Validation Report"),
+        ("spares", "Critical Spares List"),
+        ("pm", "PM Check List"),
+        ("sop", "SOPs"),
+    ]
+
+    if request.method == "POST":
+
+        try:
+            # ==========================
+            # 1️⃣ Update Master Fields
+            # ==========================
+
+            master.machine_name = request.POST.get("machine_name")
+            master.machine_unique_id = request.POST.get("machine_unique_id")
+            master.installation_date = request.POST.get("installation_date")
+            master.save()
+
+            # ==========================
+            # 2️⃣ Update Detail Fields
+            # ==========================
+
+            for d in master.details.all():
+                d.value = request.POST.get(f"field_{d.id}")
+                d.save()
+
+            # ==========================
+            # 3️⃣ Upload NEW Documents (if any)
+            # ==========================
+
+            headers_file = {"Authorization": f"Bearer {settings.RPT_API_TOKEN}"}
+            headers_json = {
+                "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
+                "Content-Type": "application/json",
+            }
+
+            uploaded_files = []
+
+            for doc_key, _ in doc_types:
+
+                files = request.FILES.getlist(doc_key)
+
+                for file in files:
+
+                    # Upload to RPT
+                    upload_resp = requests.post(
+                        f"{settings.RPT_API_BASE_URL}/api/v1/files/",
+                        headers=headers_file,
+                        files={
+                            "file": (
+                                file.name,
+                                file.file,
+                                file.content_type,
+                            )
+                        },
+                    )
+                    upload_resp.raise_for_status()
+
+                    file_id = upload_resp.json().get("id")
+                    uploaded_files.append(file_id)
+
+                    # Save locally
+                    MachineDocument.objects.create(
+                        master=master,
+                        doc_type=doc_key,
+                        file=file,
+                        file_id=file_id,
+                    )
+
+            # ==========================
+            # 4️⃣ Attach NEW files to existing collection
+            # ==========================
+
+            if uploaded_files and master.collection_id:
+
+                add_file_url = (
+                    f"{settings.RPT_API_BASE_URL}"
+                    f"/api/v1/knowledge/{master.collection_id}/file/add"
+                )
+
+                for file_id in uploaded_files:
+
+                    add_resp = requests.post(
+                        add_file_url,
+                        headers=headers_json,
+                        json={"file_id": file_id},
+                    )
+
+                    if (
+                        add_resp.status_code == 400
+                        and "content provided is empty" in add_resp.text.lower()
+                    ):
+                        continue
+                    else:
+                        add_resp.raise_for_status()
+
+            messages.success(request, "Machine updated successfully.")
+            return redirect("machine_list")
+
+        except Exception:
+            traceback.print_exc()
+            messages.error(request, "Error while updating machine.")
+
+    return render(
+        request,
+        "mbd_machine/edit_master.html",
+        {
+            "master": master,
+            "doc_types": doc_types,
+        },
+    )
+
+
+@login_required
+def machine_delete(request, id):
+
+    MachineMaster.objects.filter(id=id).delete()
+
+    return redirect("machine_master_list")

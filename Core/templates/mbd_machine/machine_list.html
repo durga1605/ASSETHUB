@@ -38,6 +38,12 @@
                                         <a href="{% url 'machine_web_view' row.id %}" target="_blank" class="btn btn-sm btn-success">
                                             View PDF
                                         </a>
+                                        <a href="{% url 'machine_edit' row.id %}" class="btn btn-sm btn-warning">
+                                            Edit
+                                        </a>
+                                        <button class="btn btn-sm btn-danger delete-btn" data-id="{{ row.id }}">
+                                            Delete
+                                        </button>
                                     </td>
                                 </tr>
                                 {% empty %}
@@ -131,6 +137,20 @@
             win.close();
         });
 
+    });
+    document.querySelectorAll(".delete-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+
+            if (confirm("Delete this machine?")) {
+
+                const url = "{% url 'machine_delete' '00000000-0000-0000-0000-000000000000' %}"
+                    .replace("00000000-0000-0000-0000-000000000000",
+                        this.dataset.id);
+
+                window.location.href = url;
+            }
+
+        });
     });
 </script>
 

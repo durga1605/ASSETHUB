@@ -167,6 +167,7 @@ class InstrumentAdmin(admin.ModelAdmin):
     list_display = (
         "instrument_id",
         "name",
+        "issued_location",
         "calibration_frequency",
         "calibration_unit",
     )

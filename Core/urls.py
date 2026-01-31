@@ -24,6 +24,7 @@ from .views import (
     fmea,
     machine_details,
     mbd_machine,
+    plant,
 )
 
 
@@ -48,6 +49,7 @@ API_URLPATTERNS = [
 urlpatterns = [
     *API_URLPATTERNS,
     path("home", base.Home, name="home"),
+    path("select-plant/", plant.select_plant, name="select_plant"),
     path("dashboard", base.Index, name="index"),
     path("about-assethub/", base.about_assethub, name="about_assethub"),
     path("assets/", assets.asset_list, name="asset_list"),
@@ -322,6 +324,11 @@ urlpatterns = [
         instcalib.delete_instrument_master,
         name="delete_instrument_master",
     ),
+    path(
+        "calibration/master-report/",
+        instcalib.calibration_master_report,
+        name="calibration_master_report",
+    ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),
     path("editpart/<uuid:part_id>/", fmea.edit_part, name="fmea_edit_part"),
@@ -362,5 +369,9 @@ urlpatterns = [
         "operator/machine-pdf/",
         mbd_machine.machine_pdf_operator_view,
         name="machine_pdf_operator",
+    ),
+    path("machine/edit/<uuid:id>/", mbd_machine.machine_edit, name="machine_edit"),
+    path(
+        "machine/delete/<uuid:id>/", mbd_machine.machine_delete, name="machine_delete"
     ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

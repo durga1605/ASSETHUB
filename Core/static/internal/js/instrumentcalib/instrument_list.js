@@ -83,11 +83,10 @@ document.addEventListener("DOMContentLoaded", function () {
       "Total Records : " + table.getDataCount("active");
   }
 
-  // Update on any filter
-  table.on("dataFiltered", updateCount);
-
-  // ✅ Initial count AFTER table builds
-  table.on("tableBuilt", updateCount);
+  // Always update count after table renders
+  table.on("renderComplete", function () {
+    updateCount();
+  });
 
   // URL param status
   const params = new URLSearchParams(window.location.search);
@@ -151,5 +150,28 @@ document.addEventListener("DOMContentLoaded", function () {
           showHead: "everyPage", // 👈 THIS is the key line
         },
       });
+    });
+  // ============================
+  // Global Search (ALL columns)
+  // ============================
+
+  document
+    .getElementById("globalSearch")
+    .addEventListener("input", function () {
+      const value = this.value.toLowerCase();
+
+      if (!value) {
+        table.clearFilter();
+        updateCount();
+        return;
+      }
+
+      table.setFilter(function (row) {
+        return Object.values(row).some((v) =>
+          String(v).toLowerCase().includes(value),
+        );
+      });
+
+      updateCount();
     });
 });

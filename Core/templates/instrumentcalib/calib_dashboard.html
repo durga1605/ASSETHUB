@@ -2,7 +2,7 @@
 {% load static %}
 {% block body %}
 
-<script src="https://code.highcharts.com/highcharts.js"></script>
+<link rel="stylesheet" href="{% static 'assets/plugins/bootstrap icons/bootstrap-icons.css' %}">
 
 <style>
     .card {
@@ -111,7 +111,7 @@
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11 mt-5">
-            <div class="kpi-row mb-4">
+            <div class="kpi-row mb-2">
 
                 <div class="kpi-card kpi-total">
                     TOTAL
@@ -132,7 +132,10 @@
                     SCHEDULED
                     <h3>{{ scheduled }}</h3>
                 </div>
-
+                <div class="kpi-card kpi-sto" data-link="{% url 'sto_list' %}">
+                    STO
+                    <h3>{{ sto_count }}</h3>
+                </div>
                 <div class="kpi-card kpi-completed" data-link="{% url 'calibrated_parts' %}">
                     COMPLETED
                     <h3>{{ completed }}</h3>
@@ -153,14 +156,18 @@
                     <h3>{{ service_count }}</h3>
                 </div>
 
-                <div class="kpi-card kpi-sto" data-link="{% url 'sto_list' %}">
-                    STO
-                    <h3>{{ sto_count }}</h3>
-                </div>
+            </div>
+            <div class="d-flex justify-content-end align-items-center gap-2 m-4">
+                <select id="partFilter" class="form-select form-select-sm" style="width:200px;">
+                    <option value="">All Parts</option>
+                </select>
 
-
+                <button id="clearPartFilter" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle text-danger"></i>
+                </button>
             </div>
             <div class="row g-4 mb-4">
+
                 <div class="col-md-4">
                     <div id="donutChart" class="chart-box"></div>
                 </div>
@@ -193,6 +200,7 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
 
 <script>
     Highcharts.setOptions({ credits: { enabled: false } });
@@ -230,10 +238,28 @@
         0
     );
 
+    const donutTotal =
+        {{ donut.PASS|default:0 }} +
+        {{ donut.FAIL|default:0 }} +
+        {{ donut.SERVICE|default:0 }} +
+        {{ donut.STO|default:0 }};
 
     Highcharts.chart('donutChart', {
         chart: { type: 'pie' },
+
         title: { text: 'Current Month Result' },
+
+        subtitle: {
+            text: `Total : ${donutTotal}`,
+            align: 'right',
+            verticalAlign: 'top',
+            style: {
+                fontWeight: 'bold',
+                fontSize: '14px',
+                color: '#124E78'
+            }
+        },
+
         plotOptions: {
             pie: {
                 innerSize: '65%',
@@ -242,26 +268,31 @@
                     formatter: function () {
                         return this.y > 0
                             ? `<b>${this.point.name}</b><br>${this.y}`
-                            : null;   // ❌ hide 0
+                            : null;
                     },
                     style: {
                         fontWeight: 'bold',
                         fontSize: '12px',
-                        textOutline: 'none'
+                        textOutline: 'none',
+                        color: '#124E78'
                     }
                 }
             }
         },
-        tooltip: { enabled: false }, // no hover
-        series: [ {
+
+        tooltip: { enabled: false },
+
+        series: [{
             data: [
-                { name: 'PASS', y: {{ donut.PASS |default:0}}, color: '#6E0E0A' },
-        { name: 'FAIL', y: {{ donut.FAIL |default:0}}, color: '#b02a37' },
-        { name: 'SERVICE', y: {{ donut.SERVICE |default:0}}, color: '#F2BB05' },
-        { name: 'STO', y: {{ donut.STO |default:0}}, color: '#328ba7' }
+                { name: 'PASS', y: {{ donut.PASS|default:0 }}, color: '#6E0E0A' },
+                { name: 'FAIL', y: {{ donut.FAIL|default:0 }}, color: '#b02a37' },
+                { name: 'SERVICE', y: {{ donut.SERVICE|default:0 }}, color: '#F2BB05' },
+                { name: 'STO', y: {{ donut.STO|default:0 }}, color: '#328ba7' }
             ]
         }]
     });
+
+
 
     Highcharts.chart('scheduledChart', {
         chart: { type: 'column' },
@@ -358,14 +389,28 @@
         }]
     });
 
+    const gaugeData = {{ gauge_donut|safe }};
+
+    const gaugeTotal = gaugeData.reduce((sum, p) => sum + (p.y || 0), 0);
+
     Highcharts.chart('gaugeDonutChart', {
-        chart: {
-            type: 'pie',
+        chart: { type: 'pie' },
+
+        title: { text: 'Gauge-wise Instruments' },
+
+        subtitle: {
+            text: `Total : ${gaugeTotal}`,
+            align: 'right',
+            verticalAlign: 'top',
+            style: {
+                fontWeight: 'bold',
+                fontSize: '14px',
+                color: '#124E78'
+            }
         },
-        title: {
-            text: 'Gauge-wise Instruments',
-        },
+
         colors: donutColors,
+
         plotOptions: {
             pie: {
                 innerSize: '65%',
@@ -376,47 +421,117 @@
                     style: {
                         fontSize: '12px',
                         textOutline: 'none',
-                        color: '#000'
+                        color: '#124E78'
                     }
                 }
             }
         },
+
         tooltip: { enabled: false },
-        series: [ {
+
+        series: [{
             name: 'Count',
-            data: {{ gauge_donut| safe }}
+            data: gaugeData
         }]
     });
 
-    Highcharts.chart('locationDonutChart', {
-        chart: {
-            type: 'pie',
-        },
-        title: {
-            text: 'Location-wise Instruments',
-        },
-        colors: donutColors,
-        plotOptions: {
-            pie: {
-                innerSize: '65%',
-                borderWidth: 0,
-                dataLabels: {
-                    enabled: true,
-                    format: '<b>{point.name}</b><br>{point.y}',
-                    style: {
-                        fontSize: '12px',
-                        textOutline: 'none',
-                        color: '#000'
+    const locationData = {{ location_donut|safe }};
+    const partSelect = document.getElementById("partFilter");
+
+    const parts = [...new Set(locationData.map(p => p.part_no).filter(Boolean))];
+
+    parts.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = p;
+        partSelect.appendChild(opt);
+    });
+
+    function aggregateByLocation(data) {
+
+        const map = {};
+
+        data.forEach(p => {
+            if (!map[p.name]) map[p.name] = 0;
+            map[p.name] += p.y;
+        });
+
+        return Object.entries(map).map(([name, total]) => ({
+            name: name,
+            y: total
+        }));
+    }
+
+    function renderLocationChart(raw) {
+
+        const data = aggregateByLocation(raw);
+
+        const total = data.reduce((s, p) => s + (p.y || 0), 0);
+
+        Highcharts.chart('locationDonutChart', {
+
+            chart: { type: 'pie' },
+
+            title: { text: 'Location-wise Instruments' },
+
+            subtitle: {
+                text: `Total : ${total}`,
+                align: 'right',
+                verticalAlign: 'top',
+                style: {
+                    fontWeight: 'bold',
+                    fontSize: '14px',
+                    color: '#124E78'
+                }
+            },
+
+            colors: donutColors,
+
+            plotOptions: {
+                pie: {
+                    innerSize: '65%',
+                    dataLabels: {
+                        enabled: true,
+                        format: '<b>{point.name}</b><br>{point.y}',
+                        style: {
+                            fontSize: '12px',
+                            textOutline: 'none',
+                            color: '#124E78'
+                        }
                     }
                 }
-            }
-        },
-        tooltip: { enabled: false },
-        series: [ {
-            name: 'Count',
-            data: {{ location_donut| safe }}
-        }]
+            },
+
+            tooltip: { enabled: false },
+
+            series: [{
+                name: 'Count',
+                data: data
+            }]
+        });
+    }
+
+    renderLocationChart(locationData);
+
+    partSelect.addEventListener("change", function () {
+
+        const part = this.value;
+
+        if (!part) {
+            renderLocationChart(locationData);
+            return;
+        }
+
+        const filtered = locationData.filter(p => p.part_no === part);
+
+        renderLocationChart(filtered);
     });
+    document.getElementById("clearPartFilter").addEventListener("click", function () {
+
+        partSelect.value = "";          // reset dropdown
+        renderLocationChart(locationData); // reset chart
+    });
+
 
     document.querySelectorAll('.kpi-card').forEach(card => {
         card.addEventListener('click', function () {

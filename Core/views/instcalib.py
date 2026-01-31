@@ -149,6 +149,8 @@ def add_instrument(request):
 
         locations = LocationMaster.objects.all().order_by("location_name")
         gauges = GaugeMaster.objects.all().order_by("gauge_name")
+        plant_code = request.session.get("plant_code")
+
         if request.method == "POST":
             inst_id = request.POST.get("instrument_id")
             calibration_date = request.POST.get("calibration_date")
@@ -172,6 +174,7 @@ def add_instrument(request):
                 messages.error(request, "Instrument ID already exists!")
                 return redirect("add_instrument")
             Instrument.objects.create(
+                plant_id=plant_code,
                 instrument_id=inst_id.upper(),
                 name=request.POST.get("name", "").upper(),
                 part_number=request.POST.get("part_number", "").upper(),
@@ -622,13 +625,20 @@ def calibration_dashboard(request):
         location_qs = (
             Instrument.objects.exclude(issued_location__isnull=True)
             .exclude(issued_location__exact="")
-            .values("issued_location")
+            .exclude(part_number__isnull=True)
+            .exclude(part_number__exact="")
+            .values("issued_location", "part_number")
             .annotate(total=Count("id"))
-            .order_by("issued_location")
+            .order_by("part_number", "issued_location")
         )
 
         location_donut = [
-            {"name": l["issued_location"], "y": l["total"]} for l in location_qs
+            {
+                "name": l["issued_location"],  # slice name
+                "y": l["total"],  # count
+                "part_no": l["part_number"],  # filter key
+            }
+            for l in location_qs
         ]
 
         # =====================================================
@@ -678,9 +688,14 @@ def calibration_dashboard(request):
             "fail_count": fail_count,
             "sto_count": sto_count,
             "service_count": service_count,
+            "page_title": "Calibration Dashboard",
         }
 
-        return render(request, "instrumentcalib/calib_dashboard.html", context)
+        return render(
+            request,
+            "instrumentcalib/calib_dashboard.html",
+            context,
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to calibration_dashboard")
         logout(request)
@@ -1152,4 +1167,47 @@ def instrument_calibration_history(request, instrument_id):
             "records": records,
             "instrument": instrument,
         },
+    )
+
+
+@login_required
+def calibration_master_report(request):
+
+    rows = []
+
+    instruments = Instrument.objects.all().prefetch_related("calibrationrecord_set")
+
+    for inst in instruments:
+
+        last_record = inst.calibrationrecord_set.order_by("-date").first()
+
+        if last_record:
+            status = last_record.status
+            last_date = last_record.date
+        else:
+            status = "UPCOMING"
+            last_date = None
+
+        # =========================
+        # Hide next calibration for FAIL & STO
+        # =========================
+
+        if status in ["FAIL", "STO"]:
+            next_date = None
+        else:
+            next_date = inst.next_calibration_date()
+
+        rows.append(
+            {
+                "instrument": inst,
+                "status": status,
+                "last_date": last_date,
+                "next_date": next_date,
+            }
+        )
+
+    return render(
+        request,
+        "instrumentcalib/all_instruments_list.html",
+        {"rows": rows},
     )

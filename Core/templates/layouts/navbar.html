@@ -96,6 +96,11 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{% url 'calibration_master_report' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'calibration_master_report' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Overall Instruments</span>
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{% url 'instrument_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'instrument_list' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Instrument List</span>
                                 </a>
