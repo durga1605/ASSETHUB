@@ -32,6 +32,7 @@ from .models import (
     GaugeMaster,
     LocationMaster,
     UserNameMaster,
+    InstrumentMaster,
 )
 
 
@@ -167,6 +168,7 @@ class InstrumentAdmin(admin.ModelAdmin):
     list_display = (
         "instrument_id",
         "name",
+        "plant",
         "issued_location",
         "calibration_frequency",
         "calibration_unit",
@@ -174,6 +176,7 @@ class InstrumentAdmin(admin.ModelAdmin):
     list_filter = (
         "instrument_id",
         "name",
+        "plant",
     )
 
 
@@ -185,6 +188,8 @@ class CalibrationRecordAdmin(admin.ModelAdmin):
         "reaction_plan",
         "date",
         "next_calibration_date",
+        "created_at",
+        "updated_at",
     )
     list_filter = ("instrument", "status", "date")
 
@@ -267,15 +272,23 @@ class MachineFieldMasterAdmin(admin.ModelAdmin):
 
 
 class GaugeMasterAdmin(admin.ModelAdmin):
-    list_display = ("gauge_name", "procedure_file")
+    list_display = ("gauge_name", "plant", "procedure_file", "created_at", "updated_at")
+    list_filter = ("plant", "gauge_name")
 
 
 class LocationMasterAdmin(admin.ModelAdmin):
-    list_display = ("location_name",)
+    list_display = ("location_name", "created_at", "updated_at")
+    list_filter = ("plant", "location_name")
 
 
 class UserNameMasterAdmin(admin.ModelAdmin):
-    list_display = ("username",)
+    list_display = ("username", "created_at", "updated_at")
+    list_filter = ("plant", "username")
+
+
+class InstrumentMasterAdmin(admin.ModelAdmin):
+    list_display = ("due_date", "plant", "certificate", "created_at", "updated_at")
+    list_filter = ("plant",)
 
 
 # Register your models here.
@@ -308,3 +321,4 @@ admin.site.register(MachineDocument, MachineDocumentAdmin)
 admin.site.register(GaugeMaster, GaugeMasterAdmin)
 admin.site.register(LocationMaster, LocationMasterAdmin)
 admin.site.register(UserNameMaster, UserNameMasterAdmin)
+admin.site.register(InstrumentMaster, InstrumentMasterAdmin)

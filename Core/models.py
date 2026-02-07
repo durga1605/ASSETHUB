@@ -15,7 +15,21 @@ from dateutil.relativedelta import relativedelta
 from django.core.files import File
 from datetime import timedelta, datetime
 
+from Accounts.models import Plant
+
 User = get_user_model()
+
+
+class TimeStampedModel(models.Model):
+    """Abstract base class that provides timestamp fields."""
+
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True, null=True)
+
+    class Meta:
+        """Meta options for TimeStampedModel (abstract base class)."""
+
+        abstract = True
 
 
 class AssetLogs(models.Model):
@@ -599,9 +613,10 @@ class ToolSet(models.Model):
         return self.part_name
 
 
-class Instrument(models.Model):
+class Instrument(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    instrument_id = models.CharField(max_length=50, unique=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    instrument_id = models.CharField(max_length=50)
     name = models.CharField(max_length=200, null=True)
     calibration_date = models.DateField()
     purchase_date = models.DateField()
@@ -664,8 +679,9 @@ STATUS_CHOICES = (
 )
 
 
-class CalibrationRecord(models.Model):
+class CalibrationRecord(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
     calibrated_by = models.CharField(max_length=200, null=True)
     calibration_location = models.CharField(max_length=200, null=True)
@@ -723,7 +739,7 @@ class CalibrationRecord(models.Model):
         }.get(self.status, "gray")
 
 
-class CalibrationMasterDetail(models.Model):
+class CalibrationMasterDetail(TimeStampedModel):
     calibration = models.ForeignKey(
         CalibrationRecord, on_delete=models.CASCADE, related_name="master_details_list"
     )
@@ -733,7 +749,7 @@ class CalibrationMasterDetail(models.Model):
         return self.detail
 
 
-class CalibrationMasterFile(models.Model):
+class CalibrationMasterFile(TimeStampedModel):
     calibration = models.ForeignKey(
         CalibrationRecord, on_delete=models.CASCADE, related_name="master_files"
     )
@@ -743,20 +759,24 @@ class CalibrationMasterFile(models.Model):
         return self.file.name
 
 
-class LocationMaster(models.Model):
+class LocationMaster(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
-    location_name = models.CharField(max_length=200, unique=True)
+    location_name = models.CharField(max_length=200)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.location_name
 
 
-class GaugeMaster(models.Model):
+class GaugeMaster(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
-    gauge_name = models.CharField(max_length=200, unique=True)
+    gauge_name = models.CharField(max_length=200)
     location = models.ForeignKey(
         LocationMaster,
         on_delete=models.PROTECT,
@@ -779,9 +799,11 @@ class GaugeMaster(models.Model):
         return self.gauge_name
 
 
-class UserNameMaster(models.Model):
+class UserNameMaster(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    username = models.CharField(max_length=150, unique=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+
+    username = models.CharField(max_length=150)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -794,9 +816,11 @@ class UserNameMaster(models.Model):
         return self.username
 
 
-class InstrumentMaster(models.Model):
+class InstrumentMaster(TimeStampedModel):
 
-    instrument_id = models.CharField(max_length=100, unique=True)
+    instrument_id = models.CharField(max_length=100)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+
     due_date = models.DateField()
     certificate = models.FileField(
         upload_to="instrument_certificates/", blank=True, null=True
@@ -943,6 +967,8 @@ class MachineDocument(models.Model):
         ("spares", "Critical Spares List"),
         ("pm", "PM Check List"),
         ("sop", "SOPs"),
+        ("photo", "Machine Photos"),
+        ("video", "Machine Videos"),
     ]
 
     master = models.ForeignKey(

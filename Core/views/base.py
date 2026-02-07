@@ -17,7 +17,7 @@ from ..models import Asset, CalibrationTool, ServiceRequest, WeeklyPowerUsage, A
 def Home(request):
     """Redirect user to metallurgy dashboard or index based on role."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         employee = Employee.objects.get(employee_code=request.user)
         if employee.role.role_id in ["3a", "3b", "3c"]:
             return redirect("metallurgy_dashboard")
@@ -33,7 +33,7 @@ def Home(request):
 def Index(request):
     """Render dashboard with asset, calibration, and service due data."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         machine_ids = Asset.objects.values_list("machine_id", flat=True)
         asset_count = Asset.objects.count()
 
@@ -132,7 +132,7 @@ def predict_machine_failure(request):
 @login_required(login_url="signin")
 def about_assethub(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         return render(request, "about_assethub.html")
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")

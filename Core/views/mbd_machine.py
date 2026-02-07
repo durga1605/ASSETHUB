@@ -25,7 +25,7 @@ from django.conf import settings
 def create_machine_master(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         doc_types = [
             ("manual", "Machine Manual"),
@@ -34,6 +34,8 @@ def create_machine_master(request):
             ("spares", "Critical Spares List"),
             ("pm", "PM Check List"),
             ("sop", "SOPs"),
+            ("photo", "Machine Photos"),
+            ("video", "Machine Videos"),
         ]
 
         fields = MachineFieldMaster.objects.filter(is_active=True)
@@ -242,7 +244,7 @@ def machine_web_view(request, pk):
 def machine_master_list(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         data = []
 
         masters = MachineMaster.objects.prefetch_related("details")
@@ -315,64 +317,97 @@ def machine_edit(request, id):
         ("spares", "Critical Spares List"),
         ("pm", "PM Check List"),
         ("sop", "SOPs"),
+        ("photo", "Machine Photos"),
+        ("video", "Machine Videos"),
     ]
 
     if request.method == "POST":
 
         try:
-            # ==========================
-            # 1️⃣ Update Master Fields
-            # ==========================
+            print("\n================ MACHINE EDIT START ================\n")
+            print("COLLECTION ID:", master.collection_id)
 
+            # ==================================================
+            # 1️⃣ UPDATE MASTER
+            # ==================================================
             master.machine_name = request.POST.get("machine_name")
             master.machine_unique_id = request.POST.get("machine_unique_id")
             master.installation_date = request.POST.get("installation_date")
             master.save()
 
-            # ==========================
-            # 2️⃣ Update Detail Fields
-            # ==========================
+            print("Updated master:", master.id)
 
+            # ==================================================
+            # 2️⃣ UPDATE DETAILS
+            # ==================================================
             for d in master.details.all():
                 d.value = request.POST.get(f"field_{d.id}")
                 d.save()
 
-            # ==========================
-            # 3️⃣ Upload NEW Documents (if any)
-            # ==========================
+            print("Updated detail fields")
 
-            headers_file = {"Authorization": f"Bearer {settings.RPT_API_TOKEN}"}
             headers_json = {
                 "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
                 "Content-Type": "application/json",
             }
 
+            headers_file = {
+                "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
+            }
+
+            # ==================================================
+            # 3️⃣ DELETE FILES
+            # ==================================================
+            delete_doc_ids = [i for i in request.POST.getlist("delete_docs[]") if i]
+            print("DELETE DOC IDS:", delete_doc_ids)
+
+            for doc_id in delete_doc_ids:
+
+                doc = MachineDocument.objects.get(id=doc_id, master=master)
+                file_id = doc.file_id
+
+                print(
+                    "REMOVING FILE:", file_id, "FROM COLLECTION:", master.collection_id
+                )
+
+                if master.collection_id:
+                    remove_url = (
+                        f"{settings.RPT_API_BASE_URL}"
+                        f"/api/v1/knowledge/{master.collection_id}/file/remove"
+                    )
+
+                    remove_resp = requests.post(
+                        remove_url,
+                        headers=headers_json,
+                        json={"file_id": file_id},
+                    )
+
+                    print("Remove status:", remove_resp.status_code)
+
+                doc.delete()
+                print("Deleted local MachineDocument")
+
+            # ==================================================
+            # 4️⃣ UPLOAD + WAIT + COLLECT ALL FILE IDS
+            # ==================================================
             uploaded_files = []
 
             for doc_key, _ in doc_types:
 
-                files = request.FILES.getlist(doc_key)
+                for file in request.FILES.getlist(doc_key):
 
-                for file in files:
+                    print("\nUploading:", file.name)
 
-                    # Upload to RPT
                     upload_resp = requests.post(
                         f"{settings.RPT_API_BASE_URL}/api/v1/files/",
                         headers=headers_file,
-                        files={
-                            "file": (
-                                file.name,
-                                file.file,
-                                file.content_type,
-                            )
-                        },
+                        files={"file": (file.name, file.file, file.content_type)},
                     )
                     upload_resp.raise_for_status()
 
-                    file_id = upload_resp.json().get("id")
-                    uploaded_files.append(file_id)
+                    file_id = upload_resp.json()["id"]
+                    print("Uploaded ID:", file_id)
 
-                    # Save locally
                     MachineDocument.objects.create(
                         master=master,
                         doc_type=doc_key,
@@ -380,35 +415,69 @@ def machine_edit(request, id):
                         file_id=file_id,
                     )
 
-            # ==========================
-            # 4️⃣ Attach NEW files to existing collection
-            # ==========================
+                    status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
 
+                    for _ in range(15):
+
+                        status = requests.get(status_url, headers=headers_file).json()[
+                            "data"
+                        ]["status"]
+                        print("Processing:", status)
+
+                        if status in ["processed", "completed"]:
+                            uploaded_files.append(file_id)
+                            print("READY TO ATTACH:", file_id)
+                            break
+
+                        time.sleep(1)
+
+            print("\nALL UPLOADED FILE IDS:", uploaded_files)
+
+            # ==================================================
+            # 5️⃣ ATTACH ALL FILES TO SAME COLLECTION
+            # ==================================================
             if uploaded_files and master.collection_id:
 
-                add_file_url = (
+                print("\nATTACHING TO COLLECTION:", master.collection_id)
+
+                add_url = (
                     f"{settings.RPT_API_BASE_URL}"
                     f"/api/v1/knowledge/{master.collection_id}/file/add"
                 )
 
-                for file_id in uploaded_files:
+                for fid in uploaded_files:
 
-                    add_resp = requests.post(
-                        add_file_url,
+                    print("ATTACHING FILE:", fid)
+
+                    resp = requests.post(
+                        add_url,
                         headers=headers_json,
-                        json={"file_id": file_id},
+                        json={"file_id": fid},
                     )
 
-                    if (
-                        add_resp.status_code == 400
-                        and "content provided is empty" in add_resp.text.lower()
-                    ):
+                    print("Attach status:", resp.status_code)
+                    print("Attach response:", resp.text)
+
+                    # 🔴 If RPT says already exists / empty → skip
+                    if resp.status_code == 400:
+                        print("SKIPPING FILE (already exists / empty):", fid)
                         continue
-                    else:
-                        add_resp.raise_for_status()
+
+                    resp.raise_for_status()
+
+            # FINAL CONFIRM PRINT
+            for fid in uploaded_files:
+                print(
+                    "FILE",
+                    fid,
+                    "SUCCESSFULLY ADDED TO COLLECTION",
+                    master.collection_id,
+                )
+
+            print("\n================ MACHINE EDIT END ================\n")
 
             messages.success(request, "Machine updated successfully.")
-            return redirect("machine_list")
+            return redirect(request.path)
 
         except Exception:
             traceback.print_exc()

@@ -157,19 +157,50 @@
         document.querySelector("form").addEventListener("submit", function (e) {
             e.preventDefault();
 
-            Swal.fire({
-                title: "Save Gauge?",
-                text: "Do you want to save the gauge(s)?",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonText: "Yes, Save",
-                cancelButtonText: "Cancel",
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    this.submit();
+            const form = this;
+            const formData = new FormData(form);
+
+            // FIRST → CHECK DUPLICATE
+            fetch("/gauge/check-duplicate/", {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
                 }
-            });
+            })
+                .then(res => res.json())
+                .then(data => {
+
+                    // ❌ DUPLICATE FOUND
+                    if (data.duplicate) {
+
+                        Swal.fire({
+                            icon: "error",
+                            title: "Duplicate Gauge",
+                            text: `${data.name} already exists!`
+                        });
+
+                        return;
+                    }
+
+                    // ✅ NO DUPLICATE → ASK SAVE CONFIRM
+                    Swal.fire({
+                        title: "Save Gauge?",
+                        text: "Do you want to save the gauge(s)?",
+                        icon: "question",
+                        showCancelButton: true,
+                        confirmButtonText: "Yes, Save",
+                        cancelButtonText: "Cancel",
+                    }).then((result) => {
+
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+
+                });
         });
+
     });
     $(document).ready(function () {
 

@@ -305,6 +305,11 @@ urlpatterns = [
     path(
         "location/delete/<uuid:pk>/", instcalib.delete_location, name="delete_location"
     ),
+    path(
+        "gauge/check-duplicate/",
+        instcalib.check_gauge_duplicate,
+        name="check_gauge_duplicate",
+    ),
     path("masters/gauge/add/", instcalib.add_gauge, name="add_gauge"),
     path("gauge/edit/<uuid:pk>/", instcalib.edit_gauge, name="edit_gauge"),
     path("gauge/delete/<uuid:pk>/", instcalib.delete_gauge, name="delete_gauge"),

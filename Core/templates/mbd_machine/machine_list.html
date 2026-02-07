@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% load static %}
+{% load custom_filters %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/mbd_machine/machine_list.css' %}">
 <div class="container">
@@ -16,8 +17,8 @@
                                 <tr>
                                     <th>S.No</th>
                                     <th>Machine UIN No</th>
-                                    <th>Machine ID</th>
                                     <th>Machine Type</th>
+                                    <th>Machine ID</th>
                                     <th>Created Date</th>
                                     <th>Actions</th>
                                 </tr>
@@ -38,12 +39,16 @@
                                         <a href="{% url 'machine_web_view' row.id %}" target="_blank" class="btn btn-sm btn-success">
                                             View PDF
                                         </a>
-                                        <a href="{% url 'machine_edit' row.id %}" class="btn btn-sm btn-warning">
+
+                                        {% if user_role|in_list:"6,2" %}
+                                        <a href="{% url 'machine_edit' row.id %}" class="btn btn-sm btn-warning " target="_blank">
                                             Edit
                                         </a>
                                         <button class="btn btn-sm btn-danger delete-btn" data-id="{{ row.id }}">
                                             Delete
                                         </button>
+                                        {% endif %}
+
                                     </td>
                                 </tr>
                                 {% empty %}

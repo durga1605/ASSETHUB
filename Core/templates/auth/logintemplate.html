@@ -92,6 +92,19 @@
     .login-card input[type="submit"]:hover {
         background: #cf7b10;
     }
+
+    /* FORCE SWEETALERT TO CENTER (KaiAdmin override) */
+    .force-center-swal {
+        position: fixed !important;
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+    }
+
+    .swal2-container {
+        align-items: center !important;
+        justify-content: center !important;
+    }
 </style>
 
 <div class="login-wrapper">
@@ -101,6 +114,19 @@
         <div class="text-center mb-3">
             <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="Logo" width="110">
         </div>
+        {% if messages %}
+        {% for message in messages %}
+        <div id="login-error" class="text-center mb-2">
+            <small style="color:#ff4d4d;font-weight:600;">
+                {{ message }}
+            </small>
+        </div>
+        {% endfor %}
+
+        {% comment %} Clear messages immediately {% endcomment %}
+        {% with messages|length as _ %}{% endwith %}
+        {% endif %}
+
 
         <h5>Login to Assethub!!</h5>
 
@@ -113,3 +139,13 @@
     </form>
 </div>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script>
+    setTimeout(function () {
+        const err = document.getElementById("login-error");
+        if (err) {
+            err.style.transition = "opacity 0.5s ease";
+            err.style.opacity = "0";
+            setTimeout(() => err.remove(), 500);
+        }
+    }, 5000);
+</script>

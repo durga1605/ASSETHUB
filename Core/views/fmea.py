@@ -18,7 +18,7 @@ from dateutil.relativedelta import relativedelta
 @login_required
 def dashboard(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         today = timezone.now().date()
         upcoming = today + timezone.timedelta(days=10)
 
@@ -94,7 +94,7 @@ def dashboard(request):
 @login_required
 def add_part(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         if request.method == "POST":
             part_no = request.POST.get("part_no", "").upper()
             part_description = request.POST.get("part_description", "").upper()
@@ -154,7 +154,7 @@ def add_part(request):
 @login_required
 def edit_part(request, part_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         part = get_object_or_404(FMEAPart, id=part_id)
 
         if request.method == "POST":
@@ -203,7 +203,7 @@ def edit_part(request, part_id):
 @login_required
 def delete_part(request, part_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         part = get_object_or_404(FMEAPart, id=part_id)
         if request.method == "POST":
             part.delete()
@@ -219,7 +219,7 @@ def delete_part(request, part_id):
 @login_required
 def completed_reviews(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         start = request.GET.get("start")
         end = request.GET.get("end")
         month = request.GET.get("month")
@@ -260,7 +260,7 @@ def completed_reviews(request):
 def pending_reviews(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         today = timezone.now().date()
 
         pending = FMEAPart.objects.filter(next_review_date__lt=today).order_by(
@@ -296,7 +296,7 @@ def pending_reviews(request):
 @login_required
 def part_history(request, part_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         part = get_object_or_404(FMEAPart, id=part_id)
 
         history = part.history.all().order_by("created_at")[1:]
@@ -339,7 +339,7 @@ def part_history(request, part_id):
 @login_required
 def upcoming_dues(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         today = timezone.now().date()
         upcoming_limit = today + timedelta(days=10)
 
@@ -360,7 +360,7 @@ def upcoming_dues(request):
 @login_required
 def add_review_for_due_parts(request):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         today = date.today()
 
         # Get parts that are overdue or due soon (next 10 days)

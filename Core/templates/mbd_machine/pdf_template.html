@@ -226,6 +226,21 @@
         </div>
         <div class="title">{{ master.machine_name }}</div>
         <br>
+        <div class="field-row">
+            <div class="field-label">Machine Name</div>
+            <div class="field-sep">:</div>
+
+            <div class="field-value">
+                {{master.machine_name}} </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field-label">Machine Unique ID</div>
+            <div class="field-sep">:</div>
+
+            <div class="field-value">
+                {{master.machine_unique_id }}</div>
+        </div>
         <div class="field-section">
             {% for d in master.details.all %}
             <div class="field-row">

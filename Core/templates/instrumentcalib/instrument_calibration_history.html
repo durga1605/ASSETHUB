@@ -1,5 +1,6 @@
 {% extends 'layout.html' %}
 {% load static %}
+{% load custom_filters %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/completed_parts.css' %}">
 <link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
@@ -72,12 +73,15 @@
                                     </span>
                                     {% else %}
                                     <form method="post" action="{% url 'approve_calibration' rec.id %}" class="approve-form"> {% csrf_token %}
+                                        {% if user_role|in_list:'2,5b' %}
                                         <button type="submit" class="btn btn-sm btn-success">
                                             Approve
                                         </button>
+                                        {% endif %}
                                     </form>
                                     {% endif %}
                                 </td>
+
                             </tr>
                             {% endfor %}
                         </tbody>

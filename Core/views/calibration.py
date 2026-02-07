@@ -17,7 +17,7 @@ from ..models import CalibrationTool, ToolCalibration, AssetLogs
 def tool_list(request):
     """Display the list of calibration tools."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         tools = CalibrationTool.objects.all()
         return render(
             request,
@@ -34,7 +34,7 @@ def tool_list(request):
 def get_tool_info(request):
     """Return tool info and last calibration date as JSON."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         tool_id = request.GET.get("tool_id")
         try:
             tool = CalibrationTool.objects.get(tool_id=tool_id)
@@ -73,7 +73,7 @@ def get_tool_info(request):
 def add_tool(request):
     """Add a new calibration tool."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         if request.method == "POST":
             tool_id = request.POST.get("tool_id")
 
@@ -123,7 +123,7 @@ def view_tool(request, tool_id):
 def edit_tool(request, tool_id):
     """Edit an existing calibration tool."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         tool = get_object_or_404(CalibrationTool, id=tool_id)
 
         if request.method == "POST":
@@ -187,7 +187,7 @@ def delete_tool(request, tool_id):
 def add_calibration_detail(request, tool_id):
     """Add or view calibration details for a specific tool."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         tool = get_object_or_404(CalibrationTool, id=tool_id)
 
         if request.method == "POST":

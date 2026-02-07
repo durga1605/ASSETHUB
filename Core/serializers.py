@@ -1,5 +1,6 @@
 # serializers.py
 from rest_framework import serializers
+from Core.models import MachineMaster, MachineMasterDetail
 
 
 class AssetCollectionRequestSerializer(serializers.Serializer):
@@ -26,3 +27,22 @@ class MachineMasterCollectionRequestSerializer(serializers.Serializer):
 
 class MachineMasterCollectionResponseSerializer(serializers.Serializer):
     collection_id = serializers.CharField(allow_null=True)
+
+
+class MachineMasterDetailSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MachineMasterDetail
+        fields = ["key", "value"]
+
+
+class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
+    details = MachineMasterDetailSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = MachineMaster
+        fields = [
+            "collection_id",
+            "machine_name",
+            "installation_date",
+            "details",
+        ]

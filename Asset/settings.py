@@ -186,14 +186,14 @@ JAZZMIN_SETTINGS = {
 SITE_URL = "http://10.17.19.44:8027"
 
 
-# CRONJOBS = [
-#     ("0 6 * * *", "django.core.management.call_command", ["mails"]),
-#     (
-#         "0 6 * * 1",
-#         "django.core.management.call_command",
-#         ["weekly_mails"],
-#     ),
-# ]
+CRONJOBS = [
+    ("0 6 * * *", "django.core.management.call_command", ["mails"]),
+    (
+        "0 6 * * 1",
+        "django.core.management.call_command",
+        ["weekly_mails"],
+    ),
+]
 
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
@@ -204,6 +204,7 @@ EMAIL_USE_SSL = False
 
 SENDER_NAME = "Asset Hub"
 SENDER_EMAIL = "alert@lgb.co.in"
+DEFAULT_FROM_EMAIL = f"{SENDER_NAME} <{SENDER_EMAIL}>"
 
 if not DEBUG:
     SECURE_HSTS_MAX_AGE = 31536000

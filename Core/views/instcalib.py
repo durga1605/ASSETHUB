@@ -28,19 +28,20 @@ from collections import Counter
 
 @login_required(login_url="signin")
 def instrument_list(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         instruments = []
         today = date.today()
         due_soon_limit = today + timedelta(days=10)
 
-        for inst in Instrument.objects.all():
+        for inst in Instrument.objects.filter(plant=employee.plant):
 
             # ✅ TRUE latest calibration record
             last_record = (
-                CalibrationRecord.objects.filter(instrument=inst)
+                CalibrationRecord.objects.filter(instrument=inst, plant=employee.plant)
                 .order_by("-date", "-id")  # 🔥 IMPORTANT FIX
                 .first()
             )
@@ -98,7 +99,9 @@ def instrument_list(request):
             inst.actual_calibration_date = actual_calibration_date
             inst.next_calibration_date_view = next_calibration_date
             inst.status = status
-            gauge = GaugeMaster.objects.filter(gauge_name__iexact=inst.name).first()
+            gauge = GaugeMaster.objects.filter(
+                gauge_name__iexact=inst.name, plant=employee.plant
+            ).first()
             inst.procedure_file = gauge.procedure_file if gauge else None
 
             instruments.append(
@@ -143,13 +146,15 @@ def instrument_list(request):
 
 @login_required(login_url="signin")
 def add_instrument(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
-        locations = LocationMaster.objects.all().order_by("location_name")
-        gauges = GaugeMaster.objects.all().order_by("gauge_name")
-        plant_code = request.session.get("plant_code")
+        locations = LocationMaster.objects.filter(plant=employee.plant).order_by(
+            "location_name"
+        )
+        gauges = GaugeMaster.objects.filter(plant=employee.plant).order_by("gauge_name")
 
         if request.method == "POST":
             inst_id = request.POST.get("instrument_id")
@@ -170,12 +175,14 @@ def add_instrument(request):
 
             calibration_date = datetime.strptime(calibration_date, "%Y-%m-%d").date()
             purchase_date = datetime.strptime(purchase_date, "%Y-%m-%d").date()
-            if Instrument.objects.filter(instrument_id=inst_id).exists():
+            if Instrument.objects.filter(
+                instrument_id=inst_id, plant=employee.plant
+            ).exists():
                 messages.error(request, "Instrument ID already exists!")
                 return redirect("add_instrument")
             Instrument.objects.create(
-                plant_id=plant_code,
                 instrument_id=inst_id.upper(),
+                plant=employee.plant,
                 name=request.POST.get("name", "").upper(),
                 part_number=request.POST.get("part_number", "").upper(),
                 calibration_date=calibration_date,
@@ -203,18 +210,23 @@ def add_instrument(request):
 
 @login_required(login_url="signin")
 def edit_instrument(request, inst_id):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         instrument = get_object_or_404(Instrument, id=inst_id)
-        locations = LocationMaster.objects.all().order_by("location_name")
+        locations = LocationMaster.objects.filter(plant=employee.plant).order_by(
+            "location_name"
+        )
 
         if request.method == "POST":
             new_inst_id = request.POST.get("instrument_id")
 
             # 🔐 Prevent duplicate Instrument ID (except itself)
             if (
-                Instrument.objects.filter(instrument_id=new_inst_id)
+                Instrument.objects.filter(
+                    instrument_id=new_inst_id, plant=employee.plant
+                )
                 .exclude(id=instrument.id)
                 .exists()
             ):
@@ -293,14 +305,21 @@ def edit_instrument(request, inst_id):
 
 @login_required(login_url="signin")
 def calibrate_instrument(request, inst_id):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
-        locations = LocationMaster.objects.all().order_by("location_name")
+        locations = LocationMaster.objects.filter(plant=employee.plant).order_by(
+            "location_name"
+        )
         instrument = get_object_or_404(Instrument, id=inst_id)
-        username = UserNameMaster.objects.all().order_by("username")
-        master = InstrumentMaster.objects.all().order_by("instrument_id")
+        username = UserNameMaster.objects.filter(plant=employee.plant).order_by(
+            "username"
+        )
+        master = InstrumentMaster.objects.filter(plant=employee.plant).order_by(
+            "instrument_id"
+        )
 
         today = date.today()
 
@@ -341,6 +360,7 @@ def calibrate_instrument(request, inst_id):
             # ✅ CREATE CALIBRATION RECORD
             calibration = CalibrationRecord.objects.create(
                 instrument=instrument,
+                plant=employee.plant,
                 calibrated_by=request.POST.get("calibrated_by", "").upper(),
                 calibration_location=request.POST.get("location", "").upper(),
                 status=status,
@@ -385,7 +405,7 @@ def calibrate_instrument(request, inst_id):
 @login_required(login_url="signin")
 def instrument_history(request, inst_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         instrument = get_object_or_404(Instrument, id=inst_id)
         history = (
             instrument.calibrationrecord_set.all()
@@ -410,12 +430,15 @@ def instrument_history(request, inst_id):
 
 @login_required(login_url="signin")
 def rejection_list(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         # 🔥 Subquery to get latest calibration record per instrument
         latest_record = (
-            CalibrationRecord.objects.filter(instrument=OuterRef("instrument"))
+            CalibrationRecord.objects.filter(
+                plant=employee.plant, instrument=OuterRef("instrument")
+            )
             .order_by("-date", "-id")
             .values("id")[:1]
         )
@@ -423,7 +446,7 @@ def rejection_list(request):
         # ✅ Only instruments whose LATEST record is FAIL
         rejected = (
             CalibrationRecord.objects.filter(
-                id__in=Subquery(latest_record), status="FAIL"
+                plant=employee.plant, id__in=Subquery(latest_record), status="FAIL"
             )
             .select_related("instrument")
             .order_by("-date")
@@ -445,36 +468,45 @@ def rejection_list(request):
 
 @login_required(login_url="signin")
 def check_instrument_id(request):
+    employee = Employee.objects.get(employee_code=request.user)
     instrument_id = request.GET.get("instrument_id", "").strip()
-    exists = Instrument.objects.filter(instrument_id=instrument_id).exists()
+    exists = Instrument.objects.filter(
+        instrument_id=instrument_id, plant=employee.plant
+    ).exists()
     return JsonResponse({"exists": exists})
 
 
 @login_required(login_url="signin")
 def calibration_dashboard(request):
+    employee = Employee.objects.get(employee_code=request.user)
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         today = timezone.now().date()
         year = int(request.GET.get("year", today.year))
         month = int(request.GET.get("month", today.month))
 
-        instruments = Instrument.objects.all()
+        instruments = Instrument.objects.filter(plant=employee.plant)
 
         # =====================================================
         # TOTAL (UNIQUE INSTRUMENT IDS)
         # =====================================================
         total_instruments = (
-            Instrument.objects.values("instrument_id").distinct().count()
+            Instrument.objects.filter(plant=employee.plant)
+            .values("instrument_id")
+            .distinct()
+            .count()
         )
 
         # =====================================================
         # LATEST STATUS PER INSTRUMENT (BLOCK FAIL / STO)
         # =====================================================
-        latest_records = CalibrationRecord.objects.order_by(
-            "instrument", "-date"
-        ).distinct("instrument")
+        latest_records = (
+            CalibrationRecord.objects.filter(plant=employee.plant)
+            .order_by("instrument", "-date")
+            .distinct("instrument")
+        )
         fail_count = latest_records.filter(status="FAIL").count()
         sto_count = latest_records.filter(status="STO").count()
         service_count = latest_records.filter(status="SERVICE").count()
@@ -490,7 +522,7 @@ def calibration_dashboard(request):
         # =====================================================
         due_soon = overdue = scheduled = pending = 0
 
-        for inst in Instrument.objects.all():
+        for inst in Instrument.objects.filter(plant=employee.plant):
             status, planned = get_instrument_status(inst, today)
 
             if status == "BLOCKED":
@@ -506,26 +538,31 @@ def calibration_dashboard(request):
                 pending += 1
 
         print(due_soon, overdue, scheduled, pending)
+
         # =====================================================
         # COMPLETED (PASS + REWORK)
         # =====================================================
-        latest = CalibrationRecord.objects.filter(instrument=OuterRef("pk")).order_by(
-            "-date", "-id"
-        )
+        latest = CalibrationRecord.objects.filter(
+            instrument=OuterRef("pk"), plant=employee.plant
+        ).order_by("-date", "-id")
         completed = CalibrationRecord.objects.filter(
-            status__in=["PASS", "SERVICE"], date__year=year
+            status__in=["PASS", "SERVICE"], date__year=year, plant=employee.plant
         ).count()
 
         # =====================================================
         # APPROVED COUNT (QA APPROVED)
         # =====================================================
-        approved = CalibrationRecord.objects.filter(is_approved=True).count()
+        approved = CalibrationRecord.objects.filter(
+            is_approved=True, plant=employee.plant
+        ).count()
 
         # =====================================================
         # DONUT (CURRENT MONTH RESULT)
         # =====================================================
         donut_qs = (
-            CalibrationRecord.objects.filter(date__year=year, date__month=month)
+            CalibrationRecord.objects.filter(
+                date__year=year, date__month=month, plant=employee.plant
+            )
             .values("status")
             .annotate(total=Count("id"))
         )
@@ -552,7 +589,7 @@ def calibration_dashboard(request):
 
         scheduled_counter = Counter()
 
-        for inst in Instrument.objects.all():
+        for inst in Instrument.objects.filter(plant=employee.plant):
             status, planned = get_instrument_status(inst, today)
 
             # skip blocked
@@ -567,7 +604,7 @@ def calibration_dashboard(request):
         scheduled_series = [scheduled_counter.get(i, 0) for i in range(1, 13)]
         scheduled_12_counter = Counter()
 
-        for inst in Instrument.objects.all():
+        for inst in Instrument.objects.filter(plant=employee.plant):
             status, planned = get_instrument_status(inst, today)
 
             if status != "SCHEDULED":
@@ -589,6 +626,7 @@ def calibration_dashboard(request):
                 status__in=["PASS", "SERVICE"],
                 date__gte=start_date,
                 date__lte=end_date + relativedelta(months=1),
+                plant=employee.plant,
             )
             .annotate(m=TruncMonth("date"))
             .values("m")
@@ -611,6 +649,7 @@ def calibration_dashboard(request):
         # =====================================================
         gauge_qs = (
             Instrument.objects.exclude(name__isnull=True)
+            .filter(plant=employee.plant)
             .exclude(name__exact="")
             .values("name")  # ANG-ANGLE GUAGE
             .annotate(total=Count("id"))  # COUNT INSTRUMENTS
@@ -624,6 +663,7 @@ def calibration_dashboard(request):
         # =====================================================
         location_qs = (
             Instrument.objects.exclude(issued_location__isnull=True)
+            .filter(plant=employee.plant)
             .exclude(issued_location__exact="")
             .exclude(part_number__isnull=True)
             .exclude(part_number__exact="")
@@ -704,9 +744,12 @@ def calibration_dashboard(request):
 
 @login_required(login_url="signin")
 def sto_list(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
-        sto_records = CalibrationRecord.objects.filter(status="STO").order_by("-date")
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        sto_records = CalibrationRecord.objects.filter(
+            status="STO", plant=employee.plant
+        ).order_by("-date")
         return render(
             request,
             "instrumentcalib/sto_list.html",
@@ -723,11 +766,13 @@ def sto_list(request):
 
 @login_required(login_url="signin")
 def service_instrument_list(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
-        service_records = CalibrationRecord.objects.filter(status="SERVICE").order_by(
-            "-date"
-        )
+    employee = Employee.objects.get(employee_code=request.user)
+
+    user_role = employee.role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        service_records = CalibrationRecord.objects.filter(
+            status="SERVICE", plant=employee.plant
+        ).order_by("-date")
         return render(
             request,
             "instrumentcalib/service_list.html",
@@ -744,17 +789,19 @@ def service_instrument_list(request):
 
 @login_required(login_url="signin")
 def service(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    user_role = employee.role.role_id
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         # 🔥 Latest calibration record per instrument
         latest_record = CalibrationRecord.objects.filter(
-            instrument=OuterRef("instrument")
+            plant=employee.plant, instrument=OuterRef("instrument")
         ).order_by("-date", "-id")
 
         service_records = (
-            CalibrationRecord.objects.filter(status="SERVICE")
+            CalibrationRecord.objects.filter(status="SERVICE", plant=employee.plant)
             .annotate(latest_status=Subquery(latest_record.values("status")[:1]))
             .filter(latest_status="SERVICE")
             .select_related("instrument")
@@ -815,12 +862,14 @@ def service(request):
 @login_required(login_url="signin")
 def calibrated_parts(request):
 
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    employee = Employee.objects.get(employee_code=request.user)
+
+    user_role = employee.role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         # 🔹 Latest calibration record per instrument (order by date + id for consistency)
         latest_record = CalibrationRecord.objects.filter(
-            instrument=OuterRef("pk")
+            plant=employee.plant, instrument=OuterRef("pk")
         ).order_by("-date", "-id")
 
         instruments = (
@@ -860,36 +909,43 @@ def calibrated_parts(request):
 @login_required(login_url="signin")
 def approve_calibration(request, record_id):
 
-    record = get_object_or_404(CalibrationRecord, id=record_id)
+    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        record = get_object_or_404(CalibrationRecord, id=record_id)
 
-    record.is_approved = True
-    record.approved_by = request.user.username
-    record.approved_at = timezone.now()
+        record.is_approved = True
+        record.approved_by = request.user.username
+        record.approved_at = timezone.now()
 
-    # Optional: if SERVICE, convert to PASS
-    if record.status == "SERVICE":
-        record.status = "PASS"
+        # Optional: if SERVICE, convert to PASS
+        if record.status == "SERVICE":
+            record.status = "PASS"
 
-    record.save(
-        update_fields=[
-            "status",
-            "is_approved",
-            "approved_by",
-            "approved_at",
-        ]
-    )
+        record.save(
+            update_fields=[
+                "status",
+                "is_approved",
+                "approved_by",
+                "approved_at",
+            ]
+        )
 
-    # 🔥 Redirect back to same instrument history page
-    return redirect(
-        "instrument_calibration_history", instrument_id=record.instrument.id
-    )
+        # 🔥 Redirect back to same instrument history page
+        return redirect(
+            "instrument_calibration_history", instrument_id=record.instrument.id
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to calibrated_parts")
+        logout(request)
+        return redirect("signin")
 
 
 @login_required(login_url="signin")
 def add_location(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         if request.method == "POST":
             location_names = request.POST.getlist("location_name[]")
@@ -904,17 +960,21 @@ def add_location(request):
                 if not name:
                     continue
 
-                if LocationMaster.objects.filter(location_name=name).exists():
+                if LocationMaster.objects.filter(
+                    location_name=name, plant=employee.plant
+                ).exists():
                     messages.error(request, f"Location '{name}' already exists.")
                     return redirect("add_location")
 
-                LocationMaster.objects.create(location_name=name)
+                LocationMaster.objects.create(location_name=name, plant=employee.plant)
 
             messages.success(request, "Location(s) added successfully.")
             return redirect("add_location")
 
         # ✅ LIST FOR DATATABLE
-        locations = LocationMaster.objects.all().order_by("location_name")
+        locations = LocationMaster.objects.filter(plant=employee.plant).order_by(
+            "location_name"
+        )
 
         return render(
             request,
@@ -932,13 +992,18 @@ def add_location(request):
 @login_required(login_url="signin")
 def edit_location(request, pk):
     if request.method == "POST":
+        employee = Employee.objects.get(employee=request.user)
         loc = get_object_or_404(LocationMaster, pk=pk)
         name = request.POST.get("location_name", "").strip().upper()
 
         if not name:
             return JsonResponse({"error": "Invalid name"}, status=400)
 
-        if LocationMaster.objects.exclude(pk=pk).filter(location_name=name).exists():
+        if (
+            LocationMaster.objects.exclude(pk=pk)
+            .filter(location_name=name, plant=employee.plant)
+            .exists()
+        ):
             return JsonResponse({"error": "Already exists"}, status=400)
 
         loc.location_name = name
@@ -955,10 +1020,28 @@ def delete_location(request, pk):
 
 
 @login_required(login_url="signin")
-def add_gauge(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+def check_gauge_duplicate(request):
+    employee = Employee.objects.get(employee_code=request.user)
+    plant = employee.plant
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    names = request.POST.getlist("gauge_name[]")
+
+    for name in names:
+        name = name.strip().upper()
+
+        if GaugeMaster.objects.filter(gauge_name=name, plant=plant).exists():
+            return JsonResponse({"duplicate": True, "name": name})
+
+    return JsonResponse({"duplicate": False})
+
+
+@login_required(login_url="signin")
+def add_gauge(request):
+    employee = Employee.objects.get(employee_code=request.user)
+    plant = employee.plant
+    user_role = employee.role.role_id
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         if request.method == "POST":
             gauge_names = request.POST.getlist("gauge_name[]")
@@ -978,11 +1061,12 @@ def add_gauge(request):
                 if not name:
                     continue
 
-                if GaugeMaster.objects.filter(gauge_name=name).exists():
+                if GaugeMaster.objects.filter(gauge_name=name, plant=plant).exists():
                     messages.error(request, f"Gauge '{name}' already exists.")
                     return redirect("add_gauge")
 
                 GaugeMaster.objects.create(
+                    plant=plant,
                     gauge_name=name,
                     procedure_file=procedure_file,
                     location=None,
@@ -992,7 +1076,7 @@ def add_gauge(request):
             return redirect("add_gauge")
 
         # ✅ LIST FOR DATATABLE
-        gauges = GaugeMaster.objects.all().order_by("gauge_name")
+        gauges = GaugeMaster.objects.filter(plant=employee.plant).order_by("gauge_name")
 
         return render(
             request,
@@ -1010,13 +1094,18 @@ def add_gauge(request):
 @login_required(login_url="signin")
 def edit_gauge(request, pk):
     if request.method == "POST":
+        employee = Employee.objects.get(employee_code=request.user)
         gauge = get_object_or_404(GaugeMaster, pk=pk)
         name = request.POST.get("gauge_name", "").strip().upper()
 
         if not name:
             return JsonResponse({"error": "Invalid gauge name"}, status=400)
 
-        if GaugeMaster.objects.exclude(pk=pk).filter(gauge_name=name).exists():
+        if (
+            GaugeMaster.objects.exclude(pk=pk)
+            .filter(gauge_name=name, plant=employee.plant)
+            .exists()
+        ):
             return JsonResponse({"error": "Gauge already exists"}, status=400)
 
         gauge.gauge_name = name
@@ -1035,9 +1124,10 @@ def delete_gauge(request, pk):
 
 @login_required(login_url="signin")
 def add_username(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c"]:
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         if request.method == "POST":
             usernames = request.POST.getlist("username[]")
@@ -1052,17 +1142,21 @@ def add_username(request):
                 if not name:
                     continue
 
-                if UserNameMaster.objects.filter(username__iexact=name).exists():
+                if UserNameMaster.objects.filter(
+                    username__iexact=name, plant=employee.plant
+                ).exists():
                     messages.error(request, f"Username '{name}' already exists.")
                     return redirect("add_username")
 
-                UserNameMaster.objects.create(username=name)
+                UserNameMaster.objects.create(username=name, plant=employee.plant)
 
             messages.success(request, "Username(s) added successfully.")
             return redirect("add_username")
 
         # ✅ LIST FOR TABLE
-        usernames = UserNameMaster.objects.all().order_by("username")
+        usernames = UserNameMaster.objects.filter(plant=employee.plant).order_by(
+            "username"
+        )
 
         return render(
             request,
@@ -1079,6 +1173,8 @@ def add_username(request):
 
 @login_required(login_url="signin")
 def edit_username(request, pk):
+    employee = Employee.objects.get(employee_code=request.user)
+
     if request.method == "POST":
         user = get_object_or_404(UserNameMaster, pk=pk)
         name = request.POST.get("username", "").strip()
@@ -1086,7 +1182,11 @@ def edit_username(request, pk):
         if not name:
             return JsonResponse({"error": "Invalid username"}, status=400)
 
-        if UserNameMaster.objects.exclude(pk=pk).filter(username__iexact=name).exists():
+        if (
+            UserNameMaster.objects.exclude(pk=pk)
+            .filter(username__iexact=name, plant=employee.plant)
+            .exists()
+        ):
             return JsonResponse({"error": "Username already exists"}, status=400)
 
         user.username = name
@@ -1105,23 +1205,30 @@ def delete_username(request, pk):
 
 # ================= LIST + CREATE =================
 def instrument_master(request):
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    if request.method == "POST":
-        instrument_id = request.POST.get("instrument_id")
-        due_date = request.POST.get("due_date")
-        certificate = request.FILES.get("certificate")
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if request.method == "POST":
+            instrument_id = request.POST.get("instrument_id")
+            due_date = request.POST.get("due_date")
+            certificate = request.FILES.get("certificate")
 
-        InstrumentMaster.objects.create(
-            instrument_id=instrument_id.upper(),
-            due_date=due_date,
-            certificate=certificate,
-        )
+            InstrumentMaster.objects.create(
+                plant=employee.plant,
+                instrument_id=instrument_id.upper(),
+                due_date=due_date,
+                certificate=certificate,
+            )
 
-        return redirect("instrument_master")
+            return redirect("instrument_master")
 
-    masters = InstrumentMaster.objects.all().order_by("-id")
+        masters = InstrumentMaster.objects.filter(plant=employee.plant).order_by("-id")
 
-    return render(request, "instrumentcalib/add_master.html", {"masters": masters})
+        return render(request, "instrumentcalib/add_master.html", {"masters": masters})
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to add_username")
+        return redirect("signin")
 
 
 # ================= EDIT =================
@@ -1151,63 +1258,77 @@ def delete_instrument_master(request, pk):
 
 @login_required(login_url="signin")
 def instrument_calibration_history(request, instrument_id):
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
-    records = (
-        CalibrationRecord.objects.select_related("instrument")
-        .filter(instrument_id=instrument_id)
-        .order_by("-date", "-id")
-    )
+        records = (
+            CalibrationRecord.objects.select_related("instrument")
+            .filter(instrument_id=instrument_id, plant=employee.plant)
+            .order_by("-date", "-id")
+        )
 
-    instrument = Instrument.objects.get(id=instrument_id)
+        instrument = Instrument.objects.get(id=instrument_id)
 
-    return render(
-        request,
-        "instrumentcalib/instrument_calibration_history.html",
-        {
-            "records": records,
-            "instrument": instrument,
-        },
-    )
+        return render(
+            request,
+            "instrumentcalib/instrument_calibration_history.html",
+            {
+                "records": records,
+                "instrument": instrument,
+            },
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to add_username")
+        return redirect("signin")
 
 
 @login_required
 def calibration_master_report(request):
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
 
-    rows = []
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        rows = []
 
-    instruments = Instrument.objects.all().prefetch_related("calibrationrecord_set")
-
-    for inst in instruments:
-
-        last_record = inst.calibrationrecord_set.order_by("-date").first()
-
-        if last_record:
-            status = last_record.status
-            last_date = last_record.date
-        else:
-            status = "UPCOMING"
-            last_date = None
-
-        # =========================
-        # Hide next calibration for FAIL & STO
-        # =========================
-
-        if status in ["FAIL", "STO"]:
-            next_date = None
-        else:
-            next_date = inst.next_calibration_date()
-
-        rows.append(
-            {
-                "instrument": inst,
-                "status": status,
-                "last_date": last_date,
-                "next_date": next_date,
-            }
+        instruments = Instrument.objects.filter(plant=employee.plant).prefetch_related(
+            "calibrationrecord_set"
         )
 
-    return render(
-        request,
-        "instrumentcalib/all_instruments_list.html",
-        {"rows": rows},
-    )
+        for inst in instruments:
+
+            last_record = inst.calibrationrecord_set.order_by("-date").first()
+
+            if last_record:
+                status = last_record.status
+                last_date = last_record.date
+            else:
+                status = "UPCOMING"
+                last_date = None
+
+            # =========================
+            # Hide next calibration for FAIL & STO
+            # =========================
+
+            if status in ["FAIL", "STO"]:
+                next_date = None
+            else:
+                next_date = inst.next_calibration_date()
+
+            rows.append(
+                {
+                    "instrument": inst,
+                    "status": status,
+                    "last_date": last_date,
+                    "next_date": next_date,
+                }
+            )
+
+        return render(
+            request,
+            "instrumentcalib/all_instruments_list.html",
+            {"rows": rows},
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to add_username")
+        return redirect("signin")

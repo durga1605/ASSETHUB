@@ -15,7 +15,7 @@ class GetCollectionIdByMachine(APIView):
     """
     POST API:
     Input  : machine_unique_id
-    Output : collection_id
+    Output : collection_id + machine info + details
     """
 
     def post(self, request):
@@ -25,16 +25,16 @@ class GetCollectionIdByMachine(APIView):
         machine_unique_id = serializer.validated_data["machine_unique_id"]
 
         try:
-            master = MachineMaster.objects.get(machine_unique_id=machine_unique_id)
+            master = MachineMaster.objects.prefetch_related("details").get(
+                machine_unique_id=machine_unique_id
+            )
         except MachineMaster.DoesNotExist:
             return Response(
                 {"error": "Asset not found for given machine_id"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        response_serializer = MachineMasterCollectionResponseSerializer(
-            {"collection_id": master.collection_id}
-        )
+        response_serializer = MachineMasterCollectionResponseSerializer(master)
 
         return Response(response_serializer.data, status=status.HTTP_200_OK)
 

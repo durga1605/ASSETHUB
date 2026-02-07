@@ -72,15 +72,20 @@
     let scanTimer = null;
     let html5QrCode = null;
 
-    /* ✅ AUTO SUBMIT (keyboard scanner / typing) */
-    input.addEventListener("input", function () {
-        clearTimeout(scanTimer);
-        scanTimer = setTimeout(() => {
+    /* ✅ WIRED SCANNER AUTO SUBMIT (ENTER key) */
+    input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+
             if (input.value.trim() !== "") {
                 form.submit();
             }
-        }, 300);
+        }
     });
+
+    /* keep focus for scanner */
+    window.onload = () => input.focus();
+
 
     /* ✅ CAMERA SCAN BUTTON */
     scanBtn.addEventListener("click", function () {
@@ -95,9 +100,14 @@
             { fps: 10, qrbox: 250 },
             (decodedText) => {
                 input.value = decodedText;
-                html5QrCode.stop();
-                qrReaderDiv.style.display = "none";
-                form.submit();
+
+                // force input update
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+
+                html5QrCode.stop().then(() => {
+                    qrReaderDiv.style.display = "none";
+                    form.submit();
+                });
             }
         );
     });
