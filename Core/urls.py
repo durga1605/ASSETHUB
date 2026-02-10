@@ -24,7 +24,8 @@ from .views import (
     fmea,
     machine_details,
     mbd_machine,
-    plant,
+    plant_selection,
+    plantwise_menu,
 )
 
 
@@ -49,7 +50,6 @@ API_URLPATTERNS = [
 urlpatterns = [
     *API_URLPATTERNS,
     path("home", base.Home, name="home"),
-    path("select-plant/", plant.select_plant, name="select_plant"),
     path("dashboard", base.Index, name="index"),
     path("about-assethub/", base.about_assethub, name="about_assethub"),
     path("assets/", assets.asset_list, name="asset_list"),
@@ -378,5 +378,9 @@ urlpatterns = [
     path("machine/edit/<uuid:id>/", mbd_machine.machine_edit, name="machine_edit"),
     path(
         "machine/delete/<uuid:id>/", mbd_machine.machine_delete, name="machine_delete"
+    ),
+    path("select-plant/", plant_selection.select_plant, name="select_plant"),
+    path(
+        "plant-menu-config/", plantwise_menu.plant_menu_config, name="plant_menu_config"
     ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

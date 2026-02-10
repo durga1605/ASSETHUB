@@ -32,9 +32,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (data.success) {
           document.getElementById("qrSection").style.display = "none";
           document.getElementById("checklistForm").style.display = "block";
-          document.getElementById(
-            "machineHeader"
-          ).innerText = `Checklist for: ${data.machine_id} (${data.machine_type})`;
+          document.getElementById("machineHeader").innerText =
+            `Checklist for: ${data.machine_id} (${data.machine_type})`;
           document.getElementById("hiddenOperatorQR").value = operatorQR;
           document.getElementById("hiddenMachineQR").value = machineQR;
 
@@ -86,12 +85,12 @@ document.addEventListener("DOMContentLoaded", function () {
                   <div class="mt-4 d-flex justify-content-between">
                     ${
                       !isFirst
-                        ? `<button class="btn btn-secondary prevBtn">Previous</button>`
+                        ? `<button type="button" class="btn btn-secondary prevBtn">Previous</button>`
                         : `<div></div>`
                     }
                     ${
                       !isLast
-                        ? `<button class="btn btn-primary nextBtn" disabled>Next</button>`
+                        ? `<button type="button" class="btn btn-primary nextBtn" disabled>Next</button>`
                         : `<div></div>`
                     }
                   </div>
@@ -107,7 +106,7 @@ document.addEventListener("DOMContentLoaded", function () {
           Swal.fire({
             icon: "success",
             title: "Checklist Loaded!",
-            text: `Loaded ${checklistItems.length} items for ${data.machine_type}.`,
+            text: `Loaded ${checklistItems.length} items for ${data.machine_name}.`,
             timer: 1500,
             showConfirmButton: false,
           });
@@ -182,7 +181,7 @@ document.addEventListener("DOMContentLoaded", function () {
           Swal.fire(
             "Missing Input",
             "Please enter a value before continuing.",
-            "warning"
+            "warning",
           );
           return;
         }
@@ -410,15 +409,15 @@ function launchScanner(targetInputId) {
   // Defensive check: ensure the library loaded
   if (typeof Html5Qrcode === "undefined") {
     console.error(
-      "Html5Qrcode is not defined. The html5-qrcode script may not have loaded."
+      "Html5Qrcode is not defined. The html5-qrcode script may not have loaded.",
     );
     console.log(
-      "Check the Network tab to confirm https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js loaded without errors and there are no CSP/mixed-content blocks."
+      "Check the Network tab to confirm https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js loaded without errors and there are no CSP/mixed-content blocks.",
     );
     Swal.fire(
       "Scanner Error",
       "Scanner library not loaded. Check browser console / network and ensure the html5-qrcode script is reachable.",
-      "error"
+      "error",
     );
     return;
   }
@@ -456,14 +455,14 @@ function launchScanner(targetInputId) {
         setTimeout(() => {
           if (statusEl) statusEl.style.background = prevBg;
         }, 300);
-      }
+      },
     )
     .catch((err) => {
       console.error("Camera error", err);
       Swal.fire(
         "Camera Error",
         "Unable to access camera: " + (err.message || err),
-        "error"
+        "error",
       );
       // ensure state is cleaned up on failure
       isScanning = false;

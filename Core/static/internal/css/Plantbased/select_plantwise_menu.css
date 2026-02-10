@@ -1,0 +1,101 @@
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.btn {
+    background-color: #bde268;
+}
+
+.toggle {
+    position: relative;
+    width: 44px;
+    height: 22px;
+    display: inline-block;
+}
+
+.toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle .slider {
+    position: absolute;
+    inset: 0;
+    background: #ccc;
+    border-radius: 22px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.toggle .slider::before {
+    content: "";
+    position: absolute;
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.3s;
+}
+
+.toggle input:checked+.slider {
+    background: #2275e2;
+}
+
+.toggle input:checked+.slider::before {
+    transform: translateX(22px);
+}
+
+.process-card {
+    background: #ffffff;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid #e3e9f3;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+/* Bigger toggle */
+.toggle.toggle-lg {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 24px;
+}
+
+.toggle.toggle-lg input {
+    display: none;
+}
+
+.toggle.toggle-lg .slider {
+    position: absolute;
+    cursor: pointer;
+    background-color: #ccc;
+    border-radius: 30px;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transition: 0.3s;
+}
+
+.toggle.toggle-lg .slider::before {
+    content: "";
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    border-radius: 50%;
+    transition: 0.3s;
+}
+
+.toggle.toggle-lg input:checked+.slider {
+    background-color: #2275e2;
+}
+
+.toggle.toggle-lg input:checked+.slider::before {
+    transform: translateX(22px);
+}

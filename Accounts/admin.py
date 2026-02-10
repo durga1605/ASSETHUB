@@ -21,7 +21,14 @@ class EmployeeAdmin(admin.ModelAdmin):
         "updated_at",
     )
     search_fields = ("employee_name", "employee_code__username", "email", "mobile")
-    list_filter = ("dob", "doj", "last_seen", "created_at", "updated_at")
+    list_filter = (
+        "dob",
+        "doj",
+        "last_seen",
+        "created_at",
+        "updated_at",
+        "plant",
+    )
     date_hierarchy = "created_at"
 
     def get_form(self, request, obj=None, change=False, **kwargs):

@@ -372,53 +372,6 @@ class WeeklyPowerUsage(models.Model):
         return f"{self.asset.machine_id} - {self.week_start}"
 
 
-class ChecklistSubmission(models.Model):
-    """Model representing a checklist submission."""
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    operator_qr = models.IntegerField()
-    machine = models.ForeignKey(Asset, on_delete=models.CASCADE)
-    submitted_at = models.DateTimeField(auto_now_add=True)
-    approved_by = models.ForeignKey(
-        User, null=True, blank=True, on_delete=models.SET_NULL
-    )
-    approved_date = models.DateTimeField(null=True, blank=True)
-
-    def __str__(self):
-        return f"{self.machine.machine_id} - {self.operator_qr} ({self.submitted_at})"
-
-
-class ChecklistItem(models.Model):
-    """Model representing an item in a checklist submission."""
-
-    submission = models.ForeignKey(
-        ChecklistSubmission, on_delete=models.CASCADE, related_name="items"
-    )
-    label = models.CharField(max_length=255)
-    value = models.CharField(max_length=255)
-    is_na = models.BooleanField(default=False)
-    image = models.ImageField(upload_to="checklist_images/", blank=True, null=True)
-
-    def __str__(self):
-        return self.label
-
-
-class ChecklistTemplate(models.Model):
-    """Model representing a checklist template for a machine type."""
-
-    machine_type = models.CharField(max_length=50)
-    label = models.CharField(max_length=255, null=True, blank=True)
-    example_image = models.ImageField(
-        upload_to="checklist_examples/",
-        null=True,
-        blank=True,
-        help_text="Optional example image for operator reference",
-    )
-
-    def __str__(self):
-        return f"{self.machine_type} - {self.label}"
-
-
 def generate_report_no():
     """Generate the next unique report register number for MetallurgyTicket."""
     last = MetallurgyTicket.objects.order_by("id").last()
@@ -991,3 +944,69 @@ class MachineFieldMaster(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ChecklistSubmission(models.Model):
+    """Model representing a checklist submission."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    operator_qr = models.IntegerField()
+    machine = models.ForeignKey(
+        MachineMaster, on_delete=models.CASCADE, null=True, blank=True
+    )
+
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    approved_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    approved_date = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.machine.machine_unique_id} - {self.operator_qr} ({self.submitted_at})"
+
+
+class ChecklistItem(models.Model):
+    """Model representing an item in a checklist submission."""
+
+    submission = models.ForeignKey(
+        ChecklistSubmission, on_delete=models.CASCADE, related_name="items"
+    )
+    label = models.CharField(max_length=255)
+    value = models.CharField(max_length=255)
+    is_na = models.BooleanField(default=False)
+    image = models.ImageField(upload_to="checklist_images/", blank=True, null=True)
+
+    def __str__(self):
+        return self.label
+
+
+class ChecklistTemplate(models.Model):
+    """Model representing a checklist template for a machine type."""
+
+    machine_type = models.CharField(max_length=50)
+    label = models.CharField(max_length=255, null=True, blank=True)
+    example_image = models.ImageField(
+        upload_to="checklist_examples/",
+        null=True,
+        blank=True,
+        help_text="Optional example image for operator reference",
+    )
+
+    def __str__(self):
+        return f"{self.machine_type} - {self.label}"
+
+
+class MenuMaster(models.Model):
+    code = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=100)
+
+    def __str__(self):
+        return self.name
+
+
+class PlantMenuPermission(models.Model):
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE)
+    menu = models.ForeignKey(MenuMaster, on_delete=models.CASCADE)
+
+    class Meta:
+        unique_together = ("plant", "menu")

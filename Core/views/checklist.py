@@ -14,8 +14,8 @@ from ..models import (
     ChecklistItem,
     ChecklistSubmission,
     ChecklistTemplate,
-    Asset,
     AssetLogs,
+    MachineMaster,
 )
 
 
@@ -66,7 +66,7 @@ def view_all_checklists(request, machine_id):
     """View all checklists for a specific machine."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        machine = get_object_or_404(Asset, id=machine_id)
+        machine = get_object_or_404(MachineMaster, id=machine_id)
         submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
             "-submitted_at"
         )
@@ -90,7 +90,7 @@ def machine_checklist_history(request, machine_id):
     """View checklist history for a machine."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        machine = get_object_or_404(Asset, machine_id__iexact=machine_id)
+        machine = get_object_or_404(MachineMaster, machine_unique_id__iexact=machine_id)
         submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
             "-submitted_at"
         )
@@ -121,7 +121,7 @@ def checklist_detail(request, checklist_id):
 
         # Create a dictionary of label → example image
         templates = ChecklistTemplate.objects.filter(
-            machine_type__iexact=machine.machine_type
+            machine_type__iexact=machine.machine_name
         )
         label_to_image = {
             template.label: template.example_image.url
@@ -151,13 +151,13 @@ def get_machine_details(request):
     qr = request.GET.get("qr")
 
     try:
-        asset = Asset.objects.get(machine_id__iexact=qr)
-    except Asset.DoesNotExist:
+        machine = MachineMaster.objects.get(machine_unique_id__iexact=qr)
+    except MachineMaster.DoesNotExist:
         return JsonResponse({"success": False})
 
-    templates = ChecklistTemplate.objects.filter(
-        machine_type__iexact=asset.machine_type
-    )
+    machine_type = machine.machine_name
+
+    templates = ChecklistTemplate.objects.filter(machine_type__iexact=machine_type)
 
     labels_with_images = []
     for template in templates:
@@ -177,8 +177,8 @@ def get_machine_details(request):
     return JsonResponse(
         {
             "success": True,
-            "machine_id": asset.machine_id,
-            "machine_type": asset.machine_type,
+            "machine_id": machine.machine_unique_id,
+            "machine_type": machine_type,
             "checklist_labels": labels_with_images,
         }
     )
@@ -194,11 +194,11 @@ def edit_checklist(request, checklist_id):
         machine = submission.machine
 
         # Map label -> example image URL
-        ChecklistTemplate.objects.filter(machine_type__iexact=machine.machine_type)
+        ChecklistTemplate.objects.filter(machine_type__iexact=machine.machine_name)
         label_to_image = {
             t.label: t.example_image.url
             for t in ChecklistTemplate.objects.filter(
-                machine_type__iexact=submission.machine.machine_type
+                machine_type__iexact=submission.machine.machine_name
             )
             if t.example_image
         }
@@ -255,7 +255,7 @@ def checklist_template_admin(request):
 
 def get_machine_types(request):
     # Fetch all machine types
-    machine_types = Asset.objects.values_list("machine_type", flat=True)
+    machine_types = MachineMaster.objects.values_list("machine_name", flat=True)
 
     normalized = {}
     for mt in machine_types:
@@ -303,21 +303,18 @@ def save_checklist_template(request):
 
 @csrf_exempt
 def submit_checklist(request):
-    """Handle checklist form submission from the operator side."""
     if request.method == "POST":
         operator_qr = request.POST.get("operatorQR")
         machine_qr = request.POST.get("machineQR")
 
-        # Get the corresponding Asset object using machine_qr
         try:
-            asset = Asset.objects.get(machine_id__iexact=machine_qr)
-        except Asset.DoesNotExist:
-            # Optional: return error or handle fallback
-            return redirect("checklist_operator")  # or show error page
+            machine = MachineMaster.objects.get(machine_unique_id__iexact=machine_qr)
+        except MachineMaster.DoesNotExist:
+            return redirect("checklist_operator")
 
         submission = ChecklistSubmission.objects.create(
             operator_qr=operator_qr,
-            machine=asset,  # Use FK here
+            machine=machine,
         )
 
         index = 0

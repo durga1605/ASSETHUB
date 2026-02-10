@@ -1,0 +1,47 @@
+{% extends 'layout.html' %}
+
+{% block body %}
+<style>
+    select.form-control {
+        height: 40px !important;
+    }
+</style>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-5 mt-5">
+            <div class="card shadow-lg rounded-4">
+                <div class="card-header text-white text-center Background">
+                    <h5 class="mb-0 fw-bold">Select Plant</h5>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Choose Plant</label>
+                            <select name="plant" class="form-control" required>
+                                {% for plant in plants %}
+                                <option value="{{ plant.code }}">
+                                    {{ plant.name }} ({{ plant.code }})
+                                </option>
+                                {% empty %}
+                                <option disabled>No plants assigned</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary px-4">
+                                Continue
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

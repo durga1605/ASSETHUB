@@ -26,8 +26,8 @@
                         <tbody>
                             {% for s in submissions %}
                             <tr>
-                                <td>{{ s.machine.machine_id }}</td>
-                                <td>{{ s.machine.machine_type }}</td>
+                                <td>{{ s.machine.machine_unique_id }}</td>
+                                <td>{{ s.machine.machine_name }}</td>
                                 <td>{{ s.submitted_at|date:"Y-m-d H:i" }}</td>
                                 <td>
                                     <a href="{% url 'view_all_checklists' s.machine.id %}" class="btn btn-primary btn-sm">View All</a>

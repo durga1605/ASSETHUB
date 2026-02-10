@@ -1,0 +1,67 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/Plantbased/select_plantwise_menu.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Plant Menu Configuration</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label>Select Plant</label>
+                            <select id="plantSelect" name="plant" class="form-control form-control-sm">
+
+                                <option value="" {% if not selected_plant %}selected{% endif %} {% if selected_plant %}disabled{% endif %}>
+                                    --Select Plant--
+                                </option>
+
+                                {% for p in plants %}
+                                <option value="{{p.code}}" '{% if selected_plant and selected_plant.code == p.code %}' selected{% endif %}>
+                                    {{p.name}}
+                                </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            {% for menu in menus %}
+                            <div class="col-md-4">
+
+                                <label for="">{{menu.name}}</label>
+                                <label class="toggle">
+                                    <input type="checkbox" name="menus" value="{{menu.id}}" {% if menu.id in selected_menu_ids %}checked{% endif %}>
+                                    <span class="slider"></span>
+                                </label>
+
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <br>
+                        <div class="d-flex justify-content-center">
+                            <button class="btn">Save</button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.getElementById("plantSelect").addEventListener("change", function () {
+        const plantCode = this.value;
+        if (plantCode) {
+            window.location.href = "?plant=" + plantCode;
+        }
+    });
+</script>
+
+{% endblock %}

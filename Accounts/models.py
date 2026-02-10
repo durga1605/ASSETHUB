@@ -122,6 +122,7 @@ class Employee(models.Model):
     plant_access = models.ManyToManyField(Plant, related_name="accessed_users")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    all_plant_access = models.BooleanField(default=False)
 
     def __str__(self):
         """Return the string representation of the employee, which is the employee's name."""

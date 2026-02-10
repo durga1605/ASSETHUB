@@ -128,7 +128,7 @@ document.addEventListener("DOMContentLoaded", function () {
     .then((response) => response.json())
     .then((data) => {
       if (data.status === "success") {
-        data.machine_types.forEach((type) => {
+        data.machine_names.forEach((type) => {
           const option = document.createElement("option");
           option.value = type; // saved value
           option.textContent = type; // shown text

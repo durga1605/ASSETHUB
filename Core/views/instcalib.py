@@ -479,6 +479,7 @@ def check_instrument_id(request):
 @login_required(login_url="signin")
 def calibration_dashboard(request):
     employee = Employee.objects.get(employee_code=request.user)
+    selected_plant = request.session.get("selected_plant")
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
@@ -487,13 +488,15 @@ def calibration_dashboard(request):
         year = int(request.GET.get("year", today.year))
         month = int(request.GET.get("month", today.month))
 
-        instruments = Instrument.objects.filter(plant=employee.plant)
+        instruments = Instrument.objects.filter(
+            plant=employee.plant, plant_id=selected_plant
+        )
 
         # =====================================================
         # TOTAL (UNIQUE INSTRUMENT IDS)
         # =====================================================
         total_instruments = (
-            Instrument.objects.filter(plant=employee.plant)
+            Instrument.objects.filter(plant=employee.plant, plant_id=selected_plant)
             .values("instrument_id")
             .distinct()
             .count()
@@ -503,7 +506,9 @@ def calibration_dashboard(request):
         # LATEST STATUS PER INSTRUMENT (BLOCK FAIL / STO)
         # =====================================================
         latest_records = (
-            CalibrationRecord.objects.filter(plant=employee.plant)
+            CalibrationRecord.objects.filter(
+                plant=employee.plant, plant_id=selected_plant
+            )
             .order_by("instrument", "-date")
             .distinct("instrument")
         )
@@ -522,7 +527,9 @@ def calibration_dashboard(request):
         # =====================================================
         due_soon = overdue = scheduled = pending = 0
 
-        for inst in Instrument.objects.filter(plant=employee.plant):
+        for inst in Instrument.objects.filter(
+            plant=employee.plant, plant_id=selected_plant
+        ):
             status, planned = get_instrument_status(inst, today)
 
             if status == "BLOCKED":
@@ -543,17 +550,20 @@ def calibration_dashboard(request):
         # COMPLETED (PASS + REWORK)
         # =====================================================
         latest = CalibrationRecord.objects.filter(
-            instrument=OuterRef("pk"), plant=employee.plant
+            instrument=OuterRef("pk"), plant=employee.plant, plant_id=selected_plant
         ).order_by("-date", "-id")
         completed = CalibrationRecord.objects.filter(
-            status__in=["PASS", "SERVICE"], date__year=year, plant=employee.plant
+            status__in=["PASS", "SERVICE"],
+            date__year=year,
+            plant=employee.plant,
+            plant_id=selected_plant,
         ).count()
 
         # =====================================================
         # APPROVED COUNT (QA APPROVED)
         # =====================================================
         approved = CalibrationRecord.objects.filter(
-            is_approved=True, plant=employee.plant
+            is_approved=True, plant=employee.plant, plant_id=selected_plant
         ).count()
 
         # =====================================================
@@ -561,7 +571,10 @@ def calibration_dashboard(request):
         # =====================================================
         donut_qs = (
             CalibrationRecord.objects.filter(
-                date__year=year, date__month=month, plant=employee.plant
+                date__year=year,
+                date__month=month,
+                plant=employee.plant,
+                plant_id=selected_plant,
             )
             .values("status")
             .annotate(total=Count("id"))
@@ -589,7 +602,9 @@ def calibration_dashboard(request):
 
         scheduled_counter = Counter()
 
-        for inst in Instrument.objects.filter(plant=employee.plant):
+        for inst in Instrument.objects.filter(
+            plant=employee.plant, plant_id=selected_plant
+        ):
             status, planned = get_instrument_status(inst, today)
 
             # skip blocked
@@ -604,7 +619,9 @@ def calibration_dashboard(request):
         scheduled_series = [scheduled_counter.get(i, 0) for i in range(1, 13)]
         scheduled_12_counter = Counter()
 
-        for inst in Instrument.objects.filter(plant=employee.plant):
+        for inst in Instrument.objects.filter(
+            plant=employee.plant, plant_id=selected_plant
+        ):
             status, planned = get_instrument_status(inst, today)
 
             if status != "SCHEDULED":
@@ -627,6 +644,7 @@ def calibration_dashboard(request):
                 date__gte=start_date,
                 date__lte=end_date + relativedelta(months=1),
                 plant=employee.plant,
+                plant_id=selected_plant,
             )
             .annotate(m=TruncMonth("date"))
             .values("m")
@@ -649,7 +667,7 @@ def calibration_dashboard(request):
         # =====================================================
         gauge_qs = (
             Instrument.objects.exclude(name__isnull=True)
-            .filter(plant=employee.plant)
+            .filter(plant=employee.plant, plant_id=selected_plant)
             .exclude(name__exact="")
             .values("name")  # ANG-ANGLE GUAGE
             .annotate(total=Count("id"))  # COUNT INSTRUMENTS
@@ -663,7 +681,7 @@ def calibration_dashboard(request):
         # =====================================================
         location_qs = (
             Instrument.objects.exclude(issued_location__isnull=True)
-            .filter(plant=employee.plant)
+            .filter(plant=employee.plant, plant_id=selected_plant)
             .exclude(issued_location__exact="")
             .exclude(part_number__isnull=True)
             .exclude(part_number__exact="")
@@ -748,7 +766,7 @@ def sto_list(request):
     user_role = employee.role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         sto_records = CalibrationRecord.objects.filter(
-            status="STO", plant=employee.plant
+            status="STO", plant=employee.plant, plant_id=selected_plant
         ).order_by("-date")
         return render(
             request,
