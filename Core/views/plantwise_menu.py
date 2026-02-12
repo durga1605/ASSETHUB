@@ -29,6 +29,8 @@ def plant_menu_config(request):
         for m in selected_menu_ids:
             PlantMenuPermission.objects.create(plant=selected_plant, menu_id=m)
 
+        messages.success(request, "Menu configuration saved successfully!")
+
         return redirect(f"/plant-menu-config/?plant={plant_code}")
 
     # LOAD SELECTED PLANT MENUS
