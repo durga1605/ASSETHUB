@@ -45,6 +45,11 @@ document.addEventListener("DOMContentLoaded", function () {
             : "-";
         },
       },
+      {
+        title: "Location",
+        field: "location",
+        formatter: (cell) => cell.getValue() || "-",
+      },
 
       {
         title: "Status",
@@ -76,6 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
       },
     ],
   });
+  populateLocationFilter();
 
   // ✅ Record count
   function updateCount() {
@@ -96,16 +102,39 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("status_filter").value = urlStatus;
     table.setFilter("status", "=", urlStatus);
   }
+  function populateLocationFilter() {
+    const locations = new Set();
+
+    instruments.forEach((row) => {
+      if (row.location) locations.add(row.location);
+    });
+
+    const select = document.getElementById("location_filter");
+
+    // clear existing except "All"
+    select.innerHTML = '<option value="">All</option>';
+
+    Array.from(locations)
+      .sort()
+      .forEach((loc) => {
+        const opt = document.createElement("option");
+        opt.value = loc;
+        opt.textContent = loc;
+        select.appendChild(opt);
+      });
+  }
 
   // APPLY FILTER
   document.getElementById("applyFilter").addEventListener("click", function () {
     let start = document.getElementById("start_date").value;
     let end = document.getElementById("end_date").value;
     let status = document.getElementById("status_filter").value;
-
+    let location = document.getElementById("location_filter").value;
     let filters = [];
 
     if (status) filters.push({ field: "status", type: "=", value: status });
+    if (location)
+      filters.push({ field: "location", type: "=", value: location });
     if (start)
       filters.push({
         field: "planned_calibration_date",
@@ -128,6 +157,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("start_date").value = "";
     document.getElementById("end_date").value = "";
     document.getElementById("status_filter").value = "";
+    document.getElementById("location_filter").value = "";
     updateCount();
   });
   document

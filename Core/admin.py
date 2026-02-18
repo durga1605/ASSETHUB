@@ -33,8 +33,9 @@ from .models import (
     LocationMaster,
     UserNameMaster,
     InstrumentMaster,
+    PlantMenuPermission,
+    MenuMaster,
 )
-
 
 class AssetAdmin(admin.ModelAdmin):
     list_display = (
@@ -291,6 +292,14 @@ class InstrumentMasterAdmin(admin.ModelAdmin):
     list_filter = ("plant",)
 
 
+class MenumasterAdmin(admin.ModelAdmin):
+    list_display = ("code", "name")
+
+
+class PlantMenuPermissionAdmin(admin.ModelAdmin):
+    list_display = ("menu", "plant")
+
+
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)
 admin.site.register(ServiceRequest, ServiceRequestAdmin)
@@ -322,3 +331,5 @@ admin.site.register(GaugeMaster, GaugeMasterAdmin)
 admin.site.register(LocationMaster, LocationMasterAdmin)
 admin.site.register(UserNameMaster, UserNameMasterAdmin)
 admin.site.register(InstrumentMaster, InstrumentMasterAdmin)
+admin.site.register(MenuMaster, MenumasterAdmin)
+admin.site.register(PlantMenuPermission, PlantMenuPermissionAdmin)

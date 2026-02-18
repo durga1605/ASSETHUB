@@ -239,10 +239,10 @@
     );
 
     const donutTotal =
-        {{ donut.PASS|default:0 }} +
-        {{ donut.FAIL|default:0 }} +
-        {{ donut.SERVICE|default:0 }} +
-        {{ donut.STO|default:0 }};
+        {{ donut.PASS|default:0}} +
+        {{ donut.FAIL|default:0}} +
+        {{ donut.SERVICE|default:0}} +
+        {{ donut.STO|default:0}};
 
     Highcharts.chart('donutChart', {
         chart: { type: 'pie' },
@@ -284,10 +284,10 @@
 
         series: [{
             data: [
-                { name: 'PASS', y: {{ donut.PASS|default:0 }}, color: '#6E0E0A' },
-                { name: 'FAIL', y: {{ donut.FAIL|default:0 }}, color: '#b02a37' },
-                { name: 'SERVICE', y: {{ donut.SERVICE|default:0 }}, color: '#F2BB05' },
-                { name: 'STO', y: {{ donut.STO|default:0 }}, color: '#328ba7' }
+                { name: 'PASS', y: {{ donut.PASS|default:0}}, color: '#6E0E0A' },
+                { name: 'FAIL', y: {{ donut.FAIL|default:0}}, color: '#b02a37' },
+                { name: 'SERVICE', y: {{ donut.SERVICE|default:0}}, color: '#F2BB05' },
+                { name: 'STO', y: {{ donut.STO|default:0}}, color: '#328ba7' }
             ]
         }]
     });
@@ -377,16 +377,17 @@
             dataLabels: barValueLabels
         }
     },
-        series: [ {
+        series: [{
             data: [
-                { y: {{ due_soon }}, color: '#F2BB05' },
-        { y: {{ overdue }}, color: '#D74E09' },
-        { y: {{ scheduled }}, color: '#124E78' },
-        { y: {{ pending }}, color: '#F0F0C9' },
-        { y: {{ completed }}, color: '#6E0E0A' },
-        { y: {{ approved }}, color: '#198754' }
-    ]
+                { y: {{ cm_due_soon }}, color: '#F2BB05' },
+                { y: {{ cm_overdue }}, color: '#D74E09' },
+                { y: {{ cm_scheduled }}, color: '#124E78' },
+                { y: {{ cm_pending }}, color: '#F0F0C9' },
+                { y: {{ cm_completed }}, color: '#6E0E0A' },
+                { y: {{ cm_approved }}, color: '#198754' }
+            ]
         }]
+
     });
 
     const gaugeData = {{ gauge_donut|safe }};

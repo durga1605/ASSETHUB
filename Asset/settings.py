@@ -22,6 +22,10 @@ else:
     ALLOWED_HOSTS = [config("HOST")]
 
 
+DATE_FORMAT = "d/m/Y"
+SHORT_DATE_FORMAT = "d/m/Y"
+USE_L10N = False
+
 INSTALLED_APPS = [
     "csp",
     "jazzmin",
@@ -72,6 +76,7 @@ WSGI_APPLICATION = "Asset.wsgi.application"
 
 RPT_API_BASE_URL = config("RPT_API_BASE_URL")
 RPT_API_TOKEN = config("RPT_API_TOKEN")
+MAIL_TOKEN = config("MAIL_TOKEN")
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
 
@@ -194,8 +199,13 @@ CRONJOBS = [
         "django.core.management.call_command",
         ["weekly_mails"],
     ),
+    ("0 6 * * *", "django.core.management.call_command", ["send_emails_instcalib"]),
+    (
+        "0 6 * * 1",
+        "django.core.management.call_command",
+        ["send_emails_weeklycompleted_instcalib"],
+    ),
 ]
-
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = "10.17.19.50"

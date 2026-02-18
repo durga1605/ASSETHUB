@@ -26,6 +26,7 @@ from .views import (
     mbd_machine,
     plant_selection,
     plantwise_menu,
+    test,
 )
 
 
@@ -383,4 +384,5 @@ urlpatterns = [
     path(
         "plant-menu-config/", plantwise_menu.plant_menu_config, name="plant_menu_config"
     ),
+    path("test/" , test.test , name="test")
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

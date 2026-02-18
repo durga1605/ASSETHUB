@@ -12,13 +12,12 @@ class AssetCollectionResponseSerializer(serializers.Serializer):
 
 
 class MachineFilesRequestSerializer(serializers.Serializer):
-    machine_id = serializers.CharField(max_length=250)
+    machine_unique_id = serializers.CharField(max_length=250)
 
 
 class MachineFilesResponseSerializer(serializers.Serializer):
     file_id = serializers.CharField(allow_null=True)
     file_url = serializers.CharField()
-    uploaded_at = serializers.DateTimeField()
 
 
 class MachineMasterCollectionRequestSerializer(serializers.Serializer):

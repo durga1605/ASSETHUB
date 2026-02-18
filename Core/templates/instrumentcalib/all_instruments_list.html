@@ -10,6 +10,63 @@
                     <h5 class="mb-0">Overall Instruments</h5>
                 </div>
                 <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <label class="fw-bold">From Date</label>
+                            <input type="date" id="start_date" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="fw-bold">To Date</label>
+                            <input type="date" id="end_date" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="fw-bold">Instrument</label>
+                            <select id="instrument_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                {% for r in rows|dictsort:"instrument.name" %}
+                                {% ifchanged r.instrument.name %}
+                                <option value="{{ r.instrument.name }}">{{ r.instrument.name }}</option>
+                                {% endifchanged %}
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="fw-bold">Location</label>
+                            <select id="location_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                {% for r in rows|dictsort:"instrument.issued_location" %}
+                                {% ifchanged r.instrument.issued_location %}
+                                <option value="{{ r.instrument.issued_location }}">{{ r.instrument.issued_location }}</option>
+                                {% endifchanged %}
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="fw-bold">Status</label>
+                            <select id="status_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                <option value="PASS">PASS</option>
+                                <option value="FAIL">FAIL</option>
+                                <option value="SERVICE">SERVICE</option>
+                                <option value="STO">STO</option>
+                                <option value="UPCOMING">UPCOMING</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2 d-flex align-items-end gap-2">
+                            <button id="applyFilter" class="btn btn-primary btn-sm w-50">Filter</button>
+                            <button id="clearFilter" class="btn btn-secondary btn-sm w-50">Clear</button>
+                        </div>
+
+                        <div class="col-md-3 mt-2">
+                            <h6 id="recordCount">Total Records : 0</h6>
+                        </div>
+                    </div>
+
                     <table id="table_list" class="table table-striped table-hover table-bordered">
                         <thead>
                             <tr>
@@ -30,13 +87,22 @@
                             <tr>
                                 <td>{{ r.instrument.instrument_id }}</td>
                                 <td>{{ r.instrument.name }}</td>
-                                <td>{{ r.instrument.part_number }}</td>
+                                <td> {% if r.instrument.part_number %}
+                                    {{ r.instrument.part_number }}
+                                    {% else %}
+                                    -
+                                    {% endif %}</td>
                                 <td>{{r.instrument.issued_location}}</td>
-                                <td>{{ r.last_date }}</td>
+                                <td>
+                                    {% if r.last_date %}
+                                    {{ r.last_date|date:"d/m/Y" }}
+                                    {% else %}
+                                    -
+                                    {% endif %}</td>
                                 <td>{{r.instrument.calibration_frequency}} {{r.instrument.calibration_unit}}</td>
                                 <td>
                                     {% if r.next_date %}
-                                    {{ r.next_date }}
+                                    {{ r.next_date|date:"d/m/Y" }}
                                     {% else %}
                                     -
                                     {% endif %}

@@ -32,7 +32,7 @@
                             <tbody>
                                 {% for rec in history %}
                                 <tr>
-                                    <td>{{ rec.date }}</td>
+                                    <td>{{ rec.date|date:"d/m/Y"}}</td>
                                     <td>{{ rec.calibrated_by }}</td>
                                     <td>
                                         <span class="badge
@@ -76,7 +76,7 @@
                                         {% endif %}
                                         {% endwith %}
                                     </td> -->
-                                    <td>{{ rec.next_calibration_date }}</td>
+                                    <td>{{ rec.next_calibration_date|date:"d/m/Y"}}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>

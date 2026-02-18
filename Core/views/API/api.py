@@ -43,7 +43,7 @@ class MachineUploadedFilesAPI(APIView):
     """
     POST API
     Input  : machine_unique_id
-    Output : uploaded files list
+    Output : uploaded files list grouped by doc_type
     """
 
     def post(self, request):
@@ -60,27 +60,24 @@ class MachineUploadedFilesAPI(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        files = MachineDocument.objects.filter(master=master).order_by("-uploaded_at")
+        docs = MachineDocument.objects.filter(master=master)
 
-        response_data = []
-        for f in files:
-            response_data.append(
+        files = []
+        for d in docs:
+            files.append(
                 {
-                    "file_id": f.file_id,
-                    "file_url": request.build_absolute_uri(f.file.url),
+                    "doc_type": d.doc_type,
+                    "file_id": d.file_id,
+                    "file_name": d.file.name.split("/")[-1],
+                    "file_path": d.file.url,
                 }
             )
 
-        response_serializer = MachineFilesResponseSerializer(
-            response_data,
-            many=True,
-        )
-
         return Response(
             {
-                "machine_id": machine_unique_id,
-                "total_files": files.count(),
-                "files": response_serializer.data,
+                "machine_unique_id": machine_unique_id,
+                "total_files": docs.count(),
+                "files": files,
             },
             status=status.HTTP_200_OK,
         )

@@ -336,6 +336,12 @@
                         <p class="sub-item fw-bolder">Assign Menu</p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="{% url 'select_plant' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'select_plant' %}active{% endif %}">
+                        <img src="{% static 'assets/img/permission-management.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
+                        <p class="sub-item fw-bolder">Select Plant</p>
+                    </a>
+                </li>
                 {% endif %}
                 {% if "MBD" in allowed_menus %}
                 <li class="nav-item">

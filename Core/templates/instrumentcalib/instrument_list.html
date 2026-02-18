@@ -34,11 +34,17 @@
                                 <option value="SCHEDULED">Scheduled</option>
                             </select>
                         </div>
+                        <div class="col-md-2">
+                            <label class="fw-bold">Location</label>
+                            <select id="location_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                            </select>
+                        </div>
                         <div class="col-md-2 d-flex align-items-end gap-2">
                             <button id="applyFilter" class="btn btn-primary btn-sm w-50">Filter</button>
                             <button id="clearFilter" class="btn btn-secondary btn-sm w-50">Clear</button>
                         </div>
-                        <div class="col-md-3 d-flex align-items-end">
+                        <div class="col-md-2 d-flex align-items-end">
                             <h6 id="recordCount">Total Records : 0 </h6>
                         </div>
                         <div class="d-flex justify-content-end align-items-end gap-2 mb-3 mt-3">

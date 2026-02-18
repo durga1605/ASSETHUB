@@ -1,0 +1,66 @@
+<p>
+    Period:
+    {% if start and end %}
+    {{ start }} to {{ end }}
+    {% else %}
+    Next 10 Days
+    {% endif %}
+</p>
+<h3>
+    Upcoming Non Standard Instrument Calibrations
+    <span style="color:#fd7e14;">({{ count }} Records)</span>
+</h3>
+
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+    <thead>
+        <tr>
+            <th>Instrument ID</th>
+            <th>Name</th>
+            <th>Last Calibration</th>
+            <th>Planned Calibration</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for i in due_soon %}
+        <tr>
+            <td>{{ i.instrument_id }}</td>
+            <td>{{ i.name }}</td>
+            <td>{{ i.calibration_date|date:"d-M-Y" }}</td>
+            <td>{{ i.planned_date|date:"d-M-Y" }}</td>
+
+            <!-- STATUS -->
+            <td>
+                {% if i.days_until == 0 %}
+                <span style="color:#ffffff;background:#dc3545;
+                             padding:2px 6px;border-radius:4px;font-size:11px;">
+                    Due Today
+                </span>
+
+                {% elif i.days_until == 1 %}
+                <span style="color:#ffffff;background:#fd7e14;
+                             padding:2px 6px;border-radius:4px;font-size:11px;">
+                    Due Tomorrow
+                </span>
+
+                {% else %}
+                <span style="color:#ffffff;background:#ffc107;
+                             padding:2px 6px;border-radius:4px;font-size:11px;">
+                    Due in {{ i.days_until }} days
+                </span>
+                {% endif %}
+            </td>
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="5" align="center">No upcoming calibrations.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p style="margin-top:15px;">
+    Regards,<br>
+    Calibration System
+</p>
