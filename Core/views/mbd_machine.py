@@ -6,7 +6,7 @@ from ..models import (
     MachineFieldMaster,
     AssetLogs,
 )
-from Accounts.models import Employee
+from Accounts.models import Employee, Plant
 import qrcode
 import requests
 import time
@@ -23,10 +23,18 @@ from django.conf import settings
 
 @login_required(login_url="signin")
 def create_machine_master(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
 
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         doc_types = [
             ("manual", "Machine Manual"),
             ("jh", "JH Sheet"),
@@ -38,7 +46,7 @@ def create_machine_master(request):
             ("video", "Machine Videos"),
         ]
 
-        fields = MachineFieldMaster.objects.filter(is_active=True)
+        fields = MachineFieldMaster.objects.filter(**plant_filter, is_active=True)
 
         if request.method == "POST":
             try:
@@ -53,6 +61,7 @@ def create_machine_master(request):
                 values = request.POST.getlist("value[]")
 
                 master = MachineMaster.objects.create(
+                    plant=employee.plant,
                     machine_name=machine_name,
                     machine_unique_id=machine_id,
                     installation_date=installation_date,
@@ -61,7 +70,7 @@ def create_machine_master(request):
                 for k, v in zip(keys, values):
                     if k and v:
                         MachineMasterDetail.objects.create(
-                            master=master, key=k, value=v
+                            plant=employee.plant, master=master, key=k, value=v
                         )
 
                 # =====================================================
@@ -93,6 +102,7 @@ def create_machine_master(request):
                         print(f"Uploaded file {file.name} with ID {file_id}")
                         # Save locally
                         MachineDocument.objects.create(
+                            plant=employee.plant,
                             master=master,
                             doc_type=doc_key,
                             file=file,
@@ -139,7 +149,7 @@ def create_machine_master(request):
                     f"Created collection {collection_id} for machine {master.machine_name}"
                 )
 
-                MachineMaster.objects.filter(id=master.id).update(
+                MachineMaster.objects.filter(**plant_filter, id=master.id).update(
                     collection_id=collection_id
                 )
 
@@ -242,12 +252,22 @@ def machine_web_view(request, pk):
 
 @login_required(login_url="signin")
 def machine_master_list(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
-
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         data = []
 
-        masters = MachineMaster.objects.prefetch_related("details")
+        masters = MachineMaster.objects.prefetch_related("details").filter(
+            **plant_filter
+        )
 
         for m in masters:
             uin_obj = (
@@ -284,12 +304,13 @@ def machine_master_list(request):
 
 
 def machine_pdf_operator_view(request):
+    employee = Employee.objects.get(employee_code=request.user)
     if request.method == "POST":
         machine_qr = request.POST.get("machineQR", "").strip()
 
         detail = (
             MachineMasterDetail.objects.select_related("master")
-            .filter(key__icontains="uin", value=machine_qr)
+            .filter(plant=employee.plant, key__icontains="uin", value=machine_qr)
             .first()
         )
 
@@ -499,3 +520,53 @@ def machine_delete(request, id):
     MachineMaster.objects.filter(id=id).delete()
 
     return redirect("machine_master_list")
+
+
+@login_required(login_url="signin")
+def machine_field_master_view(request):
+
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role == "2":
+        plant = Plant.objects.get(code=selected_plant)
+    else:
+        plant = employee.plant
+    # 🔹 Create
+    if request.method == "POST":
+        name = request.POST.get("field_name", "").strip().upper()
+
+        if name:
+            MachineFieldMaster.objects.create(plant=plant, name=name, is_active=True)
+            messages.success(request, "Field Created Successfully")
+            return redirect("machine_field_master")
+
+    # 🔹 List
+    masters = MachineFieldMaster.objects.filter(plant=plant).order_by("id")
+
+    return render(request, "mbd_machine/add_field_master.html", {"masters": masters})
+
+
+@login_required
+def machine_field_edit(request, id):
+    field = get_object_or_404(MachineFieldMaster, id=id)
+
+    if request.method == "POST":
+        new_name = request.POST.get("field_name", "").strip().upper()
+        if new_name:
+            field.name = new_name
+            field.save()
+            return redirect("machine_field_master")
+
+    return redirect("machine_field_master")
+
+
+@login_required
+def machine_field_delete(request, id):
+    field = get_object_or_404(MachineFieldMaster, id=id)
+
+    if request.method == "POST":
+        field.delete()
+
+    return redirect("machine_field_master")

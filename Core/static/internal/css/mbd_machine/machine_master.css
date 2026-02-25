@@ -34,3 +34,14 @@
     font-size: 13px;
     padding-left: 15px;
 }
+
+/* Remove Bootstrap arrow for SlimSelect */
+.slim-key.form-select {
+    background-image: none !important;
+    padding-right: 0.75rem !important;
+}
+
+/* Ensure SlimSelect arrow spacing */
+.slim-key+.ss-main {
+    width: 100%;
+}

@@ -27,7 +27,7 @@
                 {% if "ASSET" in allowed_menus %}
                 <li class="nav-item">
                     <a href="{% url 'asset_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'asset_list' %}active{% endif %}">
-                        <img src="{% static 'assets/img/nav/robotic-arm.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
+                        <img src="{% static 'assets/img/nav/robotic-arm.png' %}" class="mr-3 nav-icon" style="width: 28px;" alt="">
                         <p class="sub-item fw-bolder">Asset</p>
                     </a>
                 </li>
@@ -136,33 +136,6 @@
                     </div>
                 </li>
                 {% endif %}
-                <!-- <li class="nav-item">
-                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#calibrationMenu" aria-expanded="false" aria-controls="calibrationMenu">
-                        <img src="{% static 'assets/img/nav/compass.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
-                        <p class="fw-bolder">Calibration</p>
-                        <span class="caret"></span>
-                    </a>
-                    <div class="collapse" id="calibrationMenu">
-                        <ul class="nav nav-collapse">
-                            <li>
-                                <a href="{% url 'add_tool' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'add_tool' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">Add Instrument</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{% url 'tool_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'tool_list' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">Calibration Details</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </li> -->
-                <!-- <li class="nav-item">
-                    <a href="{% url 'tool_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'tool_list' %}active{% endif %}">
-                        <img src="{% static 'assets/img/nav/compass.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
-                        <p class="sub-item">Calibration</p>
-                    </a>
-                </li> -->
                 {% if "METALLURGY" in allowed_menus %}
                 <li class="nav-item">
                     <a class="sidebar-link gap-3 " data-bs-toggle="collapse" data-bs-target="#metallurgyMenu" aria-expanded="false" aria-controls="metallurgyMenu">
@@ -250,7 +223,6 @@
                         </ul>
                     </div>
                 </li> -->
-                {% if user_role|in_list:'4a,4b,4c,2,1'%}
                 {% if "PFMEA" in allowed_menus %}
                 <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#fmeamenu" aria-expanded="false" aria-controls="fmeamenu">
@@ -294,7 +266,6 @@
                     </div>
                 </li>
                 {% endif %}
-                {% endif %}
                 <!-- <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#powerconsumptionmenu" aria-expanded="false" aria-controls="powerconsumptionmenu">
                         <img src="{% static 'assets/img/nav/energy-consumption (1).png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
@@ -332,17 +303,23 @@
                 </li>
                 <li class="nav-item">
                     <a href="{% url 'plant_menu_config' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'plant_menu_config' %}active{% endif %}">
-                        <img src="{% static 'assets/img/permission-management.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
+                        <img src="{% static 'assets/img/nav/main-menu.png' %}" class="mr-3 nav-icon" style="width: 28px;" alt="">
                         <p class="sub-item fw-bolder">Assign Menu</p>
                     </a>
                 </li>
                 <li class="nav-item">
                     <a href="{% url 'select_plant' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'select_plant' %}active{% endif %}">
-                        <img src="{% static 'assets/img/permission-management.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
+                        <img src="{% static 'assets/img/nav/palnt-select.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
                         <p class="sub-item fw-bolder">Select Plant</p>
                     </a>
                 </li>
                 {% endif %}
+                <li class="nav-item">
+                    <a href="{% url 'plant_mail_config_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'plant_mail_config_list' %}active{% endif %}">
+                        <img src="{% static 'assets/img/nav/email.png' %}" class="mr-3 nav-icon" style="width: 28px;" alt="">
+                        <p class="sub-item fw-bolder">Add Email</p>
+                    </a>
+                </li>
                 {% if "MBD" in allowed_menus %}
                 <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#mbdMenu" aria-expanded="false" aria-controls="mbdMenu">

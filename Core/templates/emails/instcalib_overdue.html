@@ -10,6 +10,7 @@
             <th>Name</th>
             <th>Last Calibration</th>
             <th>Planned Calibration</th>
+            <th>Location</th>
             <th>Status</th>
         </tr>
     </thead>
@@ -20,6 +21,7 @@
             <td>{{ i.name }}</td>
             <td>{{ i.calibration_date|date:"d-M-Y" }}</td>
             <td>{{ i.planned_date|date:"d-M-Y" }}</td>
+            <td>{{ i.calibration_location}}</td>
             <td>
                 <span style="color:#ffffff;background:#dc3545;
                              padding:2px 6px;border-radius:4px;font-size:11px;">

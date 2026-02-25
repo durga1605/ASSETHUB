@@ -17,23 +17,36 @@ from dateutil.relativedelta import relativedelta
 
 @login_required
 def dashboard(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         today = timezone.now().date()
         upcoming = today + timezone.timedelta(days=10)
 
         # PART COUNTS
-        total = FMEAPart.objects.count()
-
+        total = FMEAPart.objects.filter(**plant_filter).count()
         due_soon = FMEAPart.objects.filter(
-            next_review_date__gte=today, next_review_date__lte=upcoming
+            **plant_filter,
+            next_review_date__gte=today,
+            next_review_date__lte=upcoming,
         ).count()
 
-        overdue = FMEAPart.objects.filter(next_review_date__lt=today).count()
+        overdue = FMEAPart.objects.filter(
+            **plant_filter, next_review_date__lt=today
+        ).count()
         scheduled = max(0, total - (due_soon + overdue))
-        completed = FMEAHistory.objects.filter(completed=True).count()
+        completed = FMEAHistory.objects.filter(**plant_filter, completed=True).count()
         approved_parts = (
-            FMEAHistory.objects.filter(approval_status="approved")
+            FMEAHistory.objects.filter(**plant_filter, approval_status="approved")
             .values("part")
             .distinct()
             .count()
@@ -41,7 +54,9 @@ def dashboard(request):
         # DAILY COMPLETED TREND (CHART)
         daily_completed = (
             FMEAHistory.objects.filter(
-                review_date__month=today.month, review_date__year=today.year
+                **plant_filter,
+                review_date__month=today.month,
+                review_date__year=today.year,
             )
             .annotate(day=TruncDate("review_date"))
             .values("day")
@@ -51,7 +66,7 @@ def dashboard(request):
 
         dates = [d["day"].strftime("%Y-%m-%d") for d in daily_completed]
         counts = [d["count"] for d in daily_completed]
-        parts = FMEAPart.objects.order_by("next_review_date")
+        parts = FMEAPart.objects.filter(**plant_filter).order_by("next_review_date")
         parts_with_days = [
             {
                 "part": p,
@@ -62,11 +77,13 @@ def dashboard(request):
             for p in parts
         ]
         customer_data = (
-            FMEAPart.objects.values("customer")
+            FMEAPart.objects.filter(**plant_filter)
+            .values("customer")
             .annotate(count=Count("id"))
             .order_by("-count")
         )
         total_customers = parts.values("customer").distinct().count()
+        AssetLogs.log(request, "7", "Viewed FMEA dashboard")
         return render(
             request,
             "FMEA/fmea_dashboard.html",
@@ -93,7 +110,8 @@ def dashboard(request):
 
 @login_required
 def add_part(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         if request.method == "POST":
             part_no = request.POST.get("part_no", "").upper()
@@ -111,6 +129,7 @@ def add_part(request):
 
             # Create FMEAPart
             part = FMEAPart.objects.create(
+                plant=employee.plant,
                 part_no=part_no,
                 part_description=part_description,
                 last_review_date=last_review_date,
@@ -121,11 +140,11 @@ def add_part(request):
                 image=part_images[0] if part_images else None,
                 updated_by=request.user,
             )
-            print("FILES:", request.FILES)
-            print("IMAGES:", request.FILES.getlist("part_images"))
+
 
             # Create initial history
             FMEAHistory.objects.create(
+                plant=employee.plant,
                 part=part,
                 review_date=part.last_review_date,
                 reviewer=request.user,
@@ -135,7 +154,7 @@ def add_part(request):
 
             messages.success(request, "Part added successfully")
             return redirect("fmea_dashboard")
-
+        AssetLogs.log(request, "1", f"Created FMEA part {part.part_no}")
         return render(
             request,
             "FMEA/add_part.html",
@@ -183,7 +202,7 @@ def edit_part(request, part_id):
             part.save()
             messages.success(request, "Part updated successfully")
             return redirect("fmea_dashboard")
-
+        AssetLogs.log(request, "3", f"Updated FMEA part {part.part_no}")
         return render(
             request,
             "FMEA/edit_part.html",
@@ -207,6 +226,7 @@ def delete_part(request, part_id):
         part = get_object_or_404(FMEAPart, id=part_id)
         if request.method == "POST":
             part.delete()
+            AssetLogs.log(request, "4", f"Deleted FMEA part {part.part_no}")
             messages.success(request, "Part deleted successfully")
             return redirect("fmea_dashboard")
         return render(request, "fmea/confirm_delete.html", {"part": part})
@@ -218,14 +238,24 @@ def delete_part(request, part_id):
 
 @login_required
 def completed_reviews(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         start = request.GET.get("start")
         end = request.GET.get("end")
         month = request.GET.get("month")
         year = request.GET.get("year")
 
-        qs = FMEAHistory.objects.filter(completed=True)
+        qs = FMEAHistory.objects.filter(**plant_filter, completed=True)
 
         if start and end:
             start_date = datetime.strptime(start, "%Y-%m-%d").date()
@@ -237,7 +267,7 @@ def completed_reviews(request):
 
         if year:
             qs = qs.filter(review_date__year=int(year))
-
+        AssetLogs.log(request, "7", "Viewed completed FMEA reviews")
         return render(
             request,
             "FMEA/completed_records.html",
@@ -258,14 +288,22 @@ def completed_reviews(request):
 
 @login_required
 def pending_reviews(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
-
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         today = timezone.now().date()
 
-        pending = FMEAPart.objects.filter(next_review_date__lt=today).order_by(
-            "next_review_date"
-        )
+        pending = FMEAPart.objects.filter(
+            **plant_filter, next_review_date__lt=today
+        ).order_by("next_review_date")
 
         # 🔹 enrich each object
         for p in pending:
@@ -277,7 +315,7 @@ def pending_reviews(request):
             else:
                 p.status = "Due Soon"
                 p.days_display = p.days_until
-
+        AssetLogs.log(request, "7", "Viewed pending FMEA reviews")
         return render(
             request,
             "FMEA/pending_records.html",
@@ -295,8 +333,17 @@ def pending_reviews(request):
 
 @login_required
 def part_history(request, part_id):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         part = get_object_or_404(FMEAPart, id=part_id)
 
         history = part.history.all().order_by("created_at")[1:]
@@ -308,6 +355,7 @@ def part_history(request, part_id):
 
             # 1️⃣ Create history record
             FMEAHistory.objects.create(
+                plant=employee.plant,
                 part=part,
                 review_date=review_date,
                 reviewer=request.user,
@@ -316,7 +364,7 @@ def part_history(request, part_id):
             )
 
             # 2️⃣ Atomically update part
-            FMEAPart.objects.filter(id=part.id).update(
+            FMEAPart.objects.filter(**plant_filter, id=part.id).update(
                 completed_cycles=F("completed_cycles") + 1,
                 last_review_date=review_date,
                 updated_by=request.user,
@@ -324,7 +372,7 @@ def part_history(request, part_id):
 
             messages.success(request, "Review added. Cycle count updated.")
             return redirect("fmea_history", part_id=part.id)
-
+        AssetLogs.log(request, "5", f"Added review for part {part.part_no}")
         return render(
             request,
             "FMEA/history.html",
@@ -338,13 +386,24 @@ def part_history(request, part_id):
 
 @login_required
 def upcoming_dues(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         today = timezone.now().date()
         upcoming_limit = today + timedelta(days=10)
 
         upcoming = FMEAPart.objects.filter(
-            next_review_date__gte=today, next_review_date__lte=upcoming_limit
+            **plant_filter,
+            next_review_date__gte=today,
+            next_review_date__lte=upcoming_limit,
         ).order_by("next_review_date")
         return render(
             request,
@@ -359,12 +418,22 @@ def upcoming_dues(request):
 
 @login_required
 def add_review_for_due_parts(request):
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         today = date.today()
 
         # Get parts that are overdue or due soon (next 10 days)
         completed_history = FMEAHistory.objects.filter(
+            **plant_filter,
             part=OuterRef("pk"),
             completed=True,
             review_date=OuterRef("next_review_date"),
@@ -372,10 +441,10 @@ def add_review_for_due_parts(request):
 
         # Get due parts WITHOUT completed history
         due_parts = (
-            FMEAPart.objects.filter(next_review_date__isnull=False)
-            .filter(next_review_date__lte=today + timedelta(days=10))
+            FMEAPart.objects.filter(**plant_filter, next_review_date__isnull=False)
+            .filter(**plant_filter, next_review_date__lte=today + timedelta(days=10))
             .annotate(has_completed_review=Exists(completed_history))
-            .filter(has_completed_review=False)
+            .filter(**plant_filter, has_completed_review=False)
             .order_by("next_review_date")
         )
 
@@ -391,6 +460,7 @@ def add_review_for_due_parts(request):
 
             # Create FMEAHistory
             FMEAHistory.objects.create(
+                plant=employee.plant,
                 part=part,
                 reviewer=request.user,
                 review_date=review_date,
@@ -398,14 +468,13 @@ def add_review_for_due_parts(request):
                 completed=True,
             )
 
-            print("Created FMEAHistory for part:", part.part_no)
 
             # Update part last_review_date
             part.last_review_date = review_date
             part.comments = comments
             part.updated_by = request.user
             part.save()
-
+            AssetLogs.log(request, "5", f"Added due review for part {part.part_no}")
             return redirect("add_review_due")  # reload page
 
         # Prepare days until next review
@@ -428,18 +497,23 @@ def add_review_for_due_parts(request):
 
 
 def save_part(request):
+    employee = Employee.objects.get(employee_code=request.user)
     if request.method == "POST":
-        part = FMEAPart.objects.create(comments=request.POST.get("comments"))
+        part = FMEAPart.objects.create(
+            plant=employee.plant, comments=request.POST.get("comments")
+        )
 
         images = request.FILES.getlist("part_images")
         for img in images:
-            FMEAPart.objects.create(part=part, image=img)
+            FMEAPart.objects.create(plant=employee.plant, part=part, image=img)
 
         return redirect("success_page")
 
 
 def part_list(request):
-    parts = FMEAPart.objects.all().order_by("part_no")
+    employee = Employee.objects.get(employee_code=request.user)
+
+    parts = FMEAPart.objects.filter(plant=employee.plant).order_by("part_no")
     return render(
         request,
         "FMEA/part_list.html",
@@ -467,5 +541,5 @@ def fmea_review_action(request, pk):
             **{part.frequency_unit: part.frequency_number}
         )
         part.save()
-
+        AssetLogs.log(request, "6", f"Approved FMEA review for part {part.part_no}")
     return redirect("fmea_completed")

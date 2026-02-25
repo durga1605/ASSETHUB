@@ -12,7 +12,6 @@ from Core.views.API.api import (
 from .views import (
     assets,
     base,
-    calibration,
     chart,
     checklist,
     metallurgy,
@@ -27,6 +26,7 @@ from .views import (
     plant_selection,
     plantwise_menu,
     test,
+    plant_email,
 )
 
 
@@ -141,27 +141,6 @@ urlpatterns = [
         "delete_checklist/<uuid:checklist_id>/",
         checklist.delete_checklist,
         name="delete_checklist",
-    ),
-    path("tools/", calibration.tool_list, name="tool_list"),
-    path("tools/add/", calibration.add_tool, name="add_tool"),
-    path("get-tool-info/", calibration.get_tool_info, name="get_tool_info"),
-    path("tools/<uuid:tool_id>/view/", calibration.view_tool, name="view_tool"),
-    path("tools/<uuid:tool_id>/edit/", calibration.edit_tool, name="edit_tool"),
-    path("tools/<uuid:tool_id>/delete/", calibration.delete_tool, name="delete_tool"),
-    path(
-        "tools/<uuid:tool_id>/calibrate/",
-        calibration.add_calibration_detail,
-        name="add_calibration",
-    ),
-    path(
-        "get-frequency/",
-        calibration.get_calibration_frequency,
-        name="get_calibration_frequency",
-    ),
-    path(
-        "calibrations/<uuid:cal_id>/delete/",
-        calibration.delete_calibration,
-        name="delete_calibration",
     ),
     path("metallurgy/create/", metallurgy.create_ticket, name="create_ticket"),
     path("metallurgy/", metallurgy.metallurgy_dashboard, name="metallurgy_dashboard"),
@@ -380,9 +359,26 @@ urlpatterns = [
     path(
         "machine/delete/<uuid:id>/", mbd_machine.machine_delete, name="machine_delete"
     ),
+    path(
+        "machine-field-master/",
+        mbd_machine.machine_field_master_view,
+        name="machine_field_master",
+    ),
+    path("machine-field-master/edit/<int:id>/", mbd_machine.machine_field_edit),
+    path("machine-field-master/delete/<int:id>/", mbd_machine.machine_field_delete),
     path("select-plant/", plant_selection.select_plant, name="select_plant"),
     path(
         "plant-menu-config/", plantwise_menu.plant_menu_config, name="plant_menu_config"
     ),
-    path("test/" , test.test , name="test")
+    path("test/", test.test, name="test"),
+    path(
+        "plant-mail-config/",
+        plant_email.plant_mail_config_list,
+        name="plant_mail_config_list",
+    ),
+    path(
+        "plant-mail-config/edit/<str:plant_code>/<str:menu_code>/",
+        plant_email.edit_plant_mail_config,
+        name="edit_plant_mail_config",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

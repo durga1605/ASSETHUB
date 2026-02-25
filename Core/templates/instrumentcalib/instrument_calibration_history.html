@@ -41,8 +41,8 @@
                                 <td class="fw-bold">{{ rec.instrument.instrument_id }}</td>
                                 <td>{{ rec.instrument.name }}</td>
 
-                                <td>{{ rec.date }}</td>
-                                <td>{{ rec.next_calibration_date|default:"-" }}</td>
+                                <td>{{ rec.date|date:"d/m/Y" }}</td>
+                                <td>{{ rec.next_calibration_date|date:"d/m/Y" }}</td>
 
                                 <td>
                                     {% if rec.status == "PASS" %}

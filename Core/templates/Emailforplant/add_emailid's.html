@@ -1,0 +1,113 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/machine_asset/edit_asset.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <ul class="nav nav-tabs mt-5">
+                {% for item in data %}
+                <li class="nav-item">
+                    <a class="nav-link {% if forloop.first %}active{% endif %}" data-bs-toggle="tab" href="#tab{{ forloop.counter }}">
+                        {{ item.menu.name }}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <div class="tab-content mt-3">
+
+                {% for item in data %}
+                <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" id="tab{{ forloop.counter }}">
+
+                    <div class="card">
+                        <div class="card-header rounded text-white bgcolor">
+                            <h6>{{ item.menu.name }} Mail Configuration</h6>
+                        </div>
+
+                        <div class="card-body">
+                            <table class="table table-bordered table-striped moduleTable">
+                                <thead>
+                                    <tr>
+                                        <th>Plant Code</th>
+                                        <th>Plant Name</th>
+                                        <th>To Emails</th>
+                                        <th>Cc Emails</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in item.rows %}
+                                    <tr>
+                                        <td>{{ row.plant.code }}</td>
+                                        <td>{{ row.plant.name }}</td>
+                                        <td>
+                                            {% if row.config and row.config.to_emails %}
+                                            {% for email in row.config.get_to_list %}
+                                            {{ email }}<br>
+                                            {% endfor %}
+                                            {% else %}
+                                            —
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if row.config and row.config.cc_emails %}
+                                            {% for email in row.config.get_cc_list %}
+                                            {{ email }}<br>
+                                            {% endfor %}
+                                            {% else %}
+                                            —
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'edit_plant_mail_config' row.plant.code item.menu.code %}" class="btn btn-sm btn-primary">
+                                                EDIT
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $('.moduleTable').DataTable({
+            pageLength: 10
+        });
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+
+        // 🔹 Activate stored tab on load
+        const activeTab = localStorage.getItem("activeMailTab");
+
+        if (activeTab) {
+            const triggerEl = document.querySelector(`a[href="${activeTab}"]`);
+            if (triggerEl) {
+                new bootstrap.Tab(triggerEl).show();
+            }
+        }
+
+        // 🔹 Store tab when clicked
+        const tabLinks = document.querySelectorAll('a[data-bs-toggle="tab"]');
+
+        tabLinks.forEach(function (tab) {
+            tab.addEventListener("shown.bs.tab", function (event) {
+                localStorage.setItem("activeMailTab", event.target.getAttribute("href"));
+            });
+        });
+
+    });
+</script>
+
+{% endblock %}

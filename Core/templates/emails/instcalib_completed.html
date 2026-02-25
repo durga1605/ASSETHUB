@@ -1,14 +1,11 @@
 <h3>Completed Non Standard Instrument Calibrations</h3>
-
 <p style="margin:4px 0;">
     <strong>Calibration Period:</strong>
     {{ start_str }} &nbsp;to&nbsp; {{ end_str }}
 </p>
-
 <p style="margin:4px 0;">
     <strong>Total Records:</strong> {{ completed|length }}
 </p>
-
 <table border="1" cellpadding="6" cellspacing="0" width="100%">
     <thead>
         <tr>
@@ -16,6 +13,7 @@
             <th>Name</th>
             <th>Calibration Date</th>
             <th>Status</th>
+            <th>Location</th>
             <th>Approved By</th>
             <th>Approved On</th>
         </tr>
@@ -26,14 +24,13 @@
             <td>{{ r.instrument.instrument_id }}</td>
             <td>{{ r.instrument.name }}</td>
             <td>{{ r.date|date:"d-M-Y" }}</td>
-
             <td>
                 <span style="color:#ffffff;background:#28a745;
                              padding:2px 6px;border-radius:4px;font-size:11px;">
                     Completed
                 </span>
             </td>
-
+            <td>{{ i.calibration_location}}</td>
             <td>
                 {% if r.approved_by %}
                 {{ r.approved_by }}
@@ -41,7 +38,6 @@
                 -
                 {% endif %}
             </td>
-
             <td>
                 {% if r.approved_at %}
                 {{ r.approved_at|date:"d-M-Y H:i" }}

@@ -20,7 +20,7 @@ def test(request):
         "to": ["n.naveenkumar@lgb.co.in"],
         "subject": "Test Mail",
         "body": "Hi this is from Test Mail",
-        "display_name": "Asset User",
+        "display_name": "Plant Asset",
     }
 
     res = requests.post(url=url, headers=headers, json=body)

@@ -10,7 +10,6 @@
     Upcoming Non Standard Instrument Calibrations
     <span style="color:#fd7e14;">({{ count }} Records)</span>
 </h3>
-
 <table border="1" cellpadding="6" cellspacing="0" width="100%">
     <thead>
         <tr>
@@ -18,6 +17,7 @@
             <th>Name</th>
             <th>Last Calibration</th>
             <th>Planned Calibration</th>
+            <th>Location</th>
             <th>Status</th>
         </tr>
     </thead>
@@ -28,8 +28,7 @@
             <td>{{ i.name }}</td>
             <td>{{ i.calibration_date|date:"d-M-Y" }}</td>
             <td>{{ i.planned_date|date:"d-M-Y" }}</td>
-
-            <!-- STATUS -->
+            <td>{{ i.calibration_location}}</td>
             <td>
                 {% if i.days_until == 0 %}
                 <span style="color:#ffffff;background:#dc3545;
@@ -51,7 +50,6 @@
                 {% endif %}
             </td>
         </tr>
-
         {% empty %}
         <tr>
             <td colspan="5" align="center">No upcoming calibrations.</td>

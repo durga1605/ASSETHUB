@@ -14,9 +14,8 @@ def select_plant(request):
 
     if request.method == "POST":
         selected = request.POST.get("plant")
-        print("Selected plant:", selected)
 
         request.session["selected_plant"] = selected
-        return redirect("calibration_dashboard")
+        return redirect("index")
 
     return render(request, "select_plant/plant_select.html", {"plants": plants})

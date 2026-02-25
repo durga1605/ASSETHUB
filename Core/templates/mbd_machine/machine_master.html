@@ -9,9 +9,11 @@
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card mt-5">
-                <div class="card-header rounded text-white bgcolor">
+                <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Machine Master Details</h5>
+                    <a href="{% url 'machine_field_master' %}" class="btn btn-sm btn-light fw-bold">Add Field</a>
                 </div>
+
                 <div class="card-body">
                     <form method="post" enctype="multipart/form-data" id="machineForm">
                         {% csrf_token %}
@@ -87,6 +89,7 @@
                 </div>
                 <input type="hidden" id="redirectUrl" value="{% url 'machine_master_list' %}">
             </div>
+
         </div>
     </div>
 </div>

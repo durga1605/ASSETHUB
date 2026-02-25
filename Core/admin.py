@@ -35,7 +35,9 @@ from .models import (
     InstrumentMaster,
     PlantMenuPermission,
     MenuMaster,
+    PlantMailConfig,
 )
+
 
 class AssetAdmin(admin.ModelAdmin):
     list_display = (
@@ -205,23 +207,14 @@ class FMEApartAdmin(admin.ModelAdmin):
         "next_review_date",
         "completed_cycles",
         "updated_by",
+        "plant",
     )
-    list_filter = (
-        "part_no",
-        "part_description",
-        "updated_by",
-    )
+    list_filter = ("part_no", "part_description", "updated_by", "plant")
 
 
 class FMEAHistoryAdmin(admin.ModelAdmin):
-    list_display = ("part", "review_date", "reviewer", "created_at")
-    list_filter = (
-        "part",
-        "review_date",
-        "reviewer",
-        "comments",
-        "created_at",
-    )
+    list_display = ("part", "review_date", "reviewer", "created_at", "plant")
+    list_filter = ("part", "review_date", "reviewer", "comments", "created_at", "plant")
 
 
 class CalibrationMasterDetailAdmin(admin.ModelAdmin):
@@ -300,6 +293,10 @@ class PlantMenuPermissionAdmin(admin.ModelAdmin):
     list_display = ("menu", "plant")
 
 
+class PlantMailConfigAdmin(admin.ModelAdmin):
+    list_display = ("to_emails", "cc_emails", "bcc_emails", "plant", "menu")
+
+
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)
 admin.site.register(ServiceRequest, ServiceRequestAdmin)
@@ -333,3 +330,4 @@ admin.site.register(UserNameMaster, UserNameMasterAdmin)
 admin.site.register(InstrumentMaster, InstrumentMasterAdmin)
 admin.site.register(MenuMaster, MenumasterAdmin)
 admin.site.register(PlantMenuPermission, PlantMenuPermissionAdmin)
+admin.site.register(PlantMailConfig, PlantMailConfigAdmin)

@@ -530,10 +530,10 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-<script src="https://code.highcharts.com/highcharts.js"></script>
-<script src="https://code.highcharts.com/modules/drilldown.js"></script>
-<script src="https://code.highcharts.com/modules/exporting.js"></script>
-<script src="https://code.highcharts.com/highcharts-more.js"></script>
+<script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts_drilldown.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts_exporting.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts-more.js' %}"></script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -741,6 +741,8 @@
                 }
             }
         },
+        accessibility: {enabled:false},
+
 
         plotOptions: {
             series: {
@@ -866,6 +868,7 @@
                 }
             }
         },
+        accessibility: {enabled:false},
 
         series: [ {
             name: 'Customers',
@@ -900,48 +903,6 @@
         customerPieChartRef.series[ 0 ].setData(filteredData, true);
 
         $('#customerFilterBox').hide();
-    });
-
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const filterBox = document.getElementById("filterBox");
-        const toggle = document.getElementById("filterToggle");
-        const monthSelect = document.getElementById("filterMonth");
-        const yearSelect = document.getElementById("filterYear");
-
-        // Toggle filter box
-        toggle.addEventListener("click", () => {
-            filterBox.style.display = filterBox.style.display === "block" ? "none" : "block";
-        });
-
-        // Populate Year dropdown (last 5 years)
-        const currentYear = new Date().getFullYear();
-        for (let y = currentYear; y >= currentYear - 5; y--) {
-            yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
-        }
-
-        // Default = Current Month & Year
-        const currentMonth = new Date().getMonth();
-        monthSelect.value = currentMonth;
-        yearSelect.value = currentYear;
-
-        // Initial chart load (THIS MONTH)
-        loadStatusChart(currentMonth, currentYear);
-
-        // Apply filter
-        document.getElementById("applyFilter").addEventListener("click", function () {
-            loadStatusChart(monthSelect.value, yearSelect.value);
-            filterBox.style.display = "none";
-        });
-
-        // Clear filter
-        document.getElementById("clearFilter").addEventListener("click", function () {
-            monthSelect.value = "";
-            yearSelect.value = "";
-            loadStatusChart(null, null);
-            filterBox.style.display = "none";
-        });
-
     });
 
     /* 🔹 Chart Loader Function */

@@ -22,22 +22,37 @@ from ..models import (
 @login_required(login_url="signin")
 def checklist_summary_view(request):
     """Display summary of latest checklist submissions per machine."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         # Get latest submission date for each machine
-        latest_per_machine = ChecklistSubmission.objects.values("machine").annotate(
-            latest_date=Max("submitted_at")
+        latest_per_machine = (
+            ChecklistSubmission.objects.filter(**plant_filter)
+            .values("machine")
+            .annotate(latest_date=Max("submitted_at"))
         )
 
         # Build a subquery to get the latest ChecklistSubmission ID for each machine
         ChecklistSubmission.objects.filter(
-            machine=OuterRef("machine"), submitted_at=OuterRef("latest_date")
+            **plant_filter,
+            machine=OuterRef("machine"),
+            submitted_at=OuterRef("latest_date"),
         ).values("id")[:1]
 
         # Filter latest ChecklistSubmissions by their IDs
         latest_ids = [
             ChecklistSubmission.objects.filter(
-                machine_id=entry["machine"], submitted_at=entry["latest_date"]
+                **plant_filter,
+                machine_id=entry["machine"],
+                submitted_at=entry["latest_date"],
             )
             .values_list("id", flat=True)
             .first()
@@ -45,7 +60,7 @@ def checklist_summary_view(request):
         ]
 
         latest_submissions = (
-            ChecklistSubmission.objects.filter(id__in=latest_ids)
+            ChecklistSubmission.objects.filter(**plant_filter, id__in=latest_ids)
             .select_related("machine")
             .order_by("-submitted_at")
         )
@@ -64,12 +79,21 @@ def checklist_summary_view(request):
 @login_required(login_url="signin")
 def view_all_checklists(request, machine_id):
     """View all checklists for a specific machine."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         machine = get_object_or_404(MachineMaster, id=machine_id)
-        submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
-            "-submitted_at"
-        )
+        submissions = ChecklistSubmission.objects.filter(
+            **plant_filter, machine=machine
+        ).order_by("-submitted_at")
         return render(
             request,
             "checklist/machine_checklist_detail.html",
@@ -88,12 +112,21 @@ def view_all_checklists(request, machine_id):
 @login_required(login_url="signin")
 def machine_checklist_history(request, machine_id):
     """View checklist history for a machine."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         machine = get_object_or_404(MachineMaster, machine_unique_id__iexact=machine_id)
-        submissions = ChecklistSubmission.objects.filter(machine=machine).order_by(
-            "-submitted_at"
-        )
+        submissions = ChecklistSubmission.objects.filter(
+            **plant_filter, machine=machine
+        ).order_by("-submitted_at")
 
         return render(
             request,
@@ -113,10 +146,20 @@ def machine_checklist_history(request, machine_id):
 @login_required
 def checklist_detail(request, checklist_id):
     """View details of a checklist submission."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
+
         submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
-        items = ChecklistItem.objects.filter(submission=submission)
+        items = ChecklistItem.objects.filter(**plant_filter, submission=submission)
         machine = submission.machine
 
         # Create a dictionary of label → example image
@@ -148,6 +191,8 @@ def checklist_detail(request, checklist_id):
 
 def get_machine_details(request):
     """Return machine details and checklist labels as JSON."""
+    employee = Employee.objects.get(employee_code=request.user)
+
     qr = request.GET.get("qr")
 
     try:
@@ -157,7 +202,9 @@ def get_machine_details(request):
 
     machine_type = machine.machine_name
 
-    templates = ChecklistTemplate.objects.filter(machine_type__iexact=machine_type)
+    templates = ChecklistTemplate.objects.filter(
+        plant=employee.plant, machine_type__iexact=machine_type
+    )
 
     labels_with_images = []
     for template in templates:
@@ -187,18 +234,30 @@ def get_machine_details(request):
 @login_required(login_url="signin")
 def edit_checklist(request, checklist_id):
     """Edit a checklist submission."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
-        items = ChecklistItem.objects.filter(submission=submission)
+        items = ChecklistItem.objects.filter(**plant_filter, submission=submission)
         machine = submission.machine
 
         # Map label -> example image URL
-        ChecklistTemplate.objects.filter(machine_type__iexact=machine.machine_name)
+        ChecklistTemplate.objects.filter(
+            **plant_filter, machine_type__iexact=machine.machine_name
+        )
         label_to_image = {
             t.label: t.example_image.url
             for t in ChecklistTemplate.objects.filter(
-                machine_type__iexact=submission.machine.machine_name
+                plant=employee.plant,
+                machine_type__iexact=submission.machine.machine_name,
             )
             if t.example_image
         }
@@ -254,55 +313,67 @@ def checklist_template_admin(request):
 
 
 def get_machine_types(request):
-    # Fetch all machine types
-    machine_types = MachineMaster.objects.values_list("machine_name", flat=True)
-
-    normalized = {}
-    for mt in machine_types:
-        if not mt:
-            continue
-        key = mt.strip().lower()  # normalize for duplicate check
-        if key not in normalized:
-            normalized[key] = mt.strip().upper()  # display format
-
-    return JsonResponse(
-        {"status": "success", "machine_types": sorted(normalized.values())}
+    employee = Employee.objects.get(employee_code=request.user)
+    selected_plant = request.session.get("selected_plant")
+    if selected_plant:
+        plant_filter = {"plant__code": selected_plant}
+        print(selected_plant)
+    else:
+        plant_filter = {"plant": employee.plant}
+    machine_types = (
+        MachineMaster.objects.exclude(machine_name__isnull=True)
+        .filter(**plant_filter)
+        .exclude(machine_name__exact="")
+        .values_list("machine_name", flat=True)
+        .distinct()
+        .order_by("machine_name")
     )
+
+    return JsonResponse({"status": "success", "machine_types": list(machine_types)})
 
 
 def get_checklist_template(request):
     """Return checklist template labels for a machine type as JSON."""
+    employee = Employee.objects.get(employee_code=request.user)
+
     machine_type = request.GET.get("machine_type")
     labels = list(
-        ChecklistTemplate.objects.filter(machine_type__iexact=machine_type).values_list(
-            "label", flat=True
-        )
+        ChecklistTemplate.objects.filter(
+            plant=employee.plant, machine_type__iexact=machine_type
+        ).values_list("label", flat=True)
     )
     return JsonResponse({"success": True, "labels": labels})
 
 
-@csrf_exempt
 def save_checklist_template(request):
     """Save checklist template for a machine type."""
+    employee = Employee.objects.get(employee_code=request.user)
+
     if request.method == "POST":
         machine_type = request.POST.get("machine_type")
         labels = request.POST.getlist("labels[]")
         images = request.FILES.getlist("images[]")
 
         # Optional: Reset old entries
-        ChecklistTemplate.objects.filter(machine_type__iexact=machine_type).delete()
+        ChecklistTemplate.objects.filter(
+            plant=employee.plant, machine_type__iexact=machine_type
+        ).delete()
 
         for i, label in enumerate(labels):
             image = images[i] if i < len(images) else None
             ChecklistTemplate.objects.create(
-                machine_type=machine_type, label=label, example_image=image
+                plant=employee.plant,
+                machine_type=machine_type,
+                label=label,
+                example_image=image,
             )
 
         return JsonResponse({"status": "success"})
 
 
-@csrf_exempt
 def submit_checklist(request):
+    employee = Employee.objects.get(employee_code=request.user)
+
     if request.method == "POST":
         operator_qr = request.POST.get("operatorQR")
         machine_qr = request.POST.get("machineQR")
@@ -313,6 +384,7 @@ def submit_checklist(request):
             return redirect("checklist_operator")
 
         submission = ChecklistSubmission.objects.create(
+            plant=employee.plant,
             operator_qr=operator_qr,
             machine=machine,
         )
@@ -325,6 +397,7 @@ def submit_checklist(request):
             image_file = request.FILES.get(f"image_{index}")
 
             ChecklistItem.objects.create(
+                plant=employee.plant,
                 submission=submission,
                 label=label,
                 value=value,
@@ -354,12 +427,3 @@ def delete_checklist(request, checklist_id):
     submission.delete()
     messages.success(request, "Checklist submission deleted successfully.")
     return redirect("checklist_summary")
-
-
-@csrf_exempt
-def save_checklist(request):
-    import json
-
-    data = json.loads(request.body)
-    # Save checklist submission logic here
-    return JsonResponse({"success": True})

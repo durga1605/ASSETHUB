@@ -124,14 +124,15 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   const machineTypeSelect = document.getElementById("machineType");
 
-  fetch("/get-machine-types/")
+  fetch(machineTypeUrl)
     .then((response) => response.json())
     .then((data) => {
       if (data.status === "success") {
-        data.machine_names.forEach((type) => {
+        data.machine_types.forEach((type) => {
+          // ✅ correct key
           const option = document.createElement("option");
-          option.value = type; // saved value
-          option.textContent = type; // shown text
+          option.value = type;
+          option.textContent = type;
           machineTypeSelect.appendChild(option);
         });
       }

@@ -20,13 +20,22 @@ from ..models import ServiceRequest, ServiceTask, ServiceTaskImage, AssetLogs
 
 def service_request_list(request):
     """List all service requests, with optional search by machine ID."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         search_query = request.GET.get("search", "")
 
         if search_query:
             services = ServiceRequest.objects.filter(
-                machine_id__icontains=search_query
+                **plant_filter, machine_id__icontains=search_query
             ).order_by("-requested_date")
         else:
             services = ServiceRequest.objects.all().order_by("-requested_date")
@@ -35,7 +44,9 @@ def service_request_list(request):
         selected_service = None
 
         if selected_id:
-            selected_service = ServiceRequest.objects.filter(id=selected_id).first()
+            selected_service = ServiceRequest.objects.filter(
+                **plant_filter, id=selected_id
+            ).first()
 
         return render(
             request,
@@ -54,11 +65,17 @@ def service_request_list(request):
 
 def service_status_chart(request):
     """Render service status chart for the current year."""
+    employee = Employee.objects.get(employee_code=request.user)
+    selected_plant = request.session.get("selected_plant")
+    if selected_plant:
+        plant_filter = {"plant__code": selected_plant}
+    else:
+        plant_filter = {"plant": employee.plant}
     current_year = now().year  # or hardcode to 2025 if needed
 
     # ✅ Filter by current year
     service_data = (
-        ServiceRequest.objects.filter(requested_date__year=current_year)
+        ServiceRequest.objects.filter(**plant_filter, requested_date__year=current_year)
         .annotate(month=TruncMonth("requested_date"))
         .values("month", "status")
         .annotate(count=Count("id"))
@@ -120,7 +137,6 @@ def edit_service(request, service_id):
             return redirect("service_request_list")
 
         if request.method == "POST":
-            print("Editing Service ID:", service.id)
 
             # Get form data
             machine_name = request.POST.get("machine_name")
@@ -151,7 +167,7 @@ def edit_service(request, service_id):
                     else None
                 )
             except ValueError as e:
-                print("Date parsing error:", e)
+
                 messages.error(request, "Invalid date/time format.")
                 return redirect(
                     f"{reverse('service_request_list')}?selected={service.id}"
@@ -173,14 +189,7 @@ def edit_service(request, service_id):
             service.priority = priority
             service.comments = comments
 
-            print(
-                "Before save:",
-                service.machine_name,
-                service.priority,
-                service.machine_status,
-            )
             service.save()
-            print("After save:", ServiceRequest.objects.get(id=service.id).machine_name)
 
             return redirect(f"{reverse('service_request_list')}?selected={service.id}")
 
@@ -206,8 +215,17 @@ def delete_service(request, service_id):
 
 def update_service(request, service_id):
     """Update a service request."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         service.mark_in_progress()
@@ -255,8 +273,12 @@ def update_service(request, service_id):
 
             return redirect(f"/servicepage/?selected={service.id}")
 
-        tasks = ServiceTask.objects.filter(service_request=service)
-        images = ServiceTaskImage.objects.filter(service_task__service_request=service)
+        tasks = ServiceTask.objects.filter(
+            plant=employee.plant, service_request=service
+        )
+        images = ServiceTaskImage.objects.filter(
+            plant=employee.plant, service_task__service_request=service
+        )
 
         return render(
             request,
@@ -275,21 +297,23 @@ def update_service(request, service_id):
 
 def clear_service_request(request, service_id):
     """Clear a service request and manage related tasks/images."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         service = get_object_or_404(ServiceRequest, id=service_id)
 
         # Only mark in progress if required
         if service.status == "Created" and not service.in_progress_at:
-            print("📌 Marking as in progress...")
             service.mark_in_progress()
             service.refresh_from_db()
-
-        print("in_progress_at =", service.in_progress_at)
-        print(
-            "▶ start_date context:",
-            localtime(service.in_progress_at) if service.in_progress_at else None,
-        )
 
         if request.method == "POST":
             form_type = request.POST.get("form_type")
@@ -307,6 +331,7 @@ def clear_service_request(request, service_id):
                     comments = request.POST.get("comments")
 
                     ServiceTask.objects.create(
+                        plant=employee.plant,
                         service_request=service,
                         start_date=start_date,
                         end_date=end_date,
@@ -326,7 +351,9 @@ def clear_service_request(request, service_id):
                 return redirect("clear_service_request", service_id=service_id)
 
             if form_type == "image_form":
-                tasks = ServiceTask.objects.filter(service_request=service)
+                tasks = ServiceTask.objects.filter(
+                    **plant_filter, service_request=service
+                )
                 last_task = tasks.last()
 
                 if not last_task:
@@ -338,13 +365,17 @@ def clear_service_request(request, service_id):
 
                 images_uploaded = request.FILES.getlist("images")
                 for img in images_uploaded:
-                    ServiceTaskImage.objects.create(service_task=last_task, image=img)
+                    ServiceTaskImage.objects.create(
+                        plant=employee.plant, service_task=last_task, image=img
+                    )
 
                 messages.success(request, "Image(s) uploaded.")
                 return redirect("clear_service_request", service_id=service_id)
 
             if form_type == "clear_request_form":
-                tasks = ServiceTask.objects.filter(service_request=service)
+                tasks = ServiceTask.objects.filter(
+                    **plant_filter, service_request=service
+                )
                 total_duration = tasks.aggregate(total=Sum("total_hours"))["total"] or 0
                 latest_end_date = tasks.aggregate(latest=Max("end_date"))["latest"]
 
@@ -358,8 +389,10 @@ def clear_service_request(request, service_id):
                 return redirect("clear_service_request", service_id=service.id)
 
         # GET method - render page
-        tasks = ServiceTask.objects.filter(service_request=service)
-        images = ServiceTaskImage.objects.filter(service_task__service_request=service)
+        tasks = ServiceTask.objects.filter(**plant_filter, service_request=service)
+        images = ServiceTaskImage.objects.filter(
+            **plant_filter, service_task__service_request=service
+        )
 
         return render(
             request,
@@ -397,8 +430,17 @@ def convert_time_to_decimal(time_str):
 
 def add_service_request(request):
     """Add a new service request."""
-    user_role = Employee.objects.get(employee_code=request.user).role.role_id
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         if request.method == "POST":
             machine_id = request.POST.get("machine_id")
             machine_name = request.POST.get("machine_name")
@@ -414,6 +456,7 @@ def add_service_request(request):
                 ServiceRequest.objects.annotate(
                     num_part=Cast(Substr("service_number", 4), IntegerField())
                 )
+                .filter(**plant_filter)
                 .order_by("-num_part")
                 .first()
             )
@@ -425,6 +468,7 @@ def add_service_request(request):
             new_service_number = f"SR-{last_num + 1:04d}"
 
             ServiceRequest.objects.create(
+                plant=employee.plant,
                 service_number=new_service_number,
                 machine_id=machine_id,
                 machine_name=machine_name,

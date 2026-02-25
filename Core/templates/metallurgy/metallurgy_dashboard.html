@@ -1,51 +1,103 @@
 {% extends 'layout.html' %}
 {% load static %}
-
-
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/dashboard.css' %}">
+<style>
+    :root{
+    --amethyst:#330036;
+    --violet:#38182F;
+    --charcoal:#2F394D;
+    --slate:#56666B;
+    --custard:#EEE1B3;
+    }
+
+    /* KPI Cards */
+    .card-amethyst{background:var(--amethyst);color:#fff;}
+    .card-violet{background:var(--violet);color:#fff;}
+    .card-charcoal{background:var(--charcoal);color:#fff;}
+    .card-slate{background:var(--slate);color:#fff;}
+    .card-custard{background:var(--custard);color:var(--amethyst);}
+
+    /* Section headers */
+    .section-header{
+    background:var(--amethyst);
+    color:#fff;
+    }
+
+    /* Status badges */
+    .badge-created{background:var(--violet);}
+    .badge-received{background:var(--charcoal);}
+    .badge-solved{background:var(--slate);}
+
+    /* Buttons */
+    .btn-theme{
+    background:var(--amethyst);
+    color:#fff;
+    border:none;
+    }
+    .btn-theme:hover{
+    background:var(--violet);
+    color:#fff;
+    }
+
+    /* DataTable header */
+    table.dataTable thead{
+    background:var(--amethyst);
+    color:#fff;
+    }
+
+    /* Card shadow consistency */
+    .card{
+    border:none;
+    border-radius:10px;
+    }
+</style>
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11 mt-5">
             <div class="row mb-4">
                 <div class="row mb-4">
                     <div class="col-md-2">
-                        <div class="card text-white shadow-sm" style="background-color: #460e57;">
+                        <div class="card card-amethyst shadow-sm">
                             <div class="card-body">
-                                <h6>Total Tickets</h6>
-                                <h3 class="counting" data-count="{{ total_tickets }}">{{ total_tickets }}</h3>
+                            <h6>Total Tickets</h6>
+                            <h3 class="counting" data-count="{{ total_tickets }}">{{ total_tickets }}</h3>
                             </div>
                         </div>
                     </div>
+
                     <div class="col-md-2">
-                        <div class="card text-white shadow-sm" style="background-color: #63a1ca;">
+                        <div class="card card-charcoal shadow-sm">
                             <div class="card-body">
-                                <h6>Pending Tickets</h6>
-                                <h3 class="counting" data-count="{{ pending_tickets_count }}">{{ pending_tickets_count }}</h3>
+                            <h6>Pending Tickets</h6>
+                            <h3 class="counting" data-count="{{ pending_tickets_count }}">{{ pending_tickets_count }}</h3>
                             </div>
                         </div>
                     </div>
+
                     <div class="col-md-2">
-                        <div class="card text-white shadow-sm" style="background-color: #844a94;">
+                        <div class="card card-violet shadow-sm">
                             <div class="card-body">
-                                <h6>Solved Tickets</h6>
-                                <h3 class="counting" data-count="{{ solved_tickets }}">{{ solved_tickets }}</h3>
+                            <h6>Solved Tickets</h6>
+                            <h3 class="counting" data-count="{{ solved_tickets }}">{{ solved_tickets }}</h3>
                             </div>
                         </div>
                     </div>
+
                     <div class="col-md-2">
-                        <div class="card text-white shadow-sm" style="background-color: #207ca0;">
+                        <div class="card card-slate shadow-sm">
                             <div class="card-body">
-                                <h6>New This Week</h6>
-                                <h3 class="counting" data-count="{{ new_this_week }}">{{ new_this_week }}</h3>
+                            <h6>New This Week</h6>
+                            <h3 class="counting" data-count="{{ new_this_week }}">{{ new_this_week }}</h3>
                             </div>
                         </div>
                     </div>
+
                     <div class="col-md-2">
-                        <div class="card text-white shadow-sm" style="background-color: #633f8b;">
+                        <div class="card card-custard shadow-sm">
                             <div class="card-body">
-                                <h6>Total No of Reports</h6>
-                                <h3 class="counting" data-count="{{ total_reports }}">{{ total_reports }}</h3>
+                            <h6>Total No of Reports</h6>
+                            <h3 class="counting" data-count="{{ total_reports }}">{{ total_reports }}</h3>
                             </div>
                         </div>
                     </div>
@@ -55,7 +107,7 @@
             <div class="row mb-4">
                 <div class="col-md-4">
                     <div class="card shadow-sm">
-                        <div class="card-header rounded text-white" style="background-color: #2e1336;">Ticket By Status</div>
+                        <div class="card-header rounded text-white" style="background-color: #2F394D;">Ticket By Status</div>
                         <div class="card-body">
                             <div id="statusChart" style="height: 300px;"></div>
                         </div>
@@ -63,7 +115,7 @@
                 </div>
                 <div class="col-md-4">
                     <div class="card shadow-sm">
-                        <div class="card-header rounded text-white" style="background-color: #2e1336;">Tickets Over Time</div>
+                        <div class="card-header rounded text-white" style="background-color: #2F394D;">Tickets Over Time</div>
                         <div class="card-body">
                             <div id="trendChart" style="height: 300px;"></div>
                         </div>
@@ -71,7 +123,7 @@
                 </div>
                 <div class="col-md-4">
                     <div class="card shadow-sm mb-4">
-                        <div class="card-header rounded text-white" style="background-color: #2e1336;">Recent Tickets</div>
+                        <div class="card-header rounded text-white" style="background-color: #2F394D;">Recent Tickets</div>
                         <ul class="list-group list-group-flush">
                             {% for r in recent_tickets %}
                             <li class="list-group-item d-flex justify-content-between">
@@ -87,7 +139,7 @@
 
             <div class="col-md-12">
                 <div class="card mt-5 shadow-sm">
-                    <div class="card-header text-white rounded d-flex justify-content-between align-items-center " style="background-color: #2e1336;">
+                    <div class="card-header text-white rounded d-flex justify-content-between align-items-center " style="background-color: #2F394D;">
                         <h5 class="mb-0">Metallurgy Ticket Dashboard</h5>
                         <div class="d-flex gap-2">
                             <!-- <a href="{% url 'create_ticket' %}" class="btn btn-sm btn-light text-dark fw-bold">Create Ticket</a> -->
@@ -226,7 +278,7 @@
         Highcharts.chart('statusChart', {
             chart: { type: 'pie' },
             title: { text: 'Tickets by Status' },
-            colors: [ '#460e57', '#63a1ca', '#FFB300' ],
+            colors: ['#38182F', '#2F394D', '#56666B'],
             credits: { enabled: false },
             series: [ {
                 name: 'Tickets',
@@ -247,11 +299,11 @@
         series: [ {
             name: 'Tickets',
             data: {{ report_counts_by_date|default:"[]" | safe }},
-        color: '#FFC107',
+        color: '#330036',
         marker: {
-            fillColor: '#FFD54F',
+            fillColor: '#EEE1B3',
             lineWidth: 2,
-            lineColor: '#FFA000'
+            lineColor: '#330036'
         }
         } ],
         credits: { enabled: false }

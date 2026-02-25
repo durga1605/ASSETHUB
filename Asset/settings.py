@@ -76,6 +76,7 @@ WSGI_APPLICATION = "Asset.wsgi.application"
 
 RPT_API_BASE_URL = config("RPT_API_BASE_URL")
 RPT_API_TOKEN = config("RPT_API_TOKEN")
+MAIL_API_URL = config("MAIL_API_URL")
 MAIL_TOKEN = config("MAIL_TOKEN")
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
@@ -189,8 +190,6 @@ JAZZMIN_SETTINGS = {
     },
 }
 
-SITE_URL = "http://10.17.19.44:8027"
-
 
 CRONJOBS = [
     ("0 6 * * *", "django.core.management.call_command", ["mails"]),
@@ -207,18 +206,9 @@ CRONJOBS = [
     ),
 ]
 
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = "10.17.19.50"
-EMAIL_PORT = 25
-EMAIL_USE_TLS = False
-EMAIL_USE_SSL = False
-
-SENDER_NAME = "Asset Hub"
-SENDER_EMAIL = "alert@lgb.co.in"
-DEFAULT_FROM_EMAIL = f"{SENDER_NAME} <{SENDER_EMAIL}>"
 
 if not DEBUG:
-    SECURE_HSTS_MAX_AGE = 31536000
+    SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
     SESSION_COOKIE_SECURE = True
@@ -230,9 +220,5 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REFERRER_POLICY = "strict-origin"
-    SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
-    RL_KEY = "header:x-real-ip"
-    X_XSS_PROTECTION = "1; mode=block"
-
     SECURE_CROSS_ORIGIN_RESOURCE_POLICY = "same-origin"
     SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"

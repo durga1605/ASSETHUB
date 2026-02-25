@@ -582,7 +582,6 @@ def calibration_dashboard(request):
             else:
                 pending += 1
 
-        print(due_soon, overdue, scheduled, pending)
 
         # =====================================================
         # COMPLETED (PASS + REWORK)
@@ -717,7 +716,6 @@ def calibration_dashboard(request):
             .annotate(total=Count("id"))
             .order_by("issued_location")
         )
-
         location_donut = [
             {
                 "name": l["issued_location"],
@@ -725,7 +723,6 @@ def calibration_dashboard(request):
             }
             for l in location_qs
         ]
-
 
         # =====================================================
         # CURRENT MONTH KPI COUNTS (FOR BAR CHART ONLY)

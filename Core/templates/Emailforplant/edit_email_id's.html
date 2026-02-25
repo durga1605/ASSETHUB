@@ -1,0 +1,82 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/machine_asset/edit_asset.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
+<link rel="stylesheet" href="{% static 'internal/js/taggify/taggigy.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5" style="max-width:700px;margin:auto;">
+                <div class="card-body">
+
+                    <h4 class="text-center mb-4" style="color:#2c5e73;">
+                        Edit Mail Config — {{ plant.name }} ({{ plant.code }})
+                    </h4>
+
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label">To Emails</label>
+                            <textarea name="to_emails" class="form-control" rows="3" placeholder="email1@lgb.co.in, email2@lgb.co.in">{{ config.to_emails }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Cc Emails</label>
+                            <textarea name="cc_emails" class="form-control" rows="3" placeholder="email1@lgb.co.in, email2@lgb.co.in">{{ config.cc_emails }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Bcc Emails</label>
+                            <textarea name="bcc_emails" class="form-control" rows="2" placeholder="optional">{{ config.bcc_emails }}</textarea>
+                        </div>
+
+                        <div class="text-center">
+                            <button class="btn btn-success px-4">Save</button>
+                            <a href="{% url 'plant_mail_config_list' %}" class="btn btn-secondary px-4">Cancel</a>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/taggify/taggify.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        function setupTagify(textareaName) {
+            const input = document.querySelector(`textarea[name="${textareaName}"]`);
+
+            const tagify = new Tagify(input, {
+                pattern: /^[a-zA-Z0-9._%+-]+@lgb\.co\.in$/,
+                dropdown: {
+                    enabled: 0
+                }
+            });
+
+            tagify.on('invalid', function (e) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Invalid Email',
+                    text: 'Only @lgb.co.in email addresses are allowed!'
+                });
+            });
+
+            return tagify;
+        }
+
+        const toTagify = setupTagify("to_emails");
+        const ccTagify = setupTagify("cc_emails");
+        const bccTagify = setupTagify("bcc_emails");
+
+    });
+</script>
+{% endblock %}

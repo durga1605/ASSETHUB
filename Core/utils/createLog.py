@@ -22,4 +22,3 @@ def CreateLog(request, level, message):
 
 
 """Provides helpers to create log entries in the QmsLogs model and extract request URLs."""
-

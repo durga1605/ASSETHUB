@@ -30,7 +30,6 @@ def qr_view(request, report_no):
     edit_url = request.build_absolute_uri(
         reverse("fill_metallurgy_form", args=[report_no])
     )
-    print("🔗 QR URL:", edit_url)
     logger.info("Generated QR for: %s", edit_url)
     qr = qrcode.make(edit_url)
     buffer = BytesIO()
@@ -44,10 +43,8 @@ def metallurgy_dashboard(request):
     """Render the metallurgy dashboard view for authorized users."""
 
     emp = Employee.objects.get(employee_code=request.user)
-    print(emp)
     user_role = emp.role.role_id
 
-    print("user_role", user_role)
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
 
@@ -427,10 +424,6 @@ def fill_metallurgy_form(request, report_register_no):
                 ticket.spec_carbide = specification["spec_carbide"]
                 ticket.save()
 
-                print("Specifictation", specification.get("spec_surface_scale"))
-                print("Max", ticket.spec_surface_min, "Empty")
-                print("Min", ticket.spec_surface_max, "Empty")
-
                 # Process static depth values
                 for idx, depth in enumerate(case_depths, start=1):
                     observation_table["depth_values"].append(
@@ -466,7 +459,6 @@ def fill_metallurgy_form(request, report_register_no):
                 observation_table["depth_values"].sort(key=lambda x: float(x["depth"]))
 
                 pcd_values = [row["pcd"] for row in observation_table["depth_values"]]
-                print("PCD values captured from form:", pcd_values)
 
                 MetallurgyReport.objects.update_or_create(
                     ticket=ticket,
@@ -556,12 +548,10 @@ def view_metallurgy_report(request, report_register_no):
 
         if request.method == "POST":
 
-            print("Received POST data:", request.POST)
             # Handle Verify-only submission
             if "verified_by" in request.POST:
                 report.verified_by = request.POST["verified_by"].strip()
                 report.save()
-                print("✅ Saved report.verified_by =", report.verified_by)
                 return redirect(
                     "view_metallurgy_report", report_register_no=report_register_no
                 )
@@ -570,7 +560,6 @@ def view_metallurgy_report(request, report_register_no):
             if "approved_by" in request.POST:
                 report.approved_by = request.POST["approved_by"].strip()
                 report.save()
-                print("✅ Saved report.approved_by =", report.approved_by)
                 return redirect(
                     "view_metallurgy_report", report_register_no=report_register_no
                 )
@@ -749,15 +738,6 @@ def approve_ticket(request, report_register_no):
     report = getattr(ticket, "report", None)
 
     if request.method == "POST":
-        try:
-            data = json.loads(request.body.decode("utf-8"))
-            print("Received JSON for approve:", data)
-        except Exception as e:
-            print("JSON parse error:", e)
-            return JsonResponse(
-                {"status": "error", "message": "Invalid JSON"}, status=400
-            )
-
         approved_by = request.user.get_full_name() or request.user.username
 
         # Update ticket

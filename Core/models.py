@@ -101,8 +101,7 @@ class Asset(models.Model):
         # Generate QR only once
         if is_new and not self.qr_code:
 
-            site_url = getattr(settings, "SITE_URL", "")
-            qr_url = site_url + reverse("asset_qr_view", kwargs={"asset_id": self.id})
+            qr_url = reverse("asset_qr_view", kwargs={"asset_id": self.id})
 
             qr_img = qrcode.make(qr_url)
             buffer = BytesIO()
@@ -169,10 +168,16 @@ class ServiceRequest(models.Model):
         ("In Progress", "In Progress"),
         ("Completed", "Completed"),
     ]
-
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="service_requests",
+        blank=True,
+        null=True,
+    )
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     service_started = models.BooleanField(default=False)
-    service_number = models.CharField(max_length=100, unique=True, default="SR-0000")
+    service_number = models.CharField(max_length=100, default="SR-0000")
     machine_id = models.CharField(max_length=100, default="UNKNOWN")
     machine_name = models.CharField(max_length=255)
     error_date = models.DateTimeField(null=True, blank=True)
@@ -256,6 +261,13 @@ class ServiceTask(models.Model):
         default=uuid.uuid4,
         editable=False,
     )
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="service_task",
+        blank=True,
+        null=True,
+    )
     service_request = models.ForeignKey(
         ServiceRequest, related_name="tasks", on_delete=models.CASCADE
     )
@@ -279,6 +291,13 @@ class ServiceTaskImage(models.Model):
         primary_key=True,
         default=uuid.uuid4,
         editable=False,
+    )
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="service_taskimage",
+        blank=True,
+        null=True,
     )
     service_task = models.ForeignKey(
         "ServiceTask", related_name="images", on_delete=models.CASCADE
@@ -402,11 +421,19 @@ class MetallurgyTicket(models.Model):
         ("Kg's", "Kg's"),
         ("No's", "No's"),
     ]
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_tickets",
+        blank=True,
+        null=True,
+    )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="created")
     date = models.DateField(default=timezone.now)
     shift = models.CharField(max_length=5, default="I")
     report_register_no = models.CharField(
-        max_length=55, default=generate_report_no, unique=True
+        max_length=55,
+        default=generate_report_no,
     )
     received_from = models.CharField(max_length=100, default="GEAR INWARD")
     part_number = models.CharField(max_length=50)
@@ -430,7 +457,7 @@ class MetallurgyTicket(models.Model):
     report_pdf = models.FileField(upload_to="met_reports/", null=True, blank=True)
     remarks = models.TextField(blank=True)
     sheet_json = models.JSONField(null=True, blank=True)
-    reference_no = models.CharField(max_length=50, unique=True, blank=True, null=True)
+    reference_no = models.CharField(max_length=50, blank=True, null=True)
     qr_generated = models.BooleanField(default=False)
     qr_code_image = models.ImageField(upload_to="qr_codes/", null=True, blank=True)
     spec_surface_min = models.CharField(max_length=100, null=True, blank=True)
@@ -470,6 +497,13 @@ class MetallurgyTicket(models.Model):
 class MetallurgyReport(models.Model):
     """Model representing the detailed metallurgical inspection report linked to a ticket."""
 
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_reports",
+        blank=True,
+        null=True,
+    )
     ticket = models.OneToOneField(
         MetallurgyTicket, on_delete=models.CASCADE, related_name="report"
     )
@@ -786,6 +820,7 @@ class InstrumentMaster(TimeStampedModel):
 
 
 class FMEAPart(models.Model):
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
     FREQUENCY_UNIT_CHOICES = (
         ("days", "Days"),
         ("months", "Months"),
@@ -849,6 +884,7 @@ class FMEAPart(models.Model):
 
 
 class FMEAHistory(models.Model):
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
     APPROVAL_CHOICES = (
         ("pending", "Pending"),
         ("approved", "Approved"),
@@ -885,6 +921,7 @@ class FMEAHistory(models.Model):
 
 class MachineMaster(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
     machine_name = models.CharField(max_length=255, null=True, blank=True)
     machine_unique_id = models.CharField(max_length=200, null=True, blank=True)
     installation_date = models.DateField(null=True, blank=True)
@@ -902,6 +939,7 @@ class MachineMaster(models.Model):
 
 
 class MachineMasterDetail(models.Model):
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
     master = models.ForeignKey(
         MachineMaster, related_name="details", on_delete=models.CASCADE
     )
@@ -923,7 +961,7 @@ class MachineDocument(models.Model):
         ("photo", "Machine Photos"),
         ("video", "Machine Videos"),
     ]
-
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
     master = models.ForeignKey(
         MachineMaster, related_name="documents", on_delete=models.CASCADE
     )
@@ -936,7 +974,8 @@ class MachineDocument(models.Model):
 
 
 class MachineFieldMaster(models.Model):
-    name = models.CharField(max_length=200, unique=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    name = models.CharField(max_length=200)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -950,6 +989,13 @@ class ChecklistSubmission(models.Model):
     """Model representing a checklist submission."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="checklist_submissions",
+        blank=True,
+        null=True,
+    )
     operator_qr = models.IntegerField()
     machine = models.ForeignKey(
         MachineMaster, on_delete=models.CASCADE, null=True, blank=True
@@ -968,6 +1014,13 @@ class ChecklistSubmission(models.Model):
 class ChecklistItem(models.Model):
     """Model representing an item in a checklist submission."""
 
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="checklist_items",
+        blank=True,
+        null=True,
+    )
     submission = models.ForeignKey(
         ChecklistSubmission, on_delete=models.CASCADE, related_name="items"
     )
@@ -983,6 +1036,13 @@ class ChecklistItem(models.Model):
 class ChecklistTemplate(models.Model):
     """Model representing a checklist template for a machine type."""
 
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="checklist_templates",
+        blank=True,
+        null=True,
+    )
     machine_type = models.CharField(max_length=50)
     label = models.CharField(max_length=255, null=True, blank=True)
     example_image = models.ImageField(
@@ -1010,3 +1070,53 @@ class PlantMenuPermission(models.Model):
 
     class Meta:
         unique_together = ("plant", "menu")
+
+
+class PlantMailConfig(models.Model):
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="mail_configs",
+        blank=True,
+        null=True,
+    )
+
+    menu = models.ForeignKey(
+        MenuMaster,
+        on_delete=models.CASCADE,
+        related_name="mail_configs",
+        blank=True,
+        null=True,
+    )
+
+    to_emails = models.TextField(help_text="Comma separated TO emails")
+    cc_emails = models.TextField(blank=True, null=True)
+    bcc_emails = models.TextField(blank=True, null=True)
+
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ("plant", "menu")
+
+    def _clean_list(self, value):
+        if not value:
+            return []
+        return [
+            e.strip()
+            for e in value.split(",")
+            if e and e.strip() and e.strip().lower() != "none"
+        ]
+
+    def get_to_list(self):
+        return self._clean_list(self.to_emails)
+
+    def get_cc_list(self):
+        return self._clean_list(self.cc_emails)
+
+    def get_bcc_list(self):
+        return self._clean_list(self.bcc_emails)
+
+    def __str__(self):
+        plant_name = self.plant.name if self.plant else "No Plant"
+        menu_name = self.menu.name if self.menu else "No Menu"
+        return f"{plant_name} - {menu_name}"
