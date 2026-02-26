@@ -151,94 +151,96 @@
 </div>
 
 <!-- JS -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://code.highcharts.com/highcharts.js"></script>
-<script src="https://code.highcharts.com/modules/drilldown.js"></script>
+<script src="{% static 'assets/plugins/chart/chart.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts_drilldown.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
 
         // Hourly Chart
-        const hourlyData = {{ hourly_data|default:"[]" | safe }};
-        const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+        const hourlyData = {{ hourly_data|default:"[]" | safe
+    }};
+    const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
 
-        new Chart(hourlyCtx, {
-            type: 'bar',
-            data: {
-                labels: hourlyData.map(item => item.hour),
-                datasets: [{
-                    label: 'Power Consumption (kWh)',
-                    data: hourlyData.map(item => item.power_kwh),
-                    backgroundColor: 'rgba(102,126,234,0.6)',
-                    borderColor: 'rgba(102,126,234,1)',
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                responsive: true,
-                scales: {
-                    y: { beginAtZero: true ,title:{ display:true, text:'Power Consumption(KWh)'}},
-                    x: { title: { display: true, text: 'Hour of Day' } }
-                }
+    new Chart(hourlyCtx, {
+        type: 'bar',
+        data: {
+            labels: hourlyData.map(item => item.hour),
+            datasets: [ {
+                label: 'Power Consumption (kWh)',
+                data: hourlyData.map(item => item.power_kwh),
+                backgroundColor: 'rgba(102,126,234,0.6)',
+                borderColor: 'rgba(102,126,234,1)',
+                borderWidth: 1
+            } ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true, title: { display: true, text: 'Power Consumption(KWh)' } },
+                x: { title: { display: true, text: 'Hour of Day' } }
             }
-        });
+        }
+    });
 
-        // Usage Chart
-        let usageData = {{ usage_chart_data|default:"[]" | safe }};
-        if (!Array.isArray(usageData)) usageData = [];
+    // Usage Chart
+    let usageData = {{ usage_chart_data|default: "[]" | safe }};
+    if (!Array.isArray(usageData)) usageData = [];
 
-        const mainSeries = usageData.length
-            ? usageData.map(item => ({
-                name: item.label,
-                y: item.value,
-                drilldown: item.drilldown_data && item.drilldown_data.length ? item.label : null
-            }))
-            : [{ name: 'No Data', y: 0 }];
+    const mainSeries = usageData.length
+        ? usageData.map(item => ({
+            name: item.label,
+            y: item.value,
+            drilldown: item.drilldown_data && item.drilldown_data.length ? item.label : null
+        }))
+        : [ { name: 'No Data', y: 0 } ];
 
-        const drilldownSeries = usageData
-            .filter(item => item.drilldown_data && item.drilldown_data.length)
-            .map(item => ({
-                id: item.label,
-                name: item.label,
-                data: item.drilldown_data
-            }));
+    const drilldownSeries = usageData
+        .filter(item => item.drilldown_data && item.drilldown_data.length)
+        .map(item => ({
+            id: item.label,
+            name: item.label,
+            data: item.drilldown_data
+        }));
 
-        Highcharts.chart('usageHistoryChart', {
-            chart: { type: 'column' },
-            title: { text: 'Machine Usage' },
-            subtitle: { text: 'Usage for selected period' },
-            xAxis: { type: 'category' },
-            yAxis: { title: { text: 'kWh' }, min: 0 },
-            legend: { enabled: false },
-            series: [{ name: 'Usage', colorByPoint: true, data: mainSeries }],
-            drilldown: { series: drilldownSeries }
-        });
+    Highcharts.chart('usageHistoryChart', {
+        chart: { type: 'column' },
+        title: { text: 'Machine Usage' },
+        subtitle: { text: 'Usage for selected period' },
+        xAxis: { type: 'category' },
+        yAxis: { title: { text: 'kWh' }, min: 0 },
+        legend: { enabled: false },
+        series: [ { name: 'Usage', colorByPoint: true, data: mainSeries } ],
+        drilldown: { series: drilldownSeries }
+    });
 
     });
     document.addEventListener('DOMContentLoaded', function () {
 
         // --------- Total Usage Chart ---------
-        const usageData = {{ usage_chart_data|default:"[]" | safe }};
-        Highcharts.chart('totalUsageChart', {
-            chart: { type: 'column', backgroundColor: '#f8f9fa' },
-            title: { text: 'Total Usage Over Time', style: { color: '#1d3557', fontWeight: '600' } },
-            xAxis: { categories: usageData.map(d => d.date), title: { text: 'Date' } },
-            yAxis: { title: { text: 'kWh' }, min: 0 },
-            series: [{ name: 'Usage', data: usageData.map(d => d.value), color: '#667eea' }],
-            credits: { enabled: false },
-        });
+        const usageData = {{ usage_chart_data|default: "[]" | safe
+    }};
+    Highcharts.chart('totalUsageChart', {
+        chart: { type: 'column', backgroundColor: '#f8f9fa' },
+        title: { text: 'Total Usage Over Time', style: { color: '#1d3557', fontWeight: '600' } },
+        xAxis: { categories: usageData.map(d => d.date), title: { text: 'Date' } },
+        yAxis: { title: { text: 'kWh' }, min: 0 },
+        series: [ { name: 'Usage', data: usageData.map(d => d.value), color: '#667eea' } ],
+        credits: { enabled: false },
+    });
 
-        // --------- Running Hours Chart ---------
-        const runningData = {{ running_hours_data|default:"[]" | safe }};
-        Highcharts.chart('runningHoursChart', {
-            chart: { type: 'line', backgroundColor: '#f8f9fa' },
-            title: { text: 'Running Hours Over Time', style: { color: '#1d3557', fontWeight: '600' } },
-            xAxis: { categories: runningData.map(d => d.date), title: { text: 'Date' } },
-            yAxis: { title: { text: 'Hours' }, min: 0 },
-            series: [{ name: 'Running Hours', data: runningData.map(d => d.hours), color: '#f39c12' }],
-            credits: { enabled: false },
-        });
+    // --------- Running Hours Chart ---------
+    const runningData = {{ running_hours_data|default: "[]" | safe }};
+    Highcharts.chart('runningHoursChart', {
+        chart: { type: 'line', backgroundColor: '#f8f9fa' },
+        title: { text: 'Running Hours Over Time', style: { color: '#1d3557', fontWeight: '600' } },
+        xAxis: { categories: runningData.map(d => d.date), title: { text: 'Date' } },
+        yAxis: { title: { text: 'Hours' }, min: 0 },
+        series: [ { name: 'Running Hours', data: runningData.map(d => d.hours), color: '#f39c12' } ],
+        credits: { enabled: false },
+    });
 
     });
 </script>

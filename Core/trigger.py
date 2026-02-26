@@ -1,6 +1,5 @@
 from django.utils import timezone
 from datetime import timedelta
-
 from Core.utils.createLog import CreateLog
 from .models import (
     FMEAPart,
@@ -24,7 +23,6 @@ from .tasks import (
 def send_daily_fmea_mails():
     today = timezone.now().date()
 
-    # 🔴 Get only PFMEA module configs
     fmea_menu = MenuMaster.objects.get(code="PFMEA")
 
     configs = PlantMailConfig.objects.filter(
@@ -34,21 +32,26 @@ def send_daily_fmea_mails():
     for config in configs:
         plant = config.plant
 
-        parts = FMEAPart.objects.filter(plant=plant)
+        parts = FMEAPart.objects.filter(plant=plant, next_review_date__isnull=False)
 
-        pending = parts.filter(next_review_date__lt=today)
+        pending_qs = parts.filter(next_review_date__lt=today)
 
-        upcoming = parts.filter(
+        upcoming_qs = parts.filter(
             next_review_date__gte=today,
-            next_review_date__lte=today + timezone.timedelta(days=7),
+            next_review_date__lte=today + timedelta(days=7),
         )
 
-        # status logic
-        for p in pending:
+        pending = []
+        upcoming = []
+
+        # 🔴 Pending
+        for p in pending_qs:
             p.days_until = (p.next_review_date - today).days
             p.status = "Overdue"
+            pending.append(p)
 
-        for u in upcoming:
+        # 🟡 Upcoming
+        for u in upcoming_qs:
             u.days_until = (u.next_review_date - today).days
             if u.days_until == 0:
                 u.status = "Due Today"
@@ -56,14 +59,19 @@ def send_daily_fmea_mails():
                 u.status = "Due Tomorrow"
             else:
                 u.status = f"Due in {u.days_until} days"
+            upcoming.append(u)
 
+        # sort by urgency
+        pending.sort(key=lambda i: i.days_until)
+        upcoming.sort(key=lambda i: i.days_until)
+
+        # send mails only if data
         send_pending_reviews_mail(
             config.get_to_list(),
             config.get_cc_list(),
             config.get_bcc_list(),
             {"pending": pending, "plant": plant},
         )
-
         send_upcoming_reviews_mail(
             config.get_to_list(),
             config.get_cc_list(),
@@ -136,8 +144,11 @@ def send_daily_calibration_mails():
                 .first()
             )
 
-            if last_record and last_record.status in ["FAIL", "STO"]:
-                continue
+            # ✅ attach location (priority: last record → issued)
+            if last_record and getattr(last_record, "location", None):
+                inst.calibration_location = last_record.location
+            else:
+                inst.calibration_location = inst.issued_location
 
             if not inst.calibration_date:
                 continue
@@ -170,21 +181,21 @@ def send_daily_calibration_mails():
                 inst.status = "Due Soon"
                 due_soon.append(inst)
 
-        if overdue:
-            send_overdue_instruments_mail(
-                config.get_to_list(),
-                config.get_cc_list(),
-                config.get_bcc_list(),
-                {"overdue": overdue, "plant": plant},
-            )
+        overdue = sorted(overdue, key=lambda i: i.days_until)
+        due_soon = sorted(due_soon, key=lambda i: i.days_until)
 
-        if due_soon:
-            send_due_soon_instruments_mail(
-                config.get_to_list(),
-                config.get_cc_list(),
-                config.get_bcc_list(),
-                {"due_soon": due_soon, "plant": plant},
-            )
+        send_overdue_instruments_mail(
+            config.get_to_list(),
+            config.get_cc_list(),
+            config.get_bcc_list(),
+            {"overdue": overdue, "plant": plant},
+        )
+        send_due_soon_instruments_mail(
+            config.get_to_list(),
+            config.get_cc_list(),
+            config.get_bcc_list(),
+            {"due_soon": due_soon, "plant": plant},
+        )
 
 
 def send_weekly_completed_calibration_mails():

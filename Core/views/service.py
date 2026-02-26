@@ -38,7 +38,9 @@ def service_request_list(request):
                 **plant_filter, machine_id__icontains=search_query
             ).order_by("-requested_date")
         else:
-            services = ServiceRequest.objects.all().order_by("-requested_date")
+            services = ServiceRequest.objects.filter(**plant_filter).order_by(
+                "-requested_date"
+            )
 
         selected_id = request.GET.get("selected")
         selected_service = None
@@ -273,11 +275,9 @@ def update_service(request, service_id):
 
             return redirect(f"/servicepage/?selected={service.id}")
 
-        tasks = ServiceTask.objects.filter(
-            plant=employee.plant, service_request=service
-        )
+        tasks = ServiceTask.objects.filter(**plant_filter, service_request=service)
         images = ServiceTaskImage.objects.filter(
-            plant=employee.plant, service_task__service_request=service
+            **plant_filter, service_task__service_request=service
         )
 
         return render(

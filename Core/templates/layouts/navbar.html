@@ -97,11 +97,14 @@
                                     <span class="sub-item fw-bolder">Calibration Dashboard</span>
                                 </a>
                             </li>
+
+                            {% if not user_role|in_list:"1"%}
                             <li>
                                 <a href="{% url 'add_instrument' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'add_instrument' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Add Instrument</span>
                                 </a>
                             </li>
+                            {% endif %}
                             <li>
                                 <a href="{% url 'calibration_master_report' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'calibration_master_report' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Overall Instruments</span>
@@ -179,18 +182,10 @@
                                 </a>
                             </li>
                             {% endif %}
-                            {% if user_role|in_list:'2' %}
-                            <li>
-                                <a href="{% url 'fill_metallurgy_form' 'OS-E-04' %}" target="_blank" class="sidebar-link {% if request.resolver_match.url_name == 'fill_metallurgy_form' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">Metallurgy Report</span>
-                                </a>
-                            </li>
-                            {% endif %}
                         </ul>
                     </div>
                 </li>
                 {% endif %}
-
                 {% endif %}
                 <!-- <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#toolmanagementMenu" aria-expanded="false" aria-controls="toolmanagementMenu">
@@ -237,6 +232,7 @@
                                     <span class="sub-item fw-bolder">Dashboard</span>
                                 </a>
                             </li>
+                            {% if not user_role|in_list:"1"%}
                             <li>
                                 <a href="{% url 'fmea_add_part' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_add_part' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Add Part</span>
@@ -247,6 +243,8 @@
                                     <span class="sub-item fw-bolder">Add Review</span>
                                 </a>
                             </li>
+                            {% endif %}
+
                             <li>
                                 <a href="{% url 'fmea_upcoming_dues' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'fmea_upcoming_dues' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Upcoming Dues</span>
@@ -307,19 +305,21 @@
                         <p class="sub-item fw-bolder">Assign Menu</p>
                     </a>
                 </li>
+                {% endif %}
+                {% if user_role|in_list:'2,4b' %}
                 <li class="nav-item">
                     <a href="{% url 'select_plant' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'select_plant' %}active{% endif %}">
                         <img src="{% static 'assets/img/nav/palnt-select.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
                         <p class="sub-item fw-bolder">Select Plant</p>
                     </a>
                 </li>
-                {% endif %}
                 <li class="nav-item">
                     <a href="{% url 'plant_mail_config_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'plant_mail_config_list' %}active{% endif %}">
                         <img src="{% static 'assets/img/nav/email.png' %}" class="mr-3 nav-icon" style="width: 28px;" alt="">
                         <p class="sub-item fw-bolder">Add Email</p>
                     </a>
                 </li>
+                {% endif %}
                 {% if "MBD" in allowed_menus %}
                 <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#mbdMenu" aria-expanded="false" aria-controls="mbdMenu">
@@ -348,7 +348,6 @@
                     </div>
                 </li>
                 {% endif %}
-
                 <!-- <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#machineentrymenu" aria-expanded="false" aria-controls="machineentrymenu">
                         <img src="{% static 'assets/img/nav/customer-service.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">

@@ -25,6 +25,8 @@ from Accounts.models import Employee
 from dateutil.relativedelta import relativedelta
 from collections import Counter
 
+READ_ONLY_ROLES = ["1"]
+
 
 @login_required(login_url="signin")
 def instrument_list(request):
@@ -34,7 +36,7 @@ def instrument_list(request):
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -139,13 +141,15 @@ def instrument_list(request):
                     ),
                 }
             )
-
+        user_role = str(employee.role.role_id).strip().lower()
+        can_write = user_role != "1"
         return render(
             request,
             "instrumentcalib/instrument_list.html",
             {
                 "instruments": instruments,
                 "page_title": "Instrument Calibration",
+                "can_write": can_write,
             },
         )
     else:
@@ -161,7 +165,7 @@ def add_instrument(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -199,7 +203,7 @@ def add_instrument(request):
                 return redirect("add_instrument")
             Instrument.objects.create(
                 instrument_id=inst_id.upper(),
-                **plant_filter,
+                plant=employee.plant,
                 name=request.POST.get("name", "").upper(),
                 part_number=request.POST.get("part_number", "").upper(),
                 calibration_date=calibration_date,
@@ -229,10 +233,17 @@ def add_instrument(request):
 def edit_instrument(request, inst_id):
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-
+    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         instrument = get_object_or_404(Instrument, id=inst_id)
-        locations = LocationMaster.objects.filter(plant=employee.plant).order_by(
+        locations = LocationMaster.objects.filter(**plant_filter).order_by(
             "location_name"
         )
 
@@ -241,9 +252,7 @@ def edit_instrument(request, inst_id):
 
             # 🔐 Prevent duplicate Instrument ID (except itself)
             if (
-                Instrument.objects.filter(
-                    instrument_id=new_inst_id, plant=employee.plant
-                )
+                Instrument.objects.filter(instrument_id=new_inst_id, **plant_filter)
                 .exclude(id=instrument.id)
                 .exists()
             ):
@@ -392,7 +401,7 @@ def calibrate_instrument(request, inst_id):
                 detail = detail.strip()
                 if detail:
                     CalibrationMasterDetail.objects.create(
-                        calibration=calibration, detail=detail
+                        plant=employee.plant, calibration=calibration, detail=detail
                     )
 
             # ✅ UPDATE INSTRUMENT DATE ONLY IF PASS
@@ -426,7 +435,7 @@ def instrument_history(request, inst_id):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -464,7 +473,7 @@ def rejection_list(request):
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -521,7 +530,7 @@ def calibration_dashboard(request):
 
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -581,7 +590,6 @@ def calibration_dashboard(request):
                 scheduled += 1
             else:
                 pending += 1
-
 
         # =====================================================
         # COMPLETED (PASS + REWORK)
@@ -710,20 +718,22 @@ def calibration_dashboard(request):
         # =====================================================
         location_qs = (
             Instrument.objects.exclude(issued_location__isnull=True)
-            .exclude(issued_location__exact="")
             .filter(**plant_filter)
-            .values("issued_location")
+            .exclude(issued_location__exact="")
+            .exclude(part_number__isnull=True)
+            .exclude(part_number__exact="")
+            .values("issued_location", "part_number")
             .annotate(total=Count("id"))
-            .order_by("issued_location")
+            .order_by("part_number", "issued_location")
         )
         location_donut = [
             {
-                "name": l["issued_location"],
-                "y": l["total"],
+                "name": l["issued_location"],  # slice name
+                "y": l["total"],  # count
+                "part_no": l["part_number"],  # filter key
             }
             for l in location_qs
         ]
-
         # =====================================================
         # CURRENT MONTH KPI COUNTS (FOR BAR CHART ONLY)
         # =====================================================
@@ -837,7 +847,7 @@ def sto_list(request):
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -869,7 +879,7 @@ def service_instrument_list(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -899,16 +909,23 @@ def service(request):
     employee = Employee.objects.get(employee_code=request.user)
 
     user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
 
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         # 🔥 Latest calibration record per instrument
         latest_record = CalibrationRecord.objects.filter(
-            plant=employee.plant, instrument=OuterRef("instrument")
+            **plant_filter, instrument=OuterRef("instrument")
         ).order_by("-date", "-id")
 
         service_records = (
-            CalibrationRecord.objects.filter(status="SERVICE", plant=employee.plant)
+            CalibrationRecord.objects.filter(status="SERVICE", **plant_filter)
             .annotate(latest_status=Subquery(latest_record.values("status")[:1]))
             .filter(latest_status="SERVICE")
             .select_related("instrument")
@@ -973,7 +990,7 @@ def calibrated_parts(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -1060,7 +1077,7 @@ def add_location(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -1086,7 +1103,7 @@ def add_location(request):
                     messages.error(request, f"Location '{name}' already exists.")
                     return redirect("add_location")
 
-                LocationMaster.objects.create(location_name=name, **plant_filter)
+                LocationMaster.objects.create(location_name=name, plant=employee.plant)
 
             messages.success(request, "Location(s) added successfully.")
             return redirect("add_location")
@@ -1162,7 +1179,7 @@ def add_gauge(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -1193,7 +1210,7 @@ def add_gauge(request):
                     return redirect("add_gauge")
 
                 GaugeMaster.objects.create(
-                    **plant_filter,
+                    plant=employee.plant,
                     gauge_name=name,
                     procedure_file=procedure_file,
                     location=None,
@@ -1256,7 +1273,7 @@ def add_username(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -1282,7 +1299,7 @@ def add_username(request):
                     messages.error(request, f"Username '{name}' already exists.")
                     return redirect("add_username")
 
-                UserNameMaster.objects.create(username=name, **plant_filter)
+                UserNameMaster.objects.create(username=name, plant=employee.plant)
 
             messages.success(request, "Username(s) added successfully.")
             return redirect("add_username")
@@ -1342,7 +1359,7 @@ def instrument_master(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -1355,7 +1372,7 @@ def instrument_master(request):
             certificate = request.FILES.get("certificate")
 
             InstrumentMaster.objects.create(
-                **plant_filter,
+                plant=employee.plant,
                 instrument_id=instrument_id.upper(),
                 due_date=due_date,
                 certificate=certificate,
@@ -1403,7 +1420,7 @@ def instrument_calibration_history(request, instrument_id):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -1438,7 +1455,7 @@ def calibration_master_report(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 

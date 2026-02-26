@@ -1,3 +1,6 @@
+const CAN_WRITE =
+  document.getElementById("can-write")?.dataset.value === "true";
+
 document.addEventListener("DOMContentLoaded", function () {
   const instruments = JSON.parse(
     document.getElementById("instrument-data").textContent,
@@ -72,11 +75,26 @@ document.addEventListener("DOMContentLoaded", function () {
         hozAlign: "center",
         formatter: (cell) => {
           let r = cell.getRow().getData();
+
+          // Always allow History
+          let historyBtn = `
+          <a href="/instrument/${r.id}/history/"
+            class="btn btn-sm btn-dark">History</a>
+        `;
+
+          // Role 1 → only history
+          if (!CAN_WRITE) {
+            return historyBtn;
+          }
+
+          // Other roles → all buttons
           return `
-            <a href="/instrument/${r.id}/edit/" class="btn btn-sm btn-warning">Edit</a>
-            <a href="/instrument/${r.id}/calibrate/" class="btn btn-sm btn-info">Calibrate</a>
-            <a href="/instrument/${r.id}/history/" class="btn btn-sm btn-dark">History</a>
-          `;
+          <a href="/instrument/${r.id}/edit/"
+            class="btn btn-sm btn-warning">Edit</a>
+          <a href="/instrument/${r.id}/calibrate/"
+            class="btn btn-sm btn-info">Calibrate</a>
+          ${historyBtn}
+        `;
         },
       },
     ],

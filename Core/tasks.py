@@ -107,9 +107,9 @@ def send_overdue_instruments_mail(to, cc, bcc, context):
         res = requests.post(
             settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
         )
-        print("Overdue instruments mail:", res.status_code, res.text)
+        print("Overdue instruments mail:", res.status_code, res.text, context["plant"])
     except Exception as e:
-        print("Overdue instruments mail error:", str(e))
+        print("Overdue instruments mail error:", str(e), context["plant"])
 
 
 def send_due_soon_instruments_mail(to, cc, bcc, context):
@@ -135,9 +135,9 @@ def send_due_soon_instruments_mail(to, cc, bcc, context):
         res = requests.post(
             settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
         )
-        print("Due soon instruments mail:", res.status_code, res.text)
+        print("Due soon instruments mail:", res.status_code, res.text, context["plant"])
     except Exception as e:
-        print("Due soon instruments mail error:", str(e))
+        print("Due soon instruments mail error:", str(e), context["plant"])
 
 
 def send_completed_calibrations_mail(to, cc, bcc, context):

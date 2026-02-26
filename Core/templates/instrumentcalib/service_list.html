@@ -47,12 +47,6 @@
                                     <a href="{% url 'instrument_history' i.instrument.id %}" class="btn btn-sm btn-dark">History</a>
                                 </td>
                             </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="7" class="text-center text-muted">
-                                    No instruments under service
-                                </td>
-                            </tr>
                             {% endfor %}
 
                         </tbody>

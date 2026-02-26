@@ -21,7 +21,7 @@
                                 {% if service.image %}
                                 <img src="{{ service.image.url }}" class="service-image" alt="Machine Image">
                                 {% else %}
-                                <img src="https://cdn-icons-png.flaticon.com/512/3011/3011270.png" class="service-image" alt="Default Image">
+                                <img src="{% static 'assets/img/usericon.png' %}" class="service-image" alt="Default Image">
                                 {% endif %}
                             </div>
 

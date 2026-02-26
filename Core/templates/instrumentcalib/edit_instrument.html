@@ -33,7 +33,7 @@
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Part Number</label>
-                                <input type="text" name="part_number" class="form-control" value="{{ instrument.part_number }}">
+                                <input type="text" name="part_number" class="form-control" value="{{ instrument.part_number }}" required>
                             </div>
 
                             <div class="col-md-3">
@@ -64,7 +64,7 @@
                                 <select name="issued_location" class="form-select" required>
                                     <option value="">-- Select Location --</option>
                                     {% for loc in locations %}
-                                    <option value="{{ loc.location_name }}">
+                                    <option value="{{ loc.location_name }}" '{% if instrument.issued_location == loc.location_name %}' selected{% endif %}>
                                         {{ loc.location_name }}
                                     </option>
                                     {% endfor %}

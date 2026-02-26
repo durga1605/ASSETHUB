@@ -22,7 +22,7 @@ def dashboard(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -112,7 +112,9 @@ def dashboard(request):
 def add_part(request):
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
+
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+
         if request.method == "POST":
             part_no = request.POST.get("part_no", "").upper()
             part_description = request.POST.get("part_description", "").upper()
@@ -122,12 +124,11 @@ def add_part(request):
             customer = request.POST.get("customer", "").upper()
             comments = request.POST.get("comments", "").upper()
             part_images = request.FILES.getlist("part_images")
-            # Convert last_review_date to date object
+
             last_review_date = datetime.strptime(
                 last_review_date_str, "%Y-%m-%d"
             ).date()
 
-            # Create FMEAPart
             part = FMEAPart.objects.create(
                 plant=employee.plant,
                 part_no=part_no,
@@ -141,8 +142,6 @@ def add_part(request):
                 updated_by=request.user,
             )
 
-
-            # Create initial history
             FMEAHistory.objects.create(
                 plant=employee.plant,
                 part=part,
@@ -152,9 +151,13 @@ def add_part(request):
                 completed=False,
             )
 
+            # ✅ log AFTER creation
+            AssetLogs.log(request, "1", f"Created FMEA part {part.part_no}")
+
             messages.success(request, "Part added successfully")
             return redirect("fmea_dashboard")
-        AssetLogs.log(request, "1", f"Created FMEA part {part.part_no}")
+
+        # ✅ GET render only
         return render(
             request,
             "FMEA/add_part.html",
@@ -164,6 +167,7 @@ def add_part(request):
                 "frequency_choices": FMEAPart.FREQUENCY_UNIT_CHOICES,
             },
         )
+
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
@@ -243,7 +247,7 @@ def completed_reviews(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -292,7 +296,7 @@ def pending_reviews(request):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -337,7 +341,7 @@ def part_history(request, part_id):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -390,7 +394,7 @@ def upcoming_dues(request):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -422,7 +426,7 @@ def add_review_for_due_parts(request):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
+        if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -467,7 +471,6 @@ def add_review_for_due_parts(request):
                 comments=comments,
                 completed=True,
             )
-
 
             # Update part last_review_date
             part.last_review_date = review_date
