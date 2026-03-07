@@ -6,7 +6,6 @@ import qrcode
 from io import BytesIO
 
 from django.urls import reverse
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import models
 from django.utils import timezone
@@ -782,9 +781,6 @@ class GaugeMaster(TimeStampedModel):
             self.gauge_name = self.gauge_name.upper()
         return self.gauge_name
 
-    def __str__(self):
-        return self.gauge_name
-
 
 class UserNameMaster(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -797,9 +793,6 @@ class UserNameMaster(TimeStampedModel):
     def __str__(self):
         if self.username:
             self.username = self.username.upper()
-        return self.username
-
-    def __str__(self):
         return self.username
 
 
@@ -983,6 +976,36 @@ class MachineFieldMaster(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class MachineServiceHistory(models.Model):
+
+    machine = models.ForeignKey(
+        MachineMaster, on_delete=models.CASCADE, related_name="service_history"
+    )
+
+    plant = models.CharField(max_length=10)
+    notification = models.CharField(max_length=50)
+    equipment = models.CharField(max_length=50)
+    equipment_description = models.CharField(max_length=255)
+
+    problem = models.TextField()
+
+    work_center = models.CharField(max_length=100)
+
+    start_date = models.CharField(max_length=20, null=True, blank=True)
+    start_time = models.CharField(max_length=20, null=True, blank=True)
+
+    end_date = models.CharField(max_length=20, null=True, blank=True)
+    end_time = models.CharField(max_length=20, null=True, blank=True)
+
+    downtime = models.CharField(max_length=20, null=True, blank=True)
+    status = models.CharField(max_length=100, null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.machine.machine_unique_id} - {self.notification}"
 
 
 class ChecklistSubmission(models.Model):

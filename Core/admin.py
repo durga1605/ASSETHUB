@@ -36,6 +36,7 @@ from .models import (
     PlantMenuPermission,
     MenuMaster,
     PlantMailConfig,
+    MachineServiceHistory,
 )
 
 
@@ -228,7 +229,11 @@ class CalibrationMasterFileAdmin(admin.ModelAdmin):
 
 
 class MachineFileAdmin(admin.ModelAdmin):
-    list_display = ("file", "uploaded_at", "file_id")
+    list_display = (
+        "file",
+        "uploaded_at",
+        "file_id",
+    )
     list_filter = ("file",)
 
 
@@ -239,19 +244,17 @@ class MachineMasterAdmin(admin.ModelAdmin):
         "created_at",
         "qr_code",
         "collection_id",
+        "plant",
     )
     list_filter = ("machine_name",)
 
 
 class MachineDocumentAdmin(admin.ModelAdmin):
-    list_display = ("master", "file_id")
+    list_display = ("master", "file_id", "plant")
 
 
 class MachineMasterDetailAdmin(admin.ModelAdmin):
-    list_display = (
-        "key",
-        "value",
-    )
+    list_display = ("key", "value", "plant")
 
 
 class AssetDetailAdmin(admin.ModelAdmin):
@@ -297,6 +300,25 @@ class PlantMailConfigAdmin(admin.ModelAdmin):
     list_display = ("to_emails", "cc_emails", "bcc_emails", "plant", "menu")
 
 
+class MachineServiceHistoryAdmin(admin.ModelAdmin):
+    list_display = (
+        "plant",
+        "notification",
+        "equipment",
+        "equipment_description",
+        "problem",
+        "work_center",
+        "start_date",
+        "end_date",
+        "start_time",
+        "end_time",
+        "downtime",
+        "status",
+        "created_at",
+    )
+    list_filter = ("plant", "start_date", "end_date")
+
+
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)
 admin.site.register(ServiceRequest, ServiceRequestAdmin)
@@ -331,3 +353,4 @@ admin.site.register(InstrumentMaster, InstrumentMasterAdmin)
 admin.site.register(MenuMaster, MenumasterAdmin)
 admin.site.register(PlantMenuPermission, PlantMenuPermissionAdmin)
 admin.site.register(PlantMailConfig, PlantMailConfigAdmin)
+admin.site.register(MachineServiceHistory, MachineServiceHistoryAdmin)

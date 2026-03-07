@@ -158,3 +158,21 @@ class Employee(models.Model):
             models.Index(fields=["employee_id"]),
             models.Index(fields=["employee_code"]),
         ]
+
+
+class SapPlant(models.Model):
+    """Represents a SAP plant with a unique code and associated plant details."""
+
+    code = models.CharField(max_length=4, primary_key=True)
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="sap_plants",
+        null=True,
+        blank=True,
+    )
+    name = models.CharField(max_length=40)
+
+    def __str__(self):
+        """Return a string representation of the SAP plant code."""
+        return f"{self.code}"

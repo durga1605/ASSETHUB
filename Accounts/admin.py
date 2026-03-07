@@ -1,7 +1,7 @@
 """Admin configuration for the Accounts application."""
 
 from django.contrib import admin
-from .models import Plant, Department, Employee, Role
+from .models import Plant, Department, Employee, Role, SapPlant
 
 
 class EmployeeAdmin(admin.ModelAdmin):
@@ -43,3 +43,4 @@ admin.site.register(Plant)
 admin.site.register(Department)
 admin.site.register(Employee, EmployeeAdmin)
 admin.site.register(Role)
+admin.site.register(SapPlant)

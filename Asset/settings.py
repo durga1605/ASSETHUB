@@ -1,10 +1,8 @@
 """Django settings for the Asset Management project."""
 
 import sys
-import os
 from pathlib import Path
-from decouple import config  # type: ignore
-
+from decouple import config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -78,7 +76,7 @@ RPT_API_BASE_URL = config("RPT_API_BASE_URL")
 RPT_API_TOKEN = config("RPT_API_TOKEN")
 MAIL_API_URL = config("MAIL_API_URL")
 MAIL_TOKEN = config("MAIL_TOKEN")
-
+EQUIPMENT_BAPI = config("BAPI_API")
 X_FRAME_OPTIONS = "SAMEORIGIN"
 
 DATABASES = {

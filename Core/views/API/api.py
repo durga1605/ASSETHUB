@@ -2,10 +2,9 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from ...models import Asset, MachineFile, MachineMaster, MachineDocument
+from ...models import MachineMaster, MachineDocument
 from ...serializers import (
     MachineFilesRequestSerializer,
-    MachineFilesResponseSerializer,
     MachineMasterCollectionRequestSerializer,
     MachineMasterCollectionResponseSerializer,
 )
@@ -15,7 +14,7 @@ class GetCollectionIdByMachine(APIView):
     """
     POST API:
     Input  : machine_unique_id
-    Output : collection_id + machine info + details
+    Output : collection_id + machine info + details + service history
     """
 
     def post(self, request):
@@ -25,9 +24,10 @@ class GetCollectionIdByMachine(APIView):
         machine_unique_id = serializer.validated_data["machine_unique_id"]
 
         try:
-            master = MachineMaster.objects.prefetch_related("details").get(
-                machine_unique_id=machine_unique_id
-            )
+            master = MachineMaster.objects.prefetch_related(
+                "details", "service_history"  # 👈 add this
+            ).get(machine_unique_id=machine_unique_id)
+
         except MachineMaster.DoesNotExist:
             return Response(
                 {"error": "Asset not found for given machine_id"},

@@ -182,7 +182,7 @@ def get_or_create_user(request, username: str, role_id: int) -> Employee | None:
     except requests.RequestException as exc:  # Networking or HTTP errors
         createLog.CreateLog(request, 2, f"Welcome API error for {username}: {exc}")
 
-    except:  # pragma: no cover – unexpected runtime error
+    except Exception:  # pragma: no cover – unexpected runtime error
         createLog.CreateLog(request, 2, traceback.format_exc())
 
     return None

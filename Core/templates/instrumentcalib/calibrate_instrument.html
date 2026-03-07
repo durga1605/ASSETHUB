@@ -178,4 +178,18 @@
         statusSelect.on('change', toggleReactionPlan);
     });
 </script>
+{% if messages %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        {% for message in messages %}
+        Swal.fire({
+            icon: "{% if message.tags == 'error' %}error{% else %}info{% endif %}",
+            title: "Calibration Not Allowed",
+            text: "{{ message|escapejs }}",
+            confirmButtonColor: "#d33"
+        });
+        {% endfor %}
+    });
+</script>
+{% endif %}
 {% endblock body %}

@@ -3,7 +3,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from datetime import datetime, timedelta, date
 
-from Core.utils import get_instrument_status
+from Core.utils.status import get_instrument_status
 from ..models import (
     Instrument,
     CalibrationRecord,
@@ -354,7 +354,14 @@ def calibrate_instrument(request, inst_id):
             status = request.POST.get("status", "").upper()
             reaction_plan = request.POST.get("reaction_plan")
             certificate = request.FILES.get("certificate")
-
+            if CalibrationRecord.objects.filter(
+                instrument=instrument, date=actual_date
+            ).exists():
+                messages.error(
+                    request,
+                    f"{instrument.instrument_id} is already calibrated on {actual_date}.",
+                )
+                return redirect("calibrate_instrument", inst_id=instrument.id)
             # ✅ FILE SIZE VALIDATION
             if certificate and certificate.size > 7 * 1024 * 1024:
                 messages.error(request, "Certificate file size must not exceed 7 MB.")
@@ -401,7 +408,7 @@ def calibrate_instrument(request, inst_id):
                 detail = detail.strip()
                 if detail:
                     CalibrationMasterDetail.objects.create(
-                        plant=employee.plant, calibration=calibration, detail=detail
+                        calibration=calibration, detail=detail
                     )
 
             # ✅ UPDATE INSTRUMENT DATE ONLY IF PASS

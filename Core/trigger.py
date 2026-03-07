@@ -1,6 +1,5 @@
 from django.utils import timezone
 from datetime import timedelta
-from Core.utils.createLog import CreateLog
 from .models import (
     FMEAPart,
     FMEAHistory,

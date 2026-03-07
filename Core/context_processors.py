@@ -10,8 +10,6 @@ from .models import PlantMenuPermission
 
 
 def user_role(request):
-
-    READ_ONLY_ROLES = ["1"]
     """Adds authenticated user's role, plant, and department to the template context."""
 
     if not request.user.is_authenticated:

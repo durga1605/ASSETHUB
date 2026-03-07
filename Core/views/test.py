@@ -1,3 +1,5 @@
+from wsgiref import headers
+
 from django.shortcuts import render
 from django.conf import settings
 import requests
@@ -5,27 +7,131 @@ import requests
 
 def test(request):
 
-    url = "https://devmailhub.lgbportal.co.in/api/mail/"
+    url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
 
-    print(settings.MAIL_TOKEN)
-
-    headers = {
-        "Authorization": f"Secret {settings.MAIL_TOKEN}",
-        "Content-Type": "application/json",
+    payload = {
+        "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+        "params": {
+            "LV_PLANT": "2200",
+            "DATE_CHECK": {"FROM_DATE": "20250801", "TO_DATE": "20250831"},
+            "LV_FLAG": "D",
+        },
     }
 
-    print(headers)
+    headers = {"Content-Type": "application/json"}
 
-    body = {
-        "to": ["n.naveenkumar@lgb.co.in"],
-        "subject": "Test Mail",
-        "body": "Hi this is from Test Mail",
-        "display_name": "Plant Asset",
+    pm_breakdown = []
+
+    try:
+        response = requests.post(url, json=payload, headers=headers)
+        data = response.json()
+
+        pm_breakdown = data.get("data", {}).get("PM_BREAKDOWN", [])
+
+    except Exception as e:
+        print(e)
+
+    return render(request, "test.html", {"pm_breakdown": pm_breakdown})
+
+
+def test_equipment(request):
+
+    url = "http://10.17.19.44:8023/api/v1/call_bapi"
+
+    payload = {
+        "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+        "params": {"LV_PLANT": "2200", "LV_FLAG": "Q"},
     }
 
-    res = requests.post(url=url, headers=headers, json=body)
-    print(res.text)
+    headers = {"Content-Type": "application/json"}
 
-    print(res)
+    equipment_list = []
 
-    return render(request, "test.html")
+    try:
+        response = requests.post(url, json=payload, headers=headers, timeout=120)
+        print("Status Code:", response.status_code)
+
+        if response.status_code == 200:
+            data = response.json()
+            print("JSON:", data)
+
+            equipment_list = data.get("data", {}).get("EQUIPMENT_LIST", [])
+
+        else:
+            print("API Error:", response.text)
+
+    except Exception as e:
+        print("Error:", e)
+
+    return render(
+        request, "test_equipment_sap.html", {"equipment_list": equipment_list}
+    )
+
+
+def get_equipment_details(request):
+
+    url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
+
+    payload = {
+        "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+        "params": {"LV_PLANT": "2200", "LV_EQUI": "VM82", "LV_FLAG": "E"},
+    }
+
+    headers = {"Content-Type": "application/json"}
+
+    equipment_details = []
+
+    try:
+        response = requests.post(url, json=payload, headers=headers, timeout=120)
+
+        print("Status:", response.status_code)
+
+        if response.status_code == 200:
+            data = response.json()
+            print(data)
+
+            equipment_details = data.get("data", {}).get("PM_EQIPMENT_DET", [])
+
+        else:
+            print("SAP API Error:", response.text)
+
+    except Exception as e:
+        print("Error calling SAP:", e)
+
+    return render(
+        request,
+        "test_equip_details.html",
+        {"equipment_details": equipment_details},
+    )
+
+
+# def test(request):
+#     url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
+
+#     payload = {
+#         "bapi": "BAPI_MATERIAL_GET_DETAIL",
+#         "params": {
+#             "LV_PLANT": "2200",
+#             "DATE_CHECK": {"FROM_DATE": "20250801", "TO_DATE": "20250815"},
+#             "LV_FLAG": "D",
+#         },
+#     }
+
+#     headers = {"Content-Type": "application/json"}
+
+#     work_centers = []
+
+#     try:
+#         response = requests.post(url, json=payload, headers=headers)
+#         data = response.json()
+
+#         pm_breakdown = data.get("data", {}).get("PM_BREAKDOWN", [])
+
+#         work_centers = [item.get("WORK_CENTER") for item in pm_breakdown]
+
+#         print(work_centers)
+
+#     except Exception as e:
+#         work_centers = [f"Error: {str(e)}"]
+
+#     return render(request, "test.html", {"work_centers": work_centers})

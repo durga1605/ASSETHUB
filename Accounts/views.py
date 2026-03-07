@@ -213,7 +213,7 @@ def AuthSignIn(request):
             else:
                 messages.error(request, "Invalid username or password")
 
-        except:
+        except Exception:
             CreateLog(request, 2, traceback.format_exc())
             messages.error(request, "Something Went Wrong")
 

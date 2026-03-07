@@ -1,0 +1,47 @@
+{% extends 'layout.html' %}
+
+{% load static %}
+{% block body %}
+
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
+
+<h2>Machine Breakdown Report</h2>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-5 card p-3">
+            <table id="equipmentdetails">
+                <thead>
+                    <tr>
+                        <th>Equipment</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for eq in equipment_list %}
+                    <tr>
+                        <td>{{ eq.EQUIPMENT }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    $(document).ready(function () {
+
+        $('#equipmentdetails').DataTable({
+            pageLength: 10,
+            scrollX: true
+        });
+
+    });
+
+</script>
+
+{% endblock body %}

@@ -371,6 +371,12 @@ urlpatterns = [
         "plant-menu-config/", plantwise_menu.plant_menu_config, name="plant_menu_config"
     ),
     path("test/", test.test, name="test"),
+    path("test-equipment/", test.test_equipment, name="test_equipment"),
+    path(
+        "test-equipment-details/",
+        test.get_equipment_details,
+        name="test_equipment_details",
+    ),
     path(
         "plant-mail-config/",
         plant_email.plant_mail_config_list,

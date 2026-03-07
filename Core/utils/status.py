@@ -1,6 +1,17 @@
 from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 from Core.models import CalibrationRecord
+from io import BytesIO
+import base64
+import qrcode
+
+
+def generate_qr_code_base64(data: str) -> str:
+    """Generate a QR code for the given data and return it as a base64-encoded PNG string."""
+    qr = qrcode.make(data)
+    buffer = BytesIO()
+    qr.save(buffer, format="PNG")
+    return base64.b64encode(buffer.getvalue()).decode()
 
 
 def get_instrument_status(inst, today):
