@@ -1,6 +1,7 @@
 {% extends 'layout.html' %}
 
 {% block body %}
+
 <style>
     select.form-control {
         height: 40px !important;
@@ -23,15 +24,28 @@
                     <form method="POST">
                         {% csrf_token %}
 
+                        <!-- Plant Selection -->
                         <div class="mb-3">
                             <label class="form-label fw-bold">Choose Plant</label>
-                            <select name="plant" class="form-control" required>
+                            <select name="plant" id="plant_select" class="form-control" required>
                                 {% for plant in plants %}
                                 <option value="{{ plant.code }}">
                                     {{ plant.name }} ({{ plant.code }})
                                 </option>
                                 {% empty %}
                                 <option disabled>No plants assigned</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Division Selection (Hidden by default) -->
+                        <div class="mb-3" id="division_box" style="display:none;">
+                            <label class="form-label fw-bold">Choose Division</label>
+                            <select name="division" class="form-control">
+                                {% for division in divisions %}
+                                <option value="{{ division.code }}">
+                                    {{ division.name }} ({{ division.code }})
+                                </option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -47,5 +61,29 @@
             </div>
         </div>
     </div>
+    ```
+
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const plantSelect = document.getElementById("plant_select");
+        const divisionBox = document.getElementById("division_box");
+
+        function toggleDivision() {
+            if (plantSelect.value === "123") {
+                divisionBox.style.display = "block";
+            } else {
+                divisionBox.style.display = "none";
+            }
+        }
+
+        plantSelect.addEventListener("change", toggleDivision);
+
+        // Run on page load
+        toggleDivision();
+    });
+</script>
+
 {% endblock %}

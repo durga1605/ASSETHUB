@@ -13,7 +13,7 @@ def test(request):
         "bapi": "ZBAPI_EQUIPMENT_DETAILS",
         "params": {
             "LV_PLANT": "2200",
-            "DATE_CHECK": {"FROM_DATE": "20250801", "TO_DATE": "20250831"},
+            "DATE_CHECK": {"FROM_DATE": "20260101", "TO_DATE": "20260131"},
             "LV_FLAG": "D",
         },
     }

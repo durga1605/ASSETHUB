@@ -173,6 +173,7 @@ class InstrumentAdmin(admin.ModelAdmin):
         "instrument_id",
         "name",
         "plant",
+        "division",
         "issued_location",
         "calibration_frequency",
         "calibration_unit",
@@ -181,6 +182,7 @@ class InstrumentAdmin(admin.ModelAdmin):
         "instrument_id",
         "name",
         "plant",
+        "division",
     )
 
 
@@ -269,17 +271,24 @@ class MachineFieldMasterAdmin(admin.ModelAdmin):
 
 
 class GaugeMasterAdmin(admin.ModelAdmin):
-    list_display = ("gauge_name", "plant", "procedure_file", "created_at", "updated_at")
-    list_filter = ("plant", "gauge_name")
+    list_display = (
+        "gauge_name",
+        "plant",
+        "division",
+        "procedure_file",
+        "created_at",
+        "updated_at",
+    )
+    list_filter = ("plant", "division", "gauge_name")
 
 
 class LocationMasterAdmin(admin.ModelAdmin):
-    list_display = ("location_name", "created_at", "updated_at")
-    list_filter = ("plant", "location_name")
+    list_display = ("location_name", "created_at", "plant", "division", "updated_at")
+    list_filter = ("plant", "division", "location_name")
 
 
 class UserNameMasterAdmin(admin.ModelAdmin):
-    list_display = ("username", "created_at", "updated_at")
+    list_display = ("username","plant" ,"division", "created_at", "updated_at")
     list_filter = ("plant", "username")
 
 

@@ -14,7 +14,7 @@ from dateutil.relativedelta import relativedelta
 from django.core.files import File
 from datetime import timedelta, datetime
 
-from Accounts.models import Plant
+from Accounts.models import Plant, Division
 
 User = get_user_model()
 
@@ -602,6 +602,9 @@ class ToolSet(models.Model):
 class Instrument(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, blank=True, null=True
+    )
     instrument_id = models.CharField(max_length=50)
     name = models.CharField(max_length=200, null=True)
     calibration_date = models.DateField()
@@ -668,6 +671,9 @@ STATUS_CHOICES = (
 class CalibrationRecord(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, blank=True, null=True
+    )
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
     calibrated_by = models.CharField(max_length=200, null=True)
     calibration_location = models.CharField(max_length=200, null=True)
@@ -748,7 +754,9 @@ class CalibrationMasterFile(TimeStampedModel):
 class LocationMaster(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, blank=True, null=True
+    )
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
     location_name = models.CharField(max_length=200)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -760,7 +768,9 @@ class LocationMaster(TimeStampedModel):
 class GaugeMaster(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, blank=True, null=True
+    )
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
     gauge_name = models.CharField(max_length=200)
     location = models.ForeignKey(
@@ -785,7 +795,9 @@ class GaugeMaster(TimeStampedModel):
 class UserNameMaster(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, blank=True, null=True
+    )
     username = models.CharField(max_length=150)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -800,7 +812,9 @@ class InstrumentMaster(TimeStampedModel):
 
     instrument_id = models.CharField(max_length=100)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, blank=True, null=True
+    )
     due_date = models.DateField()
     certificate = models.FileField(
         upload_to="instrument_certificates/", blank=True, null=True
