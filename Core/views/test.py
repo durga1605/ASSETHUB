@@ -11,9 +11,10 @@ def test(request):
 
     payload = {
         "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+        "Client": "RPS",
         "params": {
             "LV_PLANT": "2200",
-            "DATE_CHECK": {"FROM_DATE": "20260101", "TO_DATE": "20260131"},
+            "DATE_CHECK": {"FROM_DATE": "20260108", "TO_DATE": "20260310"},
             "LV_FLAG": "D",
         },
     }

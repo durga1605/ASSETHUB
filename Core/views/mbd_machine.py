@@ -1,3 +1,5 @@
+from doctest import master
+
 from django.shortcuts import render, redirect, get_object_or_404
 from ..models import (
     MachineMaster,
@@ -21,6 +23,7 @@ from django.contrib import messages
 from django.urls import reverse
 from django.conf import settings
 from django.db import transaction
+from django.core.files import File
 
 
 @login_required(login_url="signin")
@@ -53,13 +56,14 @@ def create_machine_master(request):
         sap_equipments = []
         try:
             sap_plant = SapPlant.objects.filter(**plant_filter).first()
-
+            print("SAP Plant:", sap_plant)
             if sap_plant:
 
                 url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
 
                 payload = {
                     "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+                    "Client": "RPS",
                     "params": {
                         "LV_PLANT": sap_plant.code,
                         "DATE_CHECK": {
@@ -91,8 +95,8 @@ def create_machine_master(request):
             else:
                 messages.error(request, "SAP plant mapping not found.")
 
-        except Exception as e:
-            print("SAP Error:", e)
+        except Exception:
+            print("SAP Error:", traceback.format_exc())
         if request.method == "POST":
 
             try:
@@ -134,20 +138,31 @@ def create_machine_master(request):
                         machine_unique_id=machine_id,
                         installation_date=installation_date,
                     )
+
+                    qr_data = f"MACHINE:{master.machine_unique_id}"
+
+                    qr = qrcode.make(qr_data)
+
+                    buffer = BytesIO()
+                    qr.save(buffer, format="PNG")
+
+                    file_name = f"machine_{master.machine_unique_id}.png"
+
+                    master.qr_code.save(file_name, File(buffer), save=True)
+
                     # ============================================
                     # SAVE SAP SERVICE HISTORY
                     # ============================================
 
                     try:
 
-                        sap_plant = SapPlant.objects.filter(
-                            plant=employee.plant
-                        ).first()
+                        sap_plant = SapPlant.objects.get(**plant_filter)
 
                         url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
 
                         payload = {
                             "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+                            "Client": "RPS",
                             "params": {
                                 "LV_PLANT": sap_plant.code,
                                 "DATE_CHECK": {
@@ -167,6 +182,8 @@ def create_machine_master(request):
                         data = response.json()
 
                         pm_breakdown = data.get("data", {}).get("PM_BREAKDOWN", [])
+
+                        print(f"PM Breakdown entries from SAP: {len(pm_breakdown)}")
 
                         for item in pm_breakdown:
 
@@ -203,8 +220,13 @@ def create_machine_master(request):
                                     downtime=item.get("DOWNTIME"),
                                     status=item.get("SYSTEM_STATUS"),
                                 )
-                    except Exception as e:
-                        print("SAP SAVE ERROR:", e)
+                    except Exception:
+                        AssetLogs.log(
+                            request,
+                            "2",
+                            f"SAP service history save failed for machine {machine_id}",
+                        )
+                        print("SAP SAVE ERROR:", traceback.format_exc())
                     for k, v in zip(keys, values):
                         if k and v:
                             MachineMasterDetail.objects.create(
@@ -308,7 +330,12 @@ def create_machine_master(request):
 
                     try:
                         resp.raise_for_status()
-                    except requests.exceptions.RequestException:
+                    except requests.exceptions.RequestException as e:
+                        AssetLogs.log(
+                            request,
+                            "2",
+                            f"Collection creation failed for machine {machine_id} | Error: {str(e)}",
+                        )
                         raise Exception("RPT server error. Cannot create collection.")
 
                     collection_id = resp.json().get("id")
@@ -322,9 +349,8 @@ def create_machine_master(request):
                         f"Created collection {collection_id} for machine {master.machine_name}"
                     )
 
-                    MachineMaster.objects.filter(**plant_filter, id=master.id).update(
-                        collection_id=collection_id
-                    )
+                    master.collection_id = collection_id
+                    master.save(update_fields=["collection_id"])
 
                     # =====================================================
                     # 4️⃣ ATTACH FILES TO COLLECTION
@@ -375,9 +401,15 @@ def create_machine_master(request):
                         )
 
                     messages.success(request, "Machine Master created successfully.")
-                    return redirect("qr_view", pk=master.id)
+                    return redirect("machine_qr_view", pk=master.id)
 
             except Exception as e:
+
+                AssetLogs.log(
+                    request,
+                    "2",
+                    f"Machine master creation failed | Machine:{machine_id if 'machine_id' in locals() else 'Unknown'} | Error:{traceback.format_exc()}",
+                )
 
                 messages.error(request, str(e))
                 traceback.print_exc()
@@ -399,7 +431,7 @@ def create_machine_master(request):
         return redirect("signin")
 
 
-def qr_view(request, pk):
+def machine_qr_view(request, pk):
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -416,7 +448,7 @@ def qr_view(request, pk):
 
         # 🔑 Get UIN from details
         uin_obj = (
-            master.details.filter(**plant_filter, key__icontains="uin")
+            master.details.filter(**plant_filter, key__iexact="uin")
             .exclude(value__isnull=True)
             .exclude(value="")
             .first()
@@ -756,21 +788,26 @@ def machine_field_master_view(request):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
 
-    if user_role == "2":
-        plant = Plant.objects.get(code=selected_plant)
-    else:
-        plant = employee.plant
-    # 🔹 Create
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
     if request.method == "POST":
         name = request.POST.get("field_name", "").strip().upper()
 
         if name:
-            MachineFieldMaster.objects.create(plant=plant, name=name, is_active=True)
+            MachineFieldMaster.objects.create(
+                plant=employee.plant, name=name, is_active=True
+            )
             messages.success(request, "Field Created Successfully")
             return redirect("machine_field_master")
 
     # 🔹 List
-    masters = MachineFieldMaster.objects.filter(plant=plant).order_by("id")
+    masters = MachineFieldMaster.objects.filter(**plant_filter).order_by("id")
 
     return render(request, "mbd_machine/add_field_master.html", {"masters": masters})
 

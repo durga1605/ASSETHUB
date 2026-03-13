@@ -606,6 +606,7 @@ class Instrument(TimeStampedModel):
         Division, on_delete=models.CASCADE, blank=True, null=True
     )
     instrument_id = models.CharField(max_length=50)
+    instrument_description = models.CharField(max_length=255, null=True, blank=True)
     name = models.CharField(max_length=200, null=True)
     calibration_date = models.DateField()
     purchase_date = models.DateField()

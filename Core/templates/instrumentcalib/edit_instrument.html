@@ -30,7 +30,10 @@
                                 <label class="form-label fw-bolder">Instrument ID</label>
                                 <input type="text" name="instrument_id" class="form-control" value="{{ instrument.instrument_id }}" readonly required>
                             </div>
-
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Instrument Description</label>
+                                <input type="text" name="instrument_description" class="form-control" value="{{ instrument.instrument_description }}" required>
+                            </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Part Number</label>
                                 <input type="text" name="part_number" class="form-control" value="{{ instrument.part_number }}" required>

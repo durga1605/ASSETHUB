@@ -16,6 +16,11 @@ document.addEventListener("DOMContentLoaded", function () {
     columns: [
       { title: "Instrument ID", field: "instrument_id" },
       { title: "Instrument Name", field: "name" },
+      {
+        title: "Instrument Description",
+        field: "instrument_description",
+        formatter: (cell) => cell.getValue() || "-",
+      },
 
       {
         title: "Last Calibration",

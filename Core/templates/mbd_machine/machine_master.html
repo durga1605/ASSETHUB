@@ -22,7 +22,7 @@
                                 <input type="text" name="machine_name" class="form-control" placeholder="Enter Machine Name" style="text-transform: uppercase;" required>
                             </div>
                             <div class="col-md-4 align-self-center">
-                                <select name="machine_unique_id" id="machine_select" class="form-select slim-machine">
+                                <select name="machine_unique_id" id="machine_select" class="slim-machine">
                                     <option value="">-- Select Equipment From SAP --</option>
                                     {% for eq in sap_equipments %}
                                     <option value="{{ eq }}">{{ eq }}</option>
@@ -37,9 +37,7 @@
                                     id="machine_manual"
                                     class="form-control"
                                     placeholder="Enter Machine ID"
-                                    style="text-transform: uppercase;"
-                                >
-
+                                    style="text-transform: uppercase;">
                             </div>
 
                             <div class="col-md-4 align-self-center">

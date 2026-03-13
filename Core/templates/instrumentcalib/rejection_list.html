@@ -33,6 +33,7 @@
                                 <tr>
                                     <th>Instrument</th>
                                     <th>Instrument Name</th>
+                                    <th>Instrument Description</th>
                                     <th>Date</th>
                                     <th>Status</th>
                                     <th>Reason</th>
@@ -46,6 +47,7 @@
                                 <tr>
                                     <td>{{ r.instrument.instrument_id }}</td>
                                     <td>{{ r.instrument.name }}</td>
+                                    <td>{{ r.instrument.instrument_description|default:"-" }}</td>
                                     <td>{{ r.date|date:"d/m/Y" }}</td>
                                     <td>
                                         <span class="badge bg-danger">

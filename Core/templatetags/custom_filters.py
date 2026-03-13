@@ -1,4 +1,5 @@
 """Custom template filters for the Core application."""
+
 from django import template
 
 register = template.Library()
@@ -8,6 +9,7 @@ register = template.Library()
 def my_upper(value):
     """Convert a string to uppercase."""
     return value.upper()
+
 
 @register.filter(name="in_list")
 def in_list(value, arg):

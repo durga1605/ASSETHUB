@@ -24,6 +24,7 @@
                             <tr>
                                 <th>Instrument ID</th>
                                 <th>Name</th>
+                                <th>Description</th>
                                 <th>Calibration Date</th>
                                 <th>Next Due</th>
                                 <th>Status</th>
@@ -40,7 +41,7 @@
                             <tr>
                                 <td class="fw-bold">{{ rec.instrument.instrument_id }}</td>
                                 <td>{{ rec.instrument.name }}</td>
-
+                                <td>{{ rec.instrument.instrument_description|default:"-" }}</td>
                                 <td>{{ rec.date|date:"d/m/Y" }}</td>
                                 <td>{{ rec.next_calibration_date|date:"d/m/Y" }}</td>
 

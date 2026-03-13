@@ -138,6 +138,7 @@ def instrument_list(request):
                     "id": inst.id,
                     "instrument_id": inst.instrument_id,
                     "name": inst.name,
+                    "instrument_description": inst.instrument_description,
                     "last_calibration_date": (
                         last_calibration_date.isoformat()
                         if last_calibration_date
@@ -215,6 +216,7 @@ def add_instrument(request):
 
         if request.method == "POST":
             inst_id = request.POST.get("instrument_id")
+            inst_des = request.POST.get("instrument_description")
             calibration_date = request.POST.get("calibration_date")
             purchase_date = request.POST.get("purchase_date")
             frequency = int(request.POST.get("frequency"))
@@ -247,6 +249,7 @@ def add_instrument(request):
                 division = Division.objects.get(code=selected_division)
             Instrument.objects.create(
                 instrument_id=inst_id.upper(),
+                instrument_description=inst_des.upper(),
                 plant=plant,
                 division=division,
                 name=request.POST.get("name", "").upper(),
@@ -326,6 +329,9 @@ def edit_instrument(request, inst_id):
 
             instrument.instrument_id = new_inst_id
             instrument.name = request.POST.get("name")
+            instrument.instrument_description = request.POST.get(
+                "instrument_description"
+            )
             instrument.part_number = request.POST.get("part_number")
             instrument.purchase_date = request.POST.get("purchase_date")
             instrument.calibration_date = request.POST.get("calibration_date")
@@ -398,17 +404,42 @@ def edit_instrument(request, inst_id):
 def calibrate_instrument(request, inst_id):
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
 
-        locations = LocationMaster.objects.filter(plant=employee.plant).order_by(
+            plant_filter = {"plant__code": selected_plant}
+            plant_code = selected_plant
+        else:
+            plant_filter = {"plant": employee.plant}
+            plant_code = employee.plant.code
+
+        # ---------- Division Logic ----------
+        if plant_code == "123":
+
+            if user_role == "2":
+                selected_division = request.session.get("selected_division")
+            else:
+                selected_division = employee.division.code
+
+        else:
+            selected_division = None
+
+        instrument_filter = plant_filter.copy()
+
+        if plant_code == "123" and selected_division:
+            instrument_filter["division__code"] = selected_division
+        locations = LocationMaster.objects.filter(**instrument_filter).order_by(
             "location_name"
         )
         instrument = get_object_or_404(Instrument, id=inst_id)
-        username = UserNameMaster.objects.filter(plant=employee.plant).order_by(
+        username = UserNameMaster.objects.filter(**instrument_filter).order_by(
             "username"
         )
-        master = InstrumentMaster.objects.filter(plant=employee.plant).order_by(
+        master = InstrumentMaster.objects.filter(**instrument_filter).order_by(
             "instrument_id"
         )
 
@@ -440,7 +471,14 @@ def calibrate_instrument(request, inst_id):
                 return redirect("calibrate_instrument", inst_id=instrument.id)
 
             master_details = request.POST.getlist("master_details[]")
+            plant = Plant.objects.get(code=plant_code)
 
+            division = None
+            if plant_code == "123":
+                if not selected_division:
+                    messages.error(request, "Please select a division.")
+                    return redirect("select_plant")
+                division = Division.objects.get(code=selected_division)
             for mid in master_details:
                 try:
                     master_obj = InstrumentMaster.objects.get(instrument_id=mid)
@@ -458,7 +496,8 @@ def calibrate_instrument(request, inst_id):
             # ✅ CREATE CALIBRATION RECORD
             calibration = CalibrationRecord.objects.create(
                 instrument=instrument,
-                plant=employee.plant,
+                plant=plant,
+                division=division,
                 calibrated_by=request.POST.get("calibrated_by", "").upper(),
                 calibration_location=request.POST.get("location", "").upper(),
                 status=status,

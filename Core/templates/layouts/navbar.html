@@ -23,13 +23,40 @@
                     <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
                     <h4 class="text-section">Components</h4>
                 </li>
-                {% if not user_role|in_list:"4a" %}
-                {% if "ASSET" in allowed_menus %}
+                <!-- {% if "ASSET" in allowed_menus %}
                 <li class="nav-item">
                     <a href="{% url 'asset_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'asset_list' %}active{% endif %}">
                         <img src="{% static 'assets/img/nav/robotic-arm.png' %}" class="mr-3 nav-icon" style="width: 28px;" alt="">
                         <p class="sub-item fw-bolder">Asset</p>
                     </a>
+                </li>
+                {% endif %} -->
+                {% if "MBD" in allowed_menus %}
+                <li class="nav-item">
+                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#mbdMenu" aria-expanded="false" aria-controls="mbdMenu">
+                        <img src="{% static 'assets/img/nav/factory-machine.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
+                        <p class="fw-bolder">Asset</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="mbdMenu">
+                        <ul class="nav nav-collapse">
+                            <li>
+                                <a href="{% url 'create_machine_master' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'create_machine_master' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Create Master</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'machine_master_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'machine_master_list' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Machine List</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'machine_pdf_operator' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'machine_pdf_operator' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Scan Machine</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </li>
                 {% endif %}
                 {% if "CHECKLIST" in allowed_menus %}
@@ -186,7 +213,6 @@
                     </div>
                 </li>
                 {% endif %}
-                {% endif %}
                 <!-- <li class="nav-item">
                     <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#toolmanagementMenu" aria-expanded="false" aria-controls="toolmanagementMenu">
                         <img src="{% static 'assets/img/nav/account-maintenance.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
@@ -318,34 +344,6 @@
                         <img src="{% static 'assets/img/nav/email.png' %}" class="mr-3 nav-icon" style="width: 28px;" alt="">
                         <p class="sub-item fw-bolder">Add Email</p>
                     </a>
-                </li>
-                {% endif %}
-                {% if "MBD" in allowed_menus %}
-                <li class="nav-item">
-                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#mbdMenu" aria-expanded="false" aria-controls="mbdMenu">
-                        <img src="{% static 'assets/img/nav/factory-machine.png' %}" class="mr-3 nav-icon" style="width: 30px;" alt="">
-                        <p class="fw-bolder">MBD</p>
-                        <span class="caret"></span>
-                    </a>
-                    <div class="collapse" id="mbdMenu">
-                        <ul class="nav nav-collapse">
-                            <li>
-                                <a href="{% url 'create_machine_master' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'create_machine_master' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">Create Master</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{% url 'machine_master_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'machine_master_list' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">Machine List</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{% url 'machine_pdf_operator' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'machine_pdf_operator' %}active{% endif %}">
-                                    <span class="sub-item fw-bolder">Scan Machine</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
                 </li>
                 {% endif %}
                 <!-- <li class="nav-item">

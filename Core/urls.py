@@ -345,7 +345,7 @@ urlpatterns = [
         name="submission_files",
     ),
     path("create/", mbd_machine.create_machine_master, name="create_machine_master"),
-    path("qr/<uuid:pk>/", mbd_machine.qr_view, name="qr_view"),
+    path("qr/<uuid:pk>/", mbd_machine.machine_qr_view, name="machine_qr_view"),
     path(
         "machine/view/<uuid:pk>/", mbd_machine.machine_web_view, name="machine_web_view"
     ),

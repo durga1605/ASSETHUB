@@ -70,6 +70,7 @@
                             <tr>
                                 <th>Instrument</th>
                                 <th>Instrument Name</th>
+                                <th>Instrument Description</th>
                                 <th>Part No</th>
                                 <th>Location</th>
                                 <th>Last Calibration</th>
@@ -84,6 +85,7 @@
                             <tr>
                                 <td>{{ r.instrument.instrument_id }}</td>
                                 <td>{{ r.instrument.name }}</td>
+                                <td>{{ r.instrument.instrument_description|default:"-" }}</td>
                                 <td> {% if r.instrument.part_number %}
                                     {{ r.instrument.part_number }}
                                     {% else %}

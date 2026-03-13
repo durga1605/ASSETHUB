@@ -267,7 +267,7 @@ class AssetDetailAdmin(admin.ModelAdmin):
 
 
 class MachineFieldMasterAdmin(admin.ModelAdmin):
-    list_display = ("name",)
+    list_display = ("name", "plant")
 
 
 class GaugeMasterAdmin(admin.ModelAdmin):
@@ -288,7 +288,7 @@ class LocationMasterAdmin(admin.ModelAdmin):
 
 
 class UserNameMasterAdmin(admin.ModelAdmin):
-    list_display = ("username","plant" ,"division", "created_at", "updated_at")
+    list_display = ("username", "plant", "division", "created_at", "updated_at")
     list_filter = ("plant", "username")
 
 
