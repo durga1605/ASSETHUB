@@ -314,6 +314,15 @@ urlpatterns = [
         instcalib.calibration_master_report,
         name="calibration_master_report",
     ),
+    path(
+        "instrument-request/", instcalib.instrument_request, name="instrument_request"
+    ),
+    path("issue-instrument/", instcalib.issue_instrument, name="issue_instrument"),
+    path("process-issue/", instcalib.process_issue, name="process_issue"),
+    path("get-instruments/", instcalib.get_instruments, name="get_instruments"),
+    path(
+        "issue-detail/<uuid:request_id>/", instcalib.issue_detail, name="issue_detail"
+    ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),
     path("editpart/<uuid:part_id>/", fmea.edit_part, name="fmea_edit_part"),

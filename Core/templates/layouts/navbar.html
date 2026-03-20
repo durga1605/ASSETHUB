@@ -162,6 +162,16 @@
                                     <span class="sub-item fw-bolder">STO List</span>
                                 </a>
                             </li>
+                            <li>
+                                <a href="{% url 'instrument_request' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'sto_list' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Instruemnt Request</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'issue_instrument' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'sto_list' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Issue Instrument</span>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </li>
@@ -386,6 +396,7 @@
             </ul>
         </div>
     </div>
+
 </div>
 {% endif %}
 

@@ -1,0 +1,178 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
+
+<style>
+    .card {
+        border-radius: 12px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    }
+
+    .form-label {
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .desc-box {
+        font-size: 0.8rem;
+        color: #6b7280;
+        margin-top: 4px;
+    }
+
+    .badge-status {
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+    }
+
+    .requested {
+        background: #facc15;
+        color: #000;
+    }
+
+    .issued {
+        background: #3b82f6;
+        color: #fff;
+    }
+
+    .returned {
+        background: #22c55e;
+        color: #fff;
+    }
+</style>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5 mb-4">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Instrument Request</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="row g-3">
+                            <!-- Instrument -->
+                            <div class="col-md-4">
+                                <label class="form-label">Instrument</label>
+                                <select name="instrument" class="form-control" required>
+                                    <option value="">Select Instrument</option>
+                                    {% for inst in instruments %}
+                                    <option value="{{ inst.id }}">
+                                        {{ inst.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <div id="desc" class="desc-box"></div>
+                            </div>
+
+                            <!-- Date -->
+                            <div class="col-md-2">
+                                <label class="form-label">Date</label>
+                                <input type="date" class="form-control" value="{{ now|date:'Y-m-d' }}" readonly>
+                            </div>
+
+                            <!-- Requested By -->
+                            <div class="col-md-3">
+                                <label class="form-label">Requested By</label>
+                                <input type="text" class="form-control" value="{{ request.user.first_name }}" readonly>
+                            </div>
+
+                            <!-- Location -->
+                            <div class="col-md-3">
+                                <label class="form-label">Location</label>
+                                <input type="text" name="location" class="form-control" placeholder="Enter Location" required>
+                            </div>
+
+                            <!-- Machine -->
+                            <div class="col-md-4">
+                                <label class="form-label">Machine Name</label>
+                                <input type="text" name="machine_name" class="form-control" placeholder="Enter Machine Name" required>
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2 mt-4">
+                            <button type="submit" class="btn">Submit</button>
+                            <button type="reset" class="btn btn-danger">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Requested Instruments</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="requestTable" class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Instrument Name</th>
+                                    <!-- <th>Description</th> -->
+                                    <th>User</th>
+                                    <th>Location</th>
+                                    <th>Machine</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in requests %}
+                                <tr>
+                                    <td>{{ r.request_date }}</td>
+                                    <td>{{ r.instrument.name }}</td>
+                                    <!-- <td>{{ r.instrument.instrument_description }}</td> -->
+                                    <td>{{ r.requested_by }}</td>
+                                    <td>{{ r.location }}</td>
+                                    <td>{{ r.machine_name }}</td>
+                                    <td>
+                                        {% if r.status == "REQUESTED" %}
+                                        <span class="badge badge-status requested">Requested</span>
+                                        {% elif r.status == "ISSUED" %}
+                                        <span class="badge badge-status issued">Issued</span>
+                                        {% elif r.status == "RETURNED" %}
+                                        <span class="badge badge-status returned">Returned</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
+<script>
+    $(document).ready(function () {
+        $('#requestTable').DataTable({
+            pageLength: 10,
+            ordering: true,
+        });
+
+        // ✅ Set today's date (reliable)
+        let today = new Date().toISOString().split('T')[ 0 ];
+        $('#todayDate').val(today);
+
+        // ✅ Safe event binding
+        let instrumentSelect = document.getElementById("instrumentSelect");
+        if (instrumentSelect) {
+            instrumentSelect.addEventListener("change", function () {
+                let desc = this.options[ this.selectedIndex ].getAttribute("data-desc");
+                document.getElementById("desc").innerText = desc || "";
+            });
+        }
+    });
+</script>
+
+{% endblock %}

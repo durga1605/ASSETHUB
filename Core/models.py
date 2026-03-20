@@ -40,7 +40,7 @@ class AssetLogs(models.Model):
         User, on_delete=models.DO_NOTHING, editable=False, null=True
     )
     path = models.URLField(null=True)
-    level = models.CharField(max_length=2, editable=False)
+    level = models.CharField(max_length=20, editable=False)
     message = models.TextField(editable=False)
 
     class Meta:
@@ -825,6 +825,57 @@ class InstrumentMaster(TimeStampedModel):
 
     def __str__(self):
         return self.instrument_id
+
+
+class InstrumentRequest(TimeStampedModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, blank=True, null=True
+    )
+    request_date = models.DateField(auto_now_add=True)
+
+    requested_by = models.CharField(max_length=150)
+    location = models.CharField(max_length=200)
+    machine_name = models.CharField(max_length=200)
+
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ("REQUESTED", "Requested"),
+            ("ISSUED", "Issued"),
+            ("RETURNED", "Returned"),
+        ],
+        default="REQUESTED",
+    )
+
+    def __str__(self):
+        return f"{self.instrument.instrument_id} - {self.requested_by}"
+
+
+class InstrumentIssue(TimeStampedModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    request = models.ForeignKey(InstrumentRequest, on_delete=models.CASCADE)
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, blank=True, null=True
+    )
+    issued_by = models.CharField(max_length=150)
+    issue_date = models.DateField(auto_now_add=True)
+
+    # snapshot fields (optional but recommended)
+    instrument_description = models.TextField(blank=True, null=True)
+    calibration_due_date = models.DateField(blank=True, null=True)
+    last_calibration_date = models.DateField(blank=True, null=True)
+    certificate = models.CharField(max_length=200, blank=True, null=True)
+    part_no = models.CharField(max_length=100, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.instrument.instrument_id} issued to {self.request.requested_by}"
 
 
 class FMEAPart(models.Model):

@@ -1,0 +1,98 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
+<link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Issue Instrument</h5>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" action="{% url 'process_issue' %}">
+                        {% csrf_token %}
+
+                        <input type="hidden" name="request_id" value="{{ req.id }}">
+
+                        <!-- Row 1 -->
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label"><b>Instrument Name</b></label>
+                                <input type="text" class="form-control" value="{{ req.instrument.name }}" readonly>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label"><b>Requested By</b></label>
+                                <input type="text" class="form-control" value="{{ req.requested_by }}" readonly>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label"><b>Select Instrument ID</b></label>
+                                <select name="instrument_id" id="instrumentSelect" class="form-control" required>
+                                    <option value="">Select</option>
+                                    {% for i in instruments %}
+                                    <option value="{{ i.id }}" data-desc="{{ i.instrument_description }}" data-due="{{ i.next_calibration_date|date:'Y-m-d' }}" data-part="{{ i.part_number }}">
+                                        {{ i.instrument_id }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label"><b>Part No</b></label>
+                                <input type="text" id="part" class="form-control" readonly>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label"><b>Description</b></label>
+                                <input type="text" id="desc" class="form-control" readonly>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label"><b>Calibration Due</b></label>
+                                <input type="text" id="due" class="form-control" readonly>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label"><b>Issue Date</b></label>
+                                <input type="text" class="form-control" value="{% now 'Y-m-d' %}" readonly>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label"><b>Issued By</b></label>
+                                <input type="text" class="form-control" value="{{ request.user }}" readonly>
+                            </div>
+                        </div>
+                        <!-- Submit -->
+                        <div class="text-center mt-3">
+                            <button type="submit" class="btn btn-success px-4">Confirm Issue</button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/js/plugin/slimselect/slimselectt.js' %}"></script>
+
+<script>
+    new SlimSelect({
+        select: '#instrumentSelect'
+    });
+
+    document.getElementById("instrumentSelect").addEventListener("change", function () {
+        let opt = this.options[ this.selectedIndex ];
+
+        document.getElementById("desc").value = opt.getAttribute("data-desc") || "";
+        document.getElementById("due").value = opt.getAttribute("data-due") || "";
+        document.getElementById("part").value = opt.getAttribute("data-part") || "";
+    });
+</script>
+
+{% endblock %}
