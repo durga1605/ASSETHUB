@@ -623,6 +623,8 @@ class Instrument(TimeStampedModel):
         choices=[("days", "Days"), ("months", "Months"), ("years", "Years")],
         default="months",
     )
+    is_issued = models.BooleanField(default=False)
+    current_location = models.CharField(max_length=200, null=True, blank=True)
 
     def next_calibration_date(self):
         """
@@ -873,6 +875,8 @@ class InstrumentIssue(TimeStampedModel):
     last_calibration_date = models.DateField(blank=True, null=True)
     certificate = models.CharField(max_length=200, blank=True, null=True)
     part_no = models.CharField(max_length=100, blank=True, null=True)
+    return_date = models.DateTimeField(null=True, blank=True)
+    returned_by = models.CharField(max_length=150, null=True, blank=True)
 
     def __str__(self):
         return f"{self.instrument.instrument_id} issued to {self.request.requested_by}"

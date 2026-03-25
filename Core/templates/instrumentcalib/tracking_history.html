@@ -1,0 +1,60 @@
+{% extends 'layout.html' %}
+{% block body %}
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header Background text-white">
+            <h5>Instrument History</h5>
+        </div>
+
+        <div class="card-body">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Instrument</th>
+                        <th>Requested By</th>
+                        <th>Requested Date</th>
+                        <th>Issued By</th>
+                        <th>Issued Date</th>
+                        <th>Location</th>
+                        <th>Machine</th>
+                        <th>Return Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for h in history %}
+                    <tr>
+                        <td>{{ h.instrument.instrument_id }}</td>
+                        <td>{{ h.request.requested_by }}</td>
+                        <td>{{ h.request.request_date }}</td>
+                        <td>{{ h.issued_by }}</td>
+                        <td>{{ h.issue_date }}</td>
+                        <td>{{ h.request.location }}</td>
+                        <td>{{ h.request.machine_name }}</td>
+                        <td>
+                            {% if h.return_date %}
+                            {{ h.return_date }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if h.return_date %}
+                            <span class="badge bg-success">Returned</span>
+                            {% else %}
+                            <span class="badge bg-danger">In Use</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -33,8 +33,42 @@
                                     <td>{{ r.location }}</td>
                                     <td>{{ r.machine_name }}</td>
                                     <td>
-                                        <a href="{% url 'issue_detail' r.id %}" class="btn btn-primary">
+                                        {% if r.status == "REQUESTED" %}
+
+                                        <!-- ISSUE -->
+                                        <a href="{% url 'issue_detail' r.id %}" class="btn btn-primary btn-sm">
                                             Issue
+                                        </a>
+
+                                        <!-- RECEIVE DISABLED -->
+                                        <button class="btn btn-secondary btn-sm" disabled>
+                                            Receive
+                                        </button>
+
+                                        {% elif r.status == "ISSUED" %}
+
+                                        <!-- ALREADY ISSUED -->
+                                        <button class="btn btn-warning btn-sm" disabled>
+                                            Issued
+                                        </button>
+
+                                        <!-- RECEIVE DISABLED (WAIT FOR RETURN) -->
+                                        <button class="btn btn-secondary btn-sm" disabled>
+                                            Waiting Return
+                                        </button>
+
+                                        {% elif r.status == "RETURNED" %}
+
+                                        <!-- RECEIVE ENABLED -->
+                                        <a href="{% url 'receive_instrument' r.id %}" class="btn btn-success btn-sm">
+                                            Receive
+                                        </a>
+
+                                        {% endif %}
+
+                                        <!-- HISTORY -->
+                                        <a href="{% url 'instrument_history' r.instrument.id %}" class="btn btn-dark btn-sm">
+                                            History
                                         </a>
                                     </td>
                                 </tr>
@@ -43,7 +77,7 @@
                         </table>
 
                     </div>
-                   
+
                 </div>
             </div>
         </div>

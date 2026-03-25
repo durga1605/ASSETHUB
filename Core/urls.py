@@ -323,6 +323,21 @@ urlpatterns = [
     path(
         "issue-detail/<uuid:request_id>/", instcalib.issue_detail, name="issue_detail"
     ),
+    path(
+        "receive-instrument/<uuid:request_id>/",
+        instcalib.receive_instrument,
+        name="receive_instrument",
+    ),
+    path(
+        "instrument-history/<uuid:instrument_id>/",
+        instcalib.instrument_history,
+        name="instrument_history",
+    ),
+    path(
+        "return-instrument/<uuid:request_id>/",
+        instcalib.return_instrument,
+        name="return_instrument",
+    ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),
     path("editpart/<uuid:part_id>/", fmea.edit_part, name="fmea_edit_part"),

@@ -137,6 +137,16 @@
                                         <span class="badge badge-status returned">Returned</span>
                                         {% endif %}
                                     </td>
+                                    <td>
+                                        {% if r.status == "ISSUED" %}
+                                        <a href="{% url 'return_instrument' r.id %}" class="btn btn-danger btn-sm">
+                                            Return
+                                        </a>
+                                        {% endif %}
+                                        <a href="{% url 'instrument_history' r.instrument.id %}" class="btn btn-dark btn-sm">
+                                            History
+                                        </a>
+                                    </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>

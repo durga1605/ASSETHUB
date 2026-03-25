@@ -2071,9 +2071,11 @@ def issue_instrument(request):
         if plant_code == "123" and selected_division:
             instrument_filter["division__code"] = selected_division
         # 🔹 Only show REQUESTED items
-        requests = InstrumentRequest.objects.filter(
-            **instrument_filter, status="REQUESTED"
-        ).select_related("instrument")
+        requests = (
+            InstrumentRequest.objects.filter(**instrument_filter)
+            .select_related("instrument")
+            .order_by("-created_at")
+        )
 
         return render(
             request,
@@ -2140,7 +2142,9 @@ def process_issue(request):
                 certificate=last_record.certificate if last_record else None,
                 part_no=instrument.part_number,
             )
-
+            instrument.is_issued = True
+            instrument.current_location = req.location
+            instrument.save()
             req.status = "ISSUED"
             req.save()
 
@@ -2163,7 +2167,7 @@ def process_issue(request):
 def get_instruments(request):
     name = request.GET.get("name")
 
-    instruments = Instrument.objects.filter(name=name)
+    instruments = Instrument.objects.filter(name=name, is_issued=False)
 
     data = []
     for i in instruments:
@@ -2245,3 +2249,64 @@ def issue_detail(request, request_id):
     else:
         AssetLogs.log(request, "2", "Unauthorized access to add_username")
         return redirect("signin")
+
+
+@login_required(login_url="signin")
+def receive_instrument(request, request_id):
+
+    issue = InstrumentIssue.objects.filter(request_id=request_id).first()
+
+    if not issue:
+        messages.error(request, "No issue record found!")
+        return redirect("issue_instrument")
+
+    if issue.return_date:
+        messages.warning(request, "Already received")
+        return redirect("issue_instrument")
+
+    instrument = issue.instrument
+
+    # mark return completion
+    issue.return_date = timezone.now()
+    issue.returned_by = request.user.first_name
+    issue.save()
+
+    # unlock instrument
+    instrument.is_issued = False
+    instrument.current_location = "STORE"
+    instrument.save()
+
+    messages.success(request, "Instrument received back to store!")
+    return redirect("issue_instrument")
+
+
+@login_required(login_url="signin")
+def instrument_history(request, instrument_id):
+
+    history = (
+        InstrumentIssue.objects.filter(instrument_id=instrument_id)
+        .select_related("request")
+        .order_by("-issue_date")
+    )
+
+    return render(
+        request,
+        "instrumentcalib/tracking_history.html",
+        {"history": history},
+    )
+
+
+@login_required(login_url="signin")
+def return_instrument(request, request_id):
+
+    req = InstrumentRequest.objects.get(id=request_id)
+
+    if req.status != "ISSUED":
+        messages.error(request, "Invalid return action")
+        return redirect("instrument_request")
+
+    req.status = "RETURNED"
+    req.save()
+
+    messages.success(request, "Instrument returned by user. Waiting for store receive.")
+    return redirect("instrument_request")
