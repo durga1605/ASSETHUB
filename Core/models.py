@@ -877,6 +877,14 @@ class InstrumentIssue(TimeStampedModel):
     part_no = models.CharField(max_length=100, blank=True, null=True)
     return_date = models.DateTimeField(null=True, blank=True)
     returned_by = models.CharField(max_length=150, null=True, blank=True)
+    received_date = models.DateTimeField(null=True, blank=True)
+    received_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="received_instruments",
+    )
 
     def __str__(self):
         return f"{self.instrument.instrument_id} issued to {self.request.requested_by}"

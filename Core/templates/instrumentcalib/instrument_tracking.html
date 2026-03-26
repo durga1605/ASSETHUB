@@ -1,0 +1,194 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block body %}
+<link href="{% static 'assets/plugins/font-awesome/all.min.css' %}" rel="stylesheet">
+<link rel="icon" href="{% static 'assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+<script src="{% static 'assets/js/plugin/webfont/webfont.min.js' %}"></script>
+<link rel="stylesheet" href="{% static 'internal/css/service_request.css/service.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-11">
+            <div class="card mt-5 pb-5 shadow">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
+                    <h5 class="mb-0">Instrument Tracking</h5>
+                </div>
+                <div class="row px-4">
+                    <!-- Left Panel: Issue List -->
+                    <div class="col-md-4 pt-4 scroll-list">
+                        <div class="left-panel">
+                            <div class="left-panel-header">
+                                <h5 class="title mb-3">Instrument - Requested By</h5>
+                                <form method="get" class="mb-3">
+                                    <input type="text" name="search" class="form-control" placeholder="Search by Instrument ID or User" value="{{ request.GET.search|default:'' }}">
+                                </form>
+                            </div>
+                            <!-- Scrollable list container -->
+                            <div style="max-height: 500px; overflow-y: auto;">
+                                {% for issue in issues %}
+                                <div>
+                                    <a class="list-group-item p-2" href="{% url 'instrument_tracking' %}?selected={{ issue.id }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                        <i class="fa fa-tools me-2"></i>
+                                        {{ issue.instrument.instrument_id }} - {{ issue.request.requested_by }}
+                                        <br>
+                                        <small class="text-muted">
+                                            {% if issue.return_date %}
+                                            <span class="text-warning">Returned</span>
+                                            {% elif issue.received_date %}
+                                            <span class="text-success">Completed</span>
+                                            {% else %}
+                                            <span class="text-danger">In Use</span>
+                                            {% endif %}
+                                        </small>
+                                    </a>
+                                </div>
+                                {% empty %}
+                                <p class="text-light">No instrument issues found.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Panel: Issue Detail -->
+                    <div class="col-md-8 pt-4">
+                        {% if selected_issue %}
+                        <div class="right-panel-header">
+                            <h5 class="mb-0">{{ selected_issue.instrument.instrument_id }}</h5>
+                        </div>
+                        <div class="right-panel-body">
+                            <div class="row">
+                                <div class="col-md-3 text-center">
+                                    <i class="fas fa-tools fa-4x text-primary mb-2"></i>
+                                </div>
+                                <div class="col-md-9">
+                                    <p><strong>Instrument ID:</strong> {{ selected_issue.instrument.instrument_id }}</p>
+                                    <p><strong>Instrument Name:</strong> {{ selected_issue.instrument.name }}</p>
+                                    <p><strong>Requested By:</strong> {{ selected_issue.request.requested_by }}</p>
+                                    <p><strong>Requested Date:</strong> {{ selected_issue.request.request_date }}</p>
+                                    <p><strong>Issued By:</strong> {{ selected_issue.issued_by }}</p>
+                                    <p><strong>Issued Date:</strong> {{ selected_issue.issue_date }}</p>
+                                    <p><strong>Location:</strong> {{ selected_issue.request.location }}</p>
+                                    <p><strong>Machine Name:</strong> {{ selected_issue.request.machine_name }}</p>
+                                    <p><strong>Return Date:</strong> {{ selected_issue.return_date|default:" --" }}</p>
+                                    <p><strong>Returned By:</strong> {{ selected_issue.returned_by|default:" --" }}</p>
+                                    <p><strong>Received Date:</strong> {{ selected_issue.received_date|default:" --" }}</p>
+                                    <p><strong>Received By:</strong> {{ selected_issue.received_by|default:" --" }}</p>
+
+                                    <p><strong>Status:</strong>
+                                        {% if selected_issue.received_date %}
+                                        <span class="badge bg-success">Completed</span>
+                                        {% elif selected_issue.return_date %}
+                                        <span class="badge bg-warning">Returned</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">In Use</span>
+                                        {% endif %}
+                                    </p>
+
+                                    <!-- Additional Details -->
+                                    <p><strong>Instrument Description:</strong> {{ selected_issue.instrument_description|default:"N/A" }}</p>
+                                    <p><strong>Part Number:</strong> {{ selected_issue.part_no|default:"N/A" }}</p>
+                                    <p><strong>Calibration Due Date:</strong> {{ selected_issue.calibration_due_date|default:"N/A" }}</p>
+                                    <p><strong>Last Calibration Date:</strong> {{ selected_issue.last_calibration_date|default:"N/A" }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Timeline -->
+                        <div class="card mt-4 shadow-sm">
+                            <div class="card-body timelinebody">
+                                <h5 class="text-black fw-bolder">Instrument Issue Timeline</h5>
+                                <div class="timeline-wrapper d-flex justify-content-between align-items-center position-relative">
+
+                                    <!-- Requested -->
+                                    <div class="timeline-step text-center">
+                                        <div class="timeline-icon bg-warning shadow" data-bs-toggle="tooltip" data-bs-placement="top" title="Requested at: {{ selected_issue.request.request_date }}">
+                                            <i class="fas fa-calendar-plus"></i>
+                                        </div>
+                                        <div class="timeline-label">Requested</div>
+                                        <div class="timeline-time small text-muted">
+                                            {{ selected_issue.request.request_date }}
+                                        </div>
+                                    </div>
+
+                                    <div class="timeline-line"></div>
+
+                                    <!-- Issued -->
+                                    <div class="timeline-step text-center">
+                                        <div class="timeline-icon shadow
+                                            {% if selected_issue.issue_date %}
+                                                bg-info
+                                            {% else %}
+                                                bg-soft-gray
+                                            {% endif %}" data-bs-toggle="tooltip" data-bs-placement="top" title="{% if selected_issue.issue_date %}Issued at: {{ selected_issue.issue_date }}{% else %}Not yet issued{% endif %}">
+                                            <i class="fas fa-hand-holding"></i>
+                                        </div>
+                                        <div class="timeline-label">Issued</div>
+                                        <div class="timeline-time small text-muted">
+                                            {% if selected_issue.issue_date %}
+                                            {{ selected_issue.issue_date }}
+                                            {% else %}
+                                            Not yet issued
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="timeline-line"></div>
+
+                                    <!-- Returned -->
+                                    <div class="timeline-step text-center">
+                                        <div class="timeline-icon shadow
+                                            {% if selected_issue.return_date %}
+                                                bg-warning
+                                            {% else %}
+                                                bg-soft-gray
+                                            {% endif %}" data-bs-toggle="tooltip" data-bs-placement="top" title="{% if selected_issue.return_date %}Returned at: {{ selected_issue.return_date }}{% else %}Not yet returned{% endif %}">
+                                            <i class="fas fa-undo"></i>
+                                        </div>
+                                        <div class="timeline-label">Returned</div>
+                                        <div class="timeline-time small text-muted">
+                                            {% if selected_issue.return_date %}
+                                            {{ selected_issue.return_date }}
+                                            {% else %}
+                                            Not yet returned
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="timeline-line"></div>
+
+                                    <!-- Completed/Received -->
+                                    <div class="timeline-step text-center">
+                                        <div class="timeline-icon shadow
+                                            {% if selected_issue.received_date %}
+                                                bg-success
+                                            {% else %}
+                                                bg-soft-gray
+                                            {% endif %}" data-bs-toggle="tooltip" data-bs-placement="top" title="{% if selected_issue.received_date %}Received at: {{ selected_issue.received_date }}{% else %}Not yet received{% endif %}">
+                                            <i class="fas fa-check-circle"></i>
+                                        </div>
+                                        <div class="timeline-label">Completed</div>
+                                        <div class="timeline-time small text-muted">
+                                            {% if selected_issue.received_date %}
+                                            {{ selected_issue.received_date }}
+                                            {% else %}
+                                            Not yet received
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="right-panel-header">
+                            <h5>Select an instrument issue to view details</h5>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+{% endblock body %}

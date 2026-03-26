@@ -52,7 +52,7 @@
                                             Issued
                                         </button>
 
-                                        <!-- RECEIVE DISABLED (WAIT FOR RETURN) -->
+                                        <!-- WAITING RETURN -->
                                         <button class="btn btn-secondary btn-sm" disabled>
                                             Waiting Return
                                         </button>
@@ -64,10 +64,17 @@
                                             Receive
                                         </a>
 
+                                        {% elif r.status == "COMPLETED" %}
+
+                                        <!-- AFTER RECEIVED -->
+                                        <button class="btn btn-success btn-sm" disabled>
+                                            Received
+                                        </button>
+
                                         {% endif %}
 
                                         <!-- HISTORY -->
-                                        <a href="{% url 'instrument_history' r.instrument.id %}" class="btn btn-dark btn-sm">
+                                        <a href="{% url 'instrument_history' r.instrument.id %}" class="btn btn-sm">
                                             History
                                         </a>
                                     </td>
@@ -75,9 +82,7 @@
                                 {% endfor %}
                             </tbody>
                         </table>
-
                     </div>
-
                 </div>
             </div>
         </div>
@@ -126,7 +131,7 @@
         });
 
         $('#instrumentDropdown').change(function () {
-            let opt = this.options[ this.selectedIndex ];
+            let opt = this.options[this.selectedIndex];
 
             $('#desc').text(opt.getAttribute("data-desc"));
             $('#due').text(opt.getAttribute("data-due"));

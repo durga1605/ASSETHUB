@@ -38,6 +38,7 @@ from .models import (
     PlantMailConfig,
     MachineServiceHistory,
     InstrumentRequest,
+    InstrumentIssue,
 )
 
 
@@ -314,6 +315,21 @@ class InstrumentRequestAdmin(admin.ModelAdmin):
     list_filter = ("status", "instrument", "plant", "division", "request_date")
 
 
+class InstrumentIssueAdmin(admin.ModelAdmin):
+    list_display = (
+        "instrument",
+        "request",
+        "plant",
+        "division",
+        "issued_by",
+        "issue_date",
+        "instrument_description",
+        "return_date",
+        "returned_by",
+    )
+    list_filter = ("plant", "division", "instrument", "return_date")
+
+
 class MenumasterAdmin(admin.ModelAdmin):
     list_display = ("code", "name")
 
@@ -381,3 +397,4 @@ admin.site.register(PlantMenuPermission, PlantMenuPermissionAdmin)
 admin.site.register(PlantMailConfig, PlantMailConfigAdmin)
 admin.site.register(MachineServiceHistory, MachineServiceHistoryAdmin)
 admin.site.register(InstrumentRequest, InstrumentRequestAdmin)
+admin.site.register(InstrumentIssue, InstrumentIssueAdmin)

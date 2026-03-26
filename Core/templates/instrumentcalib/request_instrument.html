@@ -117,6 +117,7 @@
                                     <th>Location</th>
                                     <th>Machine</th>
                                     <th>Status</th>
+                                    <th>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -131,10 +132,16 @@
                                     <td>
                                         {% if r.status == "REQUESTED" %}
                                         <span class="badge badge-status requested">Requested</span>
+
                                         {% elif r.status == "ISSUED" %}
                                         <span class="badge badge-status issued">Issued</span>
+
                                         {% elif r.status == "RETURNED" %}
                                         <span class="badge badge-status returned">Returned</span>
+
+                                        {% elif r.status == "COMPLETED" %}
+                                        <span class="badge badge-status returned">Received by them</span>
+
                                         {% endif %}
                                     </td>
                                     <td>
@@ -143,7 +150,7 @@
                                             Return
                                         </a>
                                         {% endif %}
-                                        <a href="{% url 'instrument_history' r.instrument.id %}" class="btn btn-dark btn-sm">
+                                        <a href="{% url 'instrument_history' r.instrument.id %}" class="btn  btn-sm">
                                             History
                                         </a>
                                     </td>
@@ -171,14 +178,14 @@
         });
 
         // ✅ Set today's date (reliable)
-        let today = new Date().toISOString().split('T')[ 0 ];
+        let today = new Date().toISOString().split('T')[0];
         $('#todayDate').val(today);
 
         // ✅ Safe event binding
         let instrumentSelect = document.getElementById("instrumentSelect");
         if (instrumentSelect) {
             instrumentSelect.addEventListener("change", function () {
-                let desc = this.options[ this.selectedIndex ].getAttribute("data-desc");
+                let desc = this.options[this.selectedIndex].getAttribute("data-desc");
                 document.getElementById("desc").innerText = desc || "";
             });
         }

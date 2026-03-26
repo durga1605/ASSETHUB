@@ -29,6 +29,15 @@ from .views import (
     plant_email,
 )
 
+from .views.Instrument import (
+    gauge,
+    location,
+    records,
+    username,
+    instrument_master,
+    instrument,
+)
+
 
 API_URLPATTERNS = [
     path(
@@ -230,11 +239,11 @@ urlpatterns = [
         powerconsumption.download_power_report,
         name="download_power_report",
     ),
-    path("instruments/", instcalib.instrument_list, name="instrument_list"),
-    path("instruments/add/", instcalib.add_instrument, name="add_instrument"),
+    path("instruments/", records.instrument_list, name="instrument_list"),
+    path("instruments/add/", instrument.add_instrument, name="add_instrument"),
     path(
         "instrument/<uuid:inst_id>/edit/",
-        instcalib.edit_instrument,
+        instrument.edit_instrument,
         name="edit_instrument",
     ),
     # path(
@@ -252,10 +261,10 @@ urlpatterns = [
         instcalib.instrument_history,
         name="instrument_history",
     ),
-    path("rejections/", instcalib.rejection_list, name="rejection_list"),
+    path("rejections/", records.rejection_list, name="rejection_list"),
     path(
         "check-instrument-id/",
-        instcalib.check_instrument_id,
+        instrument.check_instrument_id,
         name="check_instrument_id",
     ),
     path(
@@ -263,16 +272,16 @@ urlpatterns = [
         instcalib.calibration_dashboard,
         name="calibration_dashboard",
     ),
-    path("calibrated-parts/", instcalib.calibrated_parts, name="calibrated_parts"),
+    path("calibrated-parts/", records.calibrated_parts, name="calibrated_parts"),
     path(
         "calibrated-parts/approve/<uuid:record_id>/",
         instcalib.approve_calibration,
         name="approve_calibration",
     ),
-    path("sto-list/", instcalib.sto_list, name="sto_list"),
+    path("sto-list/", records.sto_list, name="sto_list"),
     path(
         "instrument/service/",
-        instcalib.service_instrument_list,
+        records.service_instrument_list,
         name="service_instrument_list",
     ),
     path(
@@ -280,33 +289,37 @@ urlpatterns = [
         instcalib.instrument_calibration_history,
         name="instrument_calibration_history",
     ),
-    path("masters/location/add/", instcalib.add_location, name="add_location"),
-    path("location/edit/<uuid:pk>/", instcalib.edit_location, name="edit_location"),
+    path("masters/location/add/", location.add_location, name="add_location"),
+    path("location/edit/<uuid:pk>/", location.edit_location, name="edit_location"),
     path(
-        "location/delete/<uuid:pk>/", instcalib.delete_location, name="delete_location"
+        "location/delete/<uuid:pk>/", location.delete_location, name="delete_location"
     ),
     path(
         "gauge/check-duplicate/",
-        instcalib.check_gauge_duplicate,
+        gauge.check_gauge_duplicate,
         name="check_gauge_duplicate",
     ),
-    path("masters/gauge/add/", instcalib.add_gauge, name="add_gauge"),
-    path("gauge/edit/<uuid:pk>/", instcalib.edit_gauge, name="edit_gauge"),
-    path("gauge/delete/<uuid:pk>/", instcalib.delete_gauge, name="delete_gauge"),
-    path("add-username/", instcalib.add_username, name="add_username"),
-    path("username/edit/<uuid:pk>/", instcalib.edit_username, name="edit_username"),
+    path("masters/gauge/add/", gauge.add_gauge, name="add_gauge"),
+    path("gauge/edit/<uuid:pk>/", gauge.edit_gauge, name="edit_gauge"),
+    path("gauge/delete/<uuid:pk>/", gauge.delete_gauge, name="delete_gauge"),
+    path("add-username/", username.add_username, name="add_username"),
+    path("username/edit/<uuid:pk>/", username.edit_username, name="edit_username"),
     path(
-        "username/delete/<uuid:pk>/", instcalib.delete_username, name="delete_username"
+        "username/delete/<uuid:pk>/", username.delete_username, name="delete_username"
     ),
-    path("instrument-master/", instcalib.instrument_master, name="instrument_master"),
+    path(
+        "instrument-master/",
+        instrument_master.instrument_master,
+        name="instrument_master",
+    ),
     path(
         "instrument-master/edit/<int:pk>/",
-        instcalib.edit_instrument_master,
+        instrument_master.edit_instrument_master,
         name="edit_instrument_master",
     ),
     path(
         "instrument-master/delete/<int:pk>/",
-        instcalib.delete_instrument_master,
+        instrument_master.delete_instrument_master,
         name="delete_instrument_master",
     ),
     path(
@@ -337,6 +350,11 @@ urlpatterns = [
         "return-instrument/<uuid:request_id>/",
         instcalib.return_instrument,
         name="return_instrument",
+    ),
+    path(
+        "instrument-tracking/",
+        instcalib.instrument_tracking,
+        name="instrument_tracking",
     ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),

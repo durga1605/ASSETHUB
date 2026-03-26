@@ -80,7 +80,7 @@
     });
 
     document.getElementById("instrumentSelect").addEventListener("change", function () {
-        let opt = this.options[ this.selectedIndex ];
+        let opt = this.options[this.selectedIndex];
 
         document.getElementById("desc").value = opt.getAttribute("data-desc") || "";
         document.getElementById("due").value = opt.getAttribute("data-due") || "";
