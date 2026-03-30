@@ -1347,7 +1347,7 @@ def return_instrument(request, request_id):
 
 
 @login_required(login_url="signin")
-def instrument_history(request, instrument_id):
+def instrument_tracking_history(request, instrument_id):
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -1458,7 +1458,7 @@ def instrument_tracking(request):
 
         return render(
             request,
-            "instrumentcalib/instrument_tracking.html",
+            "instrumentcalib/instrument_tracking_dashboard.html",
             {
                 "issues": issues,
                 "selected_issue": selected_issue,

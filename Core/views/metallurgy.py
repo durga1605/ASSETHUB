@@ -21,6 +21,7 @@ from openpyxl.drawing.image import Image as XLImage
 from Accounts.models import Employee
 from PIL import Image as PILImage
 from ..models import AssetLogs, MetallurgyReport, MetallurgyTicket
+from Core.utils.createLog import CreateLog
 
 logger = logging.getLogger(__name__)
 
@@ -198,6 +199,9 @@ def create_ticket(request):
                 AssetLogs.log(
                     request, "2", f"Failed to create ticket: {traceback.format_exc()}"
                 )
+                CreateLog(
+                    request, "2", f"Failed to create ticket: {traceback.format_exc()}"
+                )
                 return render(
                     request,
                     "metallurgy/create_ticket.html",
@@ -361,19 +365,28 @@ def edit_ticket(request, reference_no):
     """Allow editing of a metallurgy ticket."""
     ticket = get_object_or_404(MetallurgyTicket, reference_no=reference_no)
     if request.method == "POST":
-        ticket.part_number = request.POST["part_number"]
-        ticket.part_name = request.POST["part_name"]
-        ticket.sampling_qty = request.POST["sampling_qty"]
-        ticket.reference_no = request.POST["iom_ref_no"]
-        ticket.process = request.POST["process"]
-        ticket.vendor_details = request.POST["vendor"]
-        ticket.batch_number = request.POST["batch_number"]
-        ticket.batch_qty = request.POST["batch_qty"]
-        ticket.received_from = request.POST["received_from"]
-        ticket.shift = request.POST["shift"]
-        ticket.date = request.POST["date"]
-        ticket.save()
-        return redirect("qr_reference_list")
+        try:
+            ticket.part_number = request.POST["part_number"]
+            ticket.part_name = request.POST["part_name"]
+            ticket.sampling_qty = request.POST["sampling_qty"]
+            ticket.reference_no = request.POST["iom_ref_no"]
+            ticket.process = request.POST["process"]
+            ticket.vendor_details = request.POST["vendor"]
+            ticket.batch_number = request.POST["batch_number"]
+            ticket.batch_qty = request.POST["batch_qty"]
+            ticket.received_from = request.POST["received_from"]
+            ticket.shift = request.POST["shift"]
+            ticket.date = request.POST["date"]
+            ticket.save()
+            CreateLog(request, "1", f"Edited metallurgy ticket {reference_no}")
+            return redirect("qr_reference_list")
+        except Exception as e:
+            CreateLog(
+                request,
+                "2",
+                f"Failed to edit metallurgy ticket {reference_no}: {str(e)}",
+            )
+            raise
     return render(request, "metallurgy/edit_ticket.html", {"ticket": ticket})
 
 
@@ -525,6 +538,11 @@ def fill_metallurgy_form(request, report_register_no):
                     "2",
                     f"Error saving metallurgy form {traceback.format_exc()}",
                 )
+                CreateLog(
+                    request,
+                    "2",
+                    f"Error saving metallurgy form {traceback.format_exc()}",
+                )
                 return HttpResponseBadRequest("Error saving data")
 
         return render(
@@ -649,8 +667,18 @@ def view_metallurgy_report(request, report_register_no):
 
             try:
                 report.save()
+                CreateLog(
+                    request,
+                    "1",
+                    f"Updated metallurgy report for ticket {report_register_no}",
+                )
             except Exception as e:
                 print("Save failed:", e)
+                CreateLog(
+                    request,
+                    "2",
+                    f"Failed to save metallurgy report for ticket {report_register_no}: {str(e)}",
+                )
 
             return redirect("metallurgy_dashboard")
 
@@ -703,8 +731,10 @@ def save_metallurgy_sheet(request):
             ticket = MetallurgyTicket.objects.get(report_register_no=report_no)
             ticket.sheet_json = sheet_json
             ticket.save()
+            CreateLog(request, "1", f"Saved metallurgy sheet for ticket {report_no}")
             return JsonResponse({"message": "Sheet saved successfully!"})
         except MetallurgyTicket.DoesNotExist:
+            CreateLog(request, "2", f"Ticket not found for sheet save: {report_no}")
             return JsonResponse({"message": "Ticket not found."}, status=404)
     return JsonResponse({"message": "Invalid request"}, status=400)
 

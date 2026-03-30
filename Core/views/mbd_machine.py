@@ -9,6 +9,7 @@ from ..models import (
     AssetLogs,
     MachineServiceHistory,
 )
+from Core.utils.createLog import CreateLog
 from Accounts.models import Employee, Plant, SapPlant
 import qrcode
 import requests
@@ -410,6 +411,11 @@ def create_machine_master(request):
                     "2",
                     f"Machine master creation failed | Machine:{machine_id if 'machine_id' in locals() else 'Unknown'} | Error:{traceback.format_exc()}",
                 )
+                CreateLog(
+                    request,
+                    "2",
+                    f"Machine master creation failed | Machine:{machine_id if 'machine_id' in locals() else 'Unknown'} | Error:{traceback.format_exc()}",
+                )
 
                 messages.error(request, str(e))
                 traceback.print_exc()
@@ -761,6 +767,11 @@ def machine_edit(request, id):
 
         except Exception:
             traceback.print_exc()
+            CreateLog(
+                request,
+                "2",
+                f"Machine edit failed | Machine:{master.machine_unique_id if 'master' in locals() else 'Unknown'} | Error:{traceback.format_exc()}",
+            )
             messages.error(request, "Error while updating machine.")
 
     return render(
@@ -776,9 +787,13 @@ def machine_edit(request, id):
 @login_required
 def machine_delete(request, id):
 
-    MachineMaster.objects.filter(id=id).delete()
-
-    return redirect("machine_master_list")
+    try:
+        MachineMaster.objects.filter(id=id).delete()
+        CreateLog(request, "1", f"Deleted machine master ID: {id}")
+        return redirect("machine_master_list")
+    except Exception as e:
+        CreateLog(request, "2", f"Failed to delete machine master ID {id}: {str(e)}")
+        raise
 
 
 @login_required(login_url="signin")
@@ -797,14 +812,19 @@ def machine_field_master_view(request):
         else:
             plant_filter = {"plant": employee.plant}
     if request.method == "POST":
-        name = request.POST.get("field_name", "").strip().upper()
+        try:
+            name = request.POST.get("field_name", "").strip().upper()
 
-        if name:
-            MachineFieldMaster.objects.create(
-                plant=employee.plant, name=name, is_active=True
-            )
-            messages.success(request, "Field Created Successfully")
-            return redirect("machine_field_master")
+            if name:
+                MachineFieldMaster.objects.create(
+                    plant=employee.plant, name=name, is_active=True
+                )
+                CreateLog(request, "1", f"Created machine field master: {name}")
+                messages.success(request, "Field Created Successfully")
+                return redirect("machine_field_master")
+        except Exception as e:
+            CreateLog(request, "2", f"Failed to create machine field master: {str(e)}")
+            raise
 
     # 🔹 List
     masters = MachineFieldMaster.objects.filter(**plant_filter).order_by("id")
@@ -817,11 +837,18 @@ def machine_field_edit(request, id):
     field = get_object_or_404(MachineFieldMaster, id=id)
 
     if request.method == "POST":
-        new_name = request.POST.get("field_name", "").strip().upper()
-        if new_name:
-            field.name = new_name
-            field.save()
-            return redirect("machine_field_master")
+        try:
+            new_name = request.POST.get("field_name", "").strip().upper()
+            if new_name:
+                field.name = new_name
+                field.save()
+                CreateLog(request, "1", f"Edited machine field master ID: {id}")
+                return redirect("machine_field_master")
+        except Exception as e:
+            CreateLog(
+                request, "2", f"Failed to edit machine field master ID {id}: {str(e)}"
+            )
+            raise
 
     return redirect("machine_field_master")
 
@@ -831,6 +858,13 @@ def machine_field_delete(request, id):
     field = get_object_or_404(MachineFieldMaster, id=id)
 
     if request.method == "POST":
-        field.delete()
+        try:
+            field.delete()
+            CreateLog(request, "1", f"Deleted machine field master ID: {id}")
+        except Exception as e:
+            CreateLog(
+                request, "2", f"Failed to delete machine field master ID {id}: {str(e)}"
+            )
+            raise
 
     return redirect("machine_field_master")

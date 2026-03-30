@@ -356,6 +356,11 @@ urlpatterns = [
         instcalib.instrument_tracking,
         name="instrument_tracking",
     ),
+    path(
+        "instrument-tracking-history/<uuid:instrument_id>/",
+        instcalib.instrument_tracking_history,
+        name="instrument_tracking_history",
+    ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),
     path("editpart/<uuid:part_id>/", fmea.edit_part, name="fmea_edit_part"),

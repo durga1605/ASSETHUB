@@ -5,6 +5,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from Accounts.models import Plant, Employee
 from ..models import PlantMailConfig, MenuMaster
+from Core.utils.createLog import CreateLog
 
 
 @login_required
@@ -58,13 +59,24 @@ def edit_plant_mail_config(request, plant_code, menu_code):
             except Exception:
                 return raw_value
 
-        config.to_emails = parse_tagify("to_emails")
-        config.cc_emails = parse_tagify("cc_emails")
-        config.bcc_emails = parse_tagify("bcc_emails")
+        try:
+            config.to_emails = parse_tagify("to_emails")
+            config.cc_emails = parse_tagify("cc_emails")
+            config.bcc_emails = parse_tagify("bcc_emails")
 
-        config.save()
+            config.save()
 
-        return redirect("plant_mail_config_list")
+            CreateLog(
+                request, "1", f"Edited plant mail config for {plant_code} - {menu_code}"
+            )
+            return redirect("plant_mail_config_list")
+        except Exception as e:
+            CreateLog(
+                request,
+                "2",
+                f"Failed to edit plant mail config for {plant_code} - {menu_code}: {str(e)}",
+            )
+            raise
 
     return render(
         request,

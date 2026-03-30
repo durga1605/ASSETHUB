@@ -16,6 +16,7 @@ from django.utils.timezone import localtime, make_aware, now
 from Accounts.models import Employee
 
 from ..models import ServiceRequest, ServiceTask, ServiceTaskImage, AssetLogs
+from Core.utils.createLog import CreateLog
 
 
 def service_request_list(request):
@@ -169,7 +170,9 @@ def edit_service(request, service_id):
                     else None
                 )
             except ValueError as e:
-
+                CreateLog(
+                    request, "2", f"Invalid date format in service edit: {str(e)}"
+                )
                 messages.error(request, "Invalid date/time format.")
                 return redirect(
                     f"{reverse('service_request_list')}?selected={service.id}"
@@ -207,8 +210,10 @@ def delete_service(request, service_id):
     try:
         service = ServiceRequest.objects.get(id=service_id)
         service.delete()
+        CreateLog(request, "1", f"Deleted service request ID: {service_id}")
         messages.success(request, "Service request deleted successfully.")
     except ServiceRequest.DoesNotExist:
+        CreateLog(request, "2", f"Service request not found for deletion: {service_id}")
         messages.error(
             request, "Service request does not exist or has already been deleted."
         )
@@ -342,8 +347,18 @@ def clear_service_request(request, service_id):
                         comments=comments,
                     )
 
+                    CreateLog(
+                        request,
+                        "1",
+                        f"Created service task for service ID: {service_id}",
+                    )
                     messages.success(request, "Service task saved successfully.")
                 except:
+                    CreateLog(
+                        request,
+                        "2",
+                        f"Failed to create service task for service ID {service_id}: {traceback.format_exc()}",
+                    )
                     messages.error(
                         request, "Unexpected error: " + traceback.format_exc()
                     )
@@ -413,10 +428,15 @@ def clear_service_request(request, service_id):
 def delete_service_task(request, task_id):
     """Delete a service Task."""
 
-    task = get_object_or_404(ServiceTask, id=task_id)
-    service_id = task.service_request.id  # if task is linked via FK
-    task.delete()
-    return redirect("clear_service_request", service_id=service_id)
+    try:
+        task = get_object_or_404(ServiceTask, id=task_id)
+        service_id = task.service_request.id  # if task is linked via FK
+        task.delete()
+        CreateLog(request, "1", f"Deleted service task ID: {task_id}")
+        return redirect("clear_service_request", service_id=service_id)
+    except Exception as e:
+        CreateLog(request, "2", f"Failed to delete service task ID {task_id}: {str(e)}")
+        raise
 
 
 def convert_time_to_decimal(time_str):
@@ -442,47 +462,52 @@ def add_service_request(request):
         else:
             plant_filter = {"plant": employee.plant}
         if request.method == "POST":
-            machine_id = request.POST.get("machine_id")
-            machine_name = request.POST.get("machine_name")
-            error_date = request.POST.get("error_date")
-            schedule_date = request.POST.get("schedule_date")
-            machine_status = request.POST.get("machine_status")
-            priority = request.POST.get("priority")
-            comments = request.POST.get("comments")
-            image = request.FILES.get("image")
+            try:
+                machine_id = request.POST.get("machine_id")
+                machine_name = request.POST.get("machine_name")
+                error_date = request.POST.get("error_date")
+                schedule_date = request.POST.get("schedule_date")
+                machine_status = request.POST.get("machine_status")
+                priority = request.POST.get("priority")
+                comments = request.POST.get("comments")
+                image = request.FILES.get("image")
 
-            # Auto-generate service number
-            last_service = (
-                ServiceRequest.objects.annotate(
-                    num_part=Cast(Substr("service_number", 4), IntegerField())
+                # Auto-generate service number
+                last_service = (
+                    ServiceRequest.objects.annotate(
+                        num_part=Cast(Substr("service_number", 4), IntegerField())
+                    )
+                    .filter(**plant_filter)
+                    .order_by("-num_part")
+                    .first()
                 )
-                .filter(**plant_filter)
-                .order_by("-num_part")
-                .first()
-            )
-            last_num = (
-                int(last_service.service_number[3:])
-                if last_service and last_service.service_number
-                else 0
-            )
-            new_service_number = f"SR-{last_num + 1:04d}"
+                last_num = (
+                    int(last_service.service_number[3:])
+                    if last_service and last_service.service_number
+                    else 0
+                )
+                new_service_number = f"SR-{last_num + 1:04d}"
 
-            ServiceRequest.objects.create(
-                plant=employee.plant,
-                service_number=new_service_number,
-                machine_id=machine_id,
-                machine_name=machine_name,
-                error_date=error_date,
-                requested_date=now().date(),
-                schedule_date=schedule_date,
-                priority=priority,
-                status="Created",
-                image=image,
-                comments=comments,
-                machine_status=machine_status,
-            )
+                ServiceRequest.objects.create(
+                    plant=employee.plant,
+                    service_number=new_service_number,
+                    machine_id=machine_id,
+                    machine_name=machine_name,
+                    error_date=error_date,
+                    requested_date=now().date(),
+                    schedule_date=schedule_date,
+                    priority=priority,
+                    status="Created",
+                    image=image,
+                    comments=comments,
+                    machine_status=machine_status,
+                )
 
-            return redirect("addservicerequest")
+                CreateLog(request, "1", f"Added service request {new_service_number}")
+                return redirect("addservicerequest")
+            except Exception as e:
+                CreateLog(request, "2", f"Failed to add service request: {str(e)}")
+                raise
 
         return render(
             request,

@@ -17,6 +17,7 @@ from ..models import (
     AssetLogs,
     MachineMaster,
 )
+from Core.utils.createLog import CreateLog
 
 
 @login_required(login_url="signin")
@@ -197,7 +198,9 @@ def get_machine_details(request):
 
     try:
         machine = MachineMaster.objects.get(machine_unique_id__iexact=qr)
+        CreateLog(request, "1", f"Retrieved machine details for QR: {qr}")
     except MachineMaster.DoesNotExist:
+        CreateLog(request, "2", f"Machine not found for QR: {qr}")
         return JsonResponse({"success": False})
 
     machine_type = machine.machine_name
@@ -263,17 +266,28 @@ def edit_checklist(request, checklist_id):
         }
 
         if request.method == "POST":
-            for idx, item in enumerate(items, start=1):
-                value = request.POST.get(f"value_{idx}", "")
-                is_na = request.POST.get(f"is_na_{idx}") == "on"
-                image = request.FILES.get(f"image_{idx}")
-                item.value = value
-                item.is_na = is_na
-                if image:
-                    item.image = image
-                item.save()
+            try:
+                for idx, item in enumerate(items, start=1):
+                    value = request.POST.get(f"value_{idx}", "")
+                    is_na = request.POST.get(f"is_na_{idx}") == "on"
+                    image = request.FILES.get(f"image_{idx}")
+                    item.value = value
+                    item.is_na = is_na
+                    if image:
+                        item.image = image
+                    item.save()
 
-            return redirect("checklist_detail", checklist_id=submission.id)
+                CreateLog(
+                    request, "1", f"Edited checklist submission ID: {checklist_id}"
+                )
+                return redirect("checklist_detail", checklist_id=submission.id)
+            except Exception as e:
+                CreateLog(
+                    request,
+                    "2",
+                    f"Failed to edit checklist ID {checklist_id}: {str(e)}",
+                )
+                raise
 
         return render(
             request,
@@ -350,25 +364,34 @@ def save_checklist_template(request):
     employee = Employee.objects.get(employee_code=request.user)
 
     if request.method == "POST":
-        machine_type = request.POST.get("machine_type")
-        labels = request.POST.getlist("labels[]")
-        images = request.FILES.getlist("images[]")
+        try:
+            machine_type = request.POST.get("machine_type")
+            labels = request.POST.getlist("labels[]")
+            images = request.FILES.getlist("images[]")
 
-        # Optional: Reset old entries
-        ChecklistTemplate.objects.filter(
-            plant=employee.plant, machine_type__iexact=machine_type
-        ).delete()
+            # Optional: Reset old entries
+            ChecklistTemplate.objects.filter(
+                plant=employee.plant, machine_type__iexact=machine_type
+            ).delete()
 
-        for i, label in enumerate(labels):
-            image = images[i] if i < len(images) else None
-            ChecklistTemplate.objects.create(
-                plant=employee.plant,
-                machine_type=machine_type,
-                label=label,
-                example_image=image,
+            for i, label in enumerate(labels):
+                image = images[i] if i < len(images) else None
+                ChecklistTemplate.objects.create(
+                    plant=employee.plant,
+                    machine_type=machine_type,
+                    label=label,
+                    example_image=image,
+                )
+
+            CreateLog(
+                request,
+                "1",
+                f"Saved checklist template for machine type: {machine_type}",
             )
-
-        return JsonResponse({"status": "success"})
+            return JsonResponse({"status": "success"})
+        except Exception as e:
+            CreateLog(request, "2", f"Failed to save checklist template: {str(e)}")
+            raise
 
 
 def submit_checklist(request):
@@ -380,7 +403,17 @@ def submit_checklist(request):
 
         try:
             machine = MachineMaster.objects.get(machine_unique_id__iexact=machine_qr)
+            CreateLog(
+                request,
+                "1",
+                f"Retrieved machine for checklist submission: {machine_qr}",
+            )
         except MachineMaster.DoesNotExist:
+            CreateLog(
+                request,
+                "2",
+                f"Machine not found for checklist submission: {machine_qr}",
+            )
             return redirect("checklist_operator")
 
         submission = ChecklistSubmission.objects.create(
@@ -414,16 +447,30 @@ def submit_checklist(request):
 @login_required
 def approve_checklist(request, checklist_id):
     """Mark a checklist as approved by the current user."""
-    checklist = get_object_or_404(ChecklistSubmission, id=checklist_id)
-    checklist.approved_by = request.user
-    checklist.approved_date = timezone.now()
-    checklist.save()
-    return redirect("checklist_detail", checklist_id=checklist.id)
+    try:
+        checklist = get_object_or_404(ChecklistSubmission, id=checklist_id)
+        checklist.approved_by = request.user
+        checklist.approved_date = timezone.now()
+        checklist.save()
+        CreateLog(request, "1", f"Approved checklist ID: {checklist_id}")
+        return redirect("checklist_detail", checklist_id=checklist.id)
+    except Exception as e:
+        CreateLog(
+            request, "2", f"Failed to approve checklist ID {checklist_id}: {str(e)}"
+        )
+        raise
 
 
 def delete_checklist(request, checklist_id):
     """Delete a specific checklist submission."""
-    submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
-    submission.delete()
-    messages.success(request, "Checklist submission deleted successfully.")
-    return redirect("checklist_summary")
+    try:
+        submission = get_object_or_404(ChecklistSubmission, id=checklist_id)
+        submission.delete()
+        CreateLog(request, "1", f"Deleted checklist ID: {checklist_id}")
+        messages.success(request, "Checklist submission deleted successfully.")
+        return redirect("checklist_summary")
+    except Exception as e:
+        CreateLog(
+            request, "2", f"Failed to delete checklist ID {checklist_id}: {str(e)}"
+        )
+        raise

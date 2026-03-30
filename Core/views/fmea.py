@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.contrib import messages
 from django.db.models import F
 from ..models import FMEAPart, FMEAHistory, AssetLogs
+from Core.utils.createLog import CreateLog
 from datetime import datetime, date
 from django.utils.dateparse import parse_date
 from datetime import timedelta, date
@@ -116,46 +117,53 @@ def add_part(request):
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
 
         if request.method == "POST":
-            part_no = request.POST.get("part_no", "").upper()
-            part_description = request.POST.get("part_description", "").upper()
-            last_review_date_str = request.POST.get("last_review_date")
-            frequency_number = request.POST.get("frequency_number")
-            frequency_unit = request.POST.get("frequency_unit")
-            customer = request.POST.get("customer", "").upper()
-            comments = request.POST.get("comments", "").upper()
-            part_images = request.FILES.getlist("part_images")
+            try:
+                part_no = request.POST.get("part_no", "").upper()
+                part_description = request.POST.get("part_description", "").upper()
+                last_review_date_str = request.POST.get("last_review_date")
+                frequency_number = request.POST.get("frequency_number")
+                frequency_unit = request.POST.get("frequency_unit")
+                customer = request.POST.get("customer", "").upper()
+                comments = request.POST.get("comments", "").upper()
+                part_images = request.FILES.getlist("part_images")
 
-            last_review_date = datetime.strptime(
-                last_review_date_str, "%Y-%m-%d"
-            ).date()
+                last_review_date = datetime.strptime(
+                    last_review_date_str, "%Y-%m-%d"
+                ).date()
 
-            part = FMEAPart.objects.create(
-                plant=employee.plant,
-                part_no=part_no,
-                part_description=part_description,
-                last_review_date=last_review_date,
-                frequency_number=int(frequency_number) if frequency_number else None,
-                frequency_unit=frequency_unit,
-                comment=comments,
-                customer=customer,
-                image=part_images[0] if part_images else None,
-                updated_by=request.user,
-            )
+                part = FMEAPart.objects.create(
+                    plant=employee.plant,
+                    part_no=part_no,
+                    part_description=part_description,
+                    last_review_date=last_review_date,
+                    frequency_number=(
+                        int(frequency_number) if frequency_number else None
+                    ),
+                    frequency_unit=frequency_unit,
+                    comment=comments,
+                    customer=customer,
+                    image=part_images[0] if part_images else None,
+                    updated_by=request.user,
+                )
 
-            FMEAHistory.objects.create(
-                plant=employee.plant,
-                part=part,
-                review_date=part.last_review_date,
-                reviewer=request.user,
-                comments=part.comment or "Initial entry",
-                completed=False,
-            )
+                FMEAHistory.objects.create(
+                    plant=employee.plant,
+                    part=part,
+                    review_date=part.last_review_date,
+                    reviewer=request.user,
+                    comments=part.comment or "Initial entry",
+                    completed=False,
+                )
 
-            # ✅ log AFTER creation
-            AssetLogs.log(request, "1", f"Created FMEA part {part.part_no}")
+                # ✅ log AFTER creation
+                AssetLogs.log(request, "1", f"Created FMEA part {part.part_no}")
+                CreateLog(request, "1", f"Created FMEA part {part.part_no}")
 
-            messages.success(request, "Part added successfully")
-            return redirect("fmea_dashboard")
+                messages.success(request, "Part added successfully")
+                return redirect("fmea_dashboard")
+            except Exception as e:
+                CreateLog(request, "2", f"Failed to add FMEA part: {str(e)}")
+                raise
 
         # ✅ GET render only
         return render(
@@ -181,31 +189,38 @@ def edit_part(request, part_id):
         part = get_object_or_404(FMEAPart, id=part_id)
 
         if request.method == "POST":
-            part.part_no = request.POST.get("part_no")
-            part.part_description = request.POST.get("part_description")
+            try:
+                part.part_no = request.POST.get("part_no")
+                part.part_description = request.POST.get("part_description")
 
-            # Handle last_review_date safely
-            last_review_date_str = request.POST.get("last_review_date")
-            part.last_review_date = (
-                parse_date(last_review_date_str) if last_review_date_str else None
-            )
-            part.customer = request.POST.get("customer")
-            if part.customer is not None:
-                part.customer = part.customer
+                # Handle last_review_date safely
+                last_review_date_str = request.POST.get("last_review_date")
+                part.last_review_date = (
+                    parse_date(last_review_date_str) if last_review_date_str else None
+                )
+                part.customer = request.POST.get("customer")
+                if part.customer is not None:
+                    part.customer = part.customer
 
-            part.comment = request.POST.get("comments")
-            part.updated_by = request.user
+                part.comment = request.POST.get("comments")
+                part.updated_by = request.user
 
-            # Frequency number
-            freq_num = request.POST.get("frequency_number")
-            part.frequency_number = int(freq_num) if freq_num else None
+                # Frequency number
+                freq_num = request.POST.get("frequency_number")
+                part.frequency_number = int(freq_num) if freq_num else None
 
-            # Frequency unit from dropdown
-            part.frequency_unit = request.POST.get("frequency_unit")
-            part.image = request.FILES.get("part_images") or part.image
-            part.save()
-            messages.success(request, "Part updated successfully")
-            return redirect("fmea_dashboard")
+                # Frequency unit from dropdown
+                part.frequency_unit = request.POST.get("frequency_unit")
+                part.image = request.FILES.get("part_images") or part.image
+                part.save()
+                CreateLog(request, "1", f"Updated FMEA part {part.part_no}")
+                messages.success(request, "Part updated successfully")
+                return redirect("fmea_dashboard")
+            except Exception as e:
+                CreateLog(
+                    request, "2", f"Failed to update FMEA part {part.part_no}: {str(e)}"
+                )
+                raise
         AssetLogs.log(request, "3", f"Updated FMEA part {part.part_no}")
         return render(
             request,
@@ -229,10 +244,17 @@ def delete_part(request, part_id):
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         part = get_object_or_404(FMEAPart, id=part_id)
         if request.method == "POST":
-            part.delete()
-            AssetLogs.log(request, "4", f"Deleted FMEA part {part.part_no}")
-            messages.success(request, "Part deleted successfully")
-            return redirect("fmea_dashboard")
+            try:
+                part.delete()
+                AssetLogs.log(request, "4", f"Deleted FMEA part {part.part_no}")
+                CreateLog(request, "1", f"Deleted FMEA part {part.part_no}")
+                messages.success(request, "Part deleted successfully")
+                return redirect("fmea_dashboard")
+            except Exception as e:
+                CreateLog(
+                    request, "2", f"Failed to delete FMEA part {part.part_no}: {str(e)}"
+                )
+                raise
         return render(request, "fmea/confirm_delete.html", {"part": part})
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
@@ -353,29 +375,38 @@ def part_history(request, part_id):
         history = part.history.all().order_by("created_at")[1:]
 
         if request.method == "POST":
-            review_date = datetime.strptime(
-                request.POST.get("review_date"), "%Y-%m-%d"
-            ).date()
+            try:
+                review_date = datetime.strptime(
+                    request.POST.get("review_date"), "%Y-%m-%d"
+                ).date()
 
-            # 1️⃣ Create history record
-            FMEAHistory.objects.create(
-                plant=employee.plant,
-                part=part,
-                review_date=review_date,
-                reviewer=request.user,
-                comments=request.POST.get("comments"),
-                completed=True,
-            )
+                # 1️⃣ Create history record
+                FMEAHistory.objects.create(
+                    plant=employee.plant,
+                    part=part,
+                    review_date=review_date,
+                    reviewer=request.user,
+                    comments=request.POST.get("comments"),
+                    completed=True,
+                )
 
-            # 2️⃣ Atomically update part
-            FMEAPart.objects.filter(**plant_filter, id=part.id).update(
-                completed_cycles=F("completed_cycles") + 1,
-                last_review_date=review_date,
-                updated_by=request.user,
-            )
+                # 2️⃣ Atomically update part
+                FMEAPart.objects.filter(**plant_filter, id=part.id).update(
+                    completed_cycles=F("completed_cycles") + 1,
+                    last_review_date=review_date,
+                    updated_by=request.user,
+                )
 
-            messages.success(request, "Review added. Cycle count updated.")
-            return redirect("fmea_history", part_id=part.id)
+                CreateLog(request, "1", f"Added review for FMEA part {part.part_no}")
+                messages.success(request, "Review added. Cycle count updated.")
+                return redirect("fmea_history", part_id=part.id)
+            except Exception as e:
+                CreateLog(
+                    request,
+                    "2",
+                    f"Failed to add review for FMEA part {part.part_no}: {str(e)}",
+                )
+                raise
         AssetLogs.log(request, "5", f"Added review for part {part.part_no}")
         return render(
             request,
@@ -453,32 +484,41 @@ def add_review_for_due_parts(request):
         )
 
         if request.method == "POST":
-            part_id = request.POST.get("part_id")
-            review_date_str = request.POST.get("review_date")
-            comments = request.POST.get("comments", "").upper()
+            try:
+                part_id = request.POST.get("part_id")
+                review_date_str = request.POST.get("review_date")
+                comments = request.POST.get("comments", "").upper()
 
-            part = get_object_or_404(FMEAPart, id=part_id)
+                part = get_object_or_404(FMEAPart, id=part_id)
 
-            # Convert string to date
-            review_date = datetime.strptime(review_date_str, "%Y-%m-%d").date()
+                # Convert string to date
+                review_date = datetime.strptime(review_date_str, "%Y-%m-%d").date()
 
-            # Create FMEAHistory
-            FMEAHistory.objects.create(
-                plant=employee.plant,
-                part=part,
-                reviewer=request.user,
-                review_date=review_date,
-                comments=comments,
-                completed=True,
-            )
+                # Create FMEAHistory
+                FMEAHistory.objects.create(
+                    plant=employee.plant,
+                    part=part,
+                    reviewer=request.user,
+                    review_date=review_date,
+                    comments=comments,
+                    completed=True,
+                )
 
-            # Update part last_review_date
-            part.last_review_date = review_date
-            part.comments = comments
-            part.updated_by = request.user
-            part.save()
-            AssetLogs.log(request, "5", f"Added due review for part {part.part_no}")
-            return redirect("add_review_due")  # reload page
+                # Update part last_review_date
+                part.last_review_date = review_date
+                part.comments = comments
+                part.updated_by = request.user
+                part.save()
+                AssetLogs.log(request, "5", f"Added due review for part {part.part_no}")
+                CreateLog(
+                    request, "1", f"Added due review for FMEA part {part.part_no}"
+                )
+                return redirect("add_review_due")  # reload page
+            except Exception as e:
+                CreateLog(
+                    request, "2", f"Failed to add due review for FMEA part: {str(e)}"
+                )
+                raise
 
         # Prepare days until next review
         for part in due_parts:
@@ -502,15 +542,20 @@ def add_review_for_due_parts(request):
 def save_part(request):
     employee = Employee.objects.get(employee_code=request.user)
     if request.method == "POST":
-        part = FMEAPart.objects.create(
-            plant=employee.plant, comments=request.POST.get("comments")
-        )
+        try:
+            part = FMEAPart.objects.create(
+                plant=employee.plant, comments=request.POST.get("comments")
+            )
 
-        images = request.FILES.getlist("part_images")
-        for img in images:
-            FMEAPart.objects.create(plant=employee.plant, part=part, image=img)
+            images = request.FILES.getlist("part_images")
+            for img in images:
+                FMEAPart.objects.create(plant=employee.plant, part=part, image=img)
 
-        return redirect("success_page")
+            CreateLog(request, "1", f"Saved FMEA part with images")
+            return redirect("success_page")
+        except Exception as e:
+            CreateLog(request, "2", f"Failed to save FMEA part: {str(e)}")
+            raise
 
 
 def part_list(request):
@@ -533,16 +578,25 @@ def fmea_review_action(request, pk):
     part = history.part
 
     if request.method == "POST":
-        history.approval_status = "approved"
-        history.approved_by = request.user
-        history.approved_at = timezone.now()
-        history.save()
+        try:
+            history.approval_status = "approved"
+            history.approved_by = request.user
+            history.approved_at = timezone.now()
+            history.save()
 
-        part.approval_status = "approved"
-        part.last_review_date = history.review_date
-        part.next_review_date = history.review_date + relativedelta(
-            **{part.frequency_unit: part.frequency_number}
-        )
-        part.save()
-        AssetLogs.log(request, "6", f"Approved FMEA review for part {part.part_no}")
+            part.approval_status = "approved"
+            part.last_review_date = history.review_date
+            part.next_review_date = history.review_date + relativedelta(
+                **{part.frequency_unit: part.frequency_number}
+            )
+            part.save()
+            AssetLogs.log(request, "6", f"Approved FMEA review for part {part.part_no}")
+            CreateLog(request, "1", f"Approved FMEA review for part {part.part_no}")
+        except Exception as e:
+            CreateLog(
+                request,
+                "2",
+                f"Failed to approve FMEA review for part {part.part_no}: {str(e)}",
+            )
+            raise
     return redirect("fmea_completed")
