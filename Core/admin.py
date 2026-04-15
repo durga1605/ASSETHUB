@@ -134,8 +134,22 @@ class ChecklistTemplateAdmin(admin.ModelAdmin):
 
 
 class MetallurgyTicketAdmin(admin.ModelAdmin):
-    list_display = ("report_register_no", "date", "part_number", "process", "status")
-    list_filter = ("status", "date", "shift", "process", "vendor_details")
+    list_display = (
+        "report_register_no",
+        "date",
+        "part_number",
+        "process",
+        "plant",
+        "status",
+    )
+    list_filter = (
+        "status",
+        "date",
+        "shift",
+        "process",
+        "plant",
+        "vendor_details",
+    )
 
 
 class MetallurgyReportAdmin(admin.ModelAdmin):
@@ -250,7 +264,7 @@ class MachineMasterAdmin(admin.ModelAdmin):
         "collection_id",
         "plant",
     )
-    list_filter = ("machine_name",)
+    list_filter = ("machine_name", "plant")
 
 
 class MachineDocumentAdmin(admin.ModelAdmin):
@@ -258,7 +272,13 @@ class MachineDocumentAdmin(admin.ModelAdmin):
 
 
 class MachineMasterDetailAdmin(admin.ModelAdmin):
-    list_display = ("key", "value", "plant")
+    list_display = (
+        "key",
+        "value",
+        "plant",
+        "master",
+    )
+    search_fields = ["master__machine_unique_id"]
 
 
 class AssetDetailAdmin(admin.ModelAdmin):

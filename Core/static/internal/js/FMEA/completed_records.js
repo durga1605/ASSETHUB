@@ -56,7 +56,7 @@ $(document).ready(function () {
   $("#filterBtn").click(function () {
     table.draw();
     $("#recordCount").text(
-      "Total Records: " + table.rows({ search: "applied" }).count()
+      "Total Records: " + table.rows({ search: "applied" }).count(),
     );
   });
 
@@ -72,4 +72,33 @@ $(document).ready(function () {
 
   // INITIAL COUNT
   $("#recordCount").text("Total Records: " + table.rows().count());
+});
+
+document.addEventListener("click", function (e) {
+  const btn = e.target.closest(".review-action-btn");
+  if (!btn) return;
+
+  const historyId = btn.dataset.id;
+  const action = btn.dataset.action;
+  const isApprove = action === "approve";
+
+  Swal.fire({
+    title: isApprove ? "Approve Review?" : "Reject Review?",
+    text: isApprove
+      ? "This review will be marked as completed."
+      : "This review will be rejected.",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonColor: isApprove ? "#198754" : "#dc3545",
+    cancelButtonColor: "#6c757d",
+    confirmButtonText: "Yes, Confirm",
+    cancelButtonText: "Cancel",
+  }).then((result) => {
+    if (result.isConfirmed) {
+      const form = document.getElementById("reviewActionForm");
+      form.action = `/fmea/review-action/${historyId}/`;
+      document.getElementById("reviewActionInput").value = action;
+      form.submit();
+    }
+  });
 });

@@ -49,34 +49,5 @@
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/taggify/taggify.js' %}"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-
-        function setupTagify(textareaName) {
-            const input = document.querySelector(`textarea[name="${textareaName}"]`);
-
-            const tagify = new Tagify(input, {
-                pattern: /^[a-zA-Z0-9._%+-]+@lgb\.co\.in$/,
-                dropdown: {
-                    enabled: 0
-                }
-            });
-
-            tagify.on('invalid', function (e) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Invalid Email',
-                    text: 'Only @lgb.co.in email addresses are allowed!'
-                });
-            });
-
-            return tagify;
-        }
-
-        const toTagify = setupTagify("to_emails");
-        const ccTagify = setupTagify("cc_emails");
-        const bccTagify = setupTagify("bcc_emails");
-
-    });
-</script>
+<script src="{% static 'internal/js/Emailforplant/edit_email_id.js' %}"></script>
 {% endblock %}

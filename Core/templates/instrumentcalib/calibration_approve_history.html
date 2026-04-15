@@ -96,7 +96,7 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-
+<script src="{% static 'instrumentcalib/instrument_calibration_history.js' %}"></script>
 <script>
     $(document).ready(function () {
         $("#approvetable").DataTable();
@@ -114,13 +114,14 @@
             confirmButtonColor: "#28a745",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes, Approve",
-            cancelButtonText: "Cancel"
+            cancelButtonText: "Cancel",
         }).then((result) => {
             if (result.isConfirmed) {
                 form.submit();
             }
         });
     });
+
 </script>
 
 {% endblock body %}

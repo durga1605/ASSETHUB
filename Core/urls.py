@@ -413,6 +413,11 @@ urlpatterns = [
     ),
     path("machine-field-master/edit/<int:id>/", mbd_machine.machine_field_edit),
     path("machine-field-master/delete/<int:id>/", mbd_machine.machine_field_delete),
+    path(
+        "check-machine-id/",
+        mbd_machine.check_machine_unique_id,
+        name="check_machine_unique_id",
+    ),
     path("select-plant/", plant_selection.select_plant, name="select_plant"),
     path(
         "plant-menu-config/", plantwise_menu.plant_menu_config, name="plant_menu_config"

@@ -717,7 +717,7 @@ def instrument_calibration_history(request, instrument_id):
 
         return render(
             request,
-            "instrumentcalib/instrument_calibration_history.html",
+            "instrumentcalib/calibration_approve_history.html",
             {
                 "records": records,
                 "instrument": instrument,

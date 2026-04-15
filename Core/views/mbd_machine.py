@@ -1,5 +1,3 @@
-from doctest import master
-
 from django.shortcuts import render, redirect, get_object_or_404
 from ..models import (
     MachineMaster,
@@ -18,7 +16,7 @@ import traceback
 from django.core.files.base import ContentFile
 from django.contrib.auth.decorators import login_required
 from io import BytesIO
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import logout
 from django.contrib import messages
 from django.urls import reverse
@@ -128,6 +126,21 @@ def create_machine_master(request):
 
                     machine_id = machine_select if machine_select else machine_manual
                     machine_id = machine_id.strip().upper()
+
+                    # Check for duplicate machine_unique_id
+                    if MachineMaster.objects.filter(
+                        plant=employee.plant, machine_unique_id=machine_id
+                    ).exists():
+                        context = {
+                            "fields": fields,
+                            "doc_types": doc_types,
+                            "sap_equipments": sap_equipments,
+                            "duplicate_error": True,
+                        }
+                        return render(
+                            request, "mbd_machine/machine_master.html", context
+                        )
+
                     installation_date = request.POST.get("installation_date")
 
                     keys = request.POST.getlist("key[]")
@@ -417,9 +430,16 @@ def create_machine_master(request):
                     f"Machine master creation failed | Machine:{machine_id if 'machine_id' in locals() else 'Unknown'} | Error:{traceback.format_exc()}",
                 )
 
-                messages.error(request, str(e))
-                traceback.print_exc()
-                return redirect(request.path)
+                return render(
+                    request,
+                    "mbd_machine/machine_master.html",
+                    {
+                        "fields": fields,
+                        "doc_types": doc_types,
+                        "sap_equipments": sap_equipments,
+                        "error_message": str(e),
+                    },
+                )
 
         return render(
             request,
@@ -522,7 +542,7 @@ def machine_master_list(request):
 
         for m in masters:
             uin_obj = (
-                m.details.filter(**plant_filter, key__icontains="uin")
+                m.details.filter(key__icontains="uin")
                 .exclude(value__isnull=True)
                 .exclude(value="")
                 .first()
@@ -616,8 +636,23 @@ def machine_edit(request, id):
             # ==================================================
             # 1️⃣ UPDATE MASTER
             # ==================================================
+            new_machine_unique_id = request.POST.get("machine_unique_id")
+            if (
+                MachineMaster.objects.filter(
+                    plant=master.plant, machine_unique_id=new_machine_unique_id
+                )
+                .exclude(id=master.id)
+                .exists()
+            ):
+                context = {
+                    "master": master,
+                    "doc_types": doc_types,
+                    "duplicate_error": True,
+                }
+                return render(request, "mbd_machine/edit_master.html", context)
+
             master.machine_name = request.POST.get("machine_name")
-            master.machine_unique_id = request.POST.get("machine_unique_id")
+            master.machine_unique_id = new_machine_unique_id
             master.installation_date = request.POST.get("installation_date")
             master.save()
 
@@ -851,6 +886,22 @@ def machine_field_edit(request, id):
             raise
 
     return redirect("machine_field_master")
+
+
+@login_required
+def check_machine_unique_id(request):
+    """Check if machine_unique_id already exists for the plant."""
+    employee = Employee.objects.get(employee_code=request.user)
+    machine_id = request.GET.get("machine_id", "").strip().upper()
+
+    if not machine_id:
+        return JsonResponse({"exists": False})
+
+    exists = MachineMaster.objects.filter(
+        plant=employee.plant, machine_unique_id=machine_id
+    ).exists()
+
+    return JsonResponse({"exists": exists})
 
 
 @login_required

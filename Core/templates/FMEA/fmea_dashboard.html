@@ -541,11 +541,11 @@
         /* ===============================
         DJANGO CONTEXT VALUES
         =============================== */
-        const total = Number({{ total|default:0}});
-    const dueSoon = Number({{ due_soon|default:0}});
-    const overdue = Number({{ overdue|default:0}});
-    const completed = Number({{ completed|default:0}});
-    const scheduled = Number({{ scheduled|default:0}});
+        const total = Number({{ total|default: 0 }});
+    const dueSoon = Number({{ due_soon|default: 0 }});
+    const overdue = Number({{ overdue|default: 0 }});
+    const completed = Number({{ completed|default: 0 }});
+    const scheduled = Number({{ scheduled|default: 0 }});
 
     const customerData = {{ customer_data| safe }};
 

@@ -38,10 +38,25 @@
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+
+        {% if messages %}
+        {% for message in messages %}
+        {% if message.tags == 'success' %}
+        Swal.fire({
+            icon: 'success',
+            title: 'Success',
+            text: '{{ message }}',
+            timer: 2000,
+            showConfirmButton: false
+        });
+        {% endif %}
+        {% endfor %}
+        {% endif %}
 
         const printQrBtn = document.getElementById("printQrBtn");
 

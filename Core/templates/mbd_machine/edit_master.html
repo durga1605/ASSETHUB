@@ -344,6 +344,58 @@
             });
         });
 
+        // Real-time duplicate check for machine_unique_id
+        const machineUniqueIdInput = document.querySelector('input[name="machine_unique_id"]');
+        let checkTimeout;
+
+        if (machineUniqueIdInput) {
+            machineUniqueIdInput.addEventListener("input", function () {
+                clearTimeout(checkTimeout);
+                const value = this.value.trim();
+
+                if (value === "") return;
+
+                checkTimeout = setTimeout(function () {
+                    fetch("{% url 'check_machine_unique_id' %}?machine_id=" + encodeURIComponent(value))
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.exists) {
+                                Swal.fire({
+                                    icon: "warning",
+                                    title: "Duplicate Machine ID",
+                                    text: "Machine with this unique ID already exists.",
+                                    timer: 3000,
+                                    showConfirmButton: false
+                                });
+                            }
+                        })
+                        .catch(error => console.error("Error:", error));
+                }, 2000);
+            });
+        }
+
+        {% if duplicate_error %}
+        Swal.fire({
+            icon: 'error',
+            title: 'Duplicate Machine ID',
+            text: 'Machine with this unique ID already exists.',
+        });
+        {% endif %}
+
+        {% if messages %}
+        {% for message in messages %}
+        {% if message.tags == 'success' %}
+        Swal.fire({
+            icon: 'success',
+            title: 'Success',
+            text: '{{ message }}',
+            timer: 2000,
+            showConfirmButton: false
+        });
+        {% endif %}
+        {% endfor %}
+        {% endif %}
+
     });
 </script>
 
