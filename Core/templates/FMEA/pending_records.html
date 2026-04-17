@@ -94,7 +94,7 @@
                                         {% if p.days_until < 0 %} {{ p.days_until }} {% else %} {{ p.days_until }} {% endif %} </td>
                                     <td class="text-center">
                                         {% if p.image %}
-                                        <img src="{{ p.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
+                                        <img src="{{ p.image.url }}" class="rounded border partimg" data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
                                         {% else %}
                                         <span class="text-muted">No Image</span>
                                         {% endif %}

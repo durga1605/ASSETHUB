@@ -18,10 +18,10 @@
                     <form method="post" enctype="multipart/form-data" id="machineForm">
                         {% csrf_token %}
                         <div class="row mb-3">
-                            <div class="col-md-4 align-self-center">
-                                <input type="text" name="machine_name" class="form-control" placeholder="Enter Machine Name" style="text-transform: uppercase;" required>
+                            <div class="col-md-3 align-self-center">
+                                <input type="text" name="machine_name" class="form-control text-uppercase" placeholder="Enter Machine Name" required>
                             </div>
-                            <div class="col-md-4 align-self-center">
+                            <div class="col-md-3 align-self-center">
                                 <select name="machine_unique_id" id="machine_select" class="slim-machine">
                                     <option value="">-- Select Equipment From SAP --</option>
                                     {% for eq in sap_equipments %}
@@ -31,11 +31,20 @@
 
                                 <div class="text-center my-1 fw-bold">OR</div>
 
-                                <input type="text" name="machine_manual" id="machine_manual" class="form-control" placeholder="Enter Machine ID" style="text-transform: uppercase;">
+                                <input type="text" name="machine_manual" id="machine_manual" class="form-control text-uppercase" placeholder="Enter Machine ID">
                             </div>
-
-                            <div class="col-md-4 align-self-center">
-                                <input type="date" autocomplete="off" class="form-control" placeholder="Select Installation Date" name="installation_date" required>
+                            <div class="col-md-3 align-self-center">
+                                <label class="form-label fw-bold">Assigned Plant</label>
+                                <select name="assigned_plant" id="assigned_plant" class="form-select" required>
+                                    <option value="">Select Plant</option>
+                                    {% for plant in plant_options %}
+                                    <option value="{{ plant.code }}" '{% if plant.code == selected_plant_code %}' selected{% endif %}>{{ plant.name }} ({{ plant.code }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3 align-self-center">
+                                <label class="form-label fw-bold">Installation Date</label>
+                                <input type="date" autocomplete="off" class="form-control" name="installation_date" required>
                             </div>
                         </div>
                         <div id="step1">
@@ -69,7 +78,7 @@
                                 </button>
                             </div>
                         </div>
-                        <div id="step2" style="display:none;">
+                        <div id="step2" class="d-none">
                             <h6 class="fw-bold text-center mb-3">
                                 Machine Related Documents
                             </h6>

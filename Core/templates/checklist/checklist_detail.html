@@ -59,7 +59,7 @@
                                                 {% with label_to_image|get_item:item.label as example_url %}
                                                 {% if example_url %}
                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#exampleImageModal{{ forloop.counter }}">
-                                                    <img src="{{ example_url }}" alt="Reference" style="height: 60px; border-radius: 5px; border: 1px solid #ccc;">
+                                                    <img src="{{ example_url }}" alt="Reference" id="imgexamplemodal">
                                                 </a>
 
                                                 <div class="modal fade" id="exampleImageModal{{ forloop.counter }}" tabindex="-1" aria-labelledby="exampleImageModalLabel{{ forloop.counter }}" aria-hidden="true">
@@ -84,7 +84,7 @@
                                             <td>
                                                 {% if item.image %}
                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#submittedImageModal{{ forloop.counter }}">
-                                                    <img src="{{ item.image.url }}" alt="Submitted" style="height: 60px; border-radius: 5px; border: 1px solid #ccc;">
+                                                    <img src="{{ item.image.url }}" alt="Submitted" id="imgmodel">
                                                 </a>
 
                                                 <div class="modal fade" id="submittedImageModal{{ forloop.counter }}" tabindex="-1" aria-labelledby="submittedImageModalLabel{{ forloop.counter }}" aria-hidden="true">

@@ -48,15 +48,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (nextBtn) {
     nextBtn.addEventListener("click", function () {
-      document.getElementById("step1").style.display = "none";
-      document.getElementById("step2").style.display = "block";
+      const step1 = document.getElementById("step1");
+      const step2 = document.getElementById("step2");
+      if (step1 && step2) {
+        step1.classList.add("d-none");
+        step2.classList.remove("d-none");
+      }
     });
   }
 
   if (backBtn) {
     backBtn.addEventListener("click", function () {
-      document.getElementById("step2").style.display = "none";
-      document.getElementById("step1").style.display = "block";
+      const step1 = document.getElementById("step1");
+      const step2 = document.getElementById("step2");
+      if (step1 && step2) {
+        step2.classList.add("d-none");
+        step1.classList.remove("d-none");
+      }
     });
   }
 });

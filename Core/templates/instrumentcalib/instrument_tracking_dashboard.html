@@ -5,6 +5,7 @@
 <link href="{% static 'assets/plugins/font-awesome/all.min.css' %}" rel="stylesheet">
 <link rel="icon" href="{% static 'assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
 <link rel="stylesheet" href="{% static 'internal/css/service_request.css/service.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/instrument_tracking_dashboard.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11">
@@ -23,7 +24,7 @@
                                 </form>
                             </div>
                             <!-- Scrollable list container -->
-                            <div style="max-height: 500px; overflow-y: auto;">
+                            <div class="issue_list">
                                 {% for issue in issues %}
                                 <div>
                                     <a class="list-group-item p-2" href="{% url 'instrument_tracking' %}?selected={{ issue.id }}{% if search_query %}&search={{ search_query }}{% endif %}">
@@ -190,6 +191,5 @@
 </div>
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-<script src="{% static 'assets/js/plugin/webfont/webfont.min.js' %}"></script>
 
 {% endblock body %}

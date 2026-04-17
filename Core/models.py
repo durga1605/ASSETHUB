@@ -1080,6 +1080,7 @@ class MachineMaster(models.Model):
     machine_name = models.CharField(max_length=255, null=True, blank=True)
     machine_unique_id = models.CharField(max_length=200, null=True, blank=True)
     installation_date = models.DateField(null=True, blank=True)
+    assigned_to = models.CharField(max_length=255, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     qr_code = models.ImageField(upload_to="qr_codes/", blank=True, null=True)
     collection_id = models.CharField(max_length=100, null=True, blank=True)

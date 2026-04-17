@@ -29,3 +29,16 @@
 #checklistForm {
     display: none;
 }
+
+#logo {
+    width: 75px;
+    height: 40px;
+}
+
+#qr_reader {
+    display: none;
+    width: 100%;
+    height: 300px;
+    position: relative;
+    z-index: 9999;
+}

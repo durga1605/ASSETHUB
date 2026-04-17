@@ -267,3 +267,8 @@ a {
     border-radius: 6px !important;
     padding: 6px 22px !important;
 }
+
+.docfile {
+    margin-top: 6px;
+    font-size: 12px
+}

@@ -239,3 +239,19 @@
         display: none;
         z-index: 10;
     }
+
+    .font_size {
+        font-size: 0.85rem;
+        color: #334;
+    }
+
+    #statusBarChart,
+    #statusDoughnut {
+        width: 100%;
+        height: 400px;
+
+    }
+
+    .display {
+        width: 100%;
+    }

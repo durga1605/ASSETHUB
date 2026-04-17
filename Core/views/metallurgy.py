@@ -74,7 +74,6 @@ def metallurgy_dashboard(request):
         )
 
         total_reports = reports.count()
-
         solved_tickets = reports.count()
 
         pending_tickets_count = (
@@ -113,9 +112,9 @@ def metallurgy_dashboard(request):
             "solved_tickets": solved_tickets,
             "pending_tickets_count": pending_tickets_count,
             "new_this_week": new_this_week,
-            "dates": dates,
-            "report_counts_by_date": report_counts_by_date,
             "recent_tickets": recent_tickets,
+            "dates_json": json.dumps(dates),
+            "counts_json": json.dumps(report_counts_by_date),
         }
 
         return render(request, "metallurgy/metallurgy_dashboard.html", context)

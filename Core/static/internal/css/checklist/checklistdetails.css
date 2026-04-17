@@ -40,3 +40,15 @@ h5 {
     font-family: 'Inter', sans-serif;
     font-weight: 600;
 }
+
+#imgmodel {
+    height: 60px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+#imgexamplemodal {
+    height: 60px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}

@@ -94,7 +94,7 @@
                                 <label for="vendor" class="form-label fw-bolder">Inhouse Location<span class="form-required">*</span></label>
                                 <input type="text" autocomplete="off" id="vendor" name="vendor" placeholder="Enter location" class="form-control">
                             </div>
-                            <div class="col-md-3" id="vendor_field" style="display: none;">
+                            <div class="col-md-3" id="vendor_field" class="d-none">
                                 <label for="vendor" class="form-label fw-bolder">Select Vendor<span class="form-required">*</span></label>
                                 <select name="vendor" id="vendor_select" class="form-select">
                                     <option value="">Select Vendor</option>
@@ -203,11 +203,11 @@
                         <div class="div">
                             {% if ticket %}
                             <div class="d-flex justify-content-center mt-4">
-                                <div class="alert alert-success text-center fw-bolder" role="alert" style="width: fit-content;">
+                                <div class="alert alert-success text-center fw-bolder" role="alert">
                                     ✅ Reference number generated successfully.
                                     <div class="mt-2">
                                         <strong>Reference No:</strong>
-                                        <span style="background-color: #ec8986; padding: 4px 8px; border-radius: 6px; color: #2b2b2b; font-weight: 600;">
+                                        <span class="referenceclr">
                                             {{ ticket.reference_no }}
                                         </span>
                                     </div>

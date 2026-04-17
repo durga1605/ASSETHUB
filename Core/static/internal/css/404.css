@@ -1,0 +1,82 @@
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+        }
+
+        /* 🔥 Animated Gradient Background (from your login) */
+        body {
+            background: linear-gradient(-45deg, #1e3c72, #2a5298, #0f2027, #203a43);
+            background-size: 400% 400%;
+            animation: gradientShift 18s ease infinite;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* Card */
+        .wrapper {
+            width: 420px;
+            background: #0b2a4a;
+            padding: 50px 40px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+            color: #fff;
+        }
+
+        .code {
+            font-size: 90px;
+            font-weight: 800;
+            color: #f5b335;
+        }
+
+        .icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            margin: 10px 0;
+        }
+
+        p {
+            opacity: .8;
+            margin-bottom: 30px;
+        }
+
+        /* Button */
+        .btn-back {
+            display: inline-block;
+            padding: 10px 26px;
+            background: #f5b335;
+            border-radius: 4px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            transition: .2s;
+        }
+
+        .btn-back:hover {
+            background: #cf7b10;
+            transform: translateY(-2px);
+        }

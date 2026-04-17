@@ -55,13 +55,6 @@
         </div>
     </div>
 </div>
-<script>
-    document.getElementById("plantSelect").addEventListener("change", function () {
-        const plantCode = this.value;
-        if (plantCode) {
-            window.location.href = "?plant=" + plantCode;
-        }
-    });
-</script>
 
+<script src="{% static 'internal/js/select_plant/select_plantwise_menu.js' %}"></script>
 {% endblock %}

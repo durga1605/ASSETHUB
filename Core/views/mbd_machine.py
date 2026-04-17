@@ -52,13 +52,19 @@ def create_machine_master(request):
         ]
 
         fields = MachineFieldMaster.objects.filter(**plant_filter, is_active=True)
+        plant_options = Plant.objects.all().order_by("name")
+        selected_plant_code = (
+            selected_plant
+            if selected_plant
+            else employee.plant.code if employee.plant else ""
+        )
         sap_equipments = []
         try:
             sap_plant = SapPlant.objects.filter(**plant_filter).first()
             print("SAP Plant:", sap_plant)
             if sap_plant:
 
-                url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
+                url = settings.SFQA_BAPI
 
                 payload = {
                     "bapi": "ZBAPI_EQUIPMENT_DETAILS",
@@ -130,13 +136,19 @@ def create_machine_master(request):
                     machine_id = machine_select if machine_select else machine_manual
                     machine_id = machine_id.strip().upper()
 
-                    # Use correct plant filter based on user role
-                    if user_role == "2" and selected_plant:
-                        duplicate_filter = {"plant__code": selected_plant}
+                    assigned_plant_code = request.POST.get("assigned_plant")
+                    assigned_plant = None
+                    if assigned_plant_code:
+                        try:
+                            assigned_plant = Plant.objects.get(code=assigned_plant_code)
+                        except Plant.DoesNotExist:
+                            messages.error(request, "Selected plant is invalid.")
+                            return redirect(request.path)
                     else:
-                        duplicate_filter = {"plant": employee.plant}
+                        assigned_plant = employee.plant
 
-                    # Check for duplicate machine_unique_id
+                    # Check for duplicate machine_unique_id under selected plant
+                    duplicate_filter = {"plant": assigned_plant}
                     if MachineMaster.objects.filter(
                         **duplicate_filter, machine_unique_id=machine_id
                     ).exists():
@@ -144,6 +156,12 @@ def create_machine_master(request):
                             "fields": fields,
                             "doc_types": doc_types,
                             "sap_equipments": sap_equipments,
+                            "plant_options": plant_options,
+                            "selected_plant_code": (
+                                assigned_plant.code
+                                if assigned_plant
+                                else selected_plant_code
+                            ),
                             "duplicate_error": True,
                         }
                         return render(
@@ -156,7 +174,7 @@ def create_machine_master(request):
                     values = request.POST.getlist("value[]")
 
                     master = MachineMaster.objects.create(
-                        plant=employee.plant,
+                        plant=assigned_plant,
                         machine_name=machine_name,
                         machine_unique_id=machine_id,
                         installation_date=installation_date,
@@ -173,19 +191,15 @@ def create_machine_master(request):
 
                     master.qr_code.save(file_name, File(buffer), save=True)
 
-                    # ============================================
-                    # SAVE SAP SERVICE HISTORY
-                    # ============================================
-
                     try:
 
-                        sap_plant = SapPlant.objects.get(**plant_filter)
+                        sap_plant = SapPlant.objects.get(plant=assigned_plant)
 
-                        url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
+                        url = settings.SFQA_BAPI
 
                         payload = {
                             "bapi": "ZBAPI_EQUIPMENT_DETAILS",
-                            "Client": "RPS",
+                            "Client": settings.SFQA_BAPI_CLIENT,
                             "params": {
                                 "LV_PLANT": sap_plant.code,
                                 "DATE_CHECK": {
@@ -237,7 +251,7 @@ def create_machine_master(request):
                     for k, v in zip(keys, values):
                         if k and v:
                             MachineMasterDetail.objects.create(
-                                plant=employee.plant, master=master, key=k, value=v
+                                plant=assigned_plant, master=master, key=k, value=v
                             )
 
                     # =====================================================
@@ -297,7 +311,7 @@ def create_machine_master(request):
                             print(f"Uploaded file {file.name} with ID {file_id}")
 
                             MachineDocument.objects.create(
-                                plant=employee.plant,
+                                plant=assigned_plant,
                                 master=master,
                                 doc_type=doc_key,
                                 file=file,
@@ -442,10 +456,14 @@ def create_machine_master(request):
                         "fields": fields,
                         "doc_types": doc_types,
                         "sap_equipments": sap_equipments,
-                        "error_message": str(e),
+                        "plant_options": plant_options,
+                        "selected_plant_code": (
+                            assigned_plant.code
+                            if assigned_plant
+                            else selected_plant_code
+                        ),
                     },
                 )
-
         return render(
             request,
             "mbd_machine/machine_master.html",
@@ -453,9 +471,10 @@ def create_machine_master(request):
                 "fields": fields,
                 "doc_types": doc_types,
                 "sap_equipments": sap_equipments,
+                "plant_options": plant_options,
+                "selected_plant_code": selected_plant_code,
             },
         )
-
     else:
         AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
         logout(request)

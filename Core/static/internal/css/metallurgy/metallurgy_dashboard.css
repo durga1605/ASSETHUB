@@ -1,0 +1,57 @@
+:root {
+    --amethyst: #330036;
+    --violet: #38182F;
+    --charcoal: #2F394D;
+    --slate: #56666B;
+    --custard: #EEE1B3;
+}
+
+/* KPI Cards */
+.card-amethyst {
+    background: var(--amethyst);
+    color: #fff;
+}
+
+.card-violet {
+    background: var(--violet);
+    color: #fff;
+}
+
+.card-charcoal {
+    background: var(--charcoal);
+    color: #fff;
+}
+
+.card-slate {
+    background: var(--slate);
+    color: #fff;
+}
+
+.card-custard {
+    background: var(--custard);
+    color: var(--amethyst);
+}
+
+/* Card header color used on thead */
+.CardHeaderColor {
+    background: #2F394D;
+    color: #fff;
+}
+
+/* Table cell status */
+.table-cell-status {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* Charts */
+#statusChart,
+#trendChart {
+    height: 300px;
+}
+
+/* Hidden QR input */
+#qr-input {
+    opacity: 0;
+    position: absolute;
+}

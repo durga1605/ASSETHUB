@@ -8,14 +8,14 @@
 {% block body %}
 
 <link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
-
+<link rel="stylesheet" href="{% static 'internal/css/mbd_machine/machine_operator_qr.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card mt-5">
 
                 <div class="card-header position-relative p-3">
-                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width:75px;height:40px;">
+                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" id="logo">
                     <h4 class="position-absolute top-50 start-50 translate-middle fw-bold mb-0">
                         Machine Document Viewer
                     </h4>
@@ -49,10 +49,9 @@
                     </form>
                 </div>
             </div>
-
             <!-- Camera QR Reader -->
             <div class="text-center mt-3">
-                <div id="qr-reader" style="display:none; width:100%; max-width:400px; margin:auto;">
+                <div id="qr-reader">
                 </div>
             </div>
 

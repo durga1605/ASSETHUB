@@ -1,4 +1,4 @@
- .accordion-button:not(.collapsed) {
+.accordion-button:not(.collapsed) {
      background-color: #c8e289;
      color: black;
  }
@@ -36,4 +36,8 @@
 
  #buttoncolour {
      background-color: #bde268;
+ }
+
+ .img-thumbnail {
+     max-height: 150px;
  }

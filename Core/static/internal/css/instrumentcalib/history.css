@@ -1,3 +1,9 @@
 .Background {
     background: linear-gradient(90deg, #001f3f, #003366);
 }
+
+.master_detail_list {
+    max-height: 120px;
+    overflow-y: auto;
+
+}

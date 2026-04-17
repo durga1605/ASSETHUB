@@ -1,171 +1,64 @@
 {% extends 'layout.html' %}
 {% load static %}
+
 {% block body %}
-<link rel="stylesheet" href="{% static 'internal/css/metallurgy/dashboard.css' %}">
-<style>
-    :root{
-    --amethyst:#330036;
-    --violet:#38182F;
-    --charcoal:#2F394D;
-    --slate:#56666B;
-    --custard:#EEE1B3;
-    }
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/metallurgy_dashboard.css' %}">
 
-    /* KPI Cards */
-    .card-amethyst{background:var(--amethyst);color:#fff;}
-    .card-violet{background:var(--violet);color:#fff;}
-    .card-charcoal{background:var(--charcoal);color:#fff;}
-    .card-slate{background:var(--slate);color:#fff;}
-    .card-custard{background:var(--custard);color:var(--amethyst);}
-
-    /* Section headers */
-    .section-header{
-    background:var(--amethyst);
-    color:#fff;
-    }
-
-    /* Status badges */
-    .badge-created{background:var(--violet);}
-    .badge-received{background:var(--charcoal);}
-    .badge-solved{background:var(--slate);}
-
-    /* Buttons */
-    .btn-theme{
-    background:var(--amethyst);
-    color:#fff;
-    border:none;
-    }
-    .btn-theme:hover{
-    background:var(--violet);
-    color:#fff;
-    }
-
-    /* DataTable header */
-    table.dataTable thead{
-    background:var(--amethyst);
-    color:#fff;
-    }
-
-    /* Card shadow consistency */
-    .card{
-    border:none;
-    border-radius:10px;
-    }
-</style>
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11 mt-5">
+            <!-- KPI Cards -->
             <div class="row mb-4">
-                <div class="row mb-4">
-                    <div class="col-md-2">
-                        <div class="card card-amethyst shadow-sm">
-                            <div class="card-body">
-                            <h6>Total Tickets</h6>
-                            <h3 class="counting" data-count="{{ total_tickets }}">{{ total_tickets }}</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-2">
-                        <div class="card card-charcoal shadow-sm">
-                            <div class="card-body">
-                            <h6>Pending Tickets</h6>
-                            <h3 class="counting" data-count="{{ pending_tickets_count }}">{{ pending_tickets_count }}</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-2">
-                        <div class="card card-violet shadow-sm">
-                            <div class="card-body">
-                            <h6>Solved Tickets</h6>
-                            <h3 class="counting" data-count="{{ solved_tickets }}">{{ solved_tickets }}</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-2">
-                        <div class="card card-slate shadow-sm">
-                            <div class="card-body">
-                            <h6>New This Week</h6>
-                            <h3 class="counting" data-count="{{ new_this_week }}">{{ new_this_week }}</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-2">
-                        <div class="card card-custard shadow-sm">
-                            <div class="card-body">
-                            <h6>Total No of Reports</h6>
-                            <h3 class="counting" data-count="{{ total_reports }}">{{ total_reports }}</h3>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <div class="col-md-2"><div class="card card-amethyst shadow-sm"><div class="card-body"><h6>Total Tickets</h6><h3 class="counting" data-count="{{ total_tickets }}">{{ total_tickets }}</h3></div></div></div>
+                <div class="col-md-2"><div class="card card-charcoal shadow-sm"><div class="card-body"><h6>Pending Tickets</h6><h3 class="counting" data-count="{{ pending_tickets_count }}">{{ pending_tickets_count }}</h3></div></div></div>
+                <div class="col-md-2"><div class="card card-violet shadow-sm"><div class="card-body"><h6>Solved Tickets</h6><h3 class="counting" data-count="{{ solved_tickets }}">{{ solved_tickets }}</h3></div></div></div>
+                <div class="col-md-2"><div class="card card-slate shadow-sm"><div class="card-body"><h6>New This Week</h6><h3 class="counting" data-count="{{ new_this_week }}">{{ new_this_week }}</h3></div></div></div>
+                <div class="col-md-2"><div class="card card-custard shadow-sm"><div class="card-body"><h6>Total No of Reports</h6><h3 class="counting" data-count="{{ total_reports }}">{{ total_reports }}</h3></div></div></div>
             </div>
 
+            <!-- Charts & Recent Tickets -->
             <div class="row mb-4">
                 <div class="col-md-4">
                     <div class="card shadow-sm">
-                        <div class="card-header rounded text-white" style="background-color: #2F394D;">Ticket By Status</div>
-                        <div class="card-body">
-                            <div id="statusChart" style="height: 300px;"></div>
-                        </div>
+                        <div class="card-header rounded text-white">Ticket By Status</div>
+                        <div class="card-body"><div id="statusChart"></div></div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card shadow-sm">
-                        <div class="card-header rounded text-white" style="background-color: #2F394D;">Tickets Over Time</div>
-                        <div class="card-body">
-                            <div id="trendChart" style="height: 300px;"></div>
-                        </div>
+                        <div class="card-header rounded text-white">Tickets Over Time</div>
+                        <div class="card-body"><div id="trendChart"></div></div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card shadow-sm mb-4">
-                        <div class="card-header rounded text-white" style="background-color: #2F394D;">Recent Tickets</div>
+                        <div class="card-header rounded text-white">Recent Tickets</div>
                         <ul class="list-group list-group-flush">
                             {% for r in recent_tickets %}
-                            <li class="list-group-item d-flex justify-content-between">
-                                <span>{{ r.part_name }} ({{ r.status }})</span>
-                                <small>{{ r.date }}</small>
-                            </li>
+                            <li class="list-group-item d-flex justify-content-between"><span>{{ r.part_name }} ({{ r.status }})</span><small>{{ r.date }}</small></li>
                             {% endfor %}
                         </ul>
                     </div>
                 </div>
             </div>
 
-
+            <!-- DataTable Card -->
             <div class="col-md-12">
                 <div class="card mt-5 shadow-sm">
-                    <div class="card-header text-white rounded d-flex justify-content-between align-items-center " style="background-color: #2F394D;">
+                    <div class="card-header text-white rounded d-flex justify-content-between align-items-center Background">
                         <h5 class="mb-0">Metallurgy Ticket Dashboard</h5>
-                        <div class="d-flex gap-2">
-                            <!-- <a href="{% url 'create_ticket' %}" class="btn btn-sm btn-light text-dark fw-bold">Create Ticket</a> -->
-                            <!-- <a href="{% url 'qr_reference_list' %}" class="btn btn-sm btn-light text-dark fw-bold">Generate QR</a> -->
-                        </div>
                     </div>
                     <div class="card-body table-responsive">
-                        <input type="text" id="qr-input" style="opacity: 0; position: absolute;" autofocus>
+                        <input type="text" id="qr-input" autofocus>
                         <table id="ticketTable" class="table table-striped table-bordered table-hover w-100">
-                            <thead>
+                            <thead class="CardHeaderColor">
                                 <tr>
-                                    <!-- <th>Sl.No</th> -->
                                     <th>Date</th>
-                                    <!-- <th>Shift</th> -->
                                     <th>Report No</th>
-                                    <!-- <th>Reference No</th> -->
-                                    <!-- <th>Received From</th> -->
                                     <th>Part Number</th>
                                     <th>Part Name</th>
-                                    <!-- <th>Sampling Qty</th> -->
                                     <th>IOM Ref</th>
                                     <th>Process</th>
-                                    <!-- <th>Vendor</th> -->
-                                    <!-- <th>Batch No</th>
-                                    <th>Batch Qty</th> -->
-                                    <!-- <th>Result</th> -->
                                     <th>Checked By</th>
                                     <th>Verified By</th>
                                     <th>Approved By</th>
@@ -182,15 +75,15 @@
                                     <td>{{ r.ticket.part_name }}</td>
                                     <td>{{ r.ticket.reference_no }}</td>
                                     <td>{{ r.ticket.process }}</td>
-                                    <td style="font-size: 12px; font-weight: bold;">{{ r.checked_by|default:"Pending" }}</td>
-                                    <td style="font-size: 12px; font-weight: bold;">
+                                    <td class="table-cell-status">{{ r.checked_by|default:"Pending" }}</td>
+                                    <td class="table-cell-status">
                                         {% if r.verified_by %}
                                         {{ r.verified_by }}
                                         {% else %}
                                         <span class="text-muted">Pending</span>
                                         {% endif %}
                                     </td>
-                                    <td style="font-size: 12px; font-weight: bold;">
+                                    <td class="table-cell-status">
                                         {% if r.approved_by %}
                                         {{ r.approved_by }}
                                         {% else %}
@@ -208,12 +101,9 @@
                                         <span class="badge bg-dark">Unknown</span>
                                         {% endif %}
                                     </td>
-
                                     <td>
                                         {% if r.ticket.report_register_no %}
-                                        <a href="{% url 'view_metallurgy_report' r.ticket.report_register_no %}" class="btn btn-sm btn-dark">
-                                            Report
-                                        </a>
+                                        <a href="{% url 'view_metallurgy_report' r.ticket.report_register_no %}" class="btn btn-sm btn-dark">Report</a>
                                         {% else %}
                                         <span class="text-muted">Pending</span>
                                         {% endif %}
@@ -228,87 +118,18 @@
         </div>
     </div>
 </div>
-<!-- Scripts -->
+
+<!-- Hidden inputs for chart data -->
+<input type="hidden" id="created_count" value="{{ created_count }}">
+<input type="hidden" id="received_count" value="{{ received_count }}">
+<input type="hidden" id="solved_tickets" value="{{ solved_tickets }}">
+<input type="hidden" id="dates" value='{{ dates_json }}'>
+<input type="hidden" id="report_counts" value='{{ counts_json }}'>
+
+<!-- External JS dependencies -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/js/plugin/datatables.min.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/metallurgy_dashboard.js' %}"></script>
 
-<script>
-    $(document).ready(function () {
-        // ✅ Initialize DataTable
-        if ($.fn.DataTable.isDataTable("#ticketTable")) {
-            $("#ticketTable").DataTable().clear().destroy();
-        }
-
-        $("#ticketTable").DataTable({
-            responsive: true,
-            scrollX: true,
-            lengthMenu: [ 10, 25, 50, 100 ],
-            language: {
-                search: "_INPUT_",
-                searchPlaceholder: "Search tickets..."
-            }
-        });
-
-        // ✅ Animate counting numbers
-        $(".counting").each(function () {
-            var $this = $(this),
-                countTo = parseInt($this.attr("data-count")) || 0;
-
-            $({ countNum: 0 }).animate(
-                { countNum: countTo },
-                {
-                    duration: 1500,
-                    easing: "linear",
-                    step: function () {
-                        $this.text(Math.floor(this.countNum));
-                    },
-                    complete: function () {
-                        $this.text(this.countNum);
-                    }
-                }
-            );
-        });
-    });
-</script>
-
-{% autoescape off %}
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        Highcharts.chart('statusChart', {
-            chart: { type: 'pie' },
-            title: { text: 'Tickets by Status' },
-            colors: ['#38182F', '#2F394D', '#56666B'],
-            credits: { enabled: false },
-            series: [ {
-                name: 'Tickets',
-                colorByPoint: true,
-                data: [
-                    { name: 'Created', y: {{ created_count|default:"0" | floatformat:0 }} },
-        { name: 'Received', y: {{ received_count|default:"0" | floatformat:0 }} },
-        { name: 'Solved', y: {{ solved_tickets|default:"0" | floatformat:0 }} }
-            ]
-        }]
-    });
-
-    Highcharts.chart('trendChart', {
-        chart: { type: 'line' },
-        title: { text: 'Tickets Over Time' },
-        xAxis: { categories: {{ dates|default:"[]" | safe }} },
-        yAxis: { title: { text: 'Number of Tickets' } },
-        series: [ {
-            name: 'Tickets',
-            data: {{ report_counts_by_date|default:"[]" | safe }},
-        color: '#330036',
-        marker: {
-            fillColor: '#EEE1B3',
-            lineWidth: 2,
-            lineColor: '#330036'
-        }
-        } ],
-        credits: { enabled: false }
-    });
-});
-</script>
-{% endautoescape %}
-{% endblock body%}
+{% endblock body %}

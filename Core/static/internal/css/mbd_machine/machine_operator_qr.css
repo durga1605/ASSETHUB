@@ -1,0 +1,11 @@
+#logo {
+    width: 75px;
+    height: 40px;
+}
+
+#qr-reader {
+    display: none;
+    width: 100%;
+    max-width: 400px;
+    margin: auto;
+}

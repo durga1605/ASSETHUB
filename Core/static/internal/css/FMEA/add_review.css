@@ -5,3 +5,14 @@
 .form-comment textarea {
     text-transform: uppercase;
 }
+
+.partimg {
+    height: 60px;
+    width: 60px;
+    object-fit: cover;
+    cursor: pointer;
+}
+
+.review_form{
+    display:none; margin-top:8px;
+}

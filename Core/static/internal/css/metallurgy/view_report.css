@@ -1,125 +1,400 @@
-table,
-th,
-td {
-    border: 1px solid #000;
+/* ===== LOGO IMAGES ===== */
+.logo-lg {
+    width: 75px;
+    height: 40px;
+}
+
+.logo-sm {
+    width: 75px;
+    height: 55px;
+}
+
+/* ===== HEADER TITLE ===== */
+.header-title {
+    margin: 0;
+}
+
+/* ===== TABLES - COMMON ===== */
+.table-report {
+    width: 100%;
     border-collapse: collapse;
-    padding: 4px;
-    font-size: 13px;
+    text-align: center;
+    table-layout: fixed;
 }
 
-.excel-wrapper {
-    width: 90%;
+.table-report-border {
+    border: 1px solid #000;
+}
+
+/* ===== TABLE HEADERS ===== */
+.header-row {
+    background: #d9d9d9;
+    font-weight: bold;
+}
+
+.header-row-secondary {
+    background-color: #f2f2f2;
+    font-weight: bold;
+}
+
+.summary-header {
+    font-size: 16px;
+    text-align: center;
+}
+
+/* Column widths - use classes */
+.w-12 {
+    width: 12%;
+}
+
+.w-15 {
+    width: 15%;
+}
+
+.w-20 {
+    width: 20%;
+}
+
+.w-36 {
+    width: 36%;
+}
+
+/* ===== TABLE CELLS ===== */
+.cell-spec-label {
+    font-weight: bold;
+}
+
+.cell-section-title {
+    text-align: left;
+    font-weight: bold;
+}
+
+.cell-ecd-label {
+    text-align: left;
+    font-weight: bold;
+}
+
+/* Spec validation cells */
+.cell-spec-input td[data-min][data-max],
+.cell-spec-exact td[data-spec] {
+    /* Styles applied via JS validation */
+}
+
+/* ===== INPUT FIELDS ===== */
+.input-center {
+    text-align: center;
+    width: 80%;
+    display: inline;
+}
+
+.input-full-center {
+    width: 100%;
+    text-align: center;
+}
+
+.input-inline-btn {
+    width: 80%;
+    display: inline;
+}
+
+/* ===== CHART CONTAINERS ===== */
+.chart-container-small {
+    width: 35%;
+    height: 200px;
     margin: auto;
-    background: #fff;
-    padding: 20px;
-    box-shadow: 0 0 4px #999;
 }
 
-/* A4 Page Setup with Margins */
-.pdf-page {
-    width: 210mm;
-    /* 210mm - (10mm margin on each side) */
-    min-height: auto;
-    /* 297mm - (10mm top+bottom margin) */
-    padding: 10mm;
+.chart-canvas-wrapper {
+    width: 300px;
     margin: auto;
-    background: white;
-    box-sizing: border-box;
 }
 
+/* ===== PART IMAGE ===== */
+.part-image {
+    max-width: 100%;
+    height: auto;
+}
+
+/* ===== MICRO PHOTO SECTIONS ===== */
+.micro-section {
+    text-align: center;
+}
+
+.micro-photo-img {
+    display: block;
+    margin: auto;
+    max-width: 200px;
+    border: 1px solid #ccc;
+}
+
+.micro-photo-hidden {
+    display: none;
+    margin: auto;
+    max-width: 200px;
+    border: 1px solid #ccc;
+}
+
+.micro-input-wrapper {
+    margin: auto;
+    width: 80%;
+    display: inline;
+}
+
+.micro-input-label {
+    margin: auto;
+    width: 300px;
+}
+
+/* ===== IMAGE MODAL ===== */
+.modal-image {
+    width: 100%;
+    max-height: 80vh;
+}
+
+/* ===== INSTRUMENT TABLE ===== */
+.instrument-table {
+    width: 100%;
+    border: 1px solid #ccc;
+    padding: 10px;
+    border-collapse: collapse;
+}
+
+.instrument-cell {
+    width: 50%;
+    padding: 5px;
+}
+
+/* ===== DISPOSITION CELL ===== */
+.disposition-cell {
+    text-align: center;
+}
+
+/* ===== RECENT TICKETS ===== */
+.recent-ticket-item {
+    display: flex;
+    justify-content: space-between;
+}
+
+/* ===== KPI COUNTING ===== */
+.counting {
+    /* Animation handled in JS */
+}
+
+/* ===== CHART HEIGHTS ===== */
+#statusChart,
+#trendChart {
+    height: 300px;
+}
+
+/* ===== QR INPUT ===== */
+#qr-input {
+    opacity: 0;
+    position: absolute;
+}
+
+/* ===== PRINT/PDF BUTTONS ===== */
+.pdf-hide {
+    /* Hidden during PDF generation */
+}
+
+/* ===== SECTION HEADERS ===== */
+.section-header-bg {
+    background-color: #f2f2f2;
+}
+
+/* ===== SPEC VALIDATION ===== */
+.is-invalid {
+    border: 2px solid red !important;
+    background-color: #ffe6e6;
+}
+
+/* ===== OBSERVATION ROW ===== */
+.observation-row {
+    font-style: italic;
+}
+
+/* ===== EFFECTIVE CASE DEPTH ROW ===== */
+.ecd-row {
+    background: #f9f9f9;
+    font-weight: bold;
+}
+
+/* ===== SUMMARY CELLS ===== */
+.summary-cell-input {
+    width: 100%;
+}
+
+/* ===== DEPTH INPUT ROW ===== */
+.depth-input-cell {
+    /* Used for depth input styling */
+}
+
+/* ===== MICROPHOTO ROW ===== */
+.microphoto-row-style {
+    background: #d9d9d9;
+    font-weight: bold;
+}
+
+/* ===== ACTION BUTTONS ===== */
+.action-buttons-row {
+    text-align: center;
+}
+
+/* ===== FOOTER/REMARKS ===== */
+.remarks-textarea {
+    width: 100%;
+}
+
+/* ===== INSTRUMENT CHECKBOX LABEL ===== */
+.instrument-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ===== PRINT STYLES ===== */
 @media print {
-    body {
-        margin: 0;
+
+    /* Page setup */
+    @page {
+        size: A4;
+        margin: 5mm 8mm;
     }
 
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+        font-size: 12px;
+    }
+
+    /* PDF page sizing */
     .pdf-page {
-        width: 190mm;
-        padding: 10mm;
-        background: white;
+        width: 100%;
+        max-width: 185mm;
+        margin: auto;
+        padding: 0;
         page-break-inside: avoid;
     }
 
-    /* First page stays full A4 height */
+    /* First page full height */
     #mainPage {
         min-height: 277mm;
     }
 
-    /* Second page shrinks to actual content */
+    /* Second page auto height */
     #microPage {
         min-height: auto !important;
     }
 
+    /* Page break */
     .page-break {
         page-break-before: always;
         break-before: page;
     }
-}
 
-.pdf-page table td {
-    vertical-align: middle;
-    padding: 4px;
-    font-size: 12px;
-    word-break: break-word;
-}
-
-.pdf-page table td[rowspan] {
-    display: table-cell !important;
-    /* Ensure rowspan cells render */
-    line-height: 1.2em;
-    /* Avoid text cut-off */
-    white-space: normal;
-    /* Ensure multi-line shows */
-}
-
-@media print {
-    .no-print {
+    /* Hide print-only elements */
+    .pdf-hide {
         display: none !important;
+    }
+
+    /* Header centering */
+    h1,
+    h2,
+    h3,
+    .header,
+    .main-header,
+    .page-title {
+        text-align: center;
+        margin: 0;
+        padding: 2px 0;
+    }
+
+    /* Table print styling */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+        table-layout: fixed;
+        word-wrap: break-word;
+    }
+
+    table th,
+    table td {
+        border: 1px solid #000;
+        padding: 4px;
+        text-align: center;
+    }
+
+    /* Image/canvas scaling */
+    img,
+    canvas {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 8px auto;
     }
 }
 
-/* Custom class for smaller buttons */
-.btn-smaller {
+/* ===== OLD INLINE STYLES MAPPED ===== */
+/* All former inline styles now as reusable classes */
+
+.header-row th,
+.header-row td {
+    background: #d9d9d9;
+    font-weight: bold;
+}
+
+.header-row-secondary th,
+.header-row-secondary td {
+    background-color: #f2f2f2;
+    font-weight: bold;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.text-left {
+    text-align: left;
+}
+
+.bold {
+    font-weight: bold;
+}
+
+.inline-file-input {
+    margin: auto;
+    width: 80%;
+    display: inline;
+}
+
+.btn-inline-smaller {
     padding: 0.2rem 0.4rem;
-    /* Adjust padding */
     font-size: 0.7rem;
-    /* Adjust font size */
     line-height: 1;
-    /* Adjust line height */
 }
 
-
-/* Additional styles for A4 optimization */
-.container {
-    max-width: 150mm;
-    /* A4 width */
-    padding: 0;
+.centered-div {
+    text-align: center;
+    width: 300px;
+    margin: auto;
 }
 
-.pdf-page {
-    width: 100%;
-    box-sizing: border-box;
+.centered-div-sm {
+    text-align: center;
 }
 
-table {
-    width: 100%;
-    table-layout: fixed;
+.chart-image-style {
+    width: 350px;
+    height: 200px;
+    margin: auto;
+    display: block;
 }
 
-table td {
-    word-wrap: break-word;
-    padding: 4px;
-}
-
-.header img {
-    flex-shrink: 0;
-    /* Prevent logo shrinking */
-}
-
-thead {
-    display: table-header-group !important;
-}
-
-.is-invalid {
-    border: 2px solid red !important;
-    background-color: #ffe6e6;
+.chart-image-print {
+    width: 350px;
+    height: 200px;
+    display: block;
+    margin: 10px auto;
 }

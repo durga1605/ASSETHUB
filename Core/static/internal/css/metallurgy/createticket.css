@@ -29,3 +29,15 @@
         text-align: center;
     }
 }
+
+.alert {
+    width: fit-content;
+}
+
+.referenceclr {
+    background-color: #ec8986;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: #2b2b2b;
+    font-weight: 600;
+}

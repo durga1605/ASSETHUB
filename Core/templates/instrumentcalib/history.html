@@ -50,7 +50,7 @@
                                     </td>
                                     <td>
                                         {% if rec.master_details_list.all %}
-                                        <div style="max-height:120px; overflow-y:auto;">
+                                        <div class="master_detail_list">
                                             <ul class="mb-0 ps-3">
                                                 {% for d in rec.master_details_list.all %}
                                                 <li>{{ d.detail }}</li>

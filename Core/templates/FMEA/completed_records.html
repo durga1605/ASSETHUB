@@ -87,7 +87,7 @@
                                     <td>{{ p.part.frequency_number }} {{p.part.frequency_unit}}</td>
                                     <td class="text-center">
                                         {% if p.image %}
-                                        <img src="{{ p.part.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
+                                        <img src="{{ p.part.image.url }}" class="rounded border partimg"  data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
                                         {% else %}
                                         <span class="text-muted">No Image</span>
                                         {% endif %}
@@ -114,7 +114,7 @@
                                 {% endfor %}
                             </tbody>
                         </table>
-                        <form id="reviewActionForm" method="post" style="display:none;">
+                        <form id="reviewActionForm" method="post" class="d-none">
                             {% csrf_token %}
                             <input type="hidden" name="action" id="reviewActionInput">
                         </form>

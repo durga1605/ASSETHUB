@@ -25,3 +25,10 @@
     padding: 4px 8px;
     border-radius: 4px;
 }
+
+.partimg {
+    height: 60px;
+    width: 60px;
+    object-fit: cover;
+    cursor: pointer;
+}

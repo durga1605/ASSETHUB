@@ -11,67 +11,67 @@
         <div class="col-md-11 mt-5">
             <div class="kpi-row">
                 <div class="kpi customers">
-                    <div style="display:flex; align-items:center;">
+                    <div class="d-flex align-items-center">
                         <div class="accent"></div>
                         <div>
                             <div class="title">Total Customers</div>
                             <div class="value">{{ total_customers }}</div>
                         </div>
                     </div>
-                    <div style="font-size:0.85rem; color:#334;">Unique customers</div>
+                    <div class="font_size">Unique customers</div>
                 </div>
                 <div class="kpi total">
-                    <div style="display:flex; align-items:center;">
+                    <div class="d-flex align-items-center">
                         <div class="accent"></div>
                         <div>
                             <div class="title">Total Parts</div>
                             <div class="value">{{ total }}</div>
                         </div>
                     </div>
-                    <div style="font-size:0.85rem; color:#334;">All registered parts</div>
+                    <div class="font_size">All registered parts</div>
                 </div>
 
                 <div class="kpi due">
-                    <div style="display:flex; align-items:center;">
+                    <div class="d-flex align-items-center">
                         <div class="accent"></div>
                         <div>
                             <div class="title">Due Soon (10 days)</div>
                             <div class="value">{{ due_soon }}</div>
                         </div>
                     </div>
-                    <div style="font-size:0.85rem; color:#334;">Next review within 10 days</div>
+                    <div class="font_size">Next review within 10 days</div>
                 </div>
 
                 <div class="kpi overdue">
-                    <div style="display:flex; align-items:center;">
+                    <div class="d-flex align-items-center">
                         <div class="accent"></div>
                         <div>
                             <div class="title">Overdue</div>
                             <div class="value">{{ overdue }}</div>
                         </div>
                     </div>
-                    <div style="font-size:0.85rem; color:#334;">Past next review date</div>
+                    <div class="font_size">Past next review date</div>
                 </div>
 
                 <div class="kpi completed">
-                    <div style="display:flex; align-items:center;">
+                    <div class="d-flex align-items-center">
                         <div class="accent"></div>
                         <div>
                             <div class="title">Completed</div>
                             <div class="value">{{ completed }}</div>
                         </div>
                     </div>
-                    <div style="font-size:0.85rem; color:#334;">Reviewed on or after next review</div>
+                    <div class="font_size">Reviewed on or after next review</div>
                 </div>
                 <div class="kpi approved">
-                    <div style="display:flex; align-items:center;">
+                    <div class="d-flex align-items-center">
                         <div class="accent"></div>
                         <div>
                             <div class="title">Approved Parts</div>
                             <div class="value">{{ approved_parts }}</div>
                         </div>
                     </div>
-                    <div style="font-size:0.85rem; color:#334;">
+                    <div class="font_size">
                         Parts with approved FMEA
                     </div>
                 </div>
@@ -159,7 +159,7 @@
                         </div>
 
                         <div class="panel-body d-flex align-items-center justify-content-center">
-                            <div id="statusDoughnut" style="width:100%; height:400px;"></div>
+                            <div id="statusDoughnut"></div>
                         </div>
                     </div>
                 </div>
@@ -216,7 +216,7 @@
                             <h6 id="recordCount">Total Records: 0</h6>
                         </div>
                     </div>
-                    <table id="fmeatable" class="display table table-striped table-hover" style="width:100%;">
+                    <table id="fmeatable" class="display table table-striped table-hover">
                         <thead>
                             <tr>
                                 <th>Part No</th>
@@ -262,7 +262,7 @@
                                 <td class="text-nowrap">
                                     {% if user_role|in_list:'4b,2'%}
                                     <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                    <form action="{% url 'fmea_delete_part' p.id %}" method="post" style="display:inline;">
+                                    <form action="{% url 'fmea_delete_part' p.id %}" method="post" class="d-inline" >
                                         {% csrf_token %}
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                                     </form>

@@ -53,7 +53,7 @@
                                             {% with label_to_image|get_item:item.label as ref_img %}
                                             {% if ref_img %}
                                             <label class="text-info fw-bold">Reference Image:</label><br>
-                                            <img src="{{ ref_img }}" class="img-thumbnail shadow-sm" style="max-height: 150px;">
+                                            <img src="{{ ref_img }}" class="img-thumbnail shadow-sm">
                                             {% else %}
                                             <label class="text-muted">No reference image available.</label>
                                             {% endif %}

@@ -1,28 +1,30 @@
 {% load static %}
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
     <title>Edit - {{ master.machine_name }}</title>
     <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
     <link rel="stylesheet" href="{% static 'internal/css/mbd_machine/edit_master.css' %}">
 </head>
+
 <body>
     {% if duplicate_error %}
-        <div id="duplicateError" data-active="true" class="d-none"></div>
+    <div id="duplicateError" data-active="true" class="d-none"></div>
     {% endif %}
     {% if messages %}
-        {% for message in messages %}
-            {% if message.tags == 'success' %}
-                <div class="success-message d-none">{{ message }}</div>
-            {% endif %}
-        {% endfor %}
+    {% for message in messages %}
+    {% if message.tags == 'success' %}
+    <div class="success-message d-none">{{ message }}</div>
+    {% endif %}
+    {% endfor %}
     {% endif %}
 
     <div id="pageLoader">
         <div class="loader-box">
             <div class="spinner"></div>
-            <div style="margin-top:10px;">Saving... Please wait</div>
+            <div class="mt-5">Saving... Please wait</div>
         </div>
     </div>
 
@@ -103,7 +105,7 @@
                     {% endfor %}
                 </ul>
 
-                <input type="file" name="{{ key }}" multiple style="margin-top:6px;font-size:12px">
+                <input type="file" name="{{ key }}" multiple class="docfile">
             </div>
             {% endfor %}
 

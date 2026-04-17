@@ -3,110 +3,8 @@
 {% block body %}
 
 <link rel="stylesheet" href="{% static 'assets/plugins/bootstrap icons/bootstrap-icons.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/calib_dashboard.css' %}">
 
-<style>
-    .card {
-        border-radius: 12px;
-        border: none;
-        box-shadow: 0 6px 14px rgba(0, 0, 0, .08);
-    }
-
-    .chart-box {
-        height: 320px;
-    }
-
-    /* KPI GRID */
-    .kpi-row {
-        display: grid;
-        grid-template-columns: repeat(9, 1fr);
-        gap: 1rem;
-    }
-
-    /* BASE KPI CARD */
-    .kpi-card {
-        border-radius: 14px;
-        color: #fff;
-        text-align: center;
-        padding: 1rem;
-        font-weight: 600;
-        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-        transition: all 0.25s ease-in-out;
-        cursor: pointer;
-        position: relative;
-        overflow: hidden;
-    }
-
-    /* NUMBER STYLE */
-    .kpi-card h3 {
-        margin: 0;
-        font-size: 1.8rem;
-        font-weight: bold;
-    }
-
-    /* COLORS */
-    .kpi-total {
-        background: #124E78;
-    }
-
-    .kpi-due {
-        background: #F2BB05;
-        color: #000;
-    }
-
-    .kpi-overdue {
-        background: #D74E09;
-    }
-
-    .kpi-scheduled {
-        background: #0d6efd;
-    }
-
-    .kpi-completed {
-        background: #6E0E0A;
-    }
-
-    .kpi-approved {
-        background: #198754;
-    }
-
-    .kpi-fail {
-        background: #b02a37;
-    }
-
-    .kpi-service {
-        background: #ffc107;
-        color: #000;
-    }
-
-    .kpi-sto {
-        background: #328ba7;
-        color: #000;
-    }
-
-    /* ✨ HOVER EFFECT */
-    .kpi-card:hover {
-        transform: translateY(-6px) scale(1.02);
-        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.25);
-    }
-
-    /* Glow highlight */
-    .kpi-card::before {
-        content: "";
-        position: absolute;
-        top: -100%;
-        left: -100%;
-        width: 200%;
-        height: 200%;
-        background: rgba(255, 255, 255, 0.12);
-        transform: rotate(25deg);
-        transition: 0.5s;
-    }
-
-    .kpi-card:hover::before {
-        top: -50%;
-        left: -50%;
-    }
-</style>
 
 <div class="container">
     <div class="row justify-content-center">
@@ -158,7 +56,7 @@
 
             </div>
             <div class="d-flex justify-content-end align-items-center gap-2 m-4">
-                <select id="partFilter" class="form-select form-select-sm" style="width:200px;">
+                <select id="partFilter" class="form-select form-select-sm" >
                     <option value="">All Parts</option>
                 </select>
 

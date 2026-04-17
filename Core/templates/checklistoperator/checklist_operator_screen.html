@@ -14,7 +14,7 @@
         <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header position-relative p-3">
-                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" style="width: 75px; height: 40px;" />
+                    <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" id="logo" />
                     <h4 class="position-absolute top-50 start-50 translate-middle fw-bold mb-0">
                         Daily Checklist
                     </h4>
@@ -49,7 +49,7 @@
                     </div>
                 </div>
 
-                <form id="checklistForm" method="POST" enctype="multipart/form-data" action="{% url 'submit_checklist' %}" style="display: none;">
+                <form id="checklistForm" method="POST" enctype="multipart/form-data" action="{% url 'submit_checklist' %}" class="d-none">
                     {% csrf_token %}
                     <input type="hidden" name="operatorQR" id="hiddenOperatorQR">
                     <input type="hidden" name="machineQR" id="hiddenMachineQR">
@@ -64,7 +64,7 @@
                                 <label class="fw-bold">Item Name</label>
                                 <div class="d-flex align-items-center mt-2">
                                     <button type="button" class="btn btn-outline-primary btn-sm me-2" id="captureBtn_0">📷 Take Photo</button>
-                                    <input type="file" name="image_0" accept="image/*" capture="environment" data-preview="preview_0" style="display: none;" />
+                                    <input type="file" name="image_0" accept="image/*" capture="environment" data-preview="preview_0" class="d-none" />
                                 </div>
                                 <div id="preview_0" class="mt-2 image-preview"></div>
                             </div>
@@ -72,13 +72,13 @@
                     </div>
                 </form>
                 <div class="card-footer d-flex justify-content-center">
-                    <button type="submit" form="checklistForm" id="submitBtn" class="btn btn-success" style="display: none;">
+                    <button type="submit" form="checklistForm" id="submitBtn" class="btn btn-success d-none">
                         Submit
                     </button>
                 </div>
             </div>
             <div class="text-center">
-                <div id="qr-reader" style="display:none; width:100%; height:300px; position:relative; z-index:9999;">
+                <div id="qr-reader">
                 </div>
             </div>
         </div>

@@ -45,7 +45,7 @@
                                     </td>
                                     <td class="text-center">
                                         {% if part.image %}
-                                        <img src="{{ part.image.url }}" class="rounded border" style="height:60px;width:60px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
+                                        <img src="{{ part.image.url }}" class="rounded border partimg" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
                                         {% else %}
                                         <span class="text-muted">No Image</span>
                                         {% endif %}
@@ -56,7 +56,7 @@
                                         </button>
 
                                         <!-- Inline form hidden by default -->
-                                        <div id="review-form-{{ part.id }}" style="display:none; margin-top:8px;">
+                                        <div id="review-form-{{ part.id }}" class="review_form">
                                             <form method="post" class="d-flex flex-column gap-1 form-comment">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="part_id" value="{{ part.id }}">
