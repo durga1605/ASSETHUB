@@ -3,72 +3,163 @@ document.addEventListener("DOMContentLoaded", function () {
     dateFormat: "Y-m-d",
     allowInput: true,
   });
-});
 
-// Set download link when QR is available
-const qrBase64 = "{{ qr_base64|default:'' }}";
-if (qrBase64) {
-  const downloadLink = document.getElementById("downloadBtn");
-  downloadLink.href = "data:image/png;base64," + qrBase64;
-}
+  const partSelect = document.getElementById("part_number");
+  const vendorForm = document.getElementById("vendorForm");
+  const vendorRadios = document.querySelectorAll("input[name='vendor_type']");
 
-function printQR() {
-  const qrContent = document.getElementById("qr-code-box").innerHTML;
-  const printWindow = window.open("", "", "height=400,width=400");
-  printWindow.document.write(
-    '<html><head><title>Print QR</title></head><body style="text-align:center;">'
-  );
-  printWindow.document.write(qrContent);
-  printWindow.document.write("</body></html>");
-  printWindow.document.close();
-  printWindow.focus();
-  printWindow.print();
-  printWindow.close();
-}
+  function fillPartDetails() {
+    if (!partSelect) {
+      return;
+    }
 
-document.addEventListener("DOMContentLoaded", function () {
-  const form = document.querySelector("form"); // Adjust if needed
+    const selectedOption = partSelect.options[partSelect.selectedIndex];
+    if (selectedOption && selectedOption.value) {
+      document.getElementById("part_name").value =
+        selectedOption.getAttribute("data-part_name") || "";
+      document.getElementById("spec_surface_min").value =
+        selectedOption.getAttribute("data-surface_min") || "";
+      document.getElementById("spec_surface_max").value =
+        selectedOption.getAttribute("data-surface_max") || "";
+      document.getElementById("spec_core_min").value =
+        selectedOption.getAttribute("data-core_min") || "";
+      document.getElementById("spec_core_max").value =
+        selectedOption.getAttribute("data-core_max") || "";
+      document.getElementById("spec_casedepth_min").value =
+        selectedOption.getAttribute("data-ecd_min") || "";
+      document.getElementById("spec_casedepth_max").value =
+        selectedOption.getAttribute("data-ecd_max") || "";
+      document.getElementById("microcase_spec").value =
+        selectedOption.getAttribute("data-case_micro") || "";
+      document.getElementById("microcore_spec").value =
+        selectedOption.getAttribute("data-core_micro") || "";
+      document.getElementById("spec_gbo").value =
+        selectedOption.getAttribute("data-gbo") || "";
+      document.getElementById("spec_carbide").value =
+        selectedOption.getAttribute("data-carbide") || "";
+    } else {
+      document.getElementById("part_name").value = "";
+      document.getElementById("spec_surface_min").value = "";
+      document.getElementById("spec_surface_max").value = "";
+      document.getElementById("spec_core_min").value = "";
+      document.getElementById("spec_core_max").value = "";
+      document.getElementById("spec_casedepth_min").value = "";
+      document.getElementById("spec_casedepth_max").value = "";
+      document.getElementById("microcase_spec").value = "";
+      document.getElementById("microcore_spec").value = "";
+      document.getElementById("spec_gbo").value = "";
+      document.getElementById("spec_carbide").value = "";
+    }
+  }
 
-  form.addEventListener("submit", function (e) {
+  function toggleVendorField() {
+    const vendorType = document.querySelector(
+      "input[name='vendor_type']:checked",
+    );
+    const inhouseField = document.getElementById("inhouse_field");
+    const vendorField = document.getElementById("vendor_field");
+    const vendorInput = document.getElementById("vendor");
+    const vendorSelect = document.getElementById("vendor_select");
+
+    if (
+      !vendorType ||
+      !inhouseField ||
+      !vendorField ||
+      !vendorInput ||
+      !vendorSelect
+    ) {
+      return;
+    }
+
+    if (vendorType.value === "vendor") {
+      inhouseField.style.display = "none";
+      vendorField.style.display = "block";
+      vendorInput.required = false;
+      vendorSelect.required = true;
+    } else {
+      inhouseField.style.display = "block";
+      vendorField.style.display = "none";
+      vendorInput.required = true;
+      vendorSelect.required = false;
+    }
+  }
+
+  function validateVendor() {
+    const vendorType = document.querySelector(
+      "input[name='vendor_type']:checked",
+    );
+    if (!vendorType) {
+      return false;
+    }
+
+    if (vendorType.value === "inhouse") {
+      const vendor = document.getElementById("vendor");
+      if (!vendor || !vendor.value.trim()) {
+        alert("Please enter Inhouse Location");
+        return false;
+      }
+    } else {
+      const vendorSelect = document.getElementById("vendor_select");
+      if (!vendorSelect || !vendorSelect.value.trim()) {
+        alert("Please select a Vendor");
+        return false;
+      }
+      const vendor = document.getElementById("vendor");
+      if (vendor) {
+        vendor.value = vendorSelect.value;
+      }
+    }
+    return true;
+  }
+
+  function validateSpecs() {
     const surfaceMin = parseFloat(
-      document.querySelector("[name='spec_surface_min']").value
+      document.getElementById("spec_surface_min").value,
     );
     const surfaceMax = parseFloat(
-      document.querySelector("[name='spec_surface_max']").value
+      document.getElementById("spec_surface_max").value,
     );
-    const coreMin = parseFloat(
-      document.querySelector("[name='spec_core_min']").value
-    );
-    const coreMax = parseFloat(
-      document.querySelector("[name='spec_core_max']").value
-    );
+    const coreMin = parseFloat(document.getElementById("spec_core_min").value);
+    const coreMax = parseFloat(document.getElementById("spec_core_max").value);
     const ecdMin = parseFloat(
-      document.querySelector("[name='spec_casedepth_min']").value
+      document.getElementById("spec_casedepth_min").value,
     );
     const ecdMax = parseFloat(
-      document.querySelector("[name='spec_casedepth_max']").value
+      document.getElementById("spec_casedepth_max").value,
     );
 
-    let errorMessage = "";
-
     if (!isNaN(surfaceMin) && !isNaN(surfaceMax) && surfaceMin > surfaceMax) {
-      errorMessage += "Surface Min cannot be greater than Max.<br>";
+      alert("Surface Min cannot be greater than Surface Max");
+      return false;
     }
     if (!isNaN(coreMin) && !isNaN(coreMax) && coreMin > coreMax) {
-      errorMessage += "Core Min cannot be greater than Max.<br>";
+      alert("Core Min cannot be greater than Core Max");
+      return false;
     }
     if (!isNaN(ecdMin) && !isNaN(ecdMax) && ecdMin > ecdMax) {
-      errorMessage += "ECD Min cannot be greater than Max.<br>";
+      alert("ECD Min cannot be greater than ECD Max");
+      return false;
     }
+    return true;
+  }
 
-    if (errorMessage) {
-      e.preventDefault();
-      Swal.fire({
-        icon: "error",
-        title: "Invalid Spec Range",
-        html: errorMessage,
-        confirmButtonColor: "#d33",
-      });
-    }
-  });
+  if (partSelect) {
+    partSelect.addEventListener("change", fillPartDetails);
+  }
+
+  if (vendorRadios.length) {
+    vendorRadios.forEach((radio) => {
+      radio.addEventListener("change", toggleVendorField);
+    });
+  }
+
+  toggleVendorField();
+
+  if (vendorForm) {
+    vendorForm.addEventListener("submit", function (e) {
+      if (!validateVendor() || !validateSpecs()) {
+        e.preventDefault();
+      }
+    });
+  }
 });

@@ -1,0 +1,36 @@
+    .card {
+        border-radius: 12px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    }
+
+    .form-label {
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .desc-box {
+        font-size: 0.8rem;
+        color: #6b7280;
+        margin-top: 4px;
+    }
+
+    .badge-status {
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+    }
+
+    .requested {
+        background: #facc15;
+        color: #000;
+    }
+
+    .issued {
+        background: #3b82f6;
+        color: #fff;
+    }
+
+    .returned {
+        background: #22c55e;
+        color: #fff;
+    }

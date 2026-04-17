@@ -1,0 +1,297 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <!-- LEFT FORM -->
+        <div class="col-md-10">
+            <div class="card mt-5">
+
+                <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Part Master</h5>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'create_ticket' %}" class="btn btn-sm btn-light fw-bold">
+                            Back
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" id="partForm">
+                        {% csrf_token %}
+                        {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+
+                        <input type="hidden" name="part_id" id="part_id">
+                        <!-- BASIC -->
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="fw-bold">Part No</label>
+                                    <input type="text" name="part_no" id="part_no" class="form-control" placeholder="Enter part No" autocomplete="off" required>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="fw-bold">Part Name</label>
+                                    <input type="text" name="part_name" id="part_name" class="form-control" placeholder="Enter part Name" autocomplete="off" required>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="fw-bold">Surface Min</label>
+                                <input type="number" step="0.01" name="surface_min" id="surface_min" class="form-control" placeholder="Min" autocomplete="off">
+
+                            </div>
+                            <div class="col-md-3">
+                                <label class="fw-bold">Surface Max</label>
+                                <input type="number" step="0.01" name="surface_max" id="surface_max" class="form-control" placeholder="Max" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <label class="fw-bold">Core Min</label>
+                                <input type="number" step="0.01" name="core_min" id="core_min" class="form-control" placeholder="Min" autocomplete="off">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="fw-bold">Core Max</label>
+                                <input type="number" step="0.01" name="core_max" id="core_max" class="form-control" placeholder="Max" autocomplete="off">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="fw-bold">ECD Min</label>
+                                <input type="number" step="0.01" name="ecd_min" id="ecd_min" class="form-control" placeholder="Min" autocomplete="off">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="fw-bold">ECD Max</label>
+                                <input type="number" step="0.01" name="ecd_max" id="ecd_max" class="form-control" placeholder="Max" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="fw-bold">Case Micro</label>
+                                    <input type="text" name="case_micro" id="case_micro" class="form-control" placeholder="Case Micro" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="fw-bold">Core Micro</label>
+                                    <input type="text" name="core_micro" id="core_micro" class="form-control" placeholder="Core Micro" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="fw-bold">GBO</label>
+                                    <input type="text" name="gbo" id="gbo" class="form-control" placeholder="GBO" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="fw-bold">Carbide</label>
+                                    <input type="text" name="carbide" id="carbide" class="form-control" placeholder="Carbide" autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn addguage" id="saveBtn">Save</button>
+                            <button type="reset" class="btn btn-danger" id="cancelBtn">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row justify-content-center">
+        <!-- RIGHT TABLE -->
+        <div class="col-md-10">
+            <div class="card mt-2">
+
+                <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Part List</h5>
+                </div>
+
+                <div class="card-body">
+                    <table id="partmastertable" class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Part No</th>
+                                <th>Part Name</th>
+                                <th>Surface</th>
+                                <th>Core</th>
+                                <th>ECD</th>
+                                <th>Case Micro</th>
+                                <th>Core Micro</th>
+                                <th>GBO</th>
+                                <th>Carbide</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for p in parts %}
+                            <tr>
+                                <td>{{ p.part_no }}</td>
+                                <td>{{ p.part_name }}</td>
+                                <td>{{ p.surface_min }} - {{ p.surface_max }}</td>
+                                <td>{{ p.core_min }} - {{ p.core_max }}</td>
+                                <td>{{ p.ecd_min }} - {{ p.ecd_max }}</td>
+                                <td>{{ p.case_micro }}</td>
+                                <td>{{ p.core_micro }}</td>
+                                <td>{{ p.gbo }}</td>
+                                <td>{{ p.carbide }}</td>
+
+                                <td>
+                                    <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}">
+                                        Edit
+                                    </button>
+
+                                    <button class="btn btn-sm btn-danger delete-btn" data-id="{{ p.id }}">
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $('#partmastertable').DataTable();
+
+        // EDIT - using event delegation for DataTable rows
+        $('#partmastertable').on('click', '.edit-btn', function () {
+            $('#part_id').val($(this).data('id'));
+            $('#part_no').val($(this).data('part_no'));
+            $('#part_name').val($(this).data('part_name'));
+
+            $('#surface_min').val($(this).data('surface_min'));
+            $('#surface_max').val($(this).data('surface_max'));
+
+            $('#core_min').val($(this).data('core_min'));
+            $('#core_max').val($(this).data('core_max'));
+
+            $('#ecd_min').val($(this).data('ecd_min'));
+            $('#ecd_max').val($(this).data('ecd_max'));
+
+            $('#case_micro').val($(this).data('case_micro'));
+            $('#core_micro').val($(this).data('core_micro'));
+
+            $('#gbo').val($(this).data('gbo'));
+            $('#carbide').val($(this).data('carbide'));
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // DELETE - using event delegation for DataTable rows
+        $('#partmastertable').on('click', '.delete-btn', function () {
+            let id = $(this).data('id');
+
+            Swal.fire({
+                title: 'Delete this part?',
+                text: 'This action cannot be undone.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = "/part-master/delete/" + id + "/";
+                }
+            });
+        });
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+        const cancelBtn = document.getElementById("cancelBtn");
+
+        cancelBtn.addEventListener("click", function () {
+            resetForm();
+        });
+    });
+    function resetForm() {
+        $('#part_id').val('');
+    }
+
+    $('#saveBtn').click(function () {
+        var partId = $('#part_id').val();
+        var partNo = $('#part_no').val();
+        var partName = $('#part_name').val();
+
+        if (!partNo || !partName) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Validation Error',
+                text: 'Please fill in Part No and Part Name'
+            });
+            return;
+        }
+
+        var surfaceMin = parseFloat($('#surface_min').val());
+        var surfaceMax = parseFloat($('#surface_max').val());
+        var coreMin = parseFloat($('#core_min').val());
+        var coreMax = parseFloat($('#core_max').val());
+        var ecdMin = parseFloat($('#ecd_min').val());
+        var ecdMax = parseFloat($('#ecd_max').val());
+
+        if (!isNaN(surfaceMin) && !isNaN(surfaceMax) && surfaceMin > surfaceMax) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Validation Error',
+                text: 'Surface Min cannot be greater than Surface Max'
+            });
+            return;
+        }
+
+        if (!isNaN(coreMin) && !isNaN(coreMax) && coreMin > coreMax) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Validation Error',
+                text: 'Core Min cannot be greater than Core Max'
+            });
+            return;
+        }
+
+        if (!isNaN(ecdMin) && !isNaN(ecdMax) && ecdMin > ecdMax) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Validation Error',
+                text: 'ECD Min cannot be greater than ECD Max'
+            });
+            return;
+        }
+
+        var isEdit = partId && partId.trim() !== '';
+        var confirmTitle = isEdit ? 'Update this part?' : 'Save this new part?';
+        var confirmText = isEdit
+            ? 'The existing part details will be updated.'
+            : 'A new part will be added to the master.';
+
+        Swal.fire({
+            title: confirmTitle,
+            text: confirmText,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, save it!',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $('#partForm').submit();
+            }
+        });
+    });
+</script>
+{% endblock body %}

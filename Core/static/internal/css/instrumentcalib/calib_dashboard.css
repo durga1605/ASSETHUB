@@ -1,47 +1,101 @@
-    /* ==== COLOR PALETTE (From Attached Image) ==== */
-    :root {
-        --c-light-blue: #8ED1E8;
-        --c-blue: #e67838;
-        --c-dark-blue: #033047;
-        --c-orange: #F5A623;
-        --c-yellow: #F8C200;
-
-        --card-light-bg: #A7DAF2;
-        --card-dark-bg: #082B44;
+    .card {
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, .08);
     }
 
-    #statusChart {
-        max-width: 220px !important;
-        max-height: 220px !important;
+    .chart-box {
+        height: 320px;
     }
 
-    .card-base:hover {
-        transform: scale(1.05);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    /* KPI GRID */
+    .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 1rem;
     }
 
-    .card-light {
-        background: var(--c-light-blue);
-        color: #033047;
-    }
-
-    .card-yellow {
-        background: var(--c-yellow);
-    }
-
-    .card-orange {
-        background: var(--c-orange);
-    }
-
-    .card-mid {
-        background: var(--c-blue);
-    }
-
-    .card-dark {
-        background: var(--c-dark-blue);
-    }
-
-    .card-header {
-        background-color: #033047 !important;
+    /* BASE KPI CARD */
+    .kpi-card {
+        border-radius: 14px;
         color: #fff;
+        text-align: center;
+        padding: 1rem;
+        font-weight: 600;
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        transition: all 0.25s ease-in-out;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* NUMBER STYLE */
+    .kpi-card h3 {
+        margin: 0;
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    /* COLORS */
+    .kpi-total {
+        background: #124E78;
+    }
+
+    .kpi-due {
+        background: #F2BB05;
+        color: #000;
+    }
+
+    .kpi-overdue {
+        background: #D74E09;
+    }
+
+    .kpi-scheduled {
+        background: #0d6efd;
+    }
+
+    .kpi-completed {
+        background: #6E0E0A;
+    }
+
+    .kpi-approved {
+        background: #198754;
+    }
+
+    .kpi-fail {
+        background: #b02a37;
+    }
+
+    .kpi-service {
+        background: #ffc107;
+        color: #000;
+    }
+
+    .kpi-sto {
+        background: #328ba7;
+        color: #000;
+    }
+
+    /* ✨ HOVER EFFECT */
+    .kpi-card:hover {
+        transform: translateY(-6px) scale(1.02);
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Glow highlight */
+    .kpi-card::before {
+        content: "";
+        position: absolute;
+        top: -100%;
+        left: -100%;
+        width: 200%;
+        height: 200%;
+        background: rgba(255, 255, 255, 0.12);
+        transform: rotate(25deg);
+        transition: 0.5s;
+    }
+
+    .kpi-card:hover::before {
+        top: -50%;
+        left: -50%;
     }

@@ -1,3 +1,7 @@
+function getCSRFToken() {
+  return document.querySelector("[name=csrfmiddlewaretoken]").value;
+}
+
 $(document).ready(function () {
   // ✅ FIXED: Store DataTable reference
   const table = $("#masterTable").DataTable();

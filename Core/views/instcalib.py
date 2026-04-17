@@ -24,9 +24,11 @@ from django.db.models import Count
 from django.contrib.auth.decorators import login_required
 from django.db.models.functions import TruncMonth
 from django.contrib.auth import logout
+from django.urls import reverse
 from django.db.models import OuterRef, Subquery, Q
 from Accounts.models import Division, Employee, Plant
 from dateutil.relativedelta import relativedelta
+import json
 from collections import Counter
 from django.utils.timezone import now
 
@@ -619,6 +621,28 @@ def calibration_dashboard(request):
             "cm_approved": cm_approved,
             "page_title": "Calibration Dashboard",
         }
+
+        context["calib_dashboard_json"] = json.dumps(
+            {
+                "scheduled_series": scheduled_series,
+                "months": months,
+                "months_12": months_12,
+                "scheduled_12_series": scheduled_12_series,
+                "completed_12_series": completed_12_series,
+                "current_status_labels": current_status_labels,
+                "cm_due_soon": cm_due_soon,
+                "cm_overdue": cm_overdue,
+                "cm_scheduled": cm_scheduled,
+                "cm_pending": cm_pending,
+                "cm_completed": cm_completed,
+                "cm_approved": cm_approved,
+                "gauge_donut": gauge_donut,
+                "location_donut": location_donut,
+                "donut": donut,
+                "year": year,
+                "instrument_list_url": reverse("instrument_list"),
+            }
+        )
 
         return render(
             request,

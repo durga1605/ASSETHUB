@@ -17,14 +17,11 @@
             <div id="qrSection" class="mb-3">
                 <img src="{{ master.qr_code.url }}" width="200" id="qrImage">
             </div>
-            {% else %}
-            <p class="text-danger">QR code not generated.</p>
-            {% endif %}
 
             <!-- ACTION BUTTONS -->
             <div class="d-flex justify-content-center gap-2 flex-wrap">
 
-                <button type="button" class="btn btn-warning btn-sm" id="printQrBtn">
+                <button type="button" class="btn btn-warning btn-sm" id="printQrBtn" data-master-id="{{ master.id }}">
                     Print QR
                 </button>
 
@@ -33,58 +30,22 @@
                 </a>
 
             </div>
+            {% else %}
+            <p class="text-danger">QR code not generated.</p>
+            {% endif %}
         </div>
     </div>
 </div>
 
+{% for message in messages %}
+{% if message.tags == 'success' %}
+<div class="qr-success-message d-none">{{ message }}</div>
+{% endif %}
+{% endfor %}
+
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-
-        {% if messages %}
-        {% for message in messages %}
-        {% if message.tags == 'success' %}
-        Swal.fire({
-            icon: 'success',
-            title: 'Success',
-            text: '{{ message }}',
-            timer: 2000,
-            showConfirmButton: false
-        });
-        {% endif %}
-        {% endfor %}
-        {% endif %}
-
-        const printQrBtn = document.getElementById("printQrBtn");
-
-        /* ---------- PRINT QR ---------- */
-        if (printQrBtn) {
-            printQrBtn.addEventListener("click", function () {
-                const qrHtml = document.getElementById("qrSection").innerHTML;
-
-                const win = window.open("", "", "width=600,height=600");
-                win.document.write(`
-                <html>
-                    <head>
-                        <title>Print QR</title>
-                    </head>
-                    <body style="text-align:center;">
-                        <h3>UIN : {{ master.id }}</h3>
-                        ${qrHtml}
-                    </body>
-                </html>
-            `);
-                win.document.close();
-                win.focus();
-                win.print();
-                win.close();
-            });
-        }
-
-    });
-</script>
+<script src="{% static 'internal/js/mbd_machine/qr_view.js' %}"></script>
 
 {% endblock body %}

@@ -97,7 +97,13 @@
                         </div>
                     </form>
                 </div>
-                <input type="hidden" id="redirectUrl" value="{% url 'machine_master_list' %}">
+                <input type="hidden" id="redirectUrl" value="{% url 'machine_master_list' %}" data-check-machine-unique-id-url="{% url 'check_machine_unique_id' %}" data-duplicate-error="{{ duplicate_error|yesno:'true,false' }}" data-error-message="{{ error_message|default:'' }}">
+
+                {% if messages %}
+                {% for message in messages %}
+                <input type="hidden" class="message-data" data-tags="{{ message.tags }}" value="{{ message }}">
+                {% endfor %}
+                {% endif %}
             </div>
 
         </div>
@@ -105,222 +111,9 @@
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/js/mbd_machine/dynamic_fields.js' %}"></script>
-<script src="{% static 'assets/js/plugin/slimselect/slimselectt.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'assets/js/plugin/slimselect/slimselectt.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/mbd_machine/dynamic_fields.js' %}"></script>
 
-<script>
-    const MACHINE_MASTER_LIST_URL = "{% url 'machine_master_list' %}";
-</script>
-<script>
-
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const form = document.getElementById("machineForm");
-        const select = document.getElementById("machine_select");
-        const manual = document.getElementById("machine_manual");
-        const nextBtn = document.getElementById("nextStepBtn");
-
-        // Initialize SlimSelect
-        const slim = new SlimSelect({
-            select: '#machine_select',
-            placeholder: "Select Equipment"
-        });
-
-        function getSelectValue() {
-            return slim.getSelected()[0] || "";
-        }
-
-        function validateEquipment() {
-
-            const selectVal = getSelectValue();
-            const manualVal = manual.value.trim();
-
-            if (selectVal && manualVal) {
-
-                Swal.fire({
-                    icon: "warning",
-                    title: "Invalid Input",
-                    text: "Please select equipment from SAP OR enter manually, not both."
-                });
-
-                slim.set("");
-                manual.value = "";
-
-                return false;
-            }
-
-            return true;
-        }
-
-        // SAP selection
-        select.addEventListener("change", function () {
-            if (getSelectValue()) {
-                manual.value = "";
-            }
-        });
-
-        // Manual entry
-        manual.addEventListener("input", function () {
-
-            if (manual.value.trim() !== "" && getSelectValue()) {
-
-                Swal.fire({
-                    icon: "warning",
-                    title: "Invalid Input",
-                    text: "Please use either SAP equipment OR manual entry."
-                });
-
-                manual.value = "";
-            }
-
-        });
-
-        // Real-time duplicate check for machine_manual
-        let checkTimeout;
-        manual.addEventListener("input", function () {
-            clearTimeout(checkTimeout);
-            const value = this.value.trim();
-
-            if (value === "") return;
-
-            checkTimeout = setTimeout(function () {
-                fetch("{% url 'check_machine_unique_id' %}?machine_id=" + encodeURIComponent(value))
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.exists) {
-                            Swal.fire({
-                                icon: "warning",
-                                title: "Duplicate Machine ID",
-                                text: "Machine with this unique ID already exists.",
-                                timer: 900,
-                                showConfirmButton: false
-                            });
-                        }
-                    })
-                    .catch(error => console.error("Error:", error));
-            }, 2000);
-        });
-
-        // NEXT BUTTON
-        nextBtn.addEventListener("click", function () {
-
-            const selectVal = getSelectValue();
-            const manualVal = manual.value.trim();
-
-            if (!selectVal && !manualVal) {
-
-                Swal.fire({
-                    icon: "error",
-                    title: "Equipment Required",
-                    text: "Select equipment from SAP or enter manually."
-                });
-
-                return;
-            }
-
-            if (!validateEquipment()) return;
-
-            document.getElementById("step1").style.display = "none";
-            document.getElementById("step2").style.display = "block";
-
-        });
-
-        // SUBMIT
-        form.addEventListener("submit", function (e) {
-
-            const selectVal = getSelectValue();
-            const manualVal = manual.value.trim();
-
-            if (!selectVal && !manualVal) {
-                e.preventDefault();
-
-                Swal.fire({
-                    icon: "error",
-                    title: "Equipment Required",
-                    text: "Select equipment from SAP or enter manually."
-                });
-
-                return;
-            }
-
-            if (!validateEquipment()) {
-                e.preventDefault();
-                return;
-            }
-
-            // Confirmation before saving
-            e.preventDefault();
-            const machineId = selectVal || manualVal;
-            Swal.fire({
-                title: "Confirm Save",
-                text: "Are you sure you want to save this machine?",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonText: "Yes, Save",
-                cancelButtonText: "Cancel",
-                confirmButtonColor: "#28a745",
-                cancelButtonColor: "#6c757d"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    const submitBtn = document.getElementById("submitBtn");
-                    submitBtn.disabled = true;
-                    submitBtn.innerText = "Submitting...";
-
-                    Swal.fire({
-                        title: "Uploading Documents",
-                        text: "Please wait while we process the machine details and files.",
-                        allowOutsideClick: false,
-                        allowEscapeKey: false,
-                        didOpen: () => {
-                            Swal.showLoading();
-                        }
-                    });
-
-                    form.submit();
-                }
-            });
-
-        });
-
-    });
-
-    {% if duplicate_error %}
-    Swal.fire({
-        icon: 'error',
-        title: 'Duplicate Machine ID',
-        text: 'Machine with this unique ID already exists.',
-    });
-    {% endif %}
-
-    {% if messages %}
-    {% for message in messages %}
-    {% if message.tags == 'success' %}
-    Swal.fire({
-        icon: 'success',
-        title: 'Success',
-        text: '{{ message }}',
-        timer: 2000,
-        showConfirmButton: false
-    });
-    {% elif message.tags == 'error' %}
-    Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: '{{ message }}',
-    });
-    {% endif %}
-    {% endfor %}
-    {% endif %}
-
-    {% if error_message %}
-    Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: '{{ error_message }}',
-    });
-    {% endif %}
-
-</script>
 {% endblock body %}

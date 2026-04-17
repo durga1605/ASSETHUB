@@ -1,9 +1,10 @@
 {% load static%}
+<link rel="stylesheet" href="{% static 'internal/css/layouts/header.css' %}">
 <div class="main-header">
     <div class="main-header-logo">
         <div class="logo-header" data-background-color="dark">
             <a href="index.html" class="logo">
-                <img src="{% static 'assets/img/LGB_Logo.png' %} " alt="navbar brand" class="navbar-brand" height="20" style="width: 95px; height:45px;" />
+                <img src="{% static 'assets/img/LGB_Logo.png' %} " alt="navbar brand" class="navbar-brand" />
             </a>
             <div class="nav-toggle">
                 <button class="btn btn-toggle toggle-sidebar">
@@ -21,7 +22,7 @@
     <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
         <div class="container-fluid d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center">
-                <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="Logo" class="me-3" style="height: 40px;" />
+                <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="Logo" class="me-3 lgblogo" />
             </div>
             <div class="text-center flex-grow-1">
                 <h4 class="mb-0 fw-bold">

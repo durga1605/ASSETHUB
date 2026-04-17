@@ -122,9 +122,9 @@
             <button type="button" class="remove-btn">&times;</button>
         `;
 
-        div.querySelector(".remove-btn").onclick = function () {
+        div.querySelector(".remove-btn").addEventListener("click", function () {
             removeFile(file, div);
-        };
+        });
 
         fileList.appendChild(div);
     }

@@ -4,7 +4,6 @@
 {% block body %}
 <link href="{% static 'assets/plugins/bootstrap icons/bootstrap-icons.min.css' %}" rel="stylesheet" />
 <link href="{% static 'assets/plugins/font-awesome/all.min.css' %}" rel="stylesheet">
-<link href="{% static 'assets/plugins/select2/select2.min.css' %}" rel="stylesheet" />
 <link href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}" rel="stylesheet">
 <link href="{% static 'internal/css/index/index.css' %}" rel="stylesheet">
 
@@ -74,7 +73,7 @@
         </div>
 
         <div class="col-6 col-sm-6 col-md-4 col-lg-2">
-          <div class="card card-stats card-round card-bg-darkblue card-overdue" id="overdueCard" data-bs-toggle="modal" data-bs-target="#overdueModal" style="cursor: pointer;">
+          <div class="card card-stats card-round card-bg-darkblue card-overdue" id="overdueCard" data-bs-toggle="modal" data-bs-target="#overdueModal">
             <div class="card-body">
               <div class="row align-items-center">
                 <div class="col-icon">
@@ -140,7 +139,7 @@
           </div>
         </div>
         <div class="col-6 col-sm-6 col-md-4 col-lg-2">
-          <div class="card card-stats card-round card-bg-darkblue card-calibration" data-bs-toggle="modal" data-bs-target="#calibrationModal" style="cursor: pointer;">
+          <div class="card card-stats card-round card-bg-darkblue card-calibration" id="calibrationduecard" data-bs-toggle="modal" data-bs-target="#calibrationModal">
             <div class="card-body">
               <div class="row align-items-center">
                 <div class="col-icon">
@@ -190,7 +189,7 @@
         </div>
 
         <div class="col-6 col-sm-6 col-md-4 col-lg-2">
-          <div class="card card-stats card-round card-bg-darkblue card-inactive" data-bs-toggle="modal" data-bs-target="#serviceModal" style="cursor: pointer;">
+          <div class="card card-stats card-round card-bg-darkblue card-inactive" id="serviceduecard" data-bs-toggle="modal" data-bs-target="#serviceModal">
             <div class="card-body">
               <div class="row align-items-center">
                 <div class="col-icon">
@@ -245,21 +244,21 @@
           <div class="card card-round">
             <div class="card-header d-flex justify-content-between align-items-center">
               <div class="card-head-row">
-                <div class="card-title mb-0" style="color: black;">
+                <div class="card-title mb-0 text-black">
                   Power Consumption Chart
                 </div>
                 <div>
-                  <i class="fas fa-filter fa-sm text-primary ms-3" id="filterToggleBtn" title="Show Filter" style="cursor: pointer;"></i>
+                  <i class="fas fa-filter fa-sm text-primary ms-3" id="filterToggleBtn" title="Show Filter"></i>
                 </div>
               </div>
             </div>
             <div class="card-body">
               <!-- Filter Form -->
-              <div id="filterSection" style="display: none;">
+              <div id="filterSection">
                 <form id="filterForm" class="row g-3 mb-4 align-items-end">
                   <div class="col-md-4">
                     <label for="machine" class="form-label">Machine ID:</label>
-                    <select id="machine" class="form-select" multiple="multiple" style="width: 100%;">
+                    <select id="machine" class="form-select w-10" multiple="multiple">
                       {% for machine in machine_ids %}
                       <option value="{{ machine }}">{{ machine }}</option>
                       {% endfor %}
@@ -292,7 +291,7 @@
               </div>
 
               <!-- Chart Container -->
-              <div id="chartContainer" style="min-height: 400px;"></div>
+              <div id="chartContainer" class="h-75"></div>
             </div>
 
 
@@ -303,81 +302,13 @@
           <div class="card card-round">
             <div class="card-header">
               <div class="card-head-row">
-                <div class="card-title" style="color: black;">Machine Failure Prediction</div>
+                <div class="card-title text-black">Machine Failure Prediction</div>
               </div>
             </div>
             <div class="card-body">
               <div id="failurePredictionChart"></div>
             </div>
-            <script>
-              document.addEventListener("DOMContentLoaded", function () {
-                const failureData = [
-                  {
-                    name: 'KM-TMC-01',
-                    y: 5,  // RED (critical)
-                    color: {
-                      linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },  // Horizontal gradient
-                      stops: [
-                        [ 0, '#800000' ],
-                        [ 1, '#ff6347' ]   // Light red/coral
-                      ]
-                    }
-                  },
-                  {
-                    name: 'KM-TMC-02',
-                    y: 10, // YELLOW (warning)
-                    color: '#ffc107'
-                  },
-                  {
-                    name: 'KM-TMC-03',
-                    y: 20, // GREEN (healthy)
-                    color: '#28a745'
-                  }
-                ];
 
-                Highcharts.chart('failurePredictionChart', {
-                  accessibility: {
-                    enabled: false
-                  },
-                  chart: {
-                    type: 'bar',
-                    backgroundColor: 'transparent'
-                  },
-                  credits: {
-                    enabled: false
-                  },
-                  title: {
-                    text: 'Days Until Predicted Failure'
-                  },
-                  xAxis: {
-                    type: 'category',
-                    title: { text: 'Machine ID' }
-                  },
-                  yAxis: {
-                    min: 0,
-                    title: { text: 'Days Remaining' }
-                  },
-                  tooltip: {
-                    pointFormat: '<b>{point.y} days remaining</b>'
-                  },
-                  plotOptions: {
-                    bar: {
-                      dataLabels: { enabled: true },
-                      pointWidth: 10  // 👈 smaller bar width
-                    }
-                  },
-                  series: [ {
-                    name: 'Remaining Life (days)',
-                    data: [
-                      { name: 'KM-TMC-01', y: 5, color: '#dc3545' },
-                      { name: 'KM-TMC-02', y: 10, color: '#ffc107' },
-                      { name: 'KM-TMC-03', y: 20, color: '#28a745' }
-                    ]
-                  } ]
-                });
-
-              });
-            </script>
           </div>
         </div>
       </div>
@@ -387,44 +318,12 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/jquery.counterup.min.js' %}"></script>
-<script src="{% static 'assets/plugins/select2/select2.min.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
 <script src="{% static 'assets/plugins/SlimSelect/slimselect.min.js' %}"></script>
 <script src="{% static 'assets/plugins/bootstrap-bundle/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'assets/plugins/jquery.waypoints.js' %}"></script>
-
-<script>
-  $(document).ready(function () {
-    new SlimSelect({
-      select: '#machine'
-    });
-  });
-</script>
-
-<script>
-  $(document).ready(function () {
-    $(".counting").each(function () {
-      var $this = $(this),
-        countTo = parseInt($this.attr("data-count")) || 0;
-
-      $({ countNum: 0 }).animate(
-        { countNum: countTo },
-        {
-          duration: 1500,
-          easing: "linear",
-          step: function () {
-            $this.text(Math.floor(this.countNum));
-          },
-          complete: function () {
-            $this.text(this.countNum);
-          },
-        }
-      );
-    });
-  });
-</script>
+<script src="{% static 'internal/js/index/index.js' %}"></script>
 
 {% include 'layouts/scripts.html' %}
 <!-- Fonts and icons -->
-<script src="{% static 'internal/js/index/index.js' %}"></script>
 {% endblock body %}

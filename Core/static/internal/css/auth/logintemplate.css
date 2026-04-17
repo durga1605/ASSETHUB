@@ -1,0 +1,107 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(-45deg, #1e3c72, #2a5298, #0f2027, #203a43);
+    background-size: 400% 400%;
+    animation: gradientShift 18s ease infinite;
+}
+
+@keyframes gradientShift {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+/* Center Wrapper */
+.login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Login Card */
+.login-card {
+    width: 400px;
+    background: rgba(0, 0, 0, 0.65);
+    padding: 30px 28px;
+    border-radius: 8px;
+    /* Square feel */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    color: #fff;
+}
+
+.login-card h5 {
+    text-align: center;
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+/* Inputs */
+.login-card input[type="text"],
+.login-card input[type="password"] {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    border-radius: 4px;
+    border: none;
+    font-size: 14px;
+}
+
+.login-card input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(228, 137, 18, 0.6);
+}
+
+/* Submit */
+.login-card input[type="submit"] {
+    width: 100%;
+    padding: 10px;
+    background: #e48912;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.login-card input[type="submit"]:hover {
+    background: #cf7b10;
+}
+
+/* FORCE SWEETALERT TO CENTER (KaiAdmin override) */
+.force-center-swal {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+}
+
+.swal2-container {
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#submitBtn {
+    width: max-content;
+}
+
+.autherror {
+    color: #ff4d4d;
+    font-weight: 600;
+}

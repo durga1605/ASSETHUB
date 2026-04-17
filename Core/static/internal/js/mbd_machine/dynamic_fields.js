@@ -4,6 +4,40 @@ function styleAddButton(btn) {
   btn.style.color = "#000";
 }
 
+function showDialog(options) {
+  if (typeof Swal !== "undefined") {
+    return Swal.fire(options);
+  }
+
+  const title = options.title
+    ? options.title + (options.text ? "\n" + options.text : "")
+    : options.text || "";
+
+  if (options.showCancelButton) {
+    const confirmed = window.confirm(title || "Confirm?");
+    return Promise.resolve({ isConfirmed: confirmed, value: confirmed });
+  }
+
+  alert(title || "Notice");
+  return Promise.resolve({ isConfirmed: true, value: true });
+}
+
+function showLoadingState() {
+  if (typeof Swal !== "undefined") {
+    Swal.fire({
+      title: "Uploading Documents",
+      text: "Please wait while we process the machine details and files.",
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+  } else {
+    console.log("Uploading Documents... (SweetAlert unavailable)");
+  }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".addRow").forEach(styleAddButton);
 });
@@ -71,7 +105,7 @@ document.addEventListener("click", function (e) {
     const rows = wrapper.querySelectorAll(".key-row");
 
     if (rows.length === 1) {
-      Swal.fire({
+      showDialog({
         icon: "warning",
         title: "Action not allowed",
         text: "At least one machine detail row is required.",
@@ -91,7 +125,7 @@ document.addEventListener("click", function (e) {
   }
 });
 
-const uploadedFiles = {};
+window.uploadedFiles = {};
 
 document.addEventListener("click", function (e) {
   if (e.target.classList.contains("doc-upload-btn")) {
@@ -171,36 +205,6 @@ function renderFileList(key) {
   });
 }
 
-document.getElementById("machineForm").addEventListener("submit", function (e) {
-  e.preventDefault();
-
-  const formData = new FormData(this);
-
-  for (const key in uploadedFiles) {
-    uploadedFiles[key].forEach((file) => {
-      formData.append(key, file);
-    });
-  }
-
-  fetch(this.action, {
-    method: "POST",
-    body: formData,
-  }).then(() => {
-    window.location.href = MACHINE_MASTER_LIST_URL;
-  });
-  const rows = document.querySelectorAll("#keyValueWrapper .key-row");
-
-  if (rows.length === 0) {
-    e.preventDefault();
-    Swal.fire({
-      icon: "error",
-      title: "Missing Details",
-      text: "Please add at least one machine detail before submitting.",
-      confirmButtonColor: "#bde268",
-    });
-    return;
-  }
-});
 let slimInstances = [];
 
 function initSlimSelect(context = document) {
@@ -252,3 +256,229 @@ function updateSlimSelectOptions() {
     }
   });
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+  const redirectUrlEl = document.getElementById("redirectUrl");
+  const checkUrl = redirectUrlEl?.dataset.checkMachineUniqueIdUrl || "";
+  const duplicateError = redirectUrlEl?.dataset.duplicateError === "true";
+  const errorMessage = redirectUrlEl?.dataset.errorMessage || null;
+  const messages = Array.from(document.querySelectorAll(".message-data")).map(
+    (el) => ({
+      tags: el.dataset.tags,
+      text: el.value,
+    }),
+  );
+
+  const form = document.getElementById("machineForm");
+  const select = document.getElementById("machine_select");
+  const manual = document.getElementById("machine_manual");
+  const nextBtn = document.getElementById("nextStepBtn");
+
+  const slim = new SlimSelect({
+    select: "#machine_select",
+    placeholder: "Select Equipment",
+  });
+
+  function getSelectValue() {
+    return slim.getSelected()[0] || "";
+  }
+
+  function validateEquipment() {
+    const selectVal = getSelectValue();
+    const manualVal = manual.value.trim();
+
+    if (selectVal && manualVal) {
+      showDialog({
+        icon: "warning",
+        title: "Invalid Input",
+        text: "Please select equipment from SAP OR enter manually, not both.",
+      });
+
+      slim.set("");
+      manual.value = "";
+      return false;
+    }
+    return true;
+  }
+
+  if (select) {
+    select.addEventListener("change", function () {
+      if (getSelectValue()) {
+        manual.value = "";
+      }
+    });
+  }
+
+  if (manual) {
+    manual.addEventListener("input", function () {
+      if (manual.value.trim() !== "" && getSelectValue()) {
+        showDialog({
+          icon: "warning",
+          title: "Invalid Input",
+          text: "Please use either SAP equipment OR manual entry.",
+        });
+        manual.value = "";
+      }
+    });
+
+    let checkTimeout;
+    manual.addEventListener("input", function () {
+      clearTimeout(checkTimeout);
+      const value = this.value.trim();
+      if (value === "" || !checkUrl) return;
+
+      checkTimeout = setTimeout(function () {
+        fetch(`${checkUrl}?machine_id=${encodeURIComponent(value)}`)
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.exists) {
+              showDialog({
+                icon: "warning",
+                title: "Duplicate Machine ID",
+                text: "Machine with this unique ID already exists.",
+                timer: 900,
+                showConfirmButton: false,
+              });
+            }
+          })
+          .catch((error) => console.error("Error:", error));
+      }, 2000);
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", function () {
+      const selectVal = getSelectValue();
+      const manualVal = manual.value.trim();
+
+      if (!selectVal && !manualVal) {
+        showDialog({
+          icon: "error",
+          title: "Equipment Required",
+          text: "Select equipment from SAP or enter manually.",
+        });
+        return;
+      }
+
+      if (!validateEquipment()) return;
+
+      document.getElementById("step1").style.display = "none";
+      document.getElementById("step2").style.display = "block";
+    });
+  }
+
+  if (form) {
+    form.addEventListener("submit", function (e) {
+      const selectVal = getSelectValue();
+      const manualVal = manual.value.trim();
+
+      if (!selectVal && !manualVal) {
+        e.preventDefault();
+        showDialog({
+          icon: "error",
+          title: "Equipment Required",
+          text: "Select equipment from SAP or enter manually.",
+        });
+        return;
+      }
+
+      if (!validateEquipment()) {
+        e.preventDefault();
+        return;
+      }
+
+      e.preventDefault();
+      showDialog({
+        title: "Confirm Save",
+        text: "Are you sure you want to save this machine?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Yes, Save",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#28a745",
+        cancelButtonColor: "#6c757d",
+      }).then((result) => {
+        if (result.isConfirmed) {
+          const submitBtn = document.getElementById("submitBtn");
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Submitting...";
+          }
+
+          showLoadingState();
+
+          const formData = new FormData(form);
+          if (window.uploadedFiles) {
+            Object.entries(window.uploadedFiles).forEach(([key, files]) => {
+              files.forEach((file) => {
+                formData.append(key, file);
+              });
+            });
+          }
+
+          fetch(form.action || window.location.href, {
+            method: "POST",
+            body: formData,
+            credentials: "same-origin",
+          })
+            .then((response) => {
+              if (response.redirected) {
+                showDialog({
+                  icon: "success",
+                  title: "Saved Successfully",
+                  text: "Machine master has been created.",
+                  timer: 2000,
+                  showConfirmButton: false,
+                }).then(() => {
+                  window.location.href = response.url;
+                });
+                return null;
+              }
+              return response.text();
+            })
+            .then((html) => {
+              if (html) {
+                document.open();
+                document.write(html);
+                document.close();
+              }
+            })
+            .catch((error) => {
+              console.error("Submit error:", error);
+              showDialog({
+                icon: "error",
+                title: "Submission Failed",
+                text: "Unable to save the machine. Please try again.",
+              });
+            });
+        }
+      });
+    });
+  }
+
+  if (duplicateError) {
+    showDialog({
+      icon: "error",
+      title: "Duplicate Machine ID",
+      text: "Machine with this unique ID already exists.",
+    });
+  }
+
+  if (errorMessage) {
+    showDialog({
+      icon: "error",
+      title: "Error",
+      text: errorMessage,
+    });
+  }
+
+  messages.forEach((message) => {
+    showDialog({
+      icon: message.tags === "success" ? "success" : "error",
+      title: message.tags === "success" ? "Success" : "Error",
+      text: message.text,
+      timer: message.tags === "success" ? 2000 : undefined,
+      showConfirmButton: message.tags !== "success",
+    });
+  });
+});

@@ -1,17 +1,8 @@
 {% extends 'layout.html' %}
-
+{% load static %}
 {% block body %}
 
-<style>
-    select.form-control {
-        height: 40px !important;
-    }
-
-    .Background {
-        background: linear-gradient(90deg, #001f3f, #003366);
-    }
-</style>
-
+<link rel="stylesheet" href="{% static 'internal/css/select_plant/plant_select.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-5 mt-5">
@@ -39,7 +30,7 @@
                         </div>
 
                         <!-- Division Selection (Hidden by default) -->
-                        <div class="mb-3" id="division_box" style="display:none;">
+                        <div class="mb-3" id="division_box">
                             <label class="form-label fw-bold">Choose Division</label>
                             <select name="division" class="form-control">
                                 {% for division in divisions %}
@@ -64,26 +55,7 @@
 
 
 </div>
+<script src="{% static 'internal/js/select_plant/plant_select.js' %}"></script>
 
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const plantSelect = document.getElementById("plant_select");
-        const divisionBox = document.getElementById("division_box");
-
-        function toggleDivision() {
-            if (plantSelect.value === "123") {
-                divisionBox.style.display = "block";
-            } else {
-                divisionBox.style.display = "none";
-            }
-        }
-
-        plantSelect.addEventListener("change", toggleDivision);
-
-        // Run on page load
-        toggleDivision();
-    });
-</script>
 
 {% endblock %}

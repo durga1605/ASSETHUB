@@ -1,3 +1,7 @@
+function getCSRFToken() {
+  return document.querySelector("[name=csrfmiddlewaretoken]").value;
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   const locationWrapper = document.getElementById("locationWrapper");
 
@@ -72,7 +76,7 @@ $(document).ready(function () {
       if (result.isConfirmed && result.value) {
         $.post(`/location/edit/${id}/`, {
           location_name: result.value,
-          csrfmiddlewaretoken: "{{ csrf_token }}",
+          csrfmiddlewaretoken: getCSRFToken(),
         })
           .done(() => {
             row.find(".loc-name").text(result.value.toUpperCase());
@@ -99,7 +103,7 @@ $(document).ready(function () {
     }).then((result) => {
       if (result.isConfirmed) {
         $.post(`/location/delete/${id}/`, {
-          csrfmiddlewaretoken: "{{ csrf_token }}",
+          csrfmiddlewaretoken: getCSRFToken(),
         }).done(() => {
           row.remove();
           Swal.fire("Deleted!", "Location removed", "success");

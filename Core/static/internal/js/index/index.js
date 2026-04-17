@@ -29,12 +29,6 @@ document.addEventListener("DOMContentLoaded", function () {
   handleRangeTypeChange();
   loadChart(Array.from(machineSelect.options).map((opt) => opt.value));
 
-  // Select2 initialization
-  $("#machine").select2({
-    placeholder: "Select Machine ID",
-    width: "resolve",
-  });
-
   // Collapse toggles
   const collapseToggles = [
     { triggerId: "calibrationCard", targetId: "calibrationCollapse" },
@@ -96,7 +90,7 @@ function loadChart(machineList = []) {
     machineList.length > 0
       ? machineList
       : Array.from(document.getElementById("machine").selectedOptions).map(
-          (opt) => opt.value
+          (opt) => opt.value,
         );
 
   if (selectedMachines.length === 0) {
@@ -185,4 +179,100 @@ collapseToggles.forEach(({ triggerId, targetId }) => {
       target.classList.contains("show") ? bsCollapse.hide() : bsCollapse.show();
     });
   }
+});
+
+$(document).ready(function () {
+  new SlimSelect({
+    select: "#machine",
+  });
+});
+
+$(document).ready(function () {
+  $(".counting").each(function () {
+    var $this = $(this),
+      countTo = parseInt($this.attr("data-count")) || 0;
+
+    $({ countNum: 0 }).animate(
+      { countNum: countTo },
+      {
+        duration: 1500,
+        easing: "linear",
+        step: function () {
+          $this.text(Math.floor(this.countNum));
+        },
+        complete: function () {
+          $this.text(this.countNum);
+        },
+      },
+    );
+  });
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+  const failureData = [
+    {
+      name: "KM-TMC-01",
+      y: 5, // RED (critical)
+      color: {
+        linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, // Horizontal gradient
+        stops: [
+          [0, "#800000"],
+          [1, "#ff6347"], // Light red/coral
+        ],
+      },
+    },
+    {
+      name: "KM-TMC-02",
+      y: 10, // YELLOW (warning)
+      color: "#ffc107",
+    },
+    {
+      name: "KM-TMC-03",
+      y: 20, // GREEN (healthy)
+      color: "#28a745",
+    },
+  ];
+
+  Highcharts.chart("failurePredictionChart", {
+    accessibility: {
+      enabled: false,
+    },
+    chart: {
+      type: "bar",
+      backgroundColor: "transparent",
+    },
+    credits: {
+      enabled: false,
+    },
+    title: {
+      text: "Days Until Predicted Failure",
+    },
+    xAxis: {
+      type: "category",
+      title: { text: "Machine ID" },
+    },
+    yAxis: {
+      min: 0,
+      title: { text: "Days Remaining" },
+    },
+    tooltip: {
+      pointFormat: "<b>{point.y} days remaining</b>",
+    },
+    plotOptions: {
+      bar: {
+        dataLabels: { enabled: true },
+        pointWidth: 10, // 👈 smaller bar width
+      },
+    },
+    series: [
+      {
+        name: "Remaining Life (days)",
+        data: [
+          { name: "KM-TMC-01", y: 5, color: "#dc3545" },
+          { name: "KM-TMC-02", y: 10, color: "#ffc107" },
+          { name: "KM-TMC-03", y: 20, color: "#28a745" },
+        ],
+      },
+    ],
+  });
 });

@@ -1,3 +1,7 @@
+function getCSRFToken() {
+  return document.querySelector("[name=csrfmiddlewaretoken]").value;
+}
+
 document.addEventListener("click", function (e) {
   if (e.target.closest(".add-username")) {
     const wrapper = document.getElementById("usernameWrapper");
@@ -58,55 +62,6 @@ document
 $(document).ready(function () {
   $("#usernameTable").DataTable();
 
-  // ✏️ EDIT USERNAME
-  $(document).on("click", ".edit-username", function () {
-    const row = $(this).closest("tr");
-    const id = row.data("id");
-    const oldName = row.find(".username-text").text();
-
-    Swal.fire({
-      title: "Edit Username",
-      input: "text",
-      inputValue: oldName,
-      showCancelButton: true,
-      confirmButtonText: "Update",
-    }).then((result) => {
-      if (result.isConfirmed && result.value) {
-        $.post(`/username/edit/${id}/`, {
-          username: result.value,
-          csrfmiddlewaretoken: "{{ csrf_token }}",
-        })
-          .done(() => {
-            row.find(".username-text").text(result.value);
-            Swal.fire("Updated!", "Username updated", "success");
-          })
-          .fail((res) => {
-            Swal.fire("Error", res.responseJSON.error, "error");
-          });
-      }
-    });
-  });
-
-  const row = $(this).closest("tr");
-  const id = row.data("id");
-
-  Swal.fire({
-    title: "Delete Username?",
-    text: "This action cannot be undone",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: "Yes, Delete",
-  }).then((result) => {
-    if (result.isConfirmed) {
-      $.post(`/username/delete/${id}/`, {
-        csrfmiddlewaretoken: "{{ csrf_token }}",
-      }).done(() => {
-        row.remove();
-        Swal.fire("Deleted!", "Username removed", "success");
-      });
-    }
-  });
-
   if (e.target.closest(".add-username")) {
     const wrapper = document.getElementById("usernameWrapper");
 
@@ -182,7 +137,7 @@ $(document).ready(function () {
       if (result.isConfirmed && result.value) {
         $.post(`/username/edit/${id}/`, {
           username: result.value,
-          csrfmiddlewaretoken: "{{ csrf_token }}",
+          csrfmiddlewaretoken: getCSRFToken(),
         })
           .done(() => {
             row.find(".username-text").text(result.value);
@@ -209,7 +164,7 @@ $(document).ready(function () {
     }).then((result) => {
       if (result.isConfirmed) {
         $.post(`/username/delete/${id}/`, {
-          csrfmiddlewaretoken: "{{ csrf_token }}",
+          csrfmiddlewaretoken: getCSRFToken(),
         }).done(() => {
           row.remove();
           Swal.fire("Deleted!", "Username removed", "success");

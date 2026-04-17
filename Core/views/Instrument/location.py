@@ -154,7 +154,8 @@ def add_location(request):
 @login_required(login_url="signin")
 def edit_location(request, pk):
     if request.method == "POST":
-        employee = Employee.objects.get(employee=request.user)
+        employee = Employee.objects.get(employee_code=request.user)
+
         loc = get_object_or_404(LocationMaster, pk=pk)
         name = request.POST.get("location_name", "").strip().upper()
 

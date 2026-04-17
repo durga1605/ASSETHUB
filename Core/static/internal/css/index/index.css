@@ -236,3 +236,14 @@
       border-left: 4px solid #052244;
       border-radius: 12px;
   }
+
+  #overdueCard,
+  #calibrationduecard,
+  #serviceduecard,
+  #filterToggleBtn {
+      cursor: pointer;
+  }
+
+  #filterSection {
+      display: none;
+  }

@@ -1,6 +1,7 @@
 """Django views for metallurgy ticket and report management."""
 
 import base64
+from django.db import IntegrityError
 import json
 import logging
 import traceback
@@ -16,11 +17,20 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.timezone import now
 from django.contrib.auth import logout
+from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
 from openpyxl.drawing.image import Image as XLImage
 from Accounts.models import Employee
 from PIL import Image as PILImage
-from ..models import AssetLogs, MetallurgyReport, MetallurgyTicket
+from ..models import (
+    AssetLogs,
+    MetallurgyReport,
+    MetallurgyTicket,
+    Specpartmaster,
+    ProcessMaster,
+    VendorMaster,
+)
+from Accounts.models import Employee, Plant
 from Core.utils.createLog import CreateLog
 
 logger = logging.getLogger(__name__)
@@ -120,8 +130,15 @@ def create_ticket(request):
     """Create a new metallurgy ticket if user is authorized."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-    if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
+    selected_plant = request.session.get("selected_plant")
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
 
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
         if request.method == "POST":
             try:
                 date = request.POST["date"]
@@ -192,7 +209,12 @@ def create_ticket(request):
                     request, "0", f"created ticket {ticket.report_register_no}"
                 )
                 return render(
-                    request, "metallurgy/create_ticket.html", {"ticket": ticket}
+                    request,
+                    "metallurgy/create_ticket.html",
+                    {
+                        "ticket": ticket,
+                        "parts": Specpartmaster.objects.filter(**plant_filter),
+                    },
                 )
 
             except:
@@ -208,7 +230,15 @@ def create_ticket(request):
                     {"error": "Something Went Wrong.."},
                 )
 
-        return render(request, "metallurgy/create_ticket.html")
+        return render(
+            request,
+            "metallurgy/create_ticket.html",
+            {
+                "parts": Specpartmaster.objects.filter(**plant_filter),
+                "processes": ProcessMaster.objects.filter(**plant_filter),
+                "vendors": VendorMaster.objects.filter(**plant_filter),
+            },
+        )
     else:
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
@@ -1035,3 +1065,203 @@ def metallurgy_all_tickets(request):
         AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
         logout(request)
         return redirect("signin")
+
+
+def part_master_page(request):
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
+            plant_obj = Plant.objects.get(code=selected_plant)
+            plant_filter = {"plant": plant_obj}
+        else:
+            plant_obj = employee.plant
+            plant_filter = {"plant": plant_obj}
+
+        if request.method == "POST":
+            part_id = request.POST.get("part_id")
+            part_no = request.POST.get("part_no")
+
+            existing_query = Specpartmaster.objects.filter(
+                **plant_filter, part_no=part_no
+            )
+            if part_id and part_id.strip():
+                existing_query = existing_query.exclude(id=part_id)
+
+            existing_part = existing_query.first()
+            if existing_part:
+                messages.error(
+                    request,
+                    f"Part No '{part_no}' already exists for this plant. Please use a different Part No.",
+                )
+                parts = Specpartmaster.objects.filter(**plant_filter).order_by("-id")
+                return render(
+                    request, "metallurgy/spec_partno_master.html", {"parts": parts}
+                )
+
+            if part_id and part_id.strip():
+                part = Specpartmaster.objects.get(id=part_id).filter(**plant_filter)
+                action = "updated"
+            else:
+                part = Specpartmaster()
+                action = "created"
+
+            part.plant = plant_obj
+            part.part_no = part_no
+            part.part_name = request.POST.get("part_name")
+            part.surface_min = request.POST.get("surface_min") or None
+            part.surface_max = request.POST.get("surface_max") or None
+            part.core_min = request.POST.get("core_min") or None
+            part.core_max = request.POST.get("core_max") or None
+            part.ecd_min = request.POST.get("ecd_min") or None
+            part.ecd_max = request.POST.get("ecd_max") or None
+            part.case_micro = request.POST.get("case_micro")
+            part.core_micro = request.POST.get("core_micro")
+            part.gbo = request.POST.get("gbo")
+            part.carbide = request.POST.get("carbide")
+
+            try:
+                part.save()
+            except IntegrityError as e:
+                if "duplicate key" in str(e).lower():
+                    messages.error(
+                        request,
+                        f"Part No '{part_no}' already exists. Please use a different Part No.",
+                    )
+                    parts = Specpartmaster.objects.filter(**plant_filter).order_by(
+                        "-id"
+                    )
+                    return render(
+                        request, "metallurgy/spec_partno_master.html", {"parts": parts}
+                    )
+                raise
+
+            messages.success(
+                request, f"Part {part.part_no} has been {action} successfully!"
+            )
+            return redirect("part_master_page")
+
+        parts = Specpartmaster.objects.filter(**plant_filter).order_by("-id")
+        return render(request, "metallurgy/spec_partno_master.html", {"parts": parts})
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to part_master_page")
+        logout(request)
+        return redirect("signin")
+
+
+def delete_part_master(request, id):
+    part = Specpartmaster.objects.get(id=id)
+    part_no = part.part_no
+    part.delete()
+    messages.success(request, f"Part {part_no} has been deleted successfully!")
+    return redirect("part_master_page")
+
+
+def process_master_page(request):
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+            plant_code = selected_plant
+        else:
+            plant_filter = {"plant": employee.plant}
+            plant_code = employee.plant.code
+
+        if request.method == "POST":
+            process_id = request.POST.get("process_id")
+            process_name = request.POST.get("process_name")
+
+            if process_id:
+                process = ProcessMaster.objects.get(id=process_id)
+                process.process_name = process_name
+                process.save()
+                messages.success(request, "Process updated successfully!")
+            else:
+                try:
+                    ProcessMaster.objects.create(
+                        plant=employee.plant,
+                        process_name=process_name,
+                    )
+                    messages.success(request, "Process created successfully!")
+                except IntegrityError:
+                    messages.error(request, "Process already exists for this plant!")
+            return redirect("process_master_page")
+
+        processes = ProcessMaster.objects.filter(**plant_filter).order_by("-id")
+        return render(
+            request, "metallurgy/process_master.html", {"processes": processes}
+        )
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to process_master_page")
+        logout(request)
+        return redirect("signin")
+
+
+def delete_process_master(request, id):
+    process = ProcessMaster.objects.get(id=id)
+    process_name = process.process_name
+    process.delete()
+    messages.success(request, f"Process {process_name} has been deleted successfully!")
+    return redirect("process_master_page")
+
+
+def vendor_master_page(request):
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+            plant_code = selected_plant
+        else:
+            plant_filter = {"plant": employee.plant}
+            plant_code = employee.plant.code
+
+        if request.method == "POST":
+            vendor_id = request.POST.get("vendor_id")
+            vendor_name = request.POST.get("vendor_name")
+
+            if vendor_id:
+                vendor = VendorMaster.objects.get(id=vendor_id)
+                vendor.vendor_name = vendor_name
+                vendor.save()
+                messages.success(request, "Vendor updated successfully!")
+            else:
+                try:
+                    VendorMaster.objects.create(
+                        plant=employee.plant,
+                        vendor_name=vendor_name,
+                    )
+                    messages.success(request, "Vendor created successfully!")
+                except IntegrityError:
+                    messages.error(request, "Vendor already exists for this plant!")
+            return redirect("vendor_master_page")
+
+        vendors = VendorMaster.objects.filter(**plant_filter).order_by("-id")
+        return render(request, "metallurgy/vendor_master.html", {"vendors": vendors})
+    else:
+        AssetLogs.log(request, "2", "Unauthorized access to vendor_master_page")
+        logout(request)
+        return redirect("signin")
+
+
+def delete_vendor_master(request, id):
+    vendor = VendorMaster.objects.get(id=id)
+    vendor_name = vendor.vendor_name
+    vendor.delete()
+    messages.success(request, f"Vendor {vendor_name} has been deleted successfully!")
+    return redirect("vendor_master_page")

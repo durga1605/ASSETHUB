@@ -1,0 +1,156 @@
+body {
+    background: url("../../../assets/img/notes-bg-2.jpg") no-repeat center center fixed;
+    background-size: cover;
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+/* Optional overlay for blur effect */
+body::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    backdrop-filter: blur(6px);
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 0;
+}
+
+.content-wrapper {
+    position: relative;
+    z-index: 1;
+}
+
+.header-card {
+    /* semi-transparent gradient fallback */
+    border-radius: 12px;
+    color: white;
+    backdrop-filter: blur(5px);
+    /* optional blur for card */
+}
+
+.carousel-card {
+    background: rgba(0, 0, 0, 0.35);
+    /* semi-transparent white */
+    border-radius: 14px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: 0.3s ease;
+    height: 100%;
+    backdrop-filter: blur(8px);
+    /* nice blur effect to make text readable */
+    color: white;
+    /* for better contrast */
+}
+
+.carousel-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 7px 18px rgba(0, 0, 0, 0.15);
+}
+
+.icon-round {
+    width: 75px;
+    height: 75px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin: auto;
+    margin-bottom: 15px;
+    color: white;
+}
+
+.carousel-indicators button {
+    background-color: #fff;
+    /* white indicators to stand out */
+    opacity: 0.8;
+}
+
+.carousel {
+    max-width: 900px;
+    margin: auto;
+}
+
+p,
+h4,
+h5 {
+    color: white;
+    /* ensures text is readable on transparent cards */
+}
+
+/* Make the outer card transparent */
+.card {
+    background: rgba(255, 255, 255, 0.1);
+    /* very light transparent white */
+    border: none;
+    /* remove default border */
+    backdrop-filter: blur(8px);
+    /* glass effect */
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    /* optional soft shadow */
+    color: white;
+    /* text color */
+}
+
+/* Optional: make the card body text more readable */
+.card-body p,
+.card-body h4,
+.card-body h5 {
+    color: white;
+}
+
+/* Keep the header-card style but slightly transparent */
+.header-card {
+    background: rgba(74, 144, 226, 0.6);
+    /* semi-transparent blue gradient */
+    backdrop-filter: blur(4px);
+    color: white;
+}
+
+/* Ensure carousel cards are still semi-transparent */
+.carousel-card {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(8px);
+    color: white;
+}
+
+/* Optional: text inside icons */
+.icon-round i {
+    color: white;
+}
+
+#checklistmodule {
+    background: #4caf50;
+}
+
+#calibmodule {
+    background: #ff9800;
+}
+
+#serreqmodule {
+    background: #2196f3;
+}
+
+#metmodule {
+    background: #9c27b0;
+}
+
+#powerconsumptionmodule {
+    background: #e91e63;
+}
+
+#fmeamodule {
+    background: #795548;
+}
+
+#assetmodule {
+    background: #3f51b5;
+}
+
+.container {
+    margin-top: 600px;
+}

@@ -6,7 +6,7 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-
+<script src="{% static 'internal/js/test_equipment.js' %}"></script>
 
 <h2>Machine Breakdown Report</h2>
 
@@ -31,17 +31,6 @@
     </div>
 </div>
 
-<script>
 
-    $(document).ready(function () {
-
-        $('#equipmentdetails').DataTable({
-            pageLength: 10,
-            scrollX: true
-        });
-
-    });
-
-</script>
 
 {% endblock body %}

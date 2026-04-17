@@ -11,10 +11,21 @@
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
                     <h5 class="mb-0">Create Metallurgy Ticket</h5>
                     <!-- <a href="{% url 'metallurgy_dashboard' %}" class="btn btn-sm btn-light fw-extrabold">Back</a> -->
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'part_master_page' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Part Master
+                        </a>
+                        <a href="{% url 'process_master_page' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Process
+                        </a>
+                        <a href="{% url 'vendor_master_page' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Vendor
+                        </a>
+                    </div>
                 </div>
                 <div class="card-body">
 
-                    <form method="post" enctype="multipart/form-data">
+                    <form method="post" enctype="multipart/form-data" id="vendorForm">
                         {% csrf_token %}
                         <div class="row g-3 mb-5">
                             <div class="col-md-3">
@@ -36,11 +47,18 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder"> Part Number <span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" name="part_number" placeholder="Enter the part number" class="form-control" required>
+                                <select name="part_number" id="part_number" class="form-select" required>
+                                    <option value="">Select Part Number</option>
+                                    {% for p in parts %}
+                                    <option value="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}">
+                                        {{ p.part_no }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Part Name<span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" class="form-control" name="part_name" placeholder="Enter the Part Name" id="part_name" class="form-control" required>
+                                <input type="text" autocomplete="off" class="form-control" name="part_name" placeholder="Enter the Part Name" id="part_name" readonly required>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder"> Sampling Qty <span class="form-required">*</span></label>
@@ -52,11 +70,38 @@
                             </div> -->
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder"> Process <span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" name="process" placeholder="Enter the process to be done" class="form-control">
+                                <select name="process" class="form-select" required>
+                                    <option value="">Select Process</option>
+                                    {% for p in processes %}
+                                    <option value="{{ p.process_name }}">{{ p.process_name }}</option>
+                                    {% endfor %}
+                                </select>
                             </div>
                             <div class="col-md-3">
-                                <label for="vendor" class="form-label fw-bolder">Inhouse/Vendor(details)<span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" id="vendor" name="vendor" placeholder="Enter the vendor details" class="form-control" required>
+                                <label class="form-label fw-bolder">Inhouse / Vendor<span class="form-required">*</span></label>
+                                <div class="d-flex gap-3 mt-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="vendor_type" id="vendor_type_inhouse" value="inhouse" checked>
+                                        <label class="form-check-label" for="vendor_type_inhouse">Inhouse</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="vendor_type" id="vendor_type_vendor" value="vendor">
+                                        <label class="form-check-label" for="vendor_type_vendor">Vendor</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3" id="inhouse_field">
+                                <label for="vendor" class="form-label fw-bolder">Inhouse Location<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" id="vendor" name="vendor" placeholder="Enter location" class="form-control">
+                            </div>
+                            <div class="col-md-3" id="vendor_field" style="display: none;">
+                                <label for="vendor" class="form-label fw-bolder">Select Vendor<span class="form-required">*</span></label>
+                                <select name="vendor" id="vendor_select" class="form-select">
+                                    <option value="">Select Vendor</option>
+                                    {% for v in vendors %}
+                                    <option value="{{ v.vendor_name }}">{{ v.vendor_name }}</option>
+                                    {% endfor %}
+                                </select>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder"> Batch Number <span class="form-required">*</span></label>
@@ -83,11 +128,11 @@
                             <h5 class="fw-bolder"> <u>Specifications</u></h5>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec (Surface) Min</label>
-                                <input type="text" autocomplete="off" name="spec_surface_min" placeholder="Enter Surface Min value" class="form-control">
+                                <input type="text" autocomplete="off" name="spec_surface_min" id="spec_surface_min" placeholder="Enter Surface Min value" class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec (Surface) Max</label>
-                                <input type="text" autocomplete="off" name="spec_surface_max" placeholder="Enter Surface Max value" class="form-control">
+                                <input type="text" autocomplete="off" name="spec_surface_max" id="spec_surface_max" placeholder="Enter Surface Max value" class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">(Surface) Scale</label>
@@ -99,11 +144,11 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec (Core) Min</label>
-                                <input type="text" autocomplete="off" name="spec_core_min" placeholder="Enter Core Min value" class="form-control">
+                                <input type="text" autocomplete="off" name="spec_core_min" id="spec_core_min" placeholder="Enter Core Min value" class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec (Core) Max</label>
-                                <input type="text" autocomplete="off" name="spec_core_max" placeholder="Enter Core Max value" class="form-control">
+                                <input type="text" autocomplete="off" name="spec_core_max" id="spec_core_max" placeholder="Enter Core Max value" class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">(Core) Scale</label>
@@ -114,11 +159,11 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec (ECD) Min</label>
-                                <input type="text" autocomplete="off" name="spec_casedepth_min" placeholder="Enter ECD Min value" class="form-control">
+                                <input type="text" autocomplete="off" name="spec_casedepth_min" id="spec_casedepth_min" placeholder="Enter ECD Min value" class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec (ECD) Max</label>
-                                <input type="text" autocomplete="off" name="spec_casedepth_max" placeholder="Enter ECD Max value" class="form-control">
+                                <input type="text" autocomplete="off" name="spec_casedepth_max" id="spec_casedepth_max" placeholder="Enter ECD Max value" class="form-control" readonly>
                             </div>
                             <div class="col-md-1">
                                 <label class="form-label fw-bolder">(ECD) Scale</label>
@@ -128,19 +173,19 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec(Case Micro) </label>
-                                <input type="text" autocomplete="off" name="microcase_spec" placeholder="Enter Case Micro " class="form-control">
+                                <input type="text" autocomplete="off" name="microcase_spec" id="microcase_spec" placeholder="Enter Case Micro " class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec(Core Micro)</label>
-                                <input type="text" autocomplete="off" name="microcore_spec" placeholder="Enter Core Micro " class="form-control">
+                                <input type="text" autocomplete="off" name="microcore_spec" id="microcore_spec" placeholder="Enter Core Micro " class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec(GBO)</label>
-                                <input type="text" autocomplete="off" name="spec_gbo" placeholder="Enter GBO " class="form-control">
+                                <input type="text" autocomplete="off" name="spec_gbo" id="spec_gbo" placeholder="Enter GBO " class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Spec(carbide)</label>
-                                <input type="text" autocomplete="off" name="spec_carbide" placeholder="Enter Carbide " class="form-control">
+                                <input type="text" autocomplete="off" name="spec_carbide" id="spec_carbide" placeholder="Enter Carbide " class="form-control" readonly>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">Material Grade</label>
@@ -180,5 +225,4 @@
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/createticket.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-
 {% endblock %}

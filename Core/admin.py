@@ -39,6 +39,7 @@ from .models import (
     MachineServiceHistory,
     InstrumentRequest,
     InstrumentIssue,
+    Specpartmaster,
 )
 
 
@@ -172,6 +173,26 @@ class MetallurgyReportAdmin(admin.ModelAdmin):
         "approved_by",
         "submitted_at",
     )
+
+
+class SpecpartmasterAdmin(admin.ModelAdmin):
+    list_display = (
+        "part_no",
+        "part_name",
+        "surface_min",
+        "surface_max",
+        "core_min",
+        "core_max",
+        "ecd_min",
+        "ecd_max",
+        "case_micro",
+        "core_micro",
+        "gbo",
+        "carbide",
+        "created_at",
+        "plant",
+    )
+    list_filter = ("part_no", "part_name", "plant")
 
 
 class ToolAdmin(admin.ModelAdmin):
@@ -418,3 +439,4 @@ admin.site.register(PlantMailConfig, PlantMailConfigAdmin)
 admin.site.register(MachineServiceHistory, MachineServiceHistoryAdmin)
 admin.site.register(InstrumentRequest, InstrumentRequestAdmin)
 admin.site.register(InstrumentIssue, InstrumentIssueAdmin)
+admin.site.register(Specpartmaster, SpecpartmasterAdmin)

@@ -146,50 +146,29 @@
     <option value="{{ m.instrument_id }}">{{ m.instrument_id }}</option>
     {% endfor %}
 </select>
-<script>
-    const masterDueDates = {
+<script id="calibrate-instrument-data" type="application/json">
+{
+  "master_due_dates": {
     {% for m in master %}
-    "{{ m.instrument_id }}": "{{ m.due_date }}",
-        {% endfor %}
-};
+    "{{ m.instrument_id }}": "{{ m.due_date }}"{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  },
+  "messages": [
+    {% for message in messages %}
+    {
+      "icon": "{% if message.tags == 'error' %}error{% else %}info{% endif %}",
+      "title": "Calibration Not Allowed",
+      "text": "{{ message|escapejs }}",
+      "confirmButtonColor": "#d33"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ]
+}
 </script>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-<script src="{% static 'internal/js/instrumentcalib/calibrate_instrument.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-<script>
-    $(document).ready(function () {
-        const statusSelect = $('select[name="status"]');
-        const reactionWrapper = $('#reactionPlanWrapper');
-        const reactionSelect = $('#reaction_plan');
-
-        function toggleReactionPlan() {
-            if (statusSelect.val() === 'FAIL') {
-                reactionWrapper.removeClass('d-none');
-                reactionSelect.prop('required', true);
-            } else {
-                reactionWrapper.addClass('d-none');
-                reactionSelect.prop('required', false).val('');
-            }
-        }
-
-        statusSelect.on('change', toggleReactionPlan);
-    });
-</script>
-{% if messages %}
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        {% for message in messages %}
-        Swal.fire({
-            icon: "{% if message.tags == 'error' %}error{% else %}info{% endif %}",
-            title: "Calibration Not Allowed",
-            text: "{{ message|escapejs }}",
-            confirmButtonColor: "#d33"
-        });
-        {% endfor %}
-    });
-</script>
-{% endif %}
+<script src="{% static 'internal/js/instrumentcalib/calibrate_instrument.js' %}"></script>
 {% endblock body %}

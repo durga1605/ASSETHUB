@@ -97,6 +97,9 @@ def create_machine_master(request):
         except Exception:
             print("SAP Error:", traceback.format_exc())
         if request.method == "POST":
+            print(f"DEBUG: POST request received")
+            print(f"DEBUG: POST data = {dict(request.POST)}")
+            print(f"DEBUG: FILES count = {len(request.FILES)}")
 
             try:
 
@@ -127,9 +130,15 @@ def create_machine_master(request):
                     machine_id = machine_select if machine_select else machine_manual
                     machine_id = machine_id.strip().upper()
 
+                    # Use correct plant filter based on user role
+                    if user_role == "2" and selected_plant:
+                        duplicate_filter = {"plant__code": selected_plant}
+                    else:
+                        duplicate_filter = {"plant": employee.plant}
+
                     # Check for duplicate machine_unique_id
                     if MachineMaster.objects.filter(
-                        plant=employee.plant, machine_unique_id=machine_id
+                        **duplicate_filter, machine_unique_id=machine_id
                     ).exists():
                         context = {
                             "fields": fields,
@@ -202,23 +211,7 @@ def create_machine_master(request):
                         for item in pm_breakdown:
 
                             if item.get("EQUIPMENT") == machine_id:
-                                print("------ SAP ITEM ------")
-                                print("PLANT:", item.get("PLANT"))
-                                print("WERKS:", item.get("WERKS"))
-                                print("NOTIFICATION:", item.get("NOTIFICATION"))
-                                print("EQUIPMENT:", item.get("EQUIPMENT"))
-                                print("EQUIPMENT_DESC:", item.get("EQUIPMENT_DESC"))
-                                print(
-                                    "NOTIFICATION_DESC:", item.get("NOTIFICATION_DESC")
-                                )
-                                print("WORK_CENTER:", item.get("WORK_CENTER"))
-                                print("START_DATE:", item.get("START_DATE"))
-                                print("START_TIME:", item.get("START_TIME"))
-                                print("END_DATE:", item.get("END_DATE"))
-                                print("END_TIME:", item.get("END_TIME"))
-                                print("DOWNTIME:", item.get("DOWNTIME"))
-                                print("STATUS:", item.get("STATUS"))
-                                print("----------------------")
+
                                 MachineServiceHistory.objects.create(
                                     machine=master,
                                     plant=item.get("WERKS"),
@@ -259,6 +252,17 @@ def create_machine_master(request):
                         files = request.FILES.getlist(doc_key)
 
                         for file in files:
+                            # Validate file type before uploading
+                            content_type = file.content_type
+                            if (
+                                content_type.startswith("image/")
+                                or content_type.startswith("video/")
+                                or content_type == "application/pdf"
+                            ):
+                                pass  # Allowed types
+                            else:
+                                # Default to octet-stream for unknown types
+                                content_type = "application/octet-stream"
 
                             try:
                                 upload_resp = requests.post(
@@ -268,7 +272,7 @@ def create_machine_master(request):
                                         "file": (
                                             file.name,
                                             file.file,
-                                            file.content_type,
+                                            content_type,
                                         )
                                     },
                                     timeout=10,
@@ -415,7 +419,8 @@ def create_machine_master(request):
                         )
 
                     messages.success(request, "Machine Master created successfully.")
-                    return redirect("machine_qr_view", pk=master.id)
+
+                    return redirect("machine_master_list")
 
             except Exception as e:
 
@@ -892,13 +897,21 @@ def machine_field_edit(request, id):
 def check_machine_unique_id(request):
     """Check if machine_unique_id already exists for the plant."""
     employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
     machine_id = request.GET.get("machine_id", "").strip().upper()
 
     if not machine_id:
         return JsonResponse({"exists": False})
 
+    # Use correct plant filter based on user role
+    if user_role == "2" and selected_plant:
+        plant_filter = {"plant__code": selected_plant}
+    else:
+        plant_filter = {"plant": employee.plant}
+
     exists = MachineMaster.objects.filter(
-        plant=employee.plant, machine_unique_id=machine_id
+        **plant_filter, machine_unique_id=machine_id
     ).exists()
 
     return JsonResponse({"exists": exists})

@@ -1,0 +1,11 @@
+select.form-control {
+    height: 40px !important;
+}
+
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+#division_box {
+    display: none;
+}

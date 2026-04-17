@@ -513,6 +513,7 @@ def add_review_for_due_parts(request):
                 CreateLog(
                     request, "1", f"Added due review for FMEA part {part.part_no}"
                 )
+                messages.success(request, "Review added successfully")
                 return redirect("add_review_due")  # reload page
             except Exception as e:
                 CreateLog(

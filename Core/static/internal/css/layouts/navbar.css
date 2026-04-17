@@ -73,3 +73,7 @@
 .caret.rotate {
     transform: rotate(90deg);
 }
+
+.nav-icon {
+    width: 30px;
+}

@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
 
 <div class="container">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token}}">
     <div class="row justify-content-center">
         <!-- LEFT : CREATE -->
         <div class="col-md-5">
@@ -73,75 +74,6 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-
-<script>
-    $(document).ready(function () {
-
-        $("#fieldTable").DataTable();
-
-        // Save Confirm
-        $("#fieldForm").on("submit", function (e) {
-            e.preventDefault();
-            Swal.fire({
-                title: "Save Field?",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonText: "Yes"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    this.submit();
-                }
-            });
-        });
-
-        // EDIT
-        $(document).on("click", ".edit-field", function () {
-            const row = $(this).closest("tr");
-            const id = row.data("id");
-            const oldVal = row.find(".field-name").text();
-
-            Swal.fire({
-                title: "Edit Field Name",
-                input: "text",
-                inputValue: oldVal,
-                showCancelButton: true,
-                confirmButtonText: "Update"
-            }).then((result) => {
-                if (result.isConfirmed && result.value) {
-                    $.post(`/machine-field-master/edit/${id}/`, {
-                        field_name: result.value,
-                        csrfmiddlewaretoken: "{{ csrf_token }}"
-                    }).done(() => {
-                        row.find(".field-name").text(result.value.toUpperCase());
-                        Swal.fire("Updated", "Field updated", "success");
-                    });
-                }
-            });
-        });
-
-        // DELETE
-        $(document).on("click", ".delete-field", function () {
-            const row = $(this).closest("tr");
-            const id = row.data("id");
-
-            Swal.fire({
-                title: "Delete?",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonText: "Yes"
-            }).then((res) => {
-                if (res.isConfirmed) {
-                    $.post(`/machine-field-master/delete/${id}/`, {
-                        csrfmiddlewaretoken: "{{ csrf_token }}"
-                    }).done(() => {
-                        row.remove();
-                        Swal.fire("Deleted", "Removed", "success");
-                    });
-                }
-            });
-        });
-
-    });
-</script>
+<script src="{% static 'internal/js/mbd_machine/add_field_master.js' %}"></script>
 
 {% endblock %}

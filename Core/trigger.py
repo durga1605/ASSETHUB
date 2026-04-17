@@ -187,13 +187,13 @@ def send_daily_calibration_mails():
             config.get_to_list(),
             config.get_cc_list(),
             config.get_bcc_list(),
-            {"overdue": overdue, "plant": plant},
+            {"overdue": overdue, "count": len(overdue), "plant": plant},
         )
         send_due_soon_instruments_mail(
             config.get_to_list(),
             config.get_cc_list(),
             config.get_bcc_list(),
-            {"due_soon": due_soon, "plant": plant},
+            {"due_soon": due_soon, "count": len(due_soon), "plant": plant},
         )
 
 

@@ -1,0 +1,241 @@
+    :root {
+        /* 🎨 Updated Colors */
+        --dark-blue: #29335C;
+        /* Replaces old dark blue */
+        --teal: #534D41;
+        /* Used for completed */
+        --soft-pink: #DB2B39;
+        /* Used for due soon */
+        --orange: #F3A712;
+        /* Overdue */
+        --cream: #F0CEA0;
+        /* Background gradient */
+
+        --card-radius: 12px;
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Page layout */
+    .container {
+        max-width: 1200px;
+    }
+
+    h3.page-title {
+        color: var(--dark-blue);
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    /* KPI cards row */
+    .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 30px;
+    }
+
+    .kpi {
+        flex: 1 1 calc(20% - 14px);
+        min-width: 0;
+        border-radius: var(--card-radius);
+        background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
+        padding: 18px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .kpi:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+    }
+
+    /* colored left accent */
+    .kpi .accent {
+        width: 8px;
+        height: 48px;
+        border-radius: 6px;
+        float: left;
+        margin-right: 12px;
+    }
+
+    .kpi .title {
+        color: #234;
+        font-weight: 700;
+        margin-bottom: 6px;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .kpi .value {
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: var(--dark-blue);
+        margin-top: 8px;
+    }
+
+    /* Specific card accents */
+    .kpi.total {
+        background: linear-gradient(180deg, #ffffff 0%, var(--cream) 100%);
+    }
+
+    .kpi.total .accent {
+        background: var(--dark-blue);
+    }
+
+    .kpi.due {
+        background: linear-gradient(180deg, #ffffff 0%, #fce2e2 100%);
+    }
+
+    .kpi.due .accent {
+        background: var(--soft-pink);
+    }
+
+    .kpi.overdue {
+        background: linear-gradient(180deg, #ffffff 0%, #fff4d4 100%);
+    }
+
+    .kpi.overdue .accent {
+        background: var(--orange);
+    }
+
+    .kpi.completed {
+        background: linear-gradient(180deg, #ffffff 0%, #e6e2df 100%);
+    }
+
+    .kpi.completed .accent {
+        background: var(--teal);
+    }
+
+    .kpi.approved {
+        background: linear-gradient(180deg, #ffffff 0%, #e8f5e9 100%);
+    }
+
+    .kpi.approved .accent {
+        background-color: #4caf50;
+    }
+
+    .kpi.customers {
+        background: linear-gradient(180deg, #ffffff 0%, #e8f0ff 100%);
+    }
+
+    .kpi.customers .accent {
+        background: #3699f0;
+        /* blue */
+    }
+
+    /* Card container for charts & table */
+    .panel {
+        border-radius: var(--card-radius);
+        padding: 0;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        background: #fff;
+        margin-bottom: 20px;
+    }
+
+    .panel .panel-header {
+        background: linear-gradient(90deg, var(--dark-blue), #1f2540);
+        color: #fff;
+        padding: 12px 16px;
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .panel .panel-body {
+        padding: 16px;
+    }
+
+    /* Two column charts row */
+    .chart-col,
+    .chart-side {
+        flex: 1 1 50%;
+        min-width: 320px;
+    }
+
+    .chart-col .panel,
+    .chart-side .panel {
+        height: 100%;
+    }
+
+    .chart-side {
+        flex: 1 1 36%;
+        min-width: 300px;
+    }
+
+    /* Table */
+    .table-responsive {
+        padding: 8px 12px;
+    }
+
+    #fmeatable_wrapper {
+        margin-top: 8px;
+    }
+
+    /* Status badges */
+    .badge-status {
+        padding: 6px 8px;
+        border-radius: 8px;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .badge-overdue {
+        background: #eec81eff;
+        color: #0a0a0aff;
+    }
+
+    .badge-duesoon {
+        background: #DB2B39;
+        color: #faf5f6ff;
+    }
+
+    .badge-completed {
+        background: var(--teal);
+    }
+
+    .badge-today {
+        background: #9876e7ff;
+    }
+
+    .badge-scheduled {
+        background: #3699f0ff;
+    }
+
+    /* responsive */
+    @media(max-width: 900px) {
+        .kpi {
+            flex: 1 1 48%;
+        }
+
+        .kpi-row {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .chart-col,
+        .chart-side {
+            flex: 1 1 100%;
+        }
+    }
+
+    .filter-icon {
+        cursor: pointer;
+        font-size: 16px;
+    }
+
+    .filter-box {
+        position: absolute;
+        top: 25px;
+        right: 0;
+        width: 200px;
+        background: #fff;
+        padding: 12px;
+        border-radius: 8px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+        display: none;
+        z-index: 10;
+    }

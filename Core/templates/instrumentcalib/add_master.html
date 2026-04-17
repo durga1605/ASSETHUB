@@ -5,8 +5,9 @@
 <link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
 
 <div class="container">
-    <div class="row justify-content-center">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
 
+    <div class="row justify-content-center">
         <!-- ================= LEFT : CREATE MASTER ================= -->
         <div class="col-md-5">
             <div class="card mt-5">

@@ -52,8 +52,7 @@
                                     </td>
                                     <td>
                                         <!-- Add Review toggle button -->
-                                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleReviewForm('{{ part.id }}')">
-                                            Add Review
+                                        <button type="button" class="btn btn-sm btn-secondary" id="toggleReviewBtn_{{ part.id }}"> Add Review
                                         </button>
 
                                         <!-- Inline form hidden by default -->
@@ -96,7 +95,16 @@
     </div>
 </div>
 
+<div id="fmea-review-messages" class="d-none">
+    {% if messages %}
+    {% for message in messages %}
+    <div class="message-item" data-icon="{{ message.tags }}" data-title="{{ message|escapejs }}"></div>
+    {% endfor %}
+    {% endif %}
+</div>
+
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/FMEA/add_review.js' %}"></script>
 {% endwith %}

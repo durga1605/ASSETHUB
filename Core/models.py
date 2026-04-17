@@ -562,6 +562,90 @@ class MetallurgyReport(models.Model):
         return f"Report for {self.ticket.report_register_no}"
 
 
+class Specpartmaster(models.Model):
+
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_part_names",
+        blank=True,
+        null=True,
+    )
+    part_no = models.CharField(max_length=100)
+    part_name = models.CharField(max_length=255)
+
+    surface_min = models.FloatField(null=True, blank=True)
+    surface_max = models.FloatField(null=True, blank=True)
+
+    core_min = models.FloatField(null=True, blank=True)
+    core_max = models.FloatField(null=True, blank=True)
+
+    ecd_min = models.FloatField(null=True, blank=True)
+    ecd_max = models.FloatField(null=True, blank=True)
+
+    case_micro = models.CharField(max_length=100, null=True, blank=True)
+    core_micro = models.CharField(max_length=100, null=True, blank=True)
+
+    gbo = models.CharField(max_length=100, null=True, blank=True)
+    carbide = models.CharField(max_length=100, null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.part_no
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "part_no"], name="unique_part_per_plant"
+            )
+        ]
+
+
+class ProcessMaster(models.Model):
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_processes",
+        blank=True,
+        null=True,
+    )
+    process_name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.process_name
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "process_name"], name="unique_process_per_plant"
+            )
+        ]
+
+
+class VendorMaster(models.Model):
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_vendors",
+        blank=True,
+        null=True,
+    )
+    vendor_name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.vendor_name
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "vendor_name"], name="unique_vendor_per_plant"
+            )
+        ]
+
+
 class Tool(models.Model):
     """Model representing a tool."""
 

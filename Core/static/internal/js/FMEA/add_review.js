@@ -16,3 +16,31 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 });
+
+document.addEventListener("DOMContentLoaded", function () {
+  const buttons = document.querySelectorAll("[id^='toggleReviewBtn_']");
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const partId = this.id.split("_")[1];
+      toggleReviewForm(partId);
+    });
+  });
+
+  const messageContainer = document.getElementById("fmea-review-messages");
+  if (messageContainer) {
+    const messages = messageContainer.querySelectorAll(".message-item");
+    messages.forEach((message) => {
+      const icon = message.dataset.icon || "success";
+      const title = message.dataset.title || "";
+      Swal.fire({
+        icon: icon,
+        title: title,
+        timer: 1800,
+        showConfirmButton: false,
+        toast: true,
+        position: "top-end",
+      });
+    });
+  }
+});
