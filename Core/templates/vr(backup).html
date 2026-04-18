@@ -1,0 +1,592 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+
+{% load custom_filters %}
+
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/view_report.css' %}">
+
+
+<div id="reportContainer" class="container">
+    <div id="reportRow" class="row justify-content-center">
+        <div id="reportColumn" class="col-md-7 ">
+            <div id="actionButtons" class="d-flex justify-content-center mb-3 mt-5">
+                <button id="printBtn" class="btn btn-primary btn-sm me-2">🖨 Print</button>
+                <button id="pdfBtn" class="btn btn-danger btn-sm me-2">Download as PDF</button>
+                <!-- <button id="excelBtn" class="btn btn-success btn-sm">Download as Excel</button> -->
+            </div>
+
+            {% if user_role|in_list:'2,3a,3b' %}
+            <form method="POST" enctype="multipart/form-data" id="reportForm" name="action_type">
+                {% csrf_token %}
+                <div id="reportContent" class="mb-5">
+                    <div class="pdf-page" id="mainPage" data-report-no="{{ report.ticket.report_register_no }}">
+                        <div id="reportHeader" class="header d-flex align-items-center justify-content-between p-3">
+                            <img src="{% static 'assets/img/LGB_Logo.png' %}" class="logo-lg" alt="LGB Logo">
+                            <div class="flex-grow-1 text-center">
+                                <h6 class="header-title fw-bolder">
+                                    L.G. BALAKRISHNAN & BROS LTD<br>
+                                    METALLURGICAL REPORT
+                                </h6>
+                            </div>
+                            <img src="{% static 'assets/img/Logo_rolon.png' %}" class="logo-sm" alt="Rolon Logo">
+                        </div>
+                        <table width="100%">
+                            <tr>
+                                <td><strong>Vendor</strong>: {{ report.ticket.vendor_details }}</td>
+                                <td><strong>HT Batch No</strong>: {{ report.ticket.batch_number }}</td>
+                                <td><strong>Report No</strong>: {{ report.ticket.report_register_no }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Part Number</strong>: {{ report.ticket.part_number }}</td>
+                                <td><strong>Batch Qty</strong>: {{ report.ticket.batch_qty }} ({{report.ticket.batch_qty_scale}})</td>
+                                <td><strong>HT Date</strong>: {{ report.ticket.date }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Part Name</strong>: {{ report.ticket.part_name }}</td>
+                                <td><strong>Sampling Qty</strong>: {{ report.ticket.sampling_qty }}</td>
+                                <td><strong>IOM Ref No</strong>: {{ report.ticket.reference_no }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Shift</strong>: {{ report.ticket.shift }}</td>
+                                <td><strong>Process</strong>: {{ report.ticket.process }}</td>
+                                <td><strong>Inspected Date</strong>: {{ report.inspected_date|date:"Y-m-d" }}</td>
+                            </tr>
+                        </table>
+                        <br>
+                        <table class="table-report table-report-border" cellspacing="0" cellpadding="5">
+                            <thead>
+                                <tr class="header-row">
+                                    <td colspan="8" class="summary-header">SUMMARY OF REPORT</td>
+                                </tr>
+                                <tr class="header-row-secondary">
+                                    <th rowspan="2" class="w-12">PARAMETER</th>
+                                    <th colspan="3" class="w-36">HARDNESS</th>
+                                    <th rowspan="2" class="w-12">CASE MICRO</th>
+                                    <th rowspan="2" class="w-12">CORE MICRO</th>
+                                    <th rowspan="2" class="w-12">GBO</th>
+                                    <th rowspan="2" class="w-12">CARBIDE</th>
+                                </tr>
+                                <tr class="header-row-secondary">
+                                    <th class="w-12">Surface</th>
+                                    <th class="w-12">Core</th>
+                                    <th class="w-12">Effective Case Depth (mm)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="cell-spec-label">SPECIFICATION</td>
+                                    <td>{{ report.ticket.spec_surface_min }} - {{ report.ticket.spec_surface_max }} ({{ report.ticket.spec_surface_scale }})</td>
+                                    <td>{{ report.ticket.spec_core_min }} - {{ report.ticket.spec_core_max }} ({{ report.ticket.spec_core_scale }})</td>
+                                    <td>{{ report.ticket.spec_casedepth_min }} - {{ report.ticket.spec_casedepth_max }} ({{ report.ticket.spec_casedepth_scale }})</td>
+                                    <td>{{ report.ticket.case_micro_spec }}</td>
+                                    <td>{{ report.ticket.core_micro_spec }}</td>
+                                    <td>{{ report.ticket.spec_gbo }}</td>
+                                    <td>{{ report.ticket.spec_carbide }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="cell-spec-label">OBSERVATION</td>
+                                    <td data-min="{{ report.ticket.spec_surface_min }}" data-max="{{ report.ticket.spec_surface_max }}">
+                                        <input type="text" name="obs_surface" value="{{ report.surface_hardness }}" class="form-control form-control-sm text-center input-center">
+                                    </td>
+                                    <td class="cell-spec-input" data-min="{{ report.ticket.spec_core_min }}" data-max="{{ report.ticket.spec_core_max }}">
+                                        <input type="text" name="obs_core" value="{{ report.core_hardness }}" class="form-control form-control-sm text-center input-center">
+                                    </td>
+                                    <td class="cell-spec-input" data-min="{{ report.ticket.spec_casedepth_min }}" data-max="{{ report.ticket.spec_casedepth_max }}">
+                                        <input type="text" name="effective_case_depth" value="{{ report.effective_case_depth }}" class="form-control form-control-sm text-center input-center">
+                                    </td>
+                                    <td data-spec="{{ report.ticket.case_micro_spec }}">
+                                        <input type="text" id="summary_case_micro" name="case_micro" value="{{ case_micro }}" class="form-control form-control-sm text-center">
+                                    </td>
+                                    <td data-spec="{{ report.ticket.core_micro_spec }}">
+                                        <input type="text" id="summary_core_micro" name="core_micro" value="{{ core_micro }}" class="form-control form-control-sm text-center">
+                                    </td>
+                                    <td data-spec="{{ report.ticket.spec_gbo }}">
+                                        <input type="text" id="summary_gbo" name="gbo" value="{{ gbo }}" class="form-control form-control-sm text-center">
+                                    </td>
+                                    <td data-spec="{{ report.ticket.spec_carbide }}">
+                                        <input type="text" name="carbide" value="{{ carbide }}" class="form-control form-control-sm text-center">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <br>
+                        <table class="table-report table-report-border text-center">
+                            <tr class="microphoto-row-style">
+                                <td colspan="6">OBSERVATION</td>
+                            </tr>
+                            <tr class="header-row-secondary">
+                                <td width="20%">CASE DEPTH (mm)</td>
+                                <td width="15%">PCD</td>
+                                <td width="10%" colspan="2">SURFACE HARDNESS (HRA)</td>
+                                <td width="10%" colspan="2">CORE HARDNESS HV</td>
+                            </tr>
+                            {% for row in depth_rows %}
+                            <tr>
+                                <td>
+                                    <input type="text" name="depth_{{ forloop.counter0 }}" value="{{ row.depth }}" class="form-control form-control-sm text-center depth-input">
+                                </td>
+                                <td>
+                                    <input type="text" name="pcd_{{ forloop.counter0 }}" value="{{ row.pcd }}" class="form-control form-control-sm text-center pcd-input">
+                                </td>
+                                <td>S{{ forloop.counter }}</td>
+                                <td>
+                                    <input type="text" name="surface_{{ forloop.counter0 }}" value="{{ row.surface }}" class="form-control form-control-sm text-center">
+                                </td>
+                                <td>R{{ forloop.counter }}</td>
+                                <td>
+                                    <input type="text" name="core_{{ forloop.counter0 }}" value="{{ row.core }}" class="form-control form-control-sm text-center">
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+                            <tr id="addDepthRowContainer">
+                                <td colspan="2" class="text-right">
+                                    <button type="button" id="addDepthRow" class="btn btn-sm btn-success btn-smaller">+</button>
+                                </td>
+                            </tr>
+
+                            <tr class="ecd-row">
+                                <td class="cell-ecd-label">Effective Case Depth (mm)</td>
+                                <td colspan="1">
+                                    <input type="text" name="effective_case_depth" value="{{ report.effective_case_depth }}" class="form-control form-control-sm text-center">
+                                </td>
+                                <td colspan="4"></td>
+                            </tr>
+                        </table>
+                        <div class="row mt-4">
+                            <div class="col-md-4">
+                                <label><strong>Cut Off Value</strong></label>
+                                <input type="number" step="1" name="cut_off_value" id="cutOffInput" value="{{ ticket.cut_off_value|default:500 }}" class="input-center">
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-around align-items-center mt-4">
+                            <div class="chart-container-small">
+                                <canvas id="caseDepthChart"></canvas>
+                            </div>
+                            <div class="centered-div-sm">
+                                <h6 class="fw-bold">Part Image</h6>
+                                {% if ticket.part_image %}
+                                <img id="partImage" src="{{ ticket.part_image.url }}" alt="Part Image" class="part-image">
+                                {% else %}
+                                <p class="text-muted">No part image available.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pdf-page" id="microPage">
+                        <h6 class="fw-bolder ">Microstructure Observation</h6>
+                        <table class="table-report table-report-border" cellspacing="0" cellpadding="5">
+                            <tr class="microphoto-row-style">
+                                <td colspan="3">MICRO-PHOTOGRAPH</td>
+                            </tr>
+                            <tr>
+                                <td width="33.33%">
+                                    <div class="micro-section">
+                                        {% if report.micro_photo_case %}
+                                        <img id="preview_case" src="{{ report.micro_photo_case.url }}" class="micro-photo-img" alt="Case Micro">
+                                        {% else %}
+                                        <img id="preview_case" src="#" class="micro-photo-hidden" alt="Case Micro Preview">
+                                        {% endif %}
+                                        <input id="micro_case" type="file" name="micro_photo_case" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                    </div>
+                                </td>
+
+                                <td width="33.33%">
+                                    <div class="micro-section">
+                                        {% if report.micro_photo_core %}
+                                        <img id="preview_core" src="{{ report.micro_photo_core.url }}" class="micro-photo-img" alt="Core Micro">
+                                        {% else %}
+                                        <img id="preview_core" src="#" class="micro-photo-hidden" alt="Core Micro Preview">
+                                        {% endif %}
+                                        <input id="micro_core" type="file" name="micro_photo_core" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                    </div>
+                                </td>
+
+                                <td width="33.33%">
+                                    <div class="micro-section">
+                                        {% if report.micro_other %}
+                                        <img id="preview_scale" src="{{ report.micro_other.url }}" class="micro-photo-img" alt="Micro Other">
+                                        {% else %}
+                                        <img id="preview_scale" src="#" class="micro-photo-hidden" alt="Micro Other Preview">
+                                        {% endif %}
+                                        <input id="micro_scale" type="file" name="micro_other" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <tr class="observation-row">
+                                <td>
+                                    <input type="text" name="case_micro" value="{{ report.case_micro|default:"" }}" class="form-control form-control-sm text-center" oninput="document.getElementById('summary_case_micro').value = this.value">
+                                </td>
+                                <td>
+                                    <input type="text" name="core_micro" value="{{ report.core_micro|default:"" }}" class="form-control form-control-sm text-center" oninput="document.getElementById('summary_core_micro').value = this.value">
+                                </td>
+                                <td>
+                                    <input type="text" name="gbo" value="{{ report.gbo|default:""}}" class="form-control form-control-sm text-center" oninput="document.getElementById('summary_gbo').value = this.value">
+                                </td>
+                            </tr>
+                        </table>
+                        <!-- Image Preview Modal -->
+                        <div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <!-- Close Button -->
+                                    <div class="modal-header border-0">
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+
+                                    <div class="modal-body text-center">
+                                        <img id="modalImage" src="#" alt="Preview" class="modal-image">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <br>
+                        <table class="table-report">
+                            <tr class="section-header-bg">
+                                <td colspan="2" class="fw-bolder">Instruments Used for Metallurgical Inspection</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2">
+                                    <table class="instrument-table">
+                                        <tr>
+                                            {% for instrument in instrument_choices %}
+                                            {% if forloop.counter0|divisibleby:2 %}
+                                        </tr>
+                                        <tr>
+                                            {% endif %}
+                                            <td class="instrument-cell">
+                                                <label>
+                                                    <input type="checkbox" name="instruments_used" value="{{ instrument }}" {% if instrument in instrument_table %}checked{% endif %}>
+                                                    {{ instrument }}
+                                                </label>
+                                            </td>
+                                            {% endfor %}
+                                            {% if instrument_choices|length is odd %}
+                                            <td class="instrument-cell"></td>
+                                            {% endif %}
+                                        </tr>
+                                    </table>
+
+                                </td>
+                            </tr>
+                        </table>
+                        <br>
+                        <table width="100%">
+                            <tr>
+                                <td width="20%"><strong>Disposition</strong></td>
+                                <td width="80%" id="dispositionCell" class="disposition-cell">
+                                    <select name="disposition" id="dispositionSelect" class="form-control form-control-sm ">
+                                        <option class="bg-success" value="Completed" '{% if report.disposition == "Completed" %}' selected{% endif %}>Completed</option>
+                                        <option class="bg-info" value="In Progress" '{% if report.disposition == "In Progress" %}' selected{% endif %}>In Progress</option>
+                                        <option class="bg-warning" value="Hold" '{% if report.disposition == "Hold" %}' selected{% endif %}>Hold</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Remarks</strong></td>
+                                <td>
+                                    <textarea name="remarks" class="form-control form-control-sm" rows="2">{{ report.remarks|default:"-" }}</textarea>
+                                </td>
+                            </tr>
+                        </table>
+                        <br>
+                        <table width="100%">
+                            <tr>
+                                <td width="15%">Checked By</td>
+                                <td width="20%">{{ report.checked_by }}</td>
+                                <td width="15%">Verified By</td>
+                                <td width="20%" id="verifiedBy">
+                                    {% if report.verified_by %}
+                                    {{ report.verified_by }}
+                                    {% else %}
+                                    {% if user_role|in_list:'2,3a,3b' %}
+                                    <button type="button" class="btn btn-warning btn-sm pdf-hide" id="verifyBtn" data-report="{{ report.ticket.report_register_no }}">
+                                        Verify
+                                    </button>
+                                    {% endif %}
+                                    {% endif %}
+                                </td>
+
+                                <td width="15%">Approved By</td>
+                                <td width="15%" id="approvedBy">
+                                    {% if report.approved_by %}
+                                    {{ report.approved_by }}
+                                    {% else %}
+
+                                    {% if user_role|in_list:'2,3a' %}
+                                    <button type="button" class="btn btn-success btn-sm pdf-hide" id="approveBtn" data-report="{{ report.ticket.report_register_no }}">
+                                        Approve
+                                    </button>
+                                    {% endif %}
+
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                        <br>
+                        <div class="text-center">
+                            <button type="button" id="submitReport" class="btn btn-primary pdf-hide">Update Changes</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            {% else %}
+
+            <div id="reportContent" class="mb-5">
+                <div class="pdf-page" id="mainPage" data-report-no="{{ report.ticket.report_register_no }}">
+                    <div class="header d-flex align-items-center justify-content-between p-3">
+                        <img src="{% static 'assets/img/LGB_Logo.png' %}" class="logo-lg" alt="LGB Logo">
+                        <div class="flex-grow-1 text-center">
+                            <h6 class="header-title">
+                                L.G. BALAKRISHNAN & BROS LTD<br>
+                                <u>METALLURGICAL REPORT</u>
+                            </h6>
+                        </div>
+                        <img src="{% static 'assets/img/Logo_rolon.png' %}" class="logo-sm" alt="Rolon Logo">
+                    </div>
+                    <table width="100%">
+                        <tr>
+                            <td width="33%"><strong>Vendor</strong>: {{ report.ticket.vendor_details }}</td>
+                            <td width="33%"><strong>HT Batch No</strong>: {{ report.ticket.batch_number }}</td>
+                            <td width="34%"><strong>Report No</strong>: {{ report.ticket.report_register_no }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Part Number</strong>: {{ report.ticket.part_number }}</td>
+                            <td><strong>Batch Qty</strong>: {{ report.ticket.batch_qty }} ({{report.ticket.batch_qty_scale}})</td>
+                            <td><strong>HT Date</strong>: {{ report.ticket.date }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Part Name</strong>: {{ report.ticket.part_name }}</td>
+                            <td><strong>Sampling Qty</strong>: {{ report.ticket.sampling_qty }}</td>
+                            <td><strong>IOM Ref No</strong>: {{ report.ticket.reference_no }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Shift</strong>: {{ report.ticket.shift }}</td>
+                            <td><strong>Process</strong>: {{ report.ticket.process }}</td>
+                            <td><strong>Inspected Date</strong>: {{ report.inspected_date|date:"Y-m-d" }}</td>
+                        </tr>
+                    </table>
+                    <br>
+                    <table class="table-report table-report-border text-center">
+                        <tr class="header-row">
+                            <td colspan="8">SUMMARY OF REPORT</td>
+                        </tr>
+                        <tr class="section-header-bg bold">
+                            <td rowspan="2" width="12%">PARAMETER</td>
+                            <td colspan="3" width="36%">HARDNESS</td>
+                            <td rowspan="2" width="12%">CASE MICRO</td>
+                            <td rowspan="2" width="12%">CORE MICRO</td>
+                            <td rowspan="2" width="12%">GBO</td>
+                            <td rowspan="2" width="12%">CARBIDE</td>
+                        </tr>
+                        <tr class="section-header-bg bold">
+                            <td width="12%">Surface</td>
+                            <td width="12%">Core</td>
+                            <td width="12%">Effective Case Depth (mm)</td>
+                        </tr>
+                        <tr class="header-row-secondary">
+                            <td width="12%" rowspan="2">PARAMETER</td>
+                            <td width="12%" colspan="3">HARDNESS</td>
+                            <td width="12%" rowspan="2">CASE MICRO</td>
+                            <td width="12%" rowspan="2">CORE MICRO</td>
+                            <td width="12%" rowspan="2">GBO</td>
+                            <td width="12%" rowspan="2">CARBIDE</td>
+                        </tr>
+                        <tr class="header-row-secondary">
+                            <td width="10%">Surface</td>
+                            <td width="10%">Core</td>
+                            <td width="10%">Effective Case Depth(mm)</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-spec-label">SPECIFICATION</td>
+                            <td>{{ report.ticket.spec_surface_min }} - {{ report.ticket.spec_surface_max }} ({{report.ticket.spec_surface_scale}})</td>
+                            <td>{{ report.ticket.spec_core_min }} - {{ report.ticket.spec_core_max }} ({{ report.ticket.spec_core_scale}})</td>
+                            <td>{{ report.ticket.spec_casedepth_min }} - {{ report.ticket.spec_casedepth_max }} ({{report.ticket.spec_casedepth_scale}})</td>
+                            <td>{{report.ticket.case_micro_spec}}</td>
+                            <td>{{report.ticket.core_micro_spec}}</td>
+                            <td>{{report.ticket.spec_gbo}}</td>
+                            <td>{{report.ticket.spec_carbide}}</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-spec-label">OBSERVATION</td>
+                            <td data-min="{{ report.ticket.spec_surface_min }}" data-max="{{ report.ticket.spec_surface_max }}">{{ report.surface_hardness }}</td>
+                            <td data-min="{{ report.ticket.spec_core_min }}" data-max="{{ report.ticket.spec_core_max }}">{{ report.core_hardness }}</td>
+                            <td data-min="{{ report.ticket.spec_casedepth_min }}" data-max="{{ report.ticket.spec_casedepth_max }}">{{ report.effective_case_depth }} </td>
+                            <td>{{ case_micro }}</td>
+                            <td>{{ core_micro }}</td>
+                            <td>{{ gbo }}</td>
+                            <td>{{ carbide }}</td>
+                        </tr>
+                    </table>
+                    <br>
+                    <table class="table-report table-report-border text-center">
+                        <tr class="header-row">
+                            <td colspan="6">OBSERVATION</td>
+                        </tr>
+                        <tr class="header-row-secondary">
+                            <td width="20%">CASE DEPTH (mm)</td>
+                            <td width="15%">PCD</td>
+                            <td width="10%" colspan="2">SURFACE HARDNESS (HRA)</td>
+                            <td width="10%" colspan="2">CORE HARDNESS HV</td>
+                        </tr>
+                        {% for row in depth_rows %}
+                        <tr>
+                            <td>{{ row.depth }}</td>
+                            <td>{{ row.pcd }}</td>
+                            <td>S{{ forloop.counter }}</td>
+                            <td>{{ row.surface }}</td>
+                            <td>R{{ forloop.counter }}</td>
+                            <td>{{ row.core }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="ecd-row">
+                            <td class="cell-ecd-label">Effective Case Depth (mm)</td>
+                            <td colspan="1">{{ report.effective_case_depth }}</td>
+                            <td colspan="4"></td>
+                        </tr>
+                    </table>
+                    <div class="d-flex justify-content-around align-items-center mt-4">
+                        <div class="centered-div">
+                            <canvas id="caseDepthChart"></canvas>
+                        </div>
+                        <div class="centered-div-sm">
+                            <h6 class="fw-bold">Part Image</h6>
+                            {% if ticket.part_image %}
+                            <img id="partImage" src="{{ ticket.part_image.url }}" alt="Part Image" class="part-image">
+                            {% else %}
+                            <p class="text-muted">No part image available.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="pdf-page" id="microPage">
+                    <h6 class="fw-bolder ">Microstructure Observation</h6>
+                    <table class="table-report table-report-border" cellspacing="0" cellpadding="5">
+                        <tr class="microphoto-row-style">
+                            <td colspan="3">MICRO-PHOTOGRAPH</td>
+                        </tr>
+                        <tr>
+                            <td width="33%">
+                                {% if report.micro_photo_case %}
+                                <img id="micro_photo_case" src="{{ report.micro_photo_case.url }}" class="micro-photo-img" alt="Case Micro">
+                                {% else %}
+                                No image
+                                {% endif %}
+                            </td>
+                            <td width="33%">
+                                {% if report.micro_photo_core %}
+                                <img id="micro_photo_core" src="{{ report.micro_photo_core.url }}" class="micro-photo-img" alt="Core Micro">
+                                {% else %}
+                                No image
+                                {% endif %}
+                            </td>
+                            <td width="34%">
+                                {% if report.micro_other %}
+                                <img id="micro_other" src="{{ report.micro_other.url }}" class="micro-photo-img" alt="Other Micro">
+                                {% else %}
+                                No image
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <tr class="observation-row">
+                            <td>{{ report.case_micro|default:"-" }}</td>
+                            <td>{{ report.core_micro|default:"-" }}</td>
+                            <td>{{ report.gbo|default:"-" }}</td>
+                        </tr>
+                    </table>
+                    <br>
+                    <div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <!-- Close Button -->
+                                <div class="modal-header border-0">
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+
+                                <div class="modal-body text-center">
+                                    <img id="modalImage" src="#" alt="Preview" class="modal-image">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <table class="table-report">
+                        <tr class="section-header-bg">
+                            <td colspan="2" class="fw-bolder">Instruments Used for Metallurgical Inspection</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">
+                                <table class="instrument-table">
+                                    <tr>
+                                        {% for instrument in instrument_choices %}
+                                        {% if forloop.counter0|divisibleby:2 %}
+                                    </tr>
+                                    <tr>
+                                        {% endif %}
+                                        <td class="instrument-cell">
+                                            <label class="instrument-label">
+                                                <input type="checkbox" name="instruments_used" value="{{ instrument }}" {% if instrument in instrument_table %}checked{% endif %} disabled>
+                                                {{ instrument }}
+                                            </label>
+                                        </td>
+                                        {% endfor %}
+                                        {% if instrument_choices|length is odd %}
+                                        <td class="instrument-cell"></td>
+                                        {% endif %}
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <table class="table-report">
+                        <tr>
+                            <td width="15%"><strong>Disposition</strong></td>
+                            <td width="85%" id="dispositionCell">{{ report.disposition }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Remarks</strong></td>
+                            <td>{{ report.remarks|default:"-" }}</td>
+                        </tr>
+                    </table>
+                    <br>
+                    <table class="table-report">
+                        <tr>
+                            <td width="15%">Checked By</td>
+                            <td width="20%">{{ report.checked_by }}</td>
+                            <td width="15%">Verified By</td>
+                            <td width="20%" id="verifiedBy">
+                                {% if report.verified_by %}
+                                {{ report.verified_by }}
+                                {% endif %}
+                            </td>
+                            <td width="15%">Approved By</td>
+                            <td width="15%" id="approvedBy">
+                                {% if report.approved_by %}
+                                {{ report.approved_by }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'internal/plugin/npm.chart.js' %}"></script>
+<script src="{% static 'internal/js/pdf/html2canvas.min.js' %}"></script>
+<script src="{% static 'internal/js/pdf/jspdf.umd.min.js' %}"></script>
+<script src="{% static 'internal/plugin/xlsx.full.min.js' %}"></script>
+
+{{ depth_labels|json_script:"depth-data" }}
+{{ pcd_values|json_script:"pcd-data" }}
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/view_report.js' %}"></script>
+
+{% endif %}
+
+{% endblock body %}

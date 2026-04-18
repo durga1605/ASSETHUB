@@ -1103,7 +1103,7 @@ def part_master_page(request):
                 )
 
             if part_id and part_id.strip():
-                part = Specpartmaster.objects.get(id=part_id).filter(**plant_filter)
+                part = Specpartmaster.objects.filter(**plant_filter, id=part_id).first()
                 action = "updated"
             else:
                 part = Specpartmaster()

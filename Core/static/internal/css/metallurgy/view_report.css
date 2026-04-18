@@ -1,4 +1,131 @@
 /* ===== LOGO IMAGES ===== */
+table,
+th,
+td {
+    border: 1px solid #000;
+    border-collapse: collapse;
+    padding: 4px;
+    font-size: 13px;
+}
+
+.excel-wrapper {
+    width: 90%;
+    margin: auto;
+    background: #fff;
+    padding: 20px;
+    box-shadow: 0 0 4px #999;
+}
+
+/* A4 Page Setup with Margins */
+.pdf-page {
+    width: 210mm;
+    /* 210mm - (10mm margin on each side) */
+    min-height: auto;
+    /* 297mm - (10mm top+bottom margin) */
+    padding: 10mm;
+    margin: auto;
+    background: white;
+    box-sizing: border-box;
+}
+
+@media print {
+    body {
+        margin: 0;
+    }
+
+    .pdf-page {
+        width: 190mm;
+        padding: 10mm;
+        background: white;
+        page-break-inside: avoid;
+    }
+
+    /* First page stays full A4 height */
+    #mainPage {
+        min-height: 277mm;
+    }
+
+    /* Second page shrinks to actual content */
+    #microPage {
+        min-height: auto !important;
+    }
+
+    .page-break {
+        page-break-before: always;
+        break-before: page;
+    }
+}
+
+.pdf-page table td {
+    vertical-align: middle;
+    padding: 4px;
+    font-size: 12px;
+    word-break: break-word;
+}
+
+.pdf-page table td[rowspan] {
+    display: table-cell !important;
+    /* Ensure rowspan cells render */
+    line-height: 1.2em;
+    /* Avoid text cut-off */
+    white-space: normal;
+    /* Ensure multi-line shows */
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+}
+
+/* Custom class for smaller buttons */
+.btn-smaller {
+    padding: 0.2rem 0.4rem;
+    /* Adjust padding */
+    font-size: 0.7rem;
+    /* Adjust font size */
+    line-height: 1;
+    /* Adjust line height */
+}
+
+
+/* Additional styles for A4 optimization */
+.container {
+    max-width: 150mm;
+    /* A4 width */
+    padding: 0;
+}
+
+.pdf-page {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+table td {
+    word-wrap: break-word;
+    padding: 4px;
+}
+
+.header img {
+    flex-shrink: 0;
+    /* Prevent logo shrinking */
+}
+
+thead {
+    display: table-header-group !important;
+}
+
+.is-invalid {
+    border: 2px solid red !important;
+    background-color: #ffe6e6;
+}
+
+
 .logo-lg {
     width: 75px;
     height: 40px;
@@ -156,7 +283,6 @@
     width: 100%;
     border: 1px solid #ccc;
     padding: 10px;
-    border-collapse: collapse;
 }
 
 .instrument-cell {
@@ -175,10 +301,7 @@
     justify-content: space-between;
 }
 
-/* ===== KPI COUNTING ===== */
-.counting {
-    /* Animation handled in JS */
-}
+
 
 /* ===== CHART HEIGHTS ===== */
 #statusChart,
@@ -192,10 +315,7 @@
     position: absolute;
 }
 
-/* ===== PRINT/PDF BUTTONS ===== */
-.pdf-hide {
-    /* Hidden during PDF generation */
-}
+
 
 /* ===== SECTION HEADERS ===== */
 .section-header-bg {
@@ -224,10 +344,7 @@
     width: 100%;
 }
 
-/* ===== DEPTH INPUT ROW ===== */
-.depth-input-cell {
-    /* Used for depth input styling */
-}
+
 
 /* ===== MICROPHOTO ROW ===== */
 .microphoto-row-style {

@@ -1,3 +1,4 @@
+/* ===== BASE TABLES ===== */
 table,
 th,
 td {
@@ -7,6 +8,7 @@ td {
     font-size: 13px;
 }
 
+/* ===== EXCEL WRAPPER ===== */
 .excel-wrapper {
     width: 90%;
     margin: auto;
@@ -15,12 +17,207 @@ td {
     box-shadow: 0 0 4px #999;
 }
 
-/* Custom class for smaller buttons */
+/* ===== BUTTONS ===== */
 .btn-smaller {
     padding: 0.2rem 0.4rem;
-    /* Adjust padding */
     font-size: 0.7rem;
-    /* Adjust font size */
     line-height: 1;
-    /* Adjust line height */
+}
+
+/* ===== HEADER ===== */
+.header img.logo-lg {
+    width: 75px;
+    height: 40px;
+}
+
+.header img.logo-sm {
+    width: 75px;
+    height: 55px;
+}
+
+.header h6 {
+    margin: 0;
+}
+
+/* ===== TABLES ===== */
+.table-main {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.table-observation {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.table-micro {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+}
+
+.summary-header-row {
+    background-color: #d9d9d9;
+    font-weight: bold;
+}
+
+.section-header-row {
+    background-color: #f2f2f2;
+    font-weight: bold;
+}
+
+.ecd-row {
+    background-color: #f9f9f9;
+    font-weight: bold;
+}
+
+.microphoto-row-style {
+    background-color: #d9d9d9;
+    font-weight: bold;
+}
+
+.observation-row {
+    font-style: italic;
+}
+
+/* ===== INPUTS ===== */
+.input-center {
+    width: 80%;
+    display: inline-block;
+    text-align: center;
+    padding: 0.2rem 0.4rem;
+    font-size: 0.875rem;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+}
+
+.input-full {
+    width: 100%;
+    text-align: center;
+    padding: 0.2rem 0.4rem;
+    font-size: 0.875rem;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+}
+
+.w-65 {
+    width: 65%;
+}
+
+.w-70 {
+    width: 70%;
+}
+
+/* ===== CHART ===== */
+.chart-container {
+    width: 300px;
+    height: 200px;
+    margin: auto;
+}
+
+#caseDepthChart {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.drawing-container {
+    width: 300px;
+    margin: auto;
+}
+
+/* ===== MICRO SECTION ===== */
+.micro-section {
+    text-align: center;
+}
+
+.micro-photo-img {
+    display: block;
+    margin: auto;
+    width: 100px;
+    border: 1px solid #ccc;
+}
+
+.micro-photo-hidden {
+    display: none;
+    margin: auto;
+    width: 100px;
+    border: 1px solid #ccc;
+}
+
+.micro-input-file {
+    width: 80%;
+    display: inline-block;
+}
+
+/* ===== INSTRUMENT TABLE ===== */
+.instrument-table {
+    width: 100%;
+    border: 1px solid #ccc;
+    padding: 10px;
+    border-collapse: collapse;
+}
+
+.instrument-cell {
+    width: 50%;
+    padding: 5px;
+}
+
+.instrument-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ===== MODAL IMAGE ===== */
+.modal-image {
+    width: 100%;
+    max-height: 80vh;
+}
+
+/* ===== DISPOSITION ===== */
+select[name="disposition"] {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.875rem;
+}
+
+/* ===== VALIDATION ===== */
+.is-invalid {
+    border: 2px solid red !important;
+    background-color: #ffe6e6;
+}
+
+/* ===== UTILITY ===== */
+.text-right {
+    text-align: right;
+}
+
+.text-left {
+    text-align: left;
+}
+
+.fw-bold {
+    font-weight: bold;
+}
+
+.text-center {
+    text-align: center;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+    .excel-wrapper {
+        width: 100%;
+        padding: 10px;
+    }
+
+    .header img {
+        width: 60px;
+        height: 35px;
+    }
 }

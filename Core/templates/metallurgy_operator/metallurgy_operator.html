@@ -253,22 +253,22 @@
                         </tr>
                         <tr>
                             <td>
-                                <input type="file" id="micro_case" name="micro_photo_case" accept="image/*" style="width: 80%;"><button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
-                                <img id="preview_case" src="#" class="mx-auto" style="display:none; width:100px; margin-top:10px; border:1px solid #ccc;">
-                                <br>
-                                <br>
+                                <input type="file" id="micro_case" name="micro_photo_case" accept="image/*" class="micro-input-file">
+                                <button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                <img id="preview_case" src="#" class="micro-photo-img d-none">
+                                <br><br>
                             </td>
                             <td>
-                                <input type="file" id="micro_core" name="micro_photo_core" accept="image/*" style="width: 80%;"><button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
-                                <img id="preview_core" src="#" class="mx-auto" style="display:none; width:100px; margin-top:10px; border:1px solid #ccc;">
-                                <br>
-                                <br>
+                                <input type="file" id="micro_core" name="micro_photo_core" accept="image/*" class="micro-input-file">
+                                <button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                <img id="preview_core" src="#" class="micro-photo-img d-none">
+                                <br><br>
                             </td>
                             <td>
-                                <input type="file" id="micro_scale" name="micro_photo_scale" accept="image/*" style="width: 80%;"> <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
-                                <img id="preview_scale" src="#" class="mx-auto" style="display:none; width:100px; margin-top:10px; border:1px solid #ccc;">
-                                <br>
-                                <br>
+                                <input type="file" id="micro_scale" name="micro_photo_scale" accept="image/*" class="micro-input-file">
+                                <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                <img id="preview_scale" src="#" class="micro-photo-img d-none">
+                                <br><br>
                             </td>
                         </tr>
 
@@ -500,9 +500,20 @@
     // ✅ Add Case Depth Row
     document.getElementById('addDepthRow').addEventListener('click', function () {
         const addRow = document.getElementById('addDepthRowContainer');
-        // Find last numeric depth before Add button
+        // Find last numeric depth before Add button (skip the effective case depth row)
         let lastRow = addRow.previousElementSibling;
-        let lastDepth = parseFloat(lastRow?.cells[0]?.innerText) || 0.7; // Start from 0.7 since 0.7 is the last static row
+        let lastDepth = 0.7; // default starting value
+
+        // Traverse back until we find a row with a numeric depth in first cell
+        while (lastRow && lastRow.id !== 'effectiveCaseRow') {
+            const cellText = lastRow?.cells[0]?.innerText?.trim();
+            if (cellText && !isNaN(parseFloat(cellText))) {
+                lastDepth = parseFloat(cellText);
+                break;
+            }
+            lastRow = lastRow.previousElementSibling;
+        }
+
         // Calculate next depth value
         let newDepth = (lastDepth + 0.1).toFixed(1);
         const sampleIndex = Math.floor(newDepth * 10) + 1;
@@ -514,10 +525,10 @@
         <td><input type="text" name="s${sampleIndex}" oninput="updateSummaryValues()" style="width:100%; text-align:center;"></td>
         <td>R${sampleIndex}</td>
         <td><input type="text" name="r${sampleIndex}" oninput="updateSummaryValues()" style="width:80%; text-align:center;"> <button type="button" class="btn btn-sm btn-danger btn-smaller remove-depth-row">x</button></td>
-
         `;
         addRow.parentNode.insertBefore(newRow, addRow);
         generateGraph(); // update chart
+        updateEffectiveCaseDepth();
     });
 
     // ✅ Delegate remove button
@@ -534,7 +545,6 @@
         const rootDia = [];
         const cutOff = [];
 
-        document.getElementById('cutOffInput').addEventListener('input', generateGraph);
         const addRow = document.getElementById('addDepthRowContainer');
         const tableRows = addRow.parentNode.querySelectorAll('tr');
         const cutOffVal = parseFloat(document.getElementById('cutOffInput').value) || 500;
@@ -550,7 +560,6 @@
                 cutOff.push(cutOffVal);
             }
         });
-
 
         const ctx = document.getElementById('caseDepthChart').getContext('2d');
 
@@ -599,13 +608,6 @@
         });
     }
 
-    // ✅ Update graph on input change
-    document.addEventListener('input', function (e) {
-        if (e.target.tagName === 'INPUT') {
-            generateGraph();
-        }
-    });
-
     // ✅ Image preview
     function previewImage(input, previewId) {
         const file = input.files[0];
@@ -634,7 +636,9 @@
     });
 
     // ✅ Initialize chart once
-    generateGraph();
+    document.addEventListener("DOMContentLoaded", function () {
+        generateGraph();
+    });
 
     function syncMicroToSummary() {
         // Find the summary inputs
@@ -663,7 +667,10 @@
         if (isNaN(cutOffVal)) return;
 
         const addRow = document.getElementById('addDepthRowContainer');
-        const tableRows = Array.from(addRow.parentNode.querySelectorAll('tr'));
+        const tableRows = Array.from(addRow.parentNode.querySelectorAll('tr')).filter(row => {
+            const firstCell = row.cells[0];
+            return firstCell && !isNaN(parseFloat(firstCell.innerText));
+        });
 
         // Extract depths and values from table rows, ignoring empty values
         const dataPoints = [];

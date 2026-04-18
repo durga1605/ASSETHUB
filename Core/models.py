@@ -531,9 +531,8 @@ class MetallurgyReport(models.Model):
     disposition = models.CharField(
         max_length=20,
         choices=[
-            ("Completed", "Completed"),
-            ("In Progress", "In Progress"),
-            ("Hold", "Hold"),
+            ("Accepted", "Accepted"),
+            ("Rejected", "Rejected"),
         ],
     )
     remarks = models.TextField(blank=True, null=True)
