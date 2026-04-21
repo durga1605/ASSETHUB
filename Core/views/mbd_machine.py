@@ -103,9 +103,6 @@ def create_machine_master(request):
         except Exception:
             print("SAP Error:", traceback.format_exc())
         if request.method == "POST":
-            print(f"DEBUG: POST request received")
-            print(f"DEBUG: POST data = {dict(request.POST)}")
-            print(f"DEBUG: FILES count = {len(request.FILES)}")
 
             try:
 
@@ -192,62 +189,75 @@ def create_machine_master(request):
                     master.qr_code.save(file_name, File(buffer), save=True)
 
                     try:
-
-                        sap_plant = SapPlant.objects.get(plant=assigned_plant)
-
-                        url = settings.SFQA_BAPI
-
-                        payload = {
-                            "bapi": "ZBAPI_EQUIPMENT_DETAILS",
-                            "Client": settings.SFQA_BAPI_CLIENT,
-                            "params": {
-                                "LV_PLANT": sap_plant.code,
-                                "DATE_CHECK": {
-                                    "FROM_DATE": "20250801",
-                                    "TO_DATE": "20250831",
+                        sap_plant = SapPlant.objects.filter(
+                            plant=assigned_plant
+                        ).first()
+                        if not sap_plant:
+                            print(
+                                f"No SAP plant mapping for {assigned_plant.code if assigned_plant else 'N/A'}, skipping service history sync"
+                            )
+                        else:
+                            url = settings.SFQA_BAPI
+                            payload = {
+                                "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+                                "Client": settings.SFQA_BAPI_CLIENT,
+                                "params": {
+                                    "LV_PLANT": sap_plant.code,
+                                    "DATE_CHECK": {
+                                        "FROM_DATE": "20250801",
+                                        "TO_DATE": "20250831",
+                                    },
+                                    "LV_FLAG": "D",
                                 },
-                                "LV_FLAG": "D",
-                            },
-                        }
+                            }
+                            headers = {"Content-Type": "application/json"}
+                            response = requests.post(
+                                url, json=payload, headers=headers, timeout=10
+                            )
+                            response.raise_for_status()
+                            data = response.json()
+                            pm_breakdown = data.get("data", {}).get("PM_BREAKDOWN", [])
+                            print(f"PM Breakdown entries from SAP: {len(pm_breakdown)}")
 
-                        headers = {"Content-Type": "application/json"}
-
-                        response = requests.post(
-                            url, json=payload, headers=headers, timeout=10
-                        )
-
-                        data = response.json()
-
-                        pm_breakdown = data.get("data", {}).get("PM_BREAKDOWN", [])
-
-                        print(f"PM Breakdown entries from SAP: {len(pm_breakdown)}")
-
-                        for item in pm_breakdown:
-
-                            if item.get("EQUIPMENT") == machine_id:
-
-                                MachineServiceHistory.objects.create(
-                                    machine=master,
-                                    plant=item.get("WERKS"),
-                                    notification=item.get("NOTIFICATION_NO"),
-                                    equipment=item.get("EQUIPMENT"),
-                                    equipment_description=item.get("EQUIPMENT_DESC"),
-                                    problem=item.get("NOTIFICATION_DESC"),
-                                    work_center=item.get("WORK_CENTER"),
-                                    start_date=item.get("START_DATE"),
-                                    start_time=item.get("START_TIME"),
-                                    end_date=item.get("END_DATE"),
-                                    end_time=item.get("END_TIME"),
-                                    downtime=item.get("DOWNTIME"),
-                                    status=item.get("SYSTEM_STATUS"),
-                                )
-                    except Exception:
+                            for item in pm_breakdown:
+                                if item.get("EQUIPMENT") == machine_id:
+                                    # Get Plant object from code
+                                    plant_code = item.get("WERKS")
+                                    if plant_code:
+                                        plant_obj = Plant.objects.filter(
+                                            code=plant_code
+                                        ).first()
+                                        if plant_obj:
+                                            MachineServiceHistory.objects.create(
+                                                machine=master,
+                                                plant=plant_obj,
+                                                notification=item.get(
+                                                    "NOTIFICATION_NO"
+                                                ),
+                                                equipment=item.get("EQUIPMENT"),
+                                                equipment_description=item.get(
+                                                    "EQUIPMENT_DESC"
+                                                ),
+                                                problem=item.get("NOTIFICATION_DESC"),
+                                                work_center=item.get("WORK_CENTER"),
+                                                start_date=item.get("START_DATE"),
+                                                start_time=item.get("START_TIME"),
+                                                end_date=item.get("END_DATE"),
+                                                end_time=item.get("END_TIME"),
+                                                downtime=item.get("DOWNTIME"),
+                                                status=item.get("SYSTEM_STATUS"),
+                                            )
+                                        else:
+                                            print(
+                                                f"Warning: Plant code {plant_code} not found in local DB, skipping service history entry"
+                                            )
+                    except Exception as e:
+                        print(f"SAP sync error (non-fatal): {e}")
                         AssetLogs.log(
                             request,
                             "2",
-                            f"SAP service history save failed for machine {machine_id}",
+                            f"SAP service history sync failed for machine {machine_id} | Error: {str(e)}",
                         )
-                        print("SAP SAVE ERROR:", traceback.format_exc())
                     for k, v in zip(keys, values):
                         if k and v:
                             MachineMasterDetail.objects.create(
@@ -264,21 +274,15 @@ def create_machine_master(request):
 
                     for doc_key, _ in doc_types:
                         files = request.FILES.getlist(doc_key)
-
                         for file in files:
-                            # Validate file type before uploading
-                            content_type = file.content_type
-                            if (
-                                content_type.startswith("image/")
-                                or content_type.startswith("video/")
-                                or content_type == "application/pdf"
-                            ):
-                                pass  # Allowed types
-                            else:
-                                # Default to octet-stream for unknown types
-                                content_type = "application/octet-stream"
-
                             try:
+                                # Validate file before upload
+                                content_type = file.content_type
+                                file_size = file.size
+                                print(
+                                    f"Uploading {file.name} ({content_type}, {file_size} bytes)"
+                                )
+
                                 upload_resp = requests.post(
                                     f"{settings.RPT_API_BASE_URL}/api/v1/files/",
                                     headers=headers_file,
@@ -291,46 +295,57 @@ def create_machine_master(request):
                                     },
                                     timeout=10,
                                 )
-
                                 upload_resp.raise_for_status()
+                                upload_data = upload_resp.json()
+                                file_id = upload_data.get("id")
+                                print(
+                                    f"RPT upload success: {file.name} -> ID: {file_id}"
+                                )
 
-                            except requests.exceptions.RequestException:
+                                MachineDocument.objects.create(
+                                    plant=assigned_plant,
+                                    master=master,
+                                    doc_type=doc_key,
+                                    file=file,
+                                    file_id=file_id,
+                                )
+
+                                status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
+                                print(f"Checking status for file_id: {file_id}")
+                                for attempt in range(5):
+                                    try:
+                                        status_resp = requests.get(
+                                            status_url, headers=headers_file, timeout=10
+                                        )
+                                        status_resp.raise_for_status()
+                                        status_data = status_resp.json()
+                                        status = status_data.get("data", {}).get(
+                                            "status", ""
+                                        )
+                                        print(f"Attempt {attempt + 1}: File {file_id} status = {status}")
+                                        if status in ["processed", "completed"]:
+                                            uploaded_files.append(file_id)
+                                            print(f"File {file_id} added to uploaded_files list")
+                                            break
+                                        time.sleep(1)
+                                    except Exception as e:
+                                        print(f"Status check error: {e}")
+                                        time.sleep(1)
+                                else:
+                                    print(
+                                        f"Warning: File {file.name} did not reach processed status in time"
+                                    )
+
+                            except requests.exceptions.RequestException as e:
+                                print(f"RPT upload failed for {file.name}: {e}")
+                                if hasattr(e, "response") and e.response is not None:
+                                    print(
+                                        f"RPT error response: {e.response.status_code} - {e.response.text}"
+                                    )
                                 file_upload_success = False
                                 raise Exception(
-                                    "RPT server error. Cannot upload files."
+                                    f"RPT server error uploading {file.name}: {str(e)}"
                                 )
-
-                            file_id = upload_resp.json().get("id")
-
-                            if not file_id:
-                                file_upload_success = False
-                                raise Exception("File ID not returned from RPT")
-
-                            uploaded_files.append(file_id)
-
-                            print(f"Uploaded file {file.name} with ID {file_id}")
-
-                            MachineDocument.objects.create(
-                                plant=assigned_plant,
-                                master=master,
-                                doc_type=doc_key,
-                                file=file,
-                                file_id=file_id,
-                            )
-
-                            status_url = (
-                                f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
-                            )
-
-                            for _ in range(5):
-                                status_resp = requests.get(
-                                    status_url, headers=headers_file
-                                )
-                                status_resp.raise_for_status()
-
-                                if status_resp.json()["data"]["status"] == "processed":
-                                    break
-                                time.sleep(1)
 
                     if not file_upload_success:
                         raise Exception("File upload failed")
@@ -369,8 +384,16 @@ def create_machine_master(request):
                             f"Collection creation failed for machine {machine_id} | Error: {str(e)}",
                         )
                         raise Exception("RPT server error. Cannot create collection.")
-
-                    collection_id = resp.json().get("id")
+                    
+                    print(f"Collection creation response: {resp.status_code} - {resp.text}")
+                    
+                    try:
+                        collection_response = resp.json()
+                        print(f"Collection response JSON: {collection_response}")
+                        collection_id = collection_response.get("id")
+                    except Exception as e:
+                        print(f"Error parsing collection response: {e}")
+                        raise Exception("Failed to parse collection response")
 
                     if not collection_id:
                         raise Exception("Collection ID not returned")
@@ -399,6 +422,8 @@ def create_machine_master(request):
                     }
 
                     for file_id in uploaded_files:
+                        print(f"Attempting to attach file {file_id} to collection {collection_id}")
+                        print(f"Add file URL: {add_file_url}")
 
                         add_resp = requests.post(
                             add_file_url,
@@ -406,6 +431,9 @@ def create_machine_master(request):
                             json={"file_id": file_id},
                             timeout=10,
                         )
+
+                        print(f"Attach response status: {add_resp.status_code}")
+                        print(f"Attach response text: {add_resp.text}")
 
                         if (
                             add_resp.status_code == 400
@@ -415,8 +443,9 @@ def create_machine_master(request):
                         else:
                             try:
                                 add_resp.raise_for_status()
-                            except requests.exceptions.RequestException:
+                            except requests.exceptions.RequestException as e:
                                 files_attached = False
+                                print(f"Attach raise_for_status error: {e}")
                                 raise Exception(
                                     f"Failed attaching file {file_id} to collection"
                                 )

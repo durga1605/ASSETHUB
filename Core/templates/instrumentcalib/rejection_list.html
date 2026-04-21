@@ -2,6 +2,7 @@
 {% load static %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/rejection_list.css' %}">
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -63,7 +64,7 @@
                                         {% endif %}
                                     </td>
                                     <td>{{r.reaction_plan}}</td>
-                                    <td class="d-flex gap-2">
+                                    <td>
                                         <a href="{% url 'instrument_history' r.instrument.id %}" class="btn btn-sm btn-dark">History</a>
                                     </td>
                                 </tr>
@@ -79,6 +80,6 @@
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/js/instrumentcalib/rejection_list.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/instrumentcalib/rejection_list.js' %}"></script>
 {% endblock body %}

@@ -145,8 +145,12 @@ thead {
 .table-report {
     width: 100%;
     border-collapse: collapse;
-    text-align: center;
     table-layout: fixed;
+}
+
+.table-report th,
+.table-report td {
+    text-align: center;
 }
 
 .table-report-border {
@@ -230,6 +234,12 @@ thead {
     height: 200px;
     margin: auto;
 }
+
+.chart-container-small canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
 
 .chart-canvas-wrapper {
     width: 300px;
@@ -320,6 +330,7 @@ thead {
 /* ===== SECTION HEADERS ===== */
 .section-header-bg {
     background-color: #f2f2f2;
+
 }
 
 /* ===== SPEC VALIDATION ===== */
@@ -453,8 +464,7 @@ thead {
     }
 }
 
-/* ===== OLD INLINE STYLES MAPPED ===== */
-/* All former inline styles now as reusable classes */
+
 
 .header-row th,
 .header-row td {

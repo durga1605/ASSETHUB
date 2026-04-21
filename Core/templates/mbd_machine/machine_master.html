@@ -4,6 +4,16 @@
 
 <link rel="stylesheet" href="{% static 'internal/css/mbd_machine/machine_master.css' %}">
 <link rel="stylesheet" href="{% static 'assets/js/plugin/slimselect/slimselect.css' %}">
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+
+{% if messages %}
+{% for message in messages %}
+{% if message.tags == 'success' %}
+<div class="success-message d-none">{{ message }}</div>
+{% endif %}
+{% endfor %}
+{% endif %}
+
 
 <div class="container">
     <div class="row justify-content-center">

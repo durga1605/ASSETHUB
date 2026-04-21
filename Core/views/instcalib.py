@@ -440,27 +440,71 @@ def calibration_dashboard(request):
         scheduled_counter = Counter()
 
         for inst in Instrument.objects.filter(**instrument_filter):
-            status, planned = get_instrument_status(inst, today)
+            last_record = inst.calibrationrecord_set.order_by("-date").first()
+            if last_record:
+                last_date = last_record.date
+                status = last_record.status
+            else:
+                last_date = inst.calibration_date
+                status = None
 
-            if not planned:
+            if not last_date:
                 continue
 
-            if planned.year != year:
+            if status in ["FAIL", "STO"]:
                 continue
 
-            scheduled_counter[planned.month] += 1
+            if inst.calibration_unit == "days":
+                scheduled_date = last_date + timedelta(days=inst.calibration_frequency)
+            elif inst.calibration_unit == "months":
+                scheduled_date = last_date + relativedelta(
+                    months=inst.calibration_frequency
+                )
+            elif inst.calibration_unit == "years":
+                scheduled_date = last_date + relativedelta(
+                    years=inst.calibration_frequency
+                )
+            else:
+                continue
+
+            if scheduled_date.year != year:
+                continue
+
+            scheduled_counter[scheduled_date.month] += 1
 
         scheduled_series = [scheduled_counter.get(i, 0) for i in range(1, 13)]
         scheduled_12_counter = Counter()
 
         for inst in Instrument.objects.filter(**instrument_filter):
-            status, planned = get_instrument_status(inst, today)
+            last_record = inst.calibrationrecord_set.order_by("-date").first()
+            if last_record:
+                last_date = last_record.date
+                status = last_record.status
+            else:
+                last_date = inst.calibration_date
+                status = None
 
-            if not planned:
+            if not last_date:
                 continue
 
-            if start_date <= planned.replace(day=1) <= end_date:
-                key = (planned.year, planned.month)
+            if status in ["FAIL", "STO"]:
+                continue
+
+            if inst.calibration_unit == "days":
+                scheduled_date = last_date + timedelta(days=inst.calibration_frequency)
+            elif inst.calibration_unit == "months":
+                scheduled_date = last_date + relativedelta(
+                    months=inst.calibration_frequency
+                )
+            elif inst.calibration_unit == "years":
+                scheduled_date = last_date + relativedelta(
+                    years=inst.calibration_frequency
+                )
+            else:
+                continue
+
+            if start_date <= scheduled_date.replace(day=1) <= end_date:
+                key = (scheduled_date.year, scheduled_date.month)
                 scheduled_12_counter[key] += 1
 
         scheduled_12_series = [

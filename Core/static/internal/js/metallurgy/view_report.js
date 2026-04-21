@@ -193,7 +193,6 @@ function updateChartFromInputs() {
           borderColor: "brown",
           backgroundColor: "brown",
           fill: false,
-          borderDash: [5, 5],
           tension: 0.3,
           pointStyle: "rect",
           pointRadius: 0,
@@ -403,62 +402,62 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  // Tabulator initialization for export
-  const rowsEl = document.getElementById("depth-rows-data");
-  const container = document.getElementById("tabulator-export-container");
-  if (rowsEl && container) {
-    let depthRows = JSON.parse(rowsEl.textContent || "[]");
-    // Ensure all rows have numeric values where applicable
-    depthRows = depthRows.map((row) => ({
-      depth: row.depth ? parseFloat(row.depth) : "",
-      pcd: row.pcd ? parseFloat(row.pcd) : "",
-      surface: row.surface ? row.surface.trim() : "",
-      core: row.core ? row.core.trim() : "",
-    }));
+  // // Tabulator initialization for export
+  // const rowsEl = document.getElementById("depth-rows-data");
+  // const container = document.getElementById("tabulator-export-container");
+  // if (rowsEl && container) {
+  //   let depthRows = JSON.parse(rowsEl.textContent || "[]");
+  //   // Ensure all rows have numeric values where applicable
+  //   depthRows = depthRows.map((row) => ({
+  //     depth: row.depth ? parseFloat(row.depth) : "",
+  //     pcd: row.pcd ? parseFloat(row.pcd) : "",
+  //     surface: row.surface ? row.surface.trim() : "",
+  //     core: row.core ? row.core.trim() : "",
+  //   }));
 
-    tabulatorInstance = new Tabulator(container, {
-      data: depthRows,
-      columns: [
-        {
-          title: "Case Depth (mm)",
-          field: "depth",
-          hozAlign: "center",
-          headerSort: false,
-          sorter: false,
-          width: 120,
-        },
-        {
-          title: "PCD",
-          field: "pcd",
-          hozAlign: "center",
-          headerSort: false,
-          sorter: false,
-          width: 100,
-        },
-        {
-          title: "Surface Hardness (HRA)",
-          field: "surface",
-          hozAlign: "center",
-          headerSort: false,
-          sorter: false,
-          width: 140,
-        },
-        {
-          title: "Core Hardness (HV)",
-          field: "core",
-          hozAlign: "center",
-          headerSort: false,
-          sorter: false,
-          width: 140,
-        },
-      ],
-      layout: "fitColumns",
-      columnDefaults: {
-        headerFilter: false,
-        valign: "middle",
-      },
-    });
-  }
+  //   tabulatorInstance = new Tabulator(container, {
+  //     data: depthRows,
+  //     columns: [
+  //       {
+  //         title: "Case Depth (mm)",
+  //         field: "depth",
+  //         hozAlign: "center",
+  //         headerSort: false,
+  //         sorter: false,
+  //         width: 120,
+  //       },
+  //       {
+  //         title: "PCD",
+  //         field: "pcd",
+  //         hozAlign: "center",
+  //         headerSort: false,
+  //         sorter: false,
+  //         width: 100,
+  //       },
+  //       {
+  //         title: "Surface Hardness (HRA)",
+  //         field: "surface",
+  //         hozAlign: "center",
+  //         headerSort: false,
+  //         sorter: false,
+  //         width: 140,
+  //       },
+  //       {
+  //         title: "Core Hardness (HV)",
+  //         field: "core",
+  //         hozAlign: "center",
+  //         headerSort: false,
+  //         sorter: false,
+  //         width: 140,
+  //       },
+  //     ],
+  //     layout: "fitColumns",
+  //     columnDefaults: {
+  //       headerFilter: false,
+  //       valign: "middle",
+  //     },
+  //   });
+  // }
 });
 
 const pdfBtn = document.getElementById("pdfBtn");
@@ -708,7 +707,27 @@ function updateSummaryFromObservations() {
 window.addEventListener("DOMContentLoaded", function () {
   setTimeout(() => {
     updateSummaryFromObservations();
-    enableLiveSummaryUpdate();
+
+    document.addEventListener("input", function (e) {
+      if (e.target && /^surface_\d+$/.test(e.target.id)) {
+        updateSummaryFromObservations();
+      }
+      if (e.target && /^core_\d+$/.test(e.target.id)) {
+        updateSummaryFromObservations();
+      }
+      if (e.target && e.target.id === "input_case_micro") {
+        const summary = document.getElementById("summary_case_micro");
+        if (summary) summary.value = e.target.value;
+      }
+      if (e.target && e.target.id === "input_core_micro") {
+        const summary = document.getElementById("summary_core_micro");
+        if (summary) summary.value = e.target.value;
+      }
+      if (e.target && e.target.id === "input_gbo") {
+        const summary = document.getElementById("summary_gbo");
+        if (summary) summary.value = e.target.value;
+      }
+    });
   }, 100);
 });
 

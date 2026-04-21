@@ -1,7 +1,7 @@
-// Table date: dd-mm-yyyy
+// Table date: dd/mm/yyyy
 function parseDMY(dateStr) {
   if (!dateStr) return null;
-  let p = dateStr.split("-");
+  let p = dateStr.split("/");
   if (p.length !== 3) return null;
   return new Date(p[2], p[1] - 1, p[0]);
 }
@@ -21,7 +21,7 @@ $(document).ready(function () {
 
   function updateCount() {
     $("#recordCount").text(
-      "Total Records : " + table.rows({ filter: "applied" }).count()
+      "Total Records : " + table.rows({ filter: "applied" }).count(),
     );
   }
 
@@ -30,7 +30,7 @@ $(document).ready(function () {
     var start = parseYMD($("#start_date").val());
     var end = parseYMD($("#end_date").val());
 
-    var rowDate = parseDMY(data[1]); // Date column
+    var rowDate = parseDMY(data[3]); // Date column (4th column)
 
     if (!rowDate) return false;
 

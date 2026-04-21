@@ -26,7 +26,7 @@
                                 <th>Part Number</th>
                                 <th>Part Name</th>
                                 <!-- <th>Sampling Qty</th> -->
-                                <th>IOM Ref</th>
+                                <!-- <th>IOM Ref</th> -->
                                 <th>Process</th>
                                 <!-- <th>Vendor</th> -->
                                 <!-- <th>Batch No</th> -->
@@ -43,14 +43,14 @@
                             {% for report in reports %}
                             <tr>
                                 <td>{{ forloop.counter }}</td>
-                                <td>{{ report.ticket.date }}</td>
+                                <td>{{ report.submitted_at }}</td>
                                 <!-- <td>{{ t.shift }}</td> -->
                                 <td>{{ report.ticket.report_register_no }}</td>
                                 <td>{{ report.ticket.received_from }}</td>
                                 <td>{{ report.ticket.part_number }}</td>
                                 <td>{{ report.ticket.part_name }}</td>
                                 <!-- <td>{{ report.ticket.sampling_qty }}</td> -->
-                                <td>{{ report.ticket.reference_no }}</td>
+                                <!-- <td>{{ report.ticket.reference_no }}</td> -->
                                 <td>{{ report.ticket.process }}</td>
                                 <!-- <td>{{ report.ticket.vendor_details }}</td> -->
                                 <!-- <td>{{ report.ticket.batch_number }}</td> -->

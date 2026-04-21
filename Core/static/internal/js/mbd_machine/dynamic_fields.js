@@ -490,3 +490,18 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 });
+
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".success-message").forEach(function (messageEl) {
+    const text = messageEl.textContent.trim();
+    if (text) {
+      Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: text,
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    }
+  });
+});

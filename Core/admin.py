@@ -155,6 +155,7 @@ class MetallurgyTicketAdmin(admin.ModelAdmin):
 
 class MetallurgyReportAdmin(admin.ModelAdmin):
     list_display = (
+        "plant",
         "ticket",
         "surface_hardness",
         "core_hardness",
@@ -171,6 +172,7 @@ class MetallurgyReportAdmin(admin.ModelAdmin):
         "checked_by",
         "verified_by",
         "approved_by",
+        "plant",
         "submitted_at",
     )
 

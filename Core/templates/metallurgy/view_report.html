@@ -132,11 +132,11 @@
                                 </td>
                                 <td>S{{ forloop.counter }}</td>
                                 <td>
-                                    <input type="text" name="surface_{{ forloop.counter0 }}" value="{{ row.surface }}" class="form-control form-control-sm text-center surface-input" oninput="updateSummaryFromObservations()">
+                                    <input type="text" id="surface_{{ forloop.counter0 }}" name="surface_{{ forloop.counter0 }}" value="{{ row.surface }}" class="form-control form-control-sm text-center surface-input">
                                 </td>
                                 <td>R{{ forloop.counter }}</td>
                                 <td>
-                                    <input type="text" name="core_{{ forloop.counter0 }}" value="{{ row.core }}" class="form-control form-control-sm text-center core-input" oninput="updateSummaryFromObservations()">
+                                    <input type="text" id="core_{{ forloop.counter0 }}" name="core_{{ forloop.counter0 }}" value="{{ row.core }}" class="form-control form-control-sm text-center core-input">
                                 </td>
                             </tr>
 
@@ -156,7 +156,7 @@
                             </tr>
                         </table>
                         <!-- Hidden container for Tabulator export -->
-                        <div id="tabulator-export-container" style="display:none;"></div>
+                        <div id="tabulator-export-container" class="d-none"></div>
                         <div class="row mt-4">
                             <div class="col-md-4">
                                 <label><strong>Cut Off Value</strong></label>
@@ -220,13 +220,13 @@
 
                             <tr class="observation-row">
                                 <td>
-                                    <input type="text" name="case_micro" value="{{ report.case_micro|default:"" }}" class="form-control form-control-sm text-center" oninput="document.getElementById('summary_case_micro').value = this.value">
+                                    <input type="text" id="input_case_micro" name="case_micro" value="{{ report.case_micro|default:"" }}" class="form-control form-control-sm text-center">
                                 </td>
                                 <td>
-                                    <input type="text" name="core_micro" value="{{ report.core_micro|default:"" }}" class="form-control form-control-sm text-center" oninput="document.getElementById('summary_core_micro').value = this.value">
+                                    <input type="text" id="input_core_micro" name="core_micro" value="{{ report.core_micro|default:"" }}" class="form-control form-control-sm text-center">
                                 </td>
                                 <td>
-                                    <input type="text" name="gbo" value="{{ report.gbo|default:""}}" class="form-control form-control-sm text-center" oninput="document.getElementById('summary_gbo').value = this.value">
+                                    <input type="text" id="input_gbo" name="gbo" value="{{ report.gbo|default:""}}" class="form-control form-control-sm text-center">
                                 </td>
                             </tr>
                         </table>
@@ -432,7 +432,7 @@
                         </tr>
                         {% endfor %}
                         <tr class="ecd-row">
-                            <td colspan="1" style="text-align:left;">Effective Case Depth (mm)</td>
+                            <td colspan="1" class="d-flex text-align-left">Effective Case Depth (mm)</td>
                             <td colspan="1">{{ report.effective_case_depth }}</td>
                             <td colspan="4"></td>
                         </tr>

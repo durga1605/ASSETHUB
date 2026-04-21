@@ -17,20 +17,20 @@ td {
     box-shadow: 0 0 4px #999;
 }
 
-/* ===== BUTTONS ===== */
-.btn-smaller {
-    padding: 0.2rem 0.4rem;
-    font-size: 0.7rem;
-    line-height: 1;
+/* ===== HEADER ===== */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem;
 }
 
-/* ===== HEADER ===== */
-.header img.logo-lg {
+.header .logo-lg {
     width: 75px;
     height: 40px;
 }
 
-.header img.logo-sm {
+.header .logo-sm {
     width: 75px;
     height: 55px;
 }
@@ -39,8 +39,24 @@ td {
     margin: 0;
 }
 
-/* ===== TABLES ===== */
-.table-main {
+/* ===== BUTTONS ===== */
+.btn-smaller {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.7rem;
+    line-height: 1;
+}
+
+/* ===== INFO TABLE ===== */
+.info-table {
+    width: 100%;
+}
+
+.info-table td {
+    padding: 4px;
+}
+
+/* ===== SUMMARY TABLE ===== */
+.summary-table {
     width: 100%;
     border-collapse: collapse;
     text-align: center;
@@ -48,80 +64,144 @@ td {
     font-size: 14px;
 }
 
-.table-observation {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: center;
-    font-family: Arial, sans-serif;
-    font-size: 14px;
-}
-
-.table-micro {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: center;
-}
-
-.summary-header-row {
+.summary-table .header-dark {
     background-color: #d9d9d9;
     font-weight: bold;
 }
 
-.section-header-row {
+.summary-table .header-light {
     background-color: #f2f2f2;
     font-weight: bold;
 }
 
-.ecd-row {
-    background-color: #f9f9f9;
+.summary-table .label-bold {
     font-weight: bold;
 }
 
-.microphoto-row-style {
+.summary-table input[type="text"] {
+    width: 100%;
+    text-align: center;
+}
+
+.summary-table .input-w-65 {
+    width: 65%;
+}
+
+.summary-table .input-w-70 {
+    width: 70%;
+}
+
+.summary-table .input-w-100 {
+    width: 100%;
+}
+
+/* ===== OBSERVATION TABLE ===== */
+.observation-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.observation-table .header-dark {
     background-color: #d9d9d9;
     font-weight: bold;
 }
 
-.observation-row {
-    font-style: italic;
+.observation-table .header-light {
+    background-color: #f2f2f2;
+    font-weight: bold;
 }
 
-/* ===== INPUTS ===== */
-.input-center {
-    width: 80%;
-    display: inline-block;
-    text-align: center;
-    padding: 0.2rem 0.4rem;
-    font-size: 0.875rem;
-    border: 1px solid #ced4da;
-    border-radius: 4px;
-}
-
-.input-full {
+.observation-table input[type="text"] {
     width: 100%;
     text-align: center;
-    padding: 0.2rem 0.4rem;
-    font-size: 0.875rem;
-    border: 1px solid #ced4da;
-    border-radius: 4px;
 }
 
-.w-65 {
-    width: 65%;
+.observation-table .pcd-input {
+    width: 100%;
+    text-align: center;
 }
 
-.w-70 {
-    width: 70%;
+.observation-table .hardness-input {
+    width: 100%;
+    text-align: center;
 }
 
-/* ===== CHART ===== */
-.chart-container {
+.observation-table .ecd-row {
+    background-color: #f9f9f9;
+    font-weight: bold;
+}
+
+/* ===== COLGROUP WIDTHS ===== */
+.observation-table .col-depth {
+    width: 12%;
+}
+
+.observation-table .col-pcd {
+    width: 8%;
+}
+
+.observation-table .col-surface-label {
+    width: 8%;
+}
+
+.observation-table .col-surface-value {
+    width: 8%;
+}
+
+.observation-table .col-core-label {
+    width: 8%;
+}
+
+.observation-table .col-core-value {
+    width: 8%;
+}
+
+/* ===== ADD DEPTH ROW ===== */
+#addDepthRowContainer {
+    text-align: right;
+}
+
+#effectiveCaseRow td:first-child {
+    text-align: left;
+}
+
+#effectiveCaseRow input {
+    width: 100%;
+    text-align: center;
+}
+
+/* ===== CUT OFF SECTION ===== */
+.cutoff-section {
+    margin-top: 1rem;
+}
+
+.cutoff-section label {
+    font-weight: bold;
+}
+
+.cutoff-section input {
+    text-align: center;
+}
+
+/* ===== CHART SECTION ===== */
+.chart-section {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-top: 1rem;
+}
+
+.chart-container-small {
     width: 300px;
     height: 200px;
     margin: auto;
+    position: relative;
 }
 
-#caseDepthChart {
+.chart-container-small canvas {
     width: 100% !important;
     height: 100% !important;
 }
@@ -129,84 +209,114 @@ td {
 .drawing-container {
     width: 300px;
     margin: auto;
-}
-
-/* ===== MICRO SECTION ===== */
-.micro-section {
     text-align: center;
 }
 
-.micro-photo-img {
-    display: block;
-    margin: auto;
-    width: 100px;
-    border: 1px solid #ccc;
+/* ===== MICROSTRUCTURE TABLE ===== */
+.micro-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
 }
 
-.micro-photo-hidden {
+.micro-table .header-dark {
+    background-color: #d9d9d9;
+    font-weight: bold;
+}
+
+.micro-table .observation-row {
+    font-style: italic;
+}
+
+.micro-table input[type="file"] {
+    width: 80%;
+    display: inline-block;
+}
+
+.micro-table input[type="text"] {
+    width: 80%;
+    text-align: center;
+    margin: auto;
+    display: block;
+}
+
+.micro-photo-img {
     display: none;
     margin: auto;
     width: 100px;
     border: 1px solid #ccc;
 }
 
-.micro-input-file {
-    width: 80%;
-    display: inline-block;
+.micro-photo-img.visible {
+    display: block;
 }
 
-/* ===== INSTRUMENT TABLE ===== */
-.instrument-table {
-    width: 100%;
-    border: 1px solid #ccc;
-    padding: 10px;
-    border-collapse: collapse;
-}
-
-.instrument-cell {
-    width: 50%;
-    padding: 5px;
-}
-
-.instrument-label {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-/* ===== MODAL IMAGE ===== */
-.modal-image {
+/* ===== MODAL ===== */
+#modalImage {
     width: 100%;
     max-height: 80vh;
 }
 
-/* ===== DISPOSITION ===== */
-select[name="disposition"] {
-    padding: 0.2rem 0.4rem;
-    font-size: 0.875rem;
+/* ===== INSTRUMENT TABLE ===== */
+.instrument-table-wrapper {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
 }
 
-/* ===== VALIDATION ===== */
-.is-invalid {
-    border: 2px solid red !important;
-    background-color: #ffe6e6;
+.instrument-table-wrapper .header-light {
+    background-color: #f2f2f2;
 }
 
-/* ===== UTILITY ===== */
-.text-right {
-    text-align: right;
+.instrument-inner-table {
+    width: 100%;
+    border: 1px solid #ccc;
+    padding: 10px;
 }
 
-.text-left {
-    text-align: left;
+.instrument-inner-table td {
+    width: 50%;
+    padding: 5px;
 }
 
-.fw-bold {
-    font-weight: bold;
+/* ===== DISPOSITION TABLE ===== */
+.disposition-table {
+    width: 100%;
 }
 
-.text-center {
+.disposition-table td {
+    padding: 4px;
+}
+
+.disposition-table textarea {
+    width: 100%;
+    rows: 3;
+}
+
+/* ===== SIGNATURE TABLE ===== */
+.signature-table {
+    width: 100%;
+}
+
+.signature-table td {
+    padding: 4px;
+}
+
+/* ===== SUBMIT BUTTON ===== */
+.submit-section {
     text-align: center;
+    margin-top: 1rem;
+}
+
+/* ===== VALIDATION STYLES ===== */
+.validation-error {
+    border: 2px solid red !important;
+    background-color: #ffe6e6 !important;
+}
+
+.cell-error {
+    background-color: #ffe6e6 !important;
+    border: 2px solid red !important;
 }
 
 /* ===== RESPONSIVE ===== */
