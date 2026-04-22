@@ -22,6 +22,11 @@
     color: #fff;
 }
 
+.Background {
+    background: #38182F !important;
+    color: #fff !important;
+}
+
 .card-slate {
     background: var(--slate);
     color: #fff;

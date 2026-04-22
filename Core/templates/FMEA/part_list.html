@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block body %}
-
+<link rel="stylesheet" href="{% static 'internal/css/FMEA/part_list.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -61,7 +61,7 @@
                                 <!-- IMAGE -->
                                 <td class="text-center">
                                     {% if part.image %}
-                                    <img src="{{ part.image.url }}" class="rounded border" style="height:45px;width:45px;object-fit:cover;cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
+                                    <img src="{{ part.image.url }}" class="rounded part-image border" data-bs-toggle="modal" data-bs-target="#imgModal{{ part.id }}">
                                     {% else %}
                                     <span class="text-muted">No Image</span>
                                     {% endif %}

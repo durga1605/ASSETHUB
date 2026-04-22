@@ -92,35 +92,6 @@
                                     {% else %}
                                     No image uploaded
                                     {% endif %}
-                                    <!-- </p>
-                                    {% if selected_service.is_qr_generated %}
-                                    <p><strong>QR Code:</strong>
-                                        <a href="#" class="view-qr-link" data-service-id="{{ selected_service.id }}" data-bs-toggle="modal" data-bs-target="#qrModal">
-                                            View QR Code
-                                        </a>
-                                    </p>
-                                    {% else %}
-                                    <p><strong>QR Code:</strong> <span class="text-muted">Not yet generated</span></p>
-                                    {% endif %}
-
-                                    <div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrModalLabel" aria-hidden="true">
-                                        <div class="modal-dialog modal-dialog-centered">
-                                            <div class="modal-content shadow">
-                                                <div class="modal-header">
-                                                    <h5 class="modal-title" id="qrModalLabel">
-                                                        QR Code for {{ selected_service.service_number }} | {{ selected_service.machine_id }}
-                                                    </h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                                </div>
-                                                <div class="modal-body text-center">
-                                                    <img id="qrImagePreview" src="" alt="QR Code" class="img-fluid" style="max-height: 200px;">
-                                                    <div class="mt-3">
-                                                        <button class="btn btn-sm btn-primary" id="printQrBtn">Print QR Code</button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div> -->
 
                                     <p><strong>Request Status:</strong>
                                         {% with selected_service.status|lower as status %}

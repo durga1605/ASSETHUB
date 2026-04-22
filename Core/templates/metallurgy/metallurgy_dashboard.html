@@ -20,19 +20,19 @@
             <div class="row mb-4">
                 <div class="col-md-4">
                     <div class="card shadow-sm">
-                        <div class="card-header rounded text-white">Ticket By Status</div>
+                        <div class="card-header rounded text-white Background">Ticket By Status</div>
                         <div class="card-body"><div id="statusChart"></div></div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card shadow-sm">
-                        <div class="card-header rounded text-white">Tickets Over Time</div>
+                        <div class="card-header rounded text-white Background">Tickets Over Time</div>
                         <div class="card-body"><div id="trendChart"></div></div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card shadow-sm mb-4">
-                        <div class="card-header rounded text-white">Recent Tickets</div>
+                        <div class="card-header rounded text-white Background">Recent Tickets</div>
                         <ul class="list-group list-group-flush">
                             {% for r in recent_tickets %}
                             <li class="list-group-item d-flex justify-content-between"><span>{{ r.part_name }} ({{ r.status }})</span><small>{{ r.date }}</small></li>

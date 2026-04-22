@@ -10,7 +10,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const table = $("#ticketTable").DataTable({
       responsive: true,
-      scrollX: true,
       lengthMenu: [10, 25, 50, 100],
       language: {
         search: "_INPUT_",
