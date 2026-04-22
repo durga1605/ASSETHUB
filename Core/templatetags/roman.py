@@ -1,3 +1,5 @@
+"""Custom template filters for converting integers to Roman numerals in Django templates."""
+
 from django import template
 
 register = template.Library()
@@ -18,4 +20,5 @@ ROMANS = {
 
 @register.filter
 def roman(value):
+    """Convert an integer to a Roman numeral for display in templates."""
     return ROMANS.get(value, value)

@@ -1,4 +1,4 @@
-from wsgiref import headers
+"""Test Page"""
 
 from django.shortcuts import render
 from django.conf import settings
@@ -6,12 +6,13 @@ import requests
 
 
 def test(request):
+    """Test view to fetch PM breakdown data from SAP API and render it in a template."""
 
-    url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
+    url = settings.SFQA_BAPI + "/api/v1/call_bapi"
 
     payload = {
         "bapi": "ZBAPI_EQUIPMENT_DETAILS",
-        "Client": "RPS",
+        "Client": settings.SFQA_BAPI_CLIENT,
         "params": {
             "LV_PLANT": "2200",
             "DATE_CHECK": {"FROM_DATE": "20260108", "TO_DATE": "20260310"},
@@ -24,7 +25,7 @@ def test(request):
     pm_breakdown = []
 
     try:
-        response = requests.post(url, json=payload, headers=headers)
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
         data = response.json()
 
         pm_breakdown = data.get("data", {}).get("PM_BREAKDOWN", [])
@@ -36,8 +37,9 @@ def test(request):
 
 
 def test_equipment(request):
+    """Test view to fetch equipment list from SAP API and render it in a template."""
 
-    url = "http://10.17.19.44:8023/api/v1/call_bapi"
+    url = settings.SFQA_BAPI + "/api/v1/call_bapi"
 
     payload = {
         "bapi": "ZBAPI_EQUIPMENT_DETAILS",
@@ -70,8 +72,9 @@ def test_equipment(request):
 
 
 def get_equipment_details(request):
+    """Test view to fetch equipment details from SAP API and render it in a template."""
 
-    url = "https://devsfqa.lgbportal.co.in/api/v1/call_bapi"
+    url = settings.SFQA_BAPI + "/api/v1/call_bapi"
 
     payload = {
         "bapi": "ZBAPI_EQUIPMENT_DETAILS",

@@ -1,15 +1,16 @@
-# Core/views.py
+"""Django views for plant-wise menu configuration."""
 
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
 from django.contrib import messages
 
 from Accounts.models import Plant
-from Core.models import MenuMaster, PlantMenuPermission
+from Core.models.extra import MenuMaster, PlantMenuPermission
 
 
 @login_required
 def plant_menu_config(request):
+    """View to manage plant-wise menu permissions, allowing selection of menus for each plant."""
 
     plants = Plant.objects.all()
     menus = MenuMaster.objects.all()

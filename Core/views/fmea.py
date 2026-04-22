@@ -1,23 +1,29 @@
+"""Django views for PFMEA (Process Failure Mode and Effects Analysis)"""
+
+import traceback
+from datetime import datetime, date, timedelta
+from dateutil.relativedelta import relativedelta
+
+from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.contrib import messages
 from django.db.models import F
-from ..models import FMEAPart, FMEAHistory, AssetLogs
-from Core.utils.createLog import CreateLog
-from datetime import datetime, date
 from django.utils.dateparse import parse_date
-from datetime import timedelta, date
 from django.db.models.functions import TruncDate
 from django.db.models import Count
 from django.db.models import Exists, OuterRef
-from Accounts.models import Employee
 from django.contrib.auth import logout
-from dateutil.relativedelta import relativedelta
 
+from Core.utils.createLog import CreateLog
+from Accounts.models import Employee
+from ..models.extra import AssetLogs
+from ..models.fmea import FMEAPart, FMEAHistory
 
 @login_required
 def dashboard(request):
+    """View to display the PFMEA dashboard with KPIs, charts, selection."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -103,14 +109,15 @@ def dashboard(request):
                 "total_customers": total_customers,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
 def add_part(request):
+    """View to add a new part for PFMEA, allowing part images."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
 
@@ -176,14 +183,14 @@ def add_part(request):
             },
         )
 
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
 def edit_part(request, part_id):
+    """View to edit an existing part for PFMEA, allowing updates to part details and images."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         part = get_object_or_404(FMEAPart, id=part_id)
@@ -232,14 +239,15 @@ def edit_part(request, part_id):
                 "frequency_choices": FMEAPart.FREQUENCY_UNIT_CHOICES,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
 def delete_part(request, part_id):
+    """View to delete a part from PFMEA, with confirmation."""
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         part = get_object_or_404(FMEAPart, id=part_id)
@@ -256,14 +264,15 @@ def delete_part(request, part_id):
                 )
                 raise
         return render(request, "fmea/confirm_delete.html", {"part": part})
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
 def completed_reviews(request):
+    """View to list completed FMEA reviews with plant selection."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -306,14 +315,15 @@ def completed_reviews(request):
                 "year": year,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
 def pending_reviews(request):
+    """View to list pending FMEA reviews with filtering options"""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -351,14 +361,15 @@ def pending_reviews(request):
                 "page_title": "PFMEA",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
 def part_history(request, part_id):
+    """View to display the review history of a specific part for PFMEA,."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -413,14 +424,15 @@ def part_history(request, part_id):
             "FMEA/history.html",
             {"part": part, "history": history, "page_title": "PFMEA"},
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
 def upcoming_dues(request):
+    """View to list parts with upcoming FMEA reviews, showing days until next review and status."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -445,14 +457,15 @@ def upcoming_dues(request):
             "FMEA/upcoming_dues.html",
             {"page_title": "PFMEA", "upcoming": upcoming, "today": today},
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
 def add_review_for_due_parts(request):
+    """View to add a review for parts that are due comments."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -534,13 +547,14 @@ def add_review_for_due_parts(request):
                 "today": today,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def save_part(request):
+    """View to save a new part for PFMEA, handling form submission and file uploads."""
     employee = Employee.objects.get(employee_code=request.user)
     if request.method == "POST":
         try:
@@ -552,14 +566,18 @@ def save_part(request):
             for img in images:
                 FMEAPart.objects.create(plant=employee.plant, part=part, image=img)
 
-            CreateLog(request, "1", f"Saved FMEA part with images")
+            CreateLog(request, "1", "Saved FMEA part with images")
             return redirect("success_page")
-        except Exception as e:
-            CreateLog(request, "2", f"Failed to save FMEA part: {str(e)}")
+        except Exception:
+            CreateLog(
+                request, "2", f"Failed to save FMEA part: {str(traceback.format_exc())}"
+            )
             raise
+    return JsonResponse({"error": "Invalid request"}, status=400)
 
 
 def part_list(request):
+    """View to list parts for PFMEA, showing details and images."""
     employee = Employee.objects.get(employee_code=request.user)
 
     parts = FMEAPart.objects.filter(plant=employee.plant).order_by("part_no")
@@ -575,6 +593,7 @@ def part_list(request):
 
 @login_required
 def fmea_review_action(request, pk):
+    """View to handle approval of an FMEA review, updating  accordingly."""
     history = get_object_or_404(FMEAHistory, pk=pk)
     part = history.part
 

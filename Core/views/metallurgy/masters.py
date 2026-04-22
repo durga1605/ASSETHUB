@@ -1,0 +1,589 @@
+"""Views for metallurgy ticket management."""
+
+import traceback
+from datetime import datetime
+from django.db import IntegrityError
+
+from django.http import HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth import logout
+from django.contrib import messages
+
+from Accounts.models import Employee, Plant
+from Core.utils.createLog import CreateLog
+from ...models.extra import AssetLogs
+
+from ...models.metallurgy import (
+    MetallurgyTicket,
+    Specpartmaster,
+    ProcessMaster,
+    VendorMaster,
+    MetallurgyReport,
+)
+
+
+@login_required(login_url="signin")
+def create_ticket(request):
+    """Create a new metallurgy ticket if user is authorized."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role == "2":
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
+        if request.method == "POST":
+            try:
+                date = request.POST["date"]
+                shift = request.POST["shift"]
+                received_from = request.POST["received_from"]
+                part_number = request.POST["part_number"]
+                part_name = request.POST["part_name"]
+                sampling_qty = request.POST["sampling_qty"]
+                process = request.POST.get("process")
+                vendor = request.POST["vendor"]
+                batch_number = request.POST.get("batch_number")
+                batch_qty = request.POST.get("batch_qty")
+                batch_scale = request.POST.get("batch_qty_scale")
+                material_grade = request.POST.get("material_grade")
+                customer_email = request.POST.get("customer_email")
+                spec_surface_min = request.POST.get("spec_surface_min")
+                spec_surface_max = request.POST.get("spec_surface_max")
+                spec_surface_scale = request.POST.get("spec_surface_scale")
+                spec_core_min = request.POST.get("spec_core_min")
+                spec_core_max = request.POST.get("spec_core_max")
+                spec_core_scale = request.POST.get("spec_core_scale")
+                spec_casedepth_min = request.POST.get("spec_casedepth_min")
+                spec_casedepth_max = request.POST.get("spec_casedepth_max")
+                spec_ecd_scale = request.POST.get("spec_ecd_scale")
+                microcase_spec = request.POST.get("microcase_spec")
+                microcore_spec = request.POST.get("microcore_spec")
+                spec_gbo = request.POST.get("spec_gbo")
+                spec_carbide = request.POST.get("spec_carbide")
+                part_drawing = request.FILES.get("part_drawing")
+                report_register_no = generate_report_no()
+                reference_no = generate_reference_no()
+
+                ticket = MetallurgyTicket.objects.create(
+                    plant=employee.plant,
+                    date=date,
+                    shift=shift,
+                    received_from=received_from,
+                    part_number=part_number,
+                    part_name=part_name,
+                    sampling_qty=sampling_qty,
+                    process=process,
+                    vendor_details=vendor,
+                    batch_number=batch_number,
+                    batch_qty=batch_qty,
+                    batch_qty_scale=batch_scale,
+                    material_grade=material_grade,
+                    customer_email=customer_email,
+                    report_register_no=report_register_no,
+                    reference_no=reference_no,
+                    spec_surface_min=spec_surface_min,
+                    spec_surface_max=spec_surface_max,
+                    spec_surface_scale=spec_surface_scale,
+                    spec_core_min=spec_core_min,
+                    spec_core_max=spec_core_max,
+                    spec_core_scale=spec_core_scale,
+                    spec_casedepth_min=spec_casedepth_min,
+                    spec_casedepth_max=spec_casedepth_max,
+                    spec_casedepth_scale=spec_ecd_scale,
+                    case_micro_spec=microcase_spec,
+                    core_micro_spec=microcore_spec,
+                    spec_gbo=spec_gbo,
+                    spec_carbide=spec_carbide,
+                    part_drawing=part_drawing,
+                    status="created",
+                )
+
+                AssetLogs.log(
+                    request, "0", f"created ticket {ticket.report_register_no}"
+                )
+                return render(
+                    request,
+                    "metallurgy/create_ticket.html",
+                    {
+                        "ticket": ticket,
+                        "parts": Specpartmaster.objects.filter(**plant_filter),
+                    },
+                )
+
+            except Exception:
+                AssetLogs.log(
+                    request, "2", f"Failed to create ticket: {traceback.format_exc()}"
+                )
+                CreateLog(
+                    request, "2", f"Failed to create ticket: {traceback.format_exc()}"
+                )
+                return render(
+                    request,
+                    "metallurgy/create_ticket.html",
+                    {"error": "Something Went Wrong.."},
+                )
+
+        return render(
+            request,
+            "metallurgy/create_ticket.html",
+            {
+                "parts": Specpartmaster.objects.filter(**plant_filter),
+                "processes": ProcessMaster.objects.filter(**plant_filter),
+                "vendors": VendorMaster.objects.filter(**plant_filter),
+            },
+        )
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
+
+
+def generate_report_no():
+    """Generate the next report register number in the format IRYYYY-XXX."""
+    current_year = datetime.now().year
+    prefix = f"IR{current_year}"
+
+    # Filter tickets for the current year
+    last_ticket = (
+        MetallurgyTicket.objects.filter(report_register_no__startswith=prefix)
+        .order_by("id")
+        .last()
+    )
+
+    if not last_ticket:
+        next_seq = 1
+    else:
+        last_no = last_ticket.report_register_no.split("-")[-1]
+        next_seq = int(last_no) + 1
+
+    return f"{prefix}-{str(next_seq).zfill(3)}"
+
+
+def generate_reference_no():
+    """Generate the next unique reference number for metallurgy ticket."""
+    last_ticket = MetallurgyTicket.objects.order_by("-id").first()
+    if not last_ticket or not last_ticket.reference_no:
+        return "LGBmtgref001"
+    try:
+        last_number = int(last_ticket.reference_no.replace("LGBmtgref", ""))
+    except ValueError:
+        last_number = 0
+    new_number = last_number + 1
+    return f"LGBmtgref{new_number:03d}"
+
+
+def edit_ticket(request, reference_no):
+    """Allow editing of a metallurgy ticket."""
+    ticket = get_object_or_404(MetallurgyTicket, reference_no=reference_no)
+    if request.method == "POST":
+        try:
+            ticket.part_number = request.POST["part_number"]
+            ticket.part_name = request.POST["part_name"]
+            ticket.sampling_qty = request.POST["sampling_qty"]
+            ticket.reference_no = request.POST["iom_ref_no"]
+            ticket.process = request.POST["process"]
+            ticket.vendor_details = request.POST["vendor"]
+            ticket.batch_number = request.POST["batch_number"]
+            ticket.batch_qty = request.POST["batch_qty"]
+            ticket.received_from = request.POST["received_from"]
+            ticket.shift = request.POST["shift"]
+            ticket.date = request.POST["date"]
+            ticket.save()
+            CreateLog(request, "1", f"Edited metallurgy ticket {reference_no}")
+            return redirect("qr_reference_list")
+        except Exception as e:
+            CreateLog(
+                request,
+                "2",
+                f"Failed to edit metallurgy ticket {reference_no}: {str(e)}",
+            )
+            raise
+    return render(request, "metallurgy/edit_ticket.html", {"ticket": ticket})
+
+
+def view_ticket(request, report_register_no):
+    """View the ticket and its related reports."""
+    ticket = get_object_or_404(MetallurgyTicket, report_register_no=report_register_no)
+    results = MetallurgyReport.objects.filter(ticket=ticket)
+    return render(
+        request, "metallurgy/view_ticket.html", {"ticket": ticket, "results": results}
+    )
+
+
+@login_required(login_url="signin")
+def fill_metallurgy_form(request, report_register_no):
+    """Handle filling out the metallurgy form for authorized users."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
+
+        ticket = get_object_or_404(
+            MetallurgyTicket, report_register_no=report_register_no.strip()
+        )
+
+        if request.method == "POST":
+            try:
+                case_depths = [
+                    "0.05",
+                    "0.10",
+                    "0.20",
+                    "0.30",
+                    "0.40",
+                    "0.50",
+                    "0.60",
+                    "0.70",
+                ]
+                observation_table = {
+                    "depth_values": [],
+                    "case_micro": request.POST.get("obs_case_micro", ""),
+                    "core_micro": request.POST.get("obs_core_micro", ""),
+                    "gbo": request.POST.get("obs_gbo", ""),
+                    "carbide": request.POST.get("obs_carbide", ""),
+                }
+
+                specification = {
+                    "spec_surface_scale": request.POST.get("spec_surface_scale", ""),
+                    "spec_core_scale": request.POST.get("spec_core_scale", ""),
+                    "spec_casedepth_scale": request.POST.get(
+                        "spec_casedepth_scale", ""
+                    ),
+                    "case_micro_spec": request.POST.get("case_micro_spec", ""),
+                    "core_micro_spec": request.POST.get("core_micro_spec", ""),
+                    "spec_gbo": request.POST.get("spec_gbo", ""),
+                    "spec_carbide": request.POST.get("spec_carbide", ""),
+                }
+
+                def safe_split(value):
+                    try:
+                        parts = [p.strip() for p in str(value).split("-")]
+                        return (parts[0], parts[1]) if len(parts) == 2 else ("", "")
+                    except Exception:
+                        return "", ""
+
+                ticket.spec_surface_min, ticket.spec_surface_max = safe_split(
+                    specification["spec_surface_scale"]
+                )
+                ticket.spec_core_min, ticket.spec_core_max = safe_split(
+                    specification["spec_core_scale"]
+                )
+                ticket.spec_casedepth_min, ticket.spec_casedepth_max = safe_split(
+                    specification["spec_casedepth_scale"]
+                )
+
+                ticket.case_micro_spec = specification["case_micro_spec"]
+                ticket.core_micro_spec = specification["core_micro_spec"]
+                ticket.spec_gbo = specification["spec_gbo"]
+                ticket.spec_carbide = specification["spec_carbide"]
+                ticket.save()
+
+                # Process static depth values
+                for idx, depth in enumerate(case_depths, start=1):
+                    observation_table["depth_values"].append(
+                        {
+                            "depth": depth,
+                            "pcd": request.POST.get(
+                                f"pcd_{depth.replace('.', '')}", ""
+                            ),
+                            "surface": request.POST.get(f"s{idx}", ""),
+                            "core": request.POST.get(f"r{idx}", ""),
+                        }
+                    )
+
+                # Look for any pcd_X_X inputs that aren't in our static list
+                for key, value in request.POST.items():
+                    if key.startswith("pcd_") and key not in [
+                        f"pcd_{depth.replace('.', '')}" for depth in case_depths
+                    ]:
+                        # Extract depth from key (e.g., "pcd_0_8" -> "0.8")
+                        depth = key.replace("pcd_", "").replace("_", ".")
+                        sample_index = key.replace("pcd_", "")
+
+                        observation_table["depth_values"].append(
+                            {
+                                "depth": depth,
+                                "pcd": value,
+                                "surface": request.POST.get(f"s{sample_index}", ""),
+                                "core": request.POST.get(f"r{sample_index}", ""),
+                            }
+                        )
+
+                # Sort all depth values by depth
+                observation_table["depth_values"].sort(key=lambda x: float(x["depth"]))
+
+                MetallurgyReport.objects.update_or_create(
+                    plant=employee.plant,
+                    ticket=ticket,
+                    defaults={
+                        "surface_hardness": request.POST.get("obs_surface", ""),
+                        "core_hardness": request.POST.get("obs_core", ""),
+                        "effective_case_depth": request.POST.get("obs_depth", ""),
+                        "observation_table": observation_table,
+                        "micro_photo_case": request.FILES.get("micro_photo_case"),
+                        "micro_photo_core": request.FILES.get("micro_photo_core"),
+                        "micro_other": request.FILES.get("micro_photo_scale"),
+                        "case_micro": request.POST.get("case_micro", ""),
+                        "core_micro": request.POST.get("core_micro", ""),
+                        "gbo": request.POST.get("gbo_micro", ""),
+                        "remarks": request.POST.get("remarks", ""),
+                        "disposition": request.POST.get("disposition", ""),
+                        "checked_by": request.user.get_full_name()
+                        or request.user.username,
+                        "verified_by": request.POST.get("verified_by", ""),
+                        "approved_by": request.POST.get("approved_by", ""),
+                        "instruments_used": request.POST.getlist("instruments_used"),
+                        "submitted_by": (
+                            request.user.username
+                            if request.user.is_authenticated
+                            else "Operator"
+                        ),
+                    },
+                )
+
+                # Update ticket status
+                ticket.inspected_by = (
+                    request.user.get_full_name() or request.user.username
+                )
+                ticket.status = "solved"
+                ticket.save(update_fields=["inspected_by", "status"])
+                return redirect("solve_metallurgy_ticket")
+            except Exception:
+                AssetLogs.log(
+                    request,
+                    "2",
+                    f"Error saving metallurgy form {traceback.format_exc()}",
+                )
+                CreateLog(
+                    request,
+                    "2",
+                    f"Error saving metallurgy form {traceback.format_exc()}",
+                )
+                return HttpResponseBadRequest("Error saving data")
+
+        return render(
+            request,
+            "metallurgy_operator/metallurgy_operator.html",
+            {
+                "ticket": ticket,
+                "today": timezone.now(),
+                "instrument_choices": [
+                    "Rockwell Hardness Tester-Saroj-Twin",
+                    "Digital Rockwell Hardness Tester",
+                    "Microscope-Leica-DM2700M",
+                    "Vickers Hardness Tester",
+                    "Micro Vickers Hardness Tester-HT-106",
+                    "Auto Micro Vickers Hardness Tester-HT-163",
+                ],
+            },
+        )
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
+
+
+def part_master_page(request):
+    "" "View and manage the part master list for authorized users." ""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
+            plant_obj = Plant.objects.get(code=selected_plant)
+            plant_filter = {"plant": plant_obj}
+        else:
+            plant_obj = employee.plant
+            plant_filter = {"plant": plant_obj}
+
+        if request.method == "POST":
+            part_id = request.POST.get("part_id")
+            part_no = request.POST.get("part_no")
+
+            existing_query = Specpartmaster.objects.filter(
+                **plant_filter, part_no=part_no
+            )
+            if part_id and part_id.strip():
+                existing_query = existing_query.exclude(id=part_id)
+
+            existing_part = existing_query.first()
+            if existing_part:
+                messages.error(
+                    request,
+                    f"Part No '{part_no}' already exists for this plant.",
+                )
+                parts = Specpartmaster.objects.filter(**plant_filter).order_by("-id")
+                return render(
+                    request, "metallurgy/spec_partno_master.html", {"parts": parts}
+                )
+
+            if part_id and part_id.strip():
+                part = Specpartmaster.objects.filter(**plant_filter, id=part_id).first()
+                action = "updated"
+            else:
+                part = Specpartmaster()
+                action = "created"
+
+            part.plant = plant_obj
+            part.part_no = part_no
+            part.part_name = request.POST.get("part_name")
+            part.surface_min = request.POST.get("surface_min") or None
+            part.surface_max = request.POST.get("surface_max") or None
+            part.core_min = request.POST.get("core_min") or None
+            part.core_max = request.POST.get("core_max") or None
+            part.ecd_min = request.POST.get("ecd_min") or None
+            part.ecd_max = request.POST.get("ecd_max") or None
+            part.case_micro = request.POST.get("case_micro")
+            part.core_micro = request.POST.get("core_micro")
+            part.gbo = request.POST.get("gbo")
+            part.carbide = request.POST.get("carbide")
+
+            try:
+                part.save()
+            except IntegrityError as e:
+                if "duplicate key" in str(e).lower():
+                    messages.error(
+                        request,
+                        f"Part No '{part_no}' already exists. Please use a different Part No.",
+                    )
+                    parts = Specpartmaster.objects.filter(**plant_filter).order_by(
+                        "-id"
+                    )
+                    return render(
+                        request, "metallurgy/spec_partno_master.html", {"parts": parts}
+                    )
+                raise
+
+            messages.success(
+                request, f"Part {part.part_no} has been {action} successfully!"
+            )
+            return redirect("part_master_page")
+
+        parts = Specpartmaster.objects.filter(**plant_filter).order_by("-id")
+        return render(request, "metallurgy/spec_partno_master.html", {"parts": parts})
+
+    AssetLogs.log(request, "2", "Unauthorized access to part_master_page")
+    logout(request)
+    return redirect("signin")
+
+
+def delete_part_master(request, spec_id):
+    """Delete a part from the master list."""
+    part = Specpartmaster.objects.get(id=spec_id)
+    part_no = part.part_no
+    part.delete()
+    messages.success(request, f"Part {part_no} has been deleted successfully!")
+    return redirect("part_master_page")
+
+
+def process_master_page(request):
+    """View and manage the process master list for authorized users."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
+
+        if request.method == "POST":
+            process_id = request.POST.get("process_id")
+            process_name = request.POST.get("process_name")
+
+            if process_id:
+                process = ProcessMaster.objects.get(id=process_id)
+                process.process_name = process_name
+                process.save()
+                messages.success(request, "Process updated successfully!")
+            else:
+                try:
+                    ProcessMaster.objects.create(
+                        plant=employee.plant,
+                        process_name=process_name,
+                    )
+                    messages.success(request, "Process created successfully!")
+                except IntegrityError:
+                    messages.error(request, "Process already exists for this plant!")
+            return redirect("process_master_page")
+
+        processes = ProcessMaster.objects.filter(**plant_filter).order_by("-id")
+        return render(
+            request, "metallurgy/process_master.html", {"processes": processes}
+        )
+
+    AssetLogs.log(request, "2", "Unauthorized access to process_master_page")
+    logout(request)
+    return redirect("signin")
+
+
+def delete_process_master(request, process_id):
+    """Delete a process from the master list."""
+    process = ProcessMaster.objects.get(id=process_id)
+    process_name = process.process_name
+    process.delete()
+    messages.success(request, f"Process {process_name} has been deleted successfully!")
+    return redirect("process_master_page")
+
+
+def vendor_master_page(request):
+    """View and manage the vendor master list for authorized users."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        if user_role in ["2", "4b"]:
+            if not selected_plant:
+                return redirect("select_plant")
+
+            plant_filter = {"plant__code": selected_plant}
+        else:
+            plant_filter = {"plant": employee.plant}
+
+        if request.method == "POST":
+            vendor_id = request.POST.get("vendor_id")
+            vendor_name = request.POST.get("vendor_name")
+
+            if vendor_id:
+                vendor = VendorMaster.objects.get(id=vendor_id)
+                vendor.vendor_name = vendor_name
+                vendor.save()
+                messages.success(request, "Vendor updated successfully!")
+            else:
+                try:
+                    VendorMaster.objects.create(
+                        plant=employee.plant,
+                        vendor_name=vendor_name,
+                    )
+                    messages.success(request, "Vendor created successfully!")
+                except IntegrityError:
+                    messages.error(request, "Vendor already exists for this plant!")
+            return redirect("vendor_master_page")
+
+        vendors = VendorMaster.objects.filter(**plant_filter).order_by("-id")
+        return render(request, "metallurgy/vendor_master.html", {"vendors": vendors})
+
+    AssetLogs.log(request, "2", "Unauthorized access to vendor_master_page")
+    logout(request)
+    return redirect("signin")
+
+
+def delete_vendor_master(request, vendor_id):
+    """Delete a vendor from the master list."""
+    vendor = VendorMaster.objects.get(id=vendor_id)
+    vendor_name = vendor.vendor_name
+    vendor.delete()
+    messages.success(request, f"Vendor {vendor_name} has been deleted successfully!")
+    return redirect("vendor_master_page")

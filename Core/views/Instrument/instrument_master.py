@@ -1,38 +1,20 @@
-import calendar
-from django.shortcuts import render, redirect, get_object_or_404
-from django.utils import timezone
-from datetime import datetime, timedelta, date
+"""Views for managing instrument master records, including adding, control and logging."""
 
-from Core.utils.status import get_instrument_status
+from django.shortcuts import render, redirect, get_object_or_404
+from django.http import JsonResponse
 from Core.utils.createLog import CreateLog
-from Core.views import plant
-from ...models import (
-    Instrument,
-    CalibrationRecord,
-    AssetLogs,
-    CalibrationMasterDetail,
-    InstrumentIssue,
-    InstrumentRequest,
-    LocationMaster,
-    GaugeMaster,
-    UserNameMaster,
+from Accounts.models import Division, Employee, Plant
+from ...models.extra import AssetLogs
+from ...models.instruments import (
     InstrumentMaster,
 )
-from django.contrib import messages
-from django.http import JsonResponse
-from django.db.models import Count
-from django.contrib.auth.decorators import login_required
-from django.db.models.functions import TruncMonth
-from django.contrib.auth import logout
-from django.db.models import OuterRef, Subquery, Q
-from Accounts.models import Division, Employee, Plant
-from dateutil.relativedelta import relativedelta
-from collections import Counter
-from django.utils.timezone import now
+
 
 READ_ONLY_ROLES = ["1"]
 
+
 def instrument_master(request):
+    """View to display and manage instrument master records"""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -95,13 +77,13 @@ def instrument_master(request):
         masters = InstrumentMaster.objects.filter(**instrument_filter).order_by("-id")
 
         return render(request, "instrumentcalib/add_master.html", {"masters": masters})
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to add_username")
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to add_username")
+    return redirect("signin")
 
 
 def edit_instrument_master(request, pk):
-
+    """View to edit an existing instrument master record"""
     master = get_object_or_404(InstrumentMaster, pk=pk)
 
     if request.method == "POST":
@@ -126,6 +108,7 @@ def edit_instrument_master(request, pk):
 
 
 def delete_instrument_master(request, pk):
+    """View to delete an instrument master record, with logging of the deletion action."""
 
     master = get_object_or_404(InstrumentMaster, pk=pk)
     master_id = master.instrument_id
@@ -138,4 +121,3 @@ def delete_instrument_master(request, pk):
         CreateLog(request, "ERROR", str(e))
 
     return JsonResponse({"status": "deleted"})
-

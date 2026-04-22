@@ -1,8 +1,9 @@
-# views.py
+"""API views for machine-related operations based on machine unique IDs."""
+
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from ...models import MachineMaster, MachineDocument
+from ...models.asset import MachineMaster, MachineDocument
 from ...serializers import (
     MachineFilesRequestSerializer,
     MachineMasterCollectionRequestSerializer,
@@ -18,6 +19,7 @@ class GetCollectionIdByMachine(APIView):
     """
 
     def post(self, request):
+        """Handle POST request to fetch machine master collection"""
         serializer = MachineMasterCollectionRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -47,6 +49,7 @@ class MachineUploadedFilesAPI(APIView):
     """
 
     def post(self, request):
+        """Handle POST request to fetch uploaded files for a machine based on machine unique ID."""
         serializer = MachineFilesRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -81,30 +84,3 @@ class MachineUploadedFilesAPI(APIView):
             },
             status=status.HTTP_200_OK,
         )
-
-
-# class GetCollectionIdByMachineMaster(APIView):
-#     """
-#     POST API:
-#     Input  : machine_unique_id
-#     Output : collection_id
-#     """
-
-#     def post(self, request):
-#         serializer = MachineMasterCollectionRequestSerializer(data=request.data)
-#         serializer.is_valid(raise_exception=True)
-
-#         machine_unique_id = serializer.validated_data["machine_unique_id"]
-
-#         try:
-#             master = MachineMaster.objects.get(machine_unique_id=machine_unique_id)
-#         except MachineMaster.DoesNotExist:
-#             return Response(
-#                 {"error": "MachineMaster not found"},
-#                 status=status.HTTP_404_NOT_FOUND,
-#             )
-
-#         return Response(
-#             {"collection_id": master.collection_id},
-#             status=status.HTTP_200_OK,
-#         )

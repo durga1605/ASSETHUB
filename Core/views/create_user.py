@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from Accounts.functions.masterCreation import get_or_create_user
 from Accounts.models import Department, Employee, Plant, Role
-from ..models import AssetLogs
+from ..models.extra import AssetLogs
 
 
 @login_required(login_url="login")
@@ -40,7 +40,7 @@ def UserCreation(request):
                 status=400,
                 safe=False,
             )
-        except:
+        except Exception:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(
                 data={"user_created": False, "message": "Something Went Wrong"},
@@ -148,7 +148,7 @@ def getEmployeeListData(request):
         except requests.RequestException as e:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(data=str(e), status=503, safe=False)
-        except:
+        except Exception:
             AssetLogs.log(request, 2, traceback.format_exc())
             return JsonResponse(
                 data="Something Went Wrong",
@@ -177,6 +177,6 @@ def change_employee_role(request):
         return JsonResponse({"success": False, "error": "Role not found"})
     except (KeyError, ValueError, TypeError) as e:
         return JsonResponse({"success": False, "error": str(e)})
-    except:
+    except Exception:
         AssetLogs.log(request, 1, traceback.format_exc())
         return JsonResponse({"success": False, "error": "Something Went Wrong"})

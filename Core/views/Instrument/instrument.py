@@ -1,18 +1,20 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from datetime import datetime
+"""Views for managing instruments, including adding, control and logging."""
 
-from Core.utils.createLog import CreateLog
-from ...models import (
-    Instrument,
-    AssetLogs,
-    LocationMaster,
-    GaugeMaster,
-)
+from datetime import datetime
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
+
+from Core.utils.createLog import CreateLog
 from Accounts.models import Division, Employee, Plant
+from ...models.extra import AssetLogs
+from ...models.instruments import (
+    Instrument,
+    LocationMaster,
+    GaugeMaster,
+)
 
 
 READ_ONLY_ROLES = ["1"]
@@ -20,6 +22,7 @@ READ_ONLY_ROLES = ["1"]
 
 @login_required(login_url="signin")
 def add_instrument(request):
+    """View to add new instruments, with validation for duplicates and file size"""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -75,19 +78,19 @@ def add_instrument(request):
                     CreateLog(request, "ERROR", str(e))
                 messages.error(request, "For Days, maximum allowed frequency is 365.")
                 return redirect("add_instrument")
-            elif unit == "months" and frequency > 12:
+            if unit == "months" and frequency > 12:
                 # Log validation error
                 try:
                     CreateLog(
                         request,
                         "ERROR",
-                        f"Calibration frequency validation failed: Months > 12 (value: {frequency})",
+                        f"Calib freq validation failed: Months > 12 (value: {frequency})",
                     )
                 except Exception as e:
                     CreateLog(request, "ERROR", str(e))
                 messages.error(request, "For Months, maximum allowed frequency is 12.")
                 return redirect("add_instrument")
-            elif unit == "years" and frequency > 1:
+            if unit == "years" and frequency > 1:
                 # Log validation error
                 try:
                     CreateLog(
@@ -157,14 +160,15 @@ def add_instrument(request):
                 "gauges": gauges,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
 def edit_instrument(request, inst_id):
+    """View to edit an existing instrument, with validation"""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -256,14 +260,15 @@ def edit_instrument(request, inst_id):
                 "page_title": "Instrument Calibration",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to edit_instrument")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to edit_instrument")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
 def check_instrument_id(request):
+    """AJAX view to check if an instrument ID already exists ."""
     employee = Employee.objects.get(employee_code=request.user)
     instrument_id = request.GET.get("instrument_id", "").strip()
     exists = Instrument.objects.filter(

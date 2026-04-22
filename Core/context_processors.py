@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.core.exceptions import ObjectDoesNotExist
 
 from Accounts.models import Employee
-from .models import PlantMenuPermission
+from Core.models.extra import PlantMenuPermission
 
 
 def user_role(request):
@@ -37,6 +37,7 @@ def user_role(request):
 
 
 def plant_context(request):
+    """Adds the plant code of the authenticated user to the template context."""
     if request.user.is_authenticated:
         try:
             employee = Employee.objects.select_related("plant").get(
@@ -49,6 +50,7 @@ def plant_context(request):
 
 
 def allowed_menus(request):
+    """Adds the list of allowed menu codes for the  plant to the template context."""
 
     if request.user.is_authenticated:
         emp = Employee.objects.get(employee_code=request.user)

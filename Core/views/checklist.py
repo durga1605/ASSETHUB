@@ -5,19 +5,18 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Max, OuterRef
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
 from django.contrib.auth import logout
 
 from Accounts.models import Employee
-from ..models import (
-    ChecklistItem,
-    ChecklistSubmission,
-    ChecklistTemplate,
-    AssetLogs,
-    MachineMaster,
-)
 from Core.utils.createLog import CreateLog
+from ..models.extra import AssetLogs
+from ..models.asset import MachineMaster
+from ..models.checklist import (
+    ChecklistSubmission,
+    ChecklistItem,
+    ChecklistTemplate,
+)
 
 
 @login_required(login_url="signin")
@@ -71,10 +70,10 @@ def checklist_summary_view(request):
             "checklist/checklist.html",
             {"submissions": latest_submissions, "page_title": "Checklist"},
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
@@ -104,10 +103,10 @@ def view_all_checklists(request, machine_id):
                 "page_title": "Checklist",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
@@ -138,10 +137,10 @@ def machine_checklist_history(request, machine_id):
                 "page_title": "Checklist",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
@@ -184,10 +183,10 @@ def checklist_detail(request, checklist_id):
                 "label_to_image": label_to_image,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def get_machine_details(request):
@@ -299,10 +298,10 @@ def edit_checklist(request, checklist_id):
                 "page_title": "Checklist",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def checklist_operator(request):
@@ -320,13 +319,14 @@ def checklist_template_admin(request):
             "checklistoperator/adminchecklist.html",
             {"page_title": "Checklist"},
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def get_machine_types(request):
+    """Return machine types for the selected plant as JSON."""
     employee = Employee.objects.get(employee_code=request.user)
     selected_plant = request.session.get("selected_plant")
     if selected_plant:
@@ -392,9 +392,11 @@ def save_checklist_template(request):
         except Exception as e:
             CreateLog(request, "2", f"Failed to save checklist template: {str(e)}")
             raise
+    return JsonResponse({"error": "Invalid request"}, status=400)
 
 
 def submit_checklist(request):
+    """Handle checklist submission from the operator screen."""
     employee = Employee.objects.get(employee_code=request.user)
 
     if request.method == "POST":

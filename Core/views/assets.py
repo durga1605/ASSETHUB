@@ -10,8 +10,8 @@ from django.contrib import messages
 from django.http import JsonResponse
 import requests
 from Accounts.models import Employee
-from ..models import Asset, AssetLogs, MachineFile, MachineFieldMaster, AssetDetail
-from Asset import settings
+from Core.models.extra import AssetLogs
+from Core.models.asset import Asset, MachineFile, AssetDetail, MachineFieldMaster
 
 
 @login_required(login_url="signin")
@@ -63,7 +63,7 @@ def asset_list(request):
             }
 
             resp = requests.post(
-                create_collection_url, headers=headers_json, json=payload
+                create_collection_url, headers=headers_json, json=payload, timeout=10
             )
             resp.raise_for_status()
 
@@ -86,6 +86,7 @@ def asset_list(request):
                     f"{settings.RPT_API_BASE_URL}/api/v1/files/",
                     headers=headers_file,
                     files={"file": (file.id, file.file, file.content_type)},
+                    timeout=10,
                 )
                 upload_resp.raise_for_status()
 
@@ -98,7 +99,9 @@ def asset_list(request):
                 status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
 
                 for _ in range(5):
-                    status_resp = requests.get(status_url, headers=headers_file)
+                    status_resp = requests.get(
+                        status_url, headers=headers_file, timeout=10
+                    )
                     status_resp.raise_for_status()
 
                     status = status_resp.json()["data"]["status"]
@@ -126,6 +129,7 @@ def asset_list(request):
                     add_file_url,
                     headers=headers_add,
                     json=payload,
+                    timeout=10,
                 )
 
                 # 👇 Handle "empty content" gracefully
@@ -239,24 +243,18 @@ def edit_asset(request, asset_id):
                 f"{settings.RPT_API_BASE_URL}/api/v1/files/",
                 headers=headers,
                 files={"file": (file.name, file.file, file.content_type)},
+                timeout=10,
             )
             upload_resp.raise_for_status()
 
             file_id = upload_resp.json()["id"]
-
-            print("=" * 60)
-            print("Uploading file during EDIT")
-            print("Asset ID      :", asset.machine_id)
-            print("Collection ID :", asset.collection_id)
-            print("File Name     :", file.name)
-            print("File ID       :", file_id)
-            print("=" * 60)
 
             # 2️⃣ Attach to collection (SAFE)
             attach_resp = requests.post(
                 f"{settings.RPT_API_BASE_URL}/api/v1/knowledge/{asset.collection_id}/file/add",
                 headers={**headers, "Content-Type": "application/json"},
                 json={"file_id": file_id},
+                timeout=10,
             )
 
             if (
@@ -302,6 +300,7 @@ def delete_asset(request, asset_id):
 
 @login_required(login_url="signin")
 def asset_files(request, asset_id):
+    """AJAX view to fetch files for a specific asset."""
     asset = get_object_or_404(Asset, id=asset_id)
 
     return JsonResponse(
@@ -319,6 +318,7 @@ def asset_files(request, asset_id):
 
 
 def asset_qr_view(request, asset_id):
+    """View to display asset details in a QR code format."""
     asset = get_object_or_404(Asset, id=asset_id)
 
     return render(
@@ -342,7 +342,7 @@ def delete_asset_file(request, file_id):
     }
 
     url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_obj.file_id}"
-    resp = requests.delete(url, headers=headers)
+    resp = requests.delete(url, headers=headers, timeout=10)
 
     print("Delete API status:", resp.status_code)
 

@@ -1,40 +1,27 @@
-import calendar
-from django.shortcuts import render, redirect, get_object_or_404
-from django.utils import timezone
-from datetime import datetime, timedelta, date
+"""Views for displaying instrument record instruments,"""
 
-from Core.utils.status import get_instrument_status
-from Core.utils.createLog import CreateLog
-from Core.views import plant
-from ...models import (
+from datetime import timedelta, date
+from dateutil.relativedelta import relativedelta
+
+from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth import logout
+from django.db.models import OuterRef, Subquery
+from Accounts.models import Employee
+from ...models.extra import AssetLogs
+from ...models.instruments import (
     Instrument,
     CalibrationRecord,
-    AssetLogs,
-    CalibrationMasterDetail,
-    InstrumentIssue,
-    InstrumentRequest,
-    LocationMaster,
     GaugeMaster,
-    UserNameMaster,
-    InstrumentMaster,
 )
-from django.contrib import messages
-from django.http import JsonResponse
-from django.db.models import Count
-from django.contrib.auth.decorators import login_required
-from django.db.models.functions import TruncMonth
-from django.contrib.auth import logout
-from django.db.models import OuterRef, Subquery, Q
-from Accounts.models import Division, Employee, Plant
-from dateutil.relativedelta import relativedelta
-from collections import Counter
-from django.utils.timezone import now
+
 
 READ_ONLY_ROLES = ["1"]
 
 
 @login_required(login_url="signin")
 def instrument_list(request):
+    """View to display a list of instruments with their calibration status and logging."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -176,14 +163,15 @@ def instrument_list(request):
                 "can_write": can_write,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
 def calibrated_parts(request):
+    """View to display a list of calibrated instruments"""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -247,14 +235,15 @@ def calibrated_parts(request):
             "instrumentcalib/completed_instruments.html",
             {"instruments": instruments},
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to calibrated_parts")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to calibrated_parts")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
 def sto_list(request):
+    """View to display a list of instruments with STO status"""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -298,14 +287,15 @@ def sto_list(request):
                 "page_title": "STO Instruments",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
 def service_instrument_list(request):
+    """View to display a list of instruments currently under service and logging."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -348,14 +338,15 @@ def service_instrument_list(request):
                 "page_title": "STO Instruments",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
 def rejection_list(request):
+    """View to display a list of instruments with FAIL status and logging."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -414,14 +405,15 @@ def rejection_list(request):
                 "page_title": "Rejected Instruments",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to rejection_list")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to rejection_list")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
 def service(request):
+    """View to display a list of instruments currently under service and logging."""
     employee = Employee.objects.get(employee_code=request.user)
 
     user_role = employee.role.role_id
@@ -511,7 +503,7 @@ def service(request):
                 "page_title": "Instruments Under Service",
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to service_instrument_list")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to service_instrument_list")
+    logout(request)
+    return redirect("signin")

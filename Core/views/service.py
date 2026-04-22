@@ -11,12 +11,12 @@ from django.db.models.functions import Cast, Substr, TruncMonth
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.dateparse import parse_date, parse_datetime
-from django.utils.timezone import localtime, make_aware, now
+from django.utils.timezone import make_aware, now
 
 from Accounts.models import Employee
-
-from ..models import ServiceRequest, ServiceTask, ServiceTaskImage, AssetLogs
 from Core.utils.createLog import CreateLog
+from ..models.extra import AssetLogs
+from ..models.service_request import ServiceRequest, ServiceTask, ServiceTaskImage
 
 
 def service_request_list(request):
@@ -60,10 +60,10 @@ def service_request_list(request):
                 "search_query": search_query,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def service_status_chart(request):
@@ -121,10 +121,10 @@ def view_service(request, service_id):
         service.mark_in_progress()
 
         return render(request, "servicerequest/viewservice.html", {"service": service})
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def edit_service(request, service_id):
@@ -199,10 +199,10 @@ def edit_service(request, service_id):
             return redirect(f"{reverse('service_request_list')}?selected={service.id}")
 
         return render(request, "servicerequest/editservice.html", {"service": service})
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def delete_service(request, service_id):
@@ -294,10 +294,10 @@ def update_service(request, service_id):
                 "images": images,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def clear_service_request(request, service_id):
@@ -353,11 +353,13 @@ def clear_service_request(request, service_id):
                         f"Created service task for service ID: {service_id}",
                     )
                     messages.success(request, "Service task saved successfully.")
-                except:
+                except Exception:
                     CreateLog(
                         request,
                         "2",
-                        f"Failed to create service task for service ID {service_id}: {traceback.format_exc()}",
+                        f"Failed to create service task "
+                        f"{service_id}:"
+                        f"{traceback.format_exc()}",
                     )
                     messages.error(
                         request, "Unexpected error: " + traceback.format_exc()
@@ -419,10 +421,10 @@ def clear_service_request(request, service_id):
                 "start_date": service.in_progress_at,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")
 
 
 def delete_service_task(request, task_id):
@@ -516,7 +518,7 @@ def add_service_request(request):
                 "today_date": now().date(),
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
+    logout(request)
+    return redirect("signin")

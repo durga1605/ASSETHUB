@@ -1,14 +1,16 @@
-from django.utils import timezone
+"""This module defines scheduled tasks that run daily or  email notifications about pending"""
+
 from datetime import timedelta
-from .models import (
+from dateutil.relativedelta import relativedelta
+from django.utils import timezone
+from Core.models.extra import PlantMailConfig, MenuMaster
+from Core.models.instruments import Instrument, CalibrationRecord
+from Core.models.fmea import (
     FMEAPart,
     FMEAHistory,
-    Instrument,
-    CalibrationRecord,
-    PlantMailConfig,
-    MenuMaster,
 )
-from dateutil.relativedelta import relativedelta
+
+
 from .tasks import (
     send_completed_reviews_mail,
     send_pending_reviews_mail,
@@ -20,6 +22,7 @@ from .tasks import (
 
 
 def send_daily_fmea_mails():
+    """Sends daily email notifications about pending and upcoming FMEA reviews for each plant."""
     today = timezone.now().date()
 
     fmea_menu = MenuMaster.objects.get(code="PFMEA")
@@ -80,6 +83,7 @@ def send_daily_fmea_mails():
 
 
 def send_weekly_completed_fmea_mails():
+    """Sends weekly email notifications about completed FMEA reviews for each plant."""
     today = timezone.now().date()
 
     last_monday = today - timedelta(days=today.weekday() + 7)
@@ -118,6 +122,7 @@ def send_weekly_completed_fmea_mails():
 
 
 def send_daily_calibration_mails():
+    """Sends daily email notifications about  calibrations for each plant."""
     today = timezone.now().date()
     due_soon_limit = today + timedelta(days=10)
 
@@ -198,6 +203,7 @@ def send_daily_calibration_mails():
 
 
 def send_weekly_completed_calibration_mails():
+    """Sends weekly email notifications about completed instrument calibrations for each plant."""
     today = timezone.now().date()
 
     last_monday = today - timedelta(days=today.weekday() + 7)

@@ -1,40 +1,23 @@
-import calendar
-from django.shortcuts import render, redirect, get_object_or_404
-from django.utils import timezone
-from datetime import datetime, timedelta, date
+"""Views for managing locations in the instrument calibration"""
 
-from Core.utils.status import get_instrument_status
-from Core.utils.createLog import CreateLog
-from Core.views import plant
-from ...models import (
-    Instrument,
-    CalibrationRecord,
-    AssetLogs,
-    CalibrationMasterDetail,
-    InstrumentIssue,
-    InstrumentRequest,
-    LocationMaster,
-    GaugeMaster,
-    UserNameMaster,
-    InstrumentMaster,
-)
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse
-from django.db.models import Count
 from django.contrib.auth.decorators import login_required
-from django.db.models.functions import TruncMonth
-from django.contrib.auth import logout
-from django.db.models import OuterRef, Subquery, Q
+
+from Core.utils.createLog import CreateLog
 from Accounts.models import Division, Employee, Plant
-from dateutil.relativedelta import relativedelta
-from collections import Counter
-from django.utils.timezone import now
+from ...models.extra import AssetLogs
+from ...models.instruments import (
+    LocationMaster,
+)
 
 READ_ONLY_ROLES = ["1"]
 
 
 @login_required(login_url="signin")
 def add_location(request):
+    """View to add new locations, with validation"""
 
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
@@ -146,13 +129,13 @@ def add_location(request):
             },
         )
 
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to add_location")
-        return redirect("signin")
+    AssetLogs.log(request, "2", "Unauthorized access to add_location")
+    return redirect("signin")
 
 
 @login_required(login_url="signin")
 def edit_location(request, pk):
+    """View to edit an existing location, with validation"""
     if request.method == "POST":
         employee = Employee.objects.get(employee_code=request.user)
 
@@ -183,10 +166,12 @@ def edit_location(request, pk):
             CreateLog(request, "ERROR", str(e))
 
         return JsonResponse({"success": True})
+    return JsonResponse({"error": "Invalid request"}, status=400)
 
 
 @login_required(login_url="signin")
 def delete_location(request, pk):
+    """View to delete a location, with logging of the deletion action."""
     if request.method == "POST":
         loc = get_object_or_404(LocationMaster, pk=pk)
         loc.delete()
@@ -202,3 +187,4 @@ def delete_location(request, pk):
             CreateLog(request, "ERROR", str(e))
 
         return JsonResponse({"success": True})
+    return JsonResponse({"error": "Invalid request"}, status=400)

@@ -4,18 +4,12 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 
-from Core.views.API.api import (
-    GetCollectionIdByMachine,
-    MachineUploadedFilesAPI,
-)
 
-from .views import (
+from Core.views import (
     base,
     checklist,
-    metallurgy,
     service,
     create_user,
-    instcalib,
     fmea,
     machine_details,
     mbd_machine,
@@ -25,25 +19,38 @@ from .views import (
     plant_email,
 )
 
-from .views.Instrument import (
+from Core.views.API import api
+
+from Core.views.Instrument import (
     gauge,
     location,
     records,
     username,
     instrument_master,
     instrument,
+    calibrate,
+    issue_receive,
+    history,
+    inst_dashboard,
+)
+
+from Core.views.metallurgy import (
+    met_lists,
+    report,
+    dashboard,
+    masters,
 )
 
 
 API_URLPATTERNS = [
     path(
         "api/get_collection_id/",
-        GetCollectionIdByMachine.as_view(),
+        api.GetCollectionIdByMachine.as_view(),
         name="get_collection_id",
     ),
     path(
         "api/machine/files/",
-        MachineUploadedFilesAPI.as_view(),
+        api.MachineUploadedFilesAPI.as_view(),
         name="machine-uploaded-files",
     ),
     # path(
@@ -139,86 +146,86 @@ urlpatterns = [
         checklist.delete_checklist,
         name="delete_checklist",
     ),
-    path("metallurgy/create/", metallurgy.create_ticket, name="create_ticket"),
-    path("metallurgy/", metallurgy.metallurgy_dashboard, name="metallurgy_dashboard"),
+    path("metallurgy/create/", masters.create_ticket, name="create_ticket"),
+    path("metallurgy/", dashboard.metallurgy_dashboard, name="metallurgy_dashboard"),
     path(
         "metallurgy/fill/<str:report_register_no>/",
-        metallurgy.fill_metallurgy_form,
+        masters.fill_metallurgy_form,
         name="fill_metallurgy_form",
     ),
     path(
         "metallurgy/view/<str:report_register_no>/",
-        metallurgy.view_ticket,
+        masters.view_ticket,
         name="view_ticket",
     ),
-    path("metallurgy/qr/<str:report_no>/", metallurgy.qr_view, name="qr_view"),
+    path("metallurgy/qr/<str:report_no>/", met_lists.qr_view, name="qr_view"),
     path(
         "metallurgy/save-sheet/",
-        metallurgy.save_metallurgy_sheet,
+        dashboard.save_metallurgy_sheet,
         name="save_metallurgy_sheet",
     ),
-    path("metallurgy/qr-list/", metallurgy.qr_reference_list, name="qr_reference_list"),
+    path("metallurgy/qr-list/", met_lists.qr_reference_list, name="qr_reference_list"),
     path(
         "metallurgy/qr-page/<str:reference_no>/",
-        metallurgy.generate_qr_page,
+        met_lists.generate_qr_page,
         name="generate_qr_page",
     ),
     path(
         "metallurgy/edit/<str:reference_no>/",
-        metallurgy.edit_ticket,
+        masters.edit_ticket,
         name="edit_ticket",
     ),
     path(
         "metallurgy/report/<str:report_register_no>/",
-        metallurgy.view_metallurgy_report,
+        report.view_metallurgy_report,
         name="view_metallurgy_report",
     ),
     path(
         "inspector/dashboard/",
-        metallurgy.inspector_dashboard,
+        dashboard.inspector_dashboard,
         name="inspector_dashboard",
     ),
     path(
         "report/<str:report_register_no>/export-excel/",
-        metallurgy.export_metallurgy_excel,
+        report.export_metallurgy_excel,
         name="export_metallurgy_excel",
     ),
     path(
         "metallurgy/verify/<str:report_register_no>/",
-        metallurgy.verify_ticket,
+        report.verify_ticket,
         name="verify_ticket",
     ),
     path(
         "metallurgy/approve/<str:report_register_no>/",
-        metallurgy.approve_ticket,
+        report.approve_ticket,
         name="approve_ticket",
     ),
     path(
         "solve-ticket/",
-        metallurgy.solve_metallurgy_ticket,
+        report.solve_metallurgy_ticket,
         name="solve_metallurgy_ticket",
     ),
     path(
         "metallurgy/all-tickets/",
-        metallurgy.metallurgy_all_tickets,
+        met_lists.metallurgy_all_tickets,
         name="metallurgy_all_tickets",
     ),
-    path("part-master/", metallurgy.part_master_page, name="part_master_page"),
+    path("part-master/", masters.part_master_page, name="part_master_page"),
     path(
-        "part-master/delete/<int:id>/",
-        metallurgy.delete_part_master,
+        "part-master/delete/<int:spec_id>/",
+        masters.delete_part_master,
         name="delete_part_master",
     ),
-    path("process-master/", metallurgy.process_master_page, name="process_master_page"),
+    path("process-master/", masters.process_master_page, name="process_master_page"),
     path(
-        "process-master/delete/<int:id>/",
-        metallurgy.delete_process_master,
+        "process-master/delete/<int:process_id>/",
+        masters.delete_process_master,
         name="delete_process_master",
     ),
-    path("vendor-master/", metallurgy.vendor_master_page, name="vendor_master_page"),
+    path("vendor-master/", masters.vendor_master_page, name="vendor_master_page"),
     path(
-        "vendor-master/delete/<int:id>/",
-        metallurgy.delete_vendor_master,
+        "vendor-master/delete/<int:vendor_id>/",
+        masters.delete_vendor_master,
         name="delete_vendor_master",
     ),
     path("createuser/", create_user.createUser, name="createuser"),
@@ -237,12 +244,12 @@ urlpatterns = [
     # ),
     path(
         "instrument/<uuid:inst_id>/calibrate/",
-        instcalib.calibrate_instrument,
+        calibrate.calibrate_instrument,
         name="calibrate_instrument",
     ),
     path(
         "instrument/<uuid:inst_id>/history/",
-        instcalib.instrument_history,
+        history.instrument_history,
         name="instrument_history",
     ),
     path("rejections/", records.rejection_list, name="rejection_list"),
@@ -253,13 +260,13 @@ urlpatterns = [
     ),
     path(
         "instrument/calibration/dashboard/",
-        instcalib.calibration_dashboard,
+        inst_dashboard.calibration_dashboard,
         name="calibration_dashboard",
     ),
     path("calibrated-parts/", records.calibrated_parts, name="calibrated_parts"),
     path(
         "calibrated-parts/approve/<uuid:record_id>/",
-        instcalib.approve_calibration,
+        calibrate.approve_calibration,
         name="approve_calibration",
     ),
     path("sto-list/", records.sto_list, name="sto_list"),
@@ -270,7 +277,7 @@ urlpatterns = [
     ),
     path(
         "calibration/history/<uuid:instrument_id>/",
-        instcalib.instrument_calibration_history,
+        history.instrument_calibration_history,
         name="instrument_calibration_history",
     ),
     path("masters/location/add/", location.add_location, name="add_location"),
@@ -308,41 +315,45 @@ urlpatterns = [
     ),
     path(
         "calibration/master-report/",
-        instcalib.calibration_master_report,
+        calibrate.calibration_master_report,
         name="calibration_master_report",
     ),
     path(
-        "instrument-request/", instcalib.instrument_request, name="instrument_request"
+        "instrument-request/",
+        issue_receive.instrument_request,
+        name="instrument_request",
     ),
-    path("issue-instrument/", instcalib.issue_instrument, name="issue_instrument"),
-    path("process-issue/", instcalib.process_issue, name="process_issue"),
-    path("get-instruments/", instcalib.get_instruments, name="get_instruments"),
+    path("issue-instrument/", issue_receive.issue_instrument, name="issue_instrument"),
+    path("process-issue/", issue_receive.process_issue, name="process_issue"),
+    path("get-instruments/", issue_receive.get_instruments, name="get_instruments"),
     path(
-        "issue-detail/<uuid:request_id>/", instcalib.issue_detail, name="issue_detail"
+        "issue-detail/<uuid:request_id>/",
+        issue_receive.issue_detail,
+        name="issue_detail",
     ),
     path(
         "receive-instrument/<uuid:request_id>/",
-        instcalib.receive_instrument,
+        issue_receive.receive_instrument,
         name="receive_instrument",
     ),
     path(
         "instrument-history/<uuid:instrument_id>/",
-        instcalib.instrument_history,
+        history.instrument_history,
         name="instrument_history",
     ),
     path(
         "return-instrument/<uuid:request_id>/",
-        instcalib.return_instrument,
+        issue_receive.return_instrument,
         name="return_instrument",
     ),
     path(
         "instrument-tracking/",
-        instcalib.instrument_tracking,
+        inst_dashboard.instrument_tracking,
         name="instrument_tracking",
     ),
     path(
         "instrument-tracking-history/<uuid:instrument_id>/",
-        instcalib.instrument_tracking_history,
+        history.instrument_tracking_history,
         name="instrument_tracking_history",
     ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
@@ -386,17 +397,24 @@ urlpatterns = [
         mbd_machine.machine_pdf_operator_view,
         name="machine_pdf_operator",
     ),
-    path("machine/edit/<uuid:id>/", mbd_machine.machine_edit, name="machine_edit"),
     path(
-        "machine/delete/<uuid:id>/", mbd_machine.machine_delete, name="machine_delete"
+        "machine/edit/<uuid:machine_id>/", mbd_machine.machine_edit, name="machine_edit"
+    ),
+    path(
+        "machine/delete/<uuid:machine_id>/",
+        mbd_machine.machine_delete,
+        name="machine_delete",
     ),
     path(
         "machine-field-master/",
         mbd_machine.machine_field_master_view,
         name="machine_field_master",
     ),
-    path("machine-field-master/edit/<int:id>/", mbd_machine.machine_field_edit),
-    path("machine-field-master/delete/<int:id>/", mbd_machine.machine_field_delete),
+    path("machine-field-master/edit/<int:machine_id>/", mbd_machine.machine_field_edit),
+    path(
+        "machine-field-master/delete/<int:machine_id>/",
+        mbd_machine.machine_field_delete,
+    ),
     path(
         "check-machine-id/",
         mbd_machine.check_machine_unique_id,

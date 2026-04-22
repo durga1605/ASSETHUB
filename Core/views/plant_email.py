@@ -1,15 +1,17 @@
-# views.py
+"""Django views for managing plant email configurations."""
+
 import json
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from Accounts.models import Plant, Employee
-from ..models import PlantMailConfig, MenuMaster
 from Core.utils.createLog import CreateLog
+from ..models.extra import PlantMailConfig, MenuMaster
 
 
 @login_required
 def plant_mail_config_list(request):
+    """View to list plant email configurations for each menu, ."""
 
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
@@ -40,10 +42,11 @@ def plant_mail_config_list(request):
 
 
 def edit_plant_mail_config(request, plant_code, menu_code):
+    """View to edit email configuration for a specific plant and menu."""
     plant = get_object_or_404(Plant, code=plant_code)
     menu = get_object_or_404(MenuMaster, code=menu_code)
 
-    config, created = PlantMailConfig.objects.get_or_create(plant=plant, menu=menu)
+    config, _ = PlantMailConfig.objects.get_or_create(plant=plant, menu=menu)
 
     if request.method == "POST":
 

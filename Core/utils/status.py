@@ -1,9 +1,11 @@
-from datetime import timedelta
-from dateutil.relativedelta import relativedelta
-from Core.models import CalibrationRecord
+"""Utility functions for determining the status of instruments generating QR codes."""
+
 from io import BytesIO
 import base64
+from datetime import timedelta
 import qrcode
+from dateutil.relativedelta import relativedelta
+from ..models.instruments import CalibrationRecord
 
 
 def generate_qr_code_base64(data: str) -> str:
@@ -15,6 +17,7 @@ def generate_qr_code_base64(data: str) -> str:
 
 
 def get_instrument_status(inst, today):
+    """Determines the calibration status of an instrument planned calibration date."""
     due_soon_limit = today + timedelta(days=10)
 
     last_record = (
@@ -30,11 +33,11 @@ def get_instrument_status(inst, today):
 
     if inst.calibration_unit == "days":
         planned = last_calibration_date + timedelta(days=inst.calibration_frequency)
-    elif inst.calibration_unit == "months":
+    if inst.calibration_unit == "months":
         planned = last_calibration_date + relativedelta(
             months=inst.calibration_frequency
         )
-    elif inst.calibration_unit == "years":
+    if inst.calibration_unit == "years":
         planned = last_calibration_date + relativedelta(
             years=inst.calibration_frequency
         )
@@ -43,7 +46,7 @@ def get_instrument_status(inst, today):
 
     if planned < today:
         return "OVERDUE", planned
-    elif today <= planned <= due_soon_limit:
+    if today <= planned <= due_soon_limit:
         return "DUE SOON", planned
-    else:
-        return "SCHEDULED", planned
+
+    return "SCHEDULED", planned

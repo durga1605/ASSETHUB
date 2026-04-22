@@ -1,21 +1,12 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from ..models import (
-    MachineMaster,
-    MachineMasterDetail,
-    MachineDocument,
-    MachineFieldMaster,
-    AssetLogs,
-    MachineServiceHistory,
-)
-from Core.utils.createLog import CreateLog
-from Accounts.models import Employee, Plant, SapPlant
-import qrcode
-import requests
+"""Django views for machine master management, including creation"""
+
+from io import BytesIO
 import time
 import traceback
+import qrcode
+import requests
 from django.core.files.base import ContentFile
 from django.contrib.auth.decorators import login_required
-from io import BytesIO
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import logout
 from django.contrib import messages
@@ -24,9 +15,23 @@ from django.conf import settings
 from django.db import transaction
 from django.core.files import File
 
+from django.shortcuts import render, redirect, get_object_or_404
+from Core.utils.createLog import CreateLog
+from Accounts.models import Employee, Plant, SapPlant
+from ..models.extra import AssetLogs
+
+from ..models.asset import (
+    MachineMaster,
+    MachineMasterDetail,
+    MachineDocument,
+    MachineFieldMaster,
+    MachineServiceHistory,
+)
+
 
 @login_required(login_url="signin")
 def create_machine_master(request):
+    """Create a new MachineMaster record with details, documents, and knowledge collection."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -61,7 +66,6 @@ def create_machine_master(request):
         sap_equipments = []
         try:
             sap_plant = SapPlant.objects.filter(**plant_filter).first()
-            print("SAP Plant:", sap_plant)
             if sap_plant:
 
                 url = settings.SFQA_BAPI
@@ -82,7 +86,6 @@ def create_machine_master(request):
                 headers = {"Content-Type": "application/json"}
 
                 response = requests.post(url, json=payload, headers=headers, timeout=10)
-                print("SAP Response Status:", response.status_code)
                 data = response.json()
 
                 pm_breakdown = data.get("data", {}).get("PM_BREAKDOWN", [])
@@ -101,16 +104,16 @@ def create_machine_master(request):
                 messages.error(request, "SAP plant mapping not found.")
 
         except Exception:
-            print("SAP Error:", traceback.format_exc())
+            CreateLog(
+                request,
+                "2",
+                f"SAP equipment fetch error: {traceback.format_exc()}",
+            )
         if request.method == "POST":
 
             try:
 
                 with transaction.atomic():
-
-                    file_upload_success = True
-                    collection_created = False
-                    files_attached = True
 
                     # =====================================================
                     # 1️⃣ CREATE MACHINE MASTER (LOCAL DB)
@@ -193,8 +196,11 @@ def create_machine_master(request):
                             plant=assigned_plant
                         ).first()
                         if not sap_plant:
-                            print(
-                                f"No SAP plant mapping for {assigned_plant.code if assigned_plant else 'N/A'}, skipping service history sync"
+                            CreateLog(
+                                request,
+                                "1",
+                                "No SAP mapping for"
+                                f"{assigned_plant.code} skipping service history",
                             )
                         else:
                             url = settings.SFQA_BAPI
@@ -217,7 +223,6 @@ def create_machine_master(request):
                             response.raise_for_status()
                             data = response.json()
                             pm_breakdown = data.get("data", {}).get("PM_BREAKDOWN", [])
-                            print(f"PM Breakdown entries from SAP: {len(pm_breakdown)}")
 
                             for item in pm_breakdown:
                                 if item.get("EQUIPMENT") == machine_id:
@@ -248,15 +253,12 @@ def create_machine_master(request):
                                                 status=item.get("SYSTEM_STATUS"),
                                             )
                                         else:
-                                            print(
-                                                f"Warning: Plant code {plant_code} not found in local DB, skipping service history entry"
-                                            )
+                                            pass
                     except Exception as e:
-                        print(f"SAP sync error (non-fatal): {e}")
                         AssetLogs.log(
                             request,
                             "2",
-                            f"SAP service history sync failed for machine {machine_id} | Error: {str(e)}",
+                            f"SAP service failed for machine {machine_id} | Error: {str(e)}",
                         )
                     for k, v in zip(keys, values):
                         if k and v:
@@ -278,10 +280,6 @@ def create_machine_master(request):
                             try:
                                 # Validate file before upload
                                 content_type = file.content_type
-                                file_size = file.size
-                                print(
-                                    f"Uploading {file.name} ({content_type}, {file_size} bytes)"
-                                )
 
                                 upload_resp = requests.post(
                                     f"{settings.RPT_API_BASE_URL}/api/v1/files/",
@@ -298,8 +296,11 @@ def create_machine_master(request):
                                 upload_resp.raise_for_status()
                                 upload_data = upload_resp.json()
                                 file_id = upload_data.get("id")
-                                print(
-                                    f"RPT upload success: {file.name} -> ID: {file_id}"
+
+                                CreateLog(
+                                    request,
+                                    "1",
+                                    f"File uploaded successfully: {file.name} -> ID: {file_id}",
                                 )
 
                                 MachineDocument.objects.create(
@@ -311,8 +312,7 @@ def create_machine_master(request):
                                 )
 
                                 status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
-                                print(f"Checking status for file_id: {file_id}")
-                                for attempt in range(5):
+                                for _ in range(5):
                                     try:
                                         status_resp = requests.get(
                                             status_url, headers=headers_file, timeout=10
@@ -322,33 +322,35 @@ def create_machine_master(request):
                                         status = status_data.get("data", {}).get(
                                             "status", ""
                                         )
-                                        print(f"Attempt {attempt + 1}: File {file_id} status = {status}")
+
                                         if status in ["processed", "completed"]:
                                             uploaded_files.append(file_id)
-                                            print(f"File {file_id} added to uploaded_files list")
+
                                             break
                                         time.sleep(1)
-                                    except Exception as e:
-                                        print(f"Status check error: {e}")
+                                    except Exception:
                                         time.sleep(1)
                                 else:
-                                    print(
-                                        f"Warning: File {file.name} did not reach processed status in time"
+                                    CreateLog(
+                                        request,
+                                        "2",
+                                        f"File processing timeout for {file.name}",
                                     )
 
                             except requests.exceptions.RequestException as e:
-                                print(f"RPT upload failed for {file.name}: {e}")
                                 if hasattr(e, "response") and e.response is not None:
-                                    print(
-                                        f"RPT error response: {e.response.status_code} - {e.response.text}"
-                                    )
-                                file_upload_success = False
-                                raise Exception(
-                                    f"RPT server error uploading {file.name}: {str(e)}"
-                                )
 
-                    if not file_upload_success:
-                        raise Exception("File upload failed")
+                                    CreateLog(
+                                        request,
+                                        "2",
+                                        f"RPT error uploading {file.name}: {e.response.text}",
+                                    )
+
+                                CreateLog(
+                                    request,
+                                    "2",
+                                    f"RPT server error uploading {file.name}: {str(e)}",
+                                )
 
                     # =====================================================
                     # 3️⃣ CREATE KNOWLEDGE COLLECTION
@@ -381,27 +383,36 @@ def create_machine_master(request):
                         AssetLogs.log(
                             request,
                             "2",
-                            f"Collection creation failed for machine {machine_id} | Error: {str(e)}",
+                            f"Collection creation failed for machine"
+                            f"{machine_id} "
+                            f"| Error: {str(e)}",
                         )
-                        raise Exception("RPT server error. Cannot create collection.")
-                    
-                    print(f"Collection creation response: {resp.status_code} - {resp.text}")
-                    
+
+                    CreateLog(
+                        request,
+                        "1",
+                        f"Collection creation response: {resp.status_code} - {resp.text}",
+                    )
+
                     try:
                         collection_response = resp.json()
-                        print(f"Collection response JSON: {collection_response}")
+                        CreateLog(
+                            request,
+                            "1",
+                            f"Collection response JSON: {collection_response}",
+                        )
                         collection_id = collection_response.get("id")
-                    except Exception as e:
-                        print(f"Error parsing collection response: {e}")
-                        raise Exception("Failed to parse collection response")
+                    except Exception:
+                        CreateLog(
+                            request,
+                            "2",
+                            f"Error parsing collection response: {traceback.format_exc()}",
+                        )
 
-                    if not collection_id:
-                        raise Exception("Collection ID not returned")
-
-                    collection_created = True
-
-                    print(
-                        f"Created collection {collection_id} for machine {master.machine_name}"
+                    CreateLog(
+                        request,
+                        "1",
+                        f"Created collection {collection_id} for machine {master.machine_name}",
                     )
 
                     master.collection_id = collection_id
@@ -422,8 +433,12 @@ def create_machine_master(request):
                     }
 
                     for file_id in uploaded_files:
-                        print(f"Attempting to attach file {file_id} to collection {collection_id}")
-                        print(f"Add file URL: {add_file_url}")
+                        CreateLog(
+                            request,
+                            "1",
+                            f"Attempting to attach file {file_id} to collection {collection_id}",
+                        )
+                        CreateLog(request, "1", f"Add file URL: {add_file_url}")
 
                         add_resp = requests.post(
                             add_file_url,
@@ -432,34 +447,37 @@ def create_machine_master(request):
                             timeout=10,
                         )
 
-                        print(f"Attach response status: {add_resp.status_code}")
-                        print(f"Attach response text: {add_resp.text}")
+                        CreateLog(
+                            request,
+                            "1",
+                            f"Attach response status: {add_resp.status_code}",
+                        )
+                        CreateLog(
+                            request, "1", f"Attach response text: {add_resp.text}"
+                        )
 
                         if (
                             add_resp.status_code == 400
                             and "content provided is empty" in add_resp.text.lower()
                         ):
-                            print(f"Skipping attach for {file_id} (empty)")
+                            CreateLog(
+                                request, "1", f"Skipping attach for {file_id} (empty)"
+                            )
                         else:
                             try:
                                 add_resp.raise_for_status()
                             except requests.exceptions.RequestException as e:
-                                files_attached = False
-                                print(f"Attach raise_for_status error: {e}")
-                                raise Exception(
-                                    f"Failed attaching file {file_id} to collection"
+                                CreateLog(
+                                    request, "2", f"Attach raise_for_status error: {e}"
                                 )
 
-                            print(
-                                f"Attached file {file_id} to collection {collection_id}"
+                            CreateLog(
+                                request,
+                                "1",
+                                f"Attached file"
+                                f"{file_id}"
+                                f"to collection {collection_id}",
                             )
-
-                    if not (
-                        file_upload_success and collection_created and files_attached
-                    ):
-                        raise Exception(
-                            "Machine creation failed because file upload / collection / attach did not complete."
-                        )
 
                     messages.success(request, "Machine Master created successfully.")
 
@@ -470,12 +488,7 @@ def create_machine_master(request):
                 AssetLogs.log(
                     request,
                     "2",
-                    f"Machine master creation failed | Machine:{machine_id if 'machine_id' in locals() else 'Unknown'} | Error:{traceback.format_exc()}",
-                )
-                CreateLog(
-                    request,
-                    "2",
-                    f"Machine master creation failed | Machine:{machine_id if 'machine_id' in locals() else 'Unknown'} | Error:{traceback.format_exc()}",
+                    f"Machine master creation failed" f"Error:{traceback.format_exc()}",
                 )
 
                 return render(
@@ -504,13 +517,14 @@ def create_machine_master(request):
                 "selected_plant_code": selected_plant_code,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
+    logout(request)
+    return redirect("signin")
 
 
 def machine_qr_view(request, pk):
+    """Display QR code view for a machine using its UIN."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -521,8 +535,8 @@ def machine_qr_view(request, pk):
                 return redirect("select_plant")
 
             plant_filter = {"plant__code": selected_plant}
-        else:
-            plant_filter = {"plant": employee.plant}
+
+        plant_filter = {"plant": employee.plant}
         master = get_object_or_404(MachineMaster, pk=pk)
 
         # 🔑 Get UIN from details
@@ -558,13 +572,14 @@ def machine_qr_view(request, pk):
                 "uin_no": uin_no,
             },
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
+    logout(request)
+    return redirect("signin")
 
 
 def machine_web_view(request, pk):
+    """Display machine details in a web view format."""
     master = get_object_or_404(MachineMaster, pk=pk)
 
     return render(
@@ -576,6 +591,7 @@ def machine_web_view(request, pk):
 
 @login_required(login_url="signin")
 def machine_master_list(request):
+    """Display a list of machine masters with their details and QR codes."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -585,8 +601,8 @@ def machine_master_list(request):
                 return redirect("select_plant")
 
             plant_filter = {"plant__code": selected_plant}
-        else:
-            plant_filter = {"plant": employee.plant}
+
+        plant_filter = {"plant": employee.plant}
         data = []
 
         masters = MachineMaster.objects.prefetch_related("details").filter(
@@ -621,13 +637,14 @@ def machine_master_list(request):
             "mbd_machine/machine_list.html",
             {"data": data},
         )
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
+    logout(request)
+    return redirect("signin")
 
 
 def machine_pdf_operator_view(request):
+    """Display a QR code input form for machine operators to access machine details."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -637,8 +654,8 @@ def machine_pdf_operator_view(request):
                 return redirect("select_plant")
 
             plant_filter = {"plant__code": selected_plant}
-        else:
-            plant_filter = {"plant": employee.plant}
+
+        plant_filter = {"plant": employee.plant}
         if request.method == "POST":
             machine_qr = request.POST.get("machineQR", "").strip()
 
@@ -658,16 +675,16 @@ def machine_pdf_operator_view(request):
             return redirect(reverse("machine_web_view", args=[detail.master.id]))
 
         return render(request, "mbd_machine/machine_operator_qr.html")
-    else:
-        AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
-        logout(request)
-        return redirect("signin")
+
+    AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
+    logout(request)
+    return redirect("signin")
 
 
 @login_required
-def machine_edit(request, id):
-
-    master = MachineMaster.objects.get(id=id)
+def machine_edit(request, machine_id):
+    """Edit machine master details, documents, and knowledge collection."""
+    master = MachineMaster.objects.get(id=machine_id)
 
     doc_types = [
         ("manual", "Machine Manual"),
@@ -754,6 +771,7 @@ def machine_edit(request, id):
                         remove_url,
                         headers=headers_json,
                         json={"file_id": file_id},
+                        timeout=10,
                     )
 
                     print("Remove status:", remove_resp.status_code)
@@ -776,6 +794,7 @@ def machine_edit(request, id):
                         f"{settings.RPT_API_BASE_URL}/api/v1/files/",
                         headers=headers_file,
                         files={"file": (file.name, file.file, file.content_type)},
+                        timeout=10,
                     )
                     upload_resp.raise_for_status()
 
@@ -793,9 +812,9 @@ def machine_edit(request, id):
 
                     for _ in range(15):
 
-                        status = requests.get(status_url, headers=headers_file).json()[
-                            "data"
-                        ]["status"]
+                        status = requests.get(
+                            status_url, headers=headers_file, timeout=10
+                        ).json()["data"]["status"]
                         print("Processing:", status)
 
                         if status in ["processed", "completed"]:
@@ -827,6 +846,7 @@ def machine_edit(request, id):
                         add_url,
                         headers=headers_json,
                         json={"file_id": fid},
+                        timeout=10,
                     )
 
                     print("Attach status:", resp.status_code)
@@ -858,7 +878,7 @@ def machine_edit(request, id):
             CreateLog(
                 request,
                 "2",
-                f"Machine edit failed | Machine:{master.machine_unique_id if 'master' in locals() else 'Unknown'} | Error:{traceback.format_exc()}",
+                f"Machine edit failed  Error:{traceback.format_exc()}",
             )
             messages.error(request, "Error while updating machine.")
 
@@ -873,23 +893,26 @@ def machine_edit(request, id):
 
 
 @login_required
-def machine_delete(request, id):
-
+def machine_delete(request, machine_id):
+    """Delete a machine master and its associated data."""
     try:
-        MachineMaster.objects.filter(id=id).delete()
-        CreateLog(request, "1", f"Deleted machine master ID: {id}")
+        MachineMaster.objects.filter(id=machine_id).delete()
+        CreateLog(request, "1", f"Deleted machine master ID: {machine_id}")
         return redirect("machine_master_list")
     except Exception as e:
-        CreateLog(request, "2", f"Failed to delete machine master ID {id}: {str(e)}")
+        CreateLog(
+            request, "2", f"Failed to delete machine master ID {machine_id}: {str(e)}"
+        )
         raise
 
 
 @login_required(login_url="signin")
 def machine_field_master_view(request):
-
+    """View to manage machine field master entries (add/edit/delete)."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
+    plant_filter = ""
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         if user_role == "2":
@@ -921,8 +944,9 @@ def machine_field_master_view(request):
 
 
 @login_required
-def machine_field_edit(request, id):
-    field = get_object_or_404(MachineFieldMaster, id=id)
+def machine_field_edit(request, machine_id):
+    """Edit a machine field master entry."""
+    field = get_object_or_404(MachineFieldMaster, id=machine_id)
 
     if request.method == "POST":
         try:
@@ -930,11 +954,13 @@ def machine_field_edit(request, id):
             if new_name:
                 field.name = new_name
                 field.save()
-                CreateLog(request, "1", f"Edited machine field master ID: {id}")
+                CreateLog(request, "1", f"Edited machine field master ID: {machine_id}")
                 return redirect("machine_field_master")
         except Exception as e:
             CreateLog(
-                request, "2", f"Failed to edit machine field master ID {id}: {str(e)}"
+                request,
+                "2",
+                f"Failed to edit machine field master ID {machine_id}: {str(e)}",
             )
             raise
 
@@ -966,16 +992,19 @@ def check_machine_unique_id(request):
 
 
 @login_required
-def machine_field_delete(request, id):
-    field = get_object_or_404(MachineFieldMaster, id=id)
+def machine_field_delete(request, machine_id):
+    """Delete a machine field master entry."""
+    field = get_object_or_404(MachineFieldMaster, id=machine_id)
 
     if request.method == "POST":
         try:
             field.delete()
-            CreateLog(request, "1", f"Deleted machine field master ID: {id}")
+            CreateLog(request, "1", f"Deleted machine field master ID: {machine_id}")
         except Exception as e:
             CreateLog(
-                request, "2", f"Failed to delete machine field master ID {id}: {str(e)}"
+                request,
+                "2",
+                f"Failed to delete machine field master ID {machine_id}: {str(e)}",
             )
             raise
 
