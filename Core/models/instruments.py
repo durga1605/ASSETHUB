@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.contrib.auth import get_user_model
 from Accounts.models import Division, Plant
 from .extra import TimeStampedModel
-
+from django.conf import settings
 
 User = get_user_model()
 
@@ -19,19 +19,17 @@ class Instrument(TimeStampedModel):
     """Model representing an instrument that requires calibration."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    division = models.ForeignKey(
-        Division, on_delete=models.CASCADE, blank=True, null=True
-    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     instrument_id = models.CharField(max_length=50)
-    instrument_description = models.CharField(max_length=255, null=True, blank=True)
+    instrument_description = models.CharField(max_length=255, null=True)
     name = models.CharField(max_length=200, null=True)
     calibration_date = models.DateField()
     purchase_date = models.DateField()
     part_number = models.CharField(
-        max_length=100, null=True, blank=True, help_text="Enter part number"
+        max_length=100, null=True, help_text="Enter part number"
     )
-    issued_location = models.CharField(max_length=200, null=True, blank=True)
+    issued_location = models.CharField(max_length=200, null=True)
     calibration_frequency = models.PositiveIntegerField(
         help_text="Enter frequency value"
     )
@@ -42,7 +40,7 @@ class Instrument(TimeStampedModel):
         default="months",
     )
     is_issued = models.BooleanField(default=False)
-    current_location = models.CharField(max_length=200, null=True, blank=True)
+    current_location = models.CharField(max_length=200, null=True)
 
     def next_calibration_date(self):
         """
@@ -93,25 +91,23 @@ class CalibrationRecord(TimeStampedModel):
     """Model representing a calibration record for an instrument."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    division = models.ForeignKey(
-        Division, on_delete=models.CASCADE, blank=True, null=True
-    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
     calibrated_by = models.CharField(max_length=200, null=True)
     calibration_location = models.CharField(max_length=200, null=True)
-    certificate = models.FileField(upload_to="certificates/", null=True, blank=True)
+    certificate = models.FileField(upload_to="certificates/", null=True)
 
     status = models.CharField(
         max_length=10, choices=STATUS_CHOICES, null=True, default=True
     )
-    reaction_plan = models.CharField(max_length=50, null=True, blank=True)
-    comments = models.TextField(blank=True, null=True)
+    reaction_plan = models.CharField(max_length=50, null=True)
+    comments = models.TextField(null=True)
     date = models.DateField(default=timezone.now)
-    next_calibration_date = models.DateField(blank=True, null=True)
+    next_calibration_date = models.DateField(null=True)
     is_approved = models.BooleanField(default=False)
-    approved_by = models.CharField(max_length=200, blank=True, null=True)
-    approved_at = models.DateTimeField(blank=True, null=True)
+    approved_by = models.CharField(max_length=200, null=True)
+    approved_at = models.DateTimeField(null=True)
 
     def save(self, *args, **kwargs):
         # 🔹 Normalize date if string
@@ -146,13 +142,7 @@ class CalibrationRecord(TimeStampedModel):
         super().save(*args, **kwargs)
 
     def badge_color(self):
-        """Return a color code based on the calibration status."""
-        return {
-            "PASS": "green",
-            "FAIL": "red",
-            "SERVICE": "yellow",
-            "STO": "orange",
-        }.get(self.status, "gray")
+        return settings.STATUS_COLOR_MAP.get(self.status, "gray")
 
 
 class CalibrationMasterDetail(TimeStampedModel):
@@ -183,10 +173,8 @@ class LocationMaster(TimeStampedModel):
     """Model representing a location where instruments are used or stored."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    division = models.ForeignKey(
-        Division, on_delete=models.CASCADE, blank=True, null=True
-    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
     location_name = models.CharField(max_length=200)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -198,10 +186,8 @@ class LocationMaster(TimeStampedModel):
 class GaugeMaster(TimeStampedModel):
     "" "Model representing a gauge associated with an instrument." ""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    division = models.ForeignKey(
-        Division, on_delete=models.CASCADE, blank=True, null=True
-    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, null=True)
     gauge_name = models.CharField(max_length=200)
     location = models.ForeignKey(
@@ -210,11 +196,9 @@ class GaugeMaster(TimeStampedModel):
         related_name="gauges",
         default=True,
         null=True,  # 👈 TEMPORARY
-        blank=True,  # 👈 TEMPORARY
+        # 👈 TEMPORARY
     )
-    procedure_file = models.FileField(
-        upload_to="procedure_files/", null=True, blank=True
-    )
+    procedure_file = models.FileField(upload_to="procedure_files/", null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -227,10 +211,8 @@ class UserNameMaster(TimeStampedModel):
     """Model representing a user who can request or use instruments."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    division = models.ForeignKey(
-        Division, on_delete=models.CASCADE, blank=True, null=True
-    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     username = models.CharField(max_length=150)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -245,14 +227,10 @@ class InstrumentMaster(TimeStampedModel):
     """Model representing the master record for an instrument."""
 
     instrument_id = models.CharField(max_length=100)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    division = models.ForeignKey(
-        Division, on_delete=models.CASCADE, blank=True, null=True
-    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     due_date = models.DateField()
-    certificate = models.FileField(
-        upload_to="instrument_certificates/", blank=True, null=True
-    )
+    certificate = models.FileField(upload_to="instrument_certificates/", null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -266,10 +244,8 @@ class InstrumentRequest(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    division = models.ForeignKey(
-        Division, on_delete=models.CASCADE, blank=True, null=True
-    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     request_date = models.DateField(auto_now_add=True)
 
     requested_by = models.CharField(max_length=150)
@@ -297,27 +273,24 @@ class InstrumentIssue(TimeStampedModel):
 
     request = models.ForeignKey(InstrumentRequest, on_delete=models.CASCADE)
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    division = models.ForeignKey(
-        Division, on_delete=models.CASCADE, blank=True, null=True
-    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     issued_by = models.CharField(max_length=150)
     issue_date = models.DateField(auto_now_add=True)
 
     # snapshot fields (optional but recommended)
-    instrument_description = models.TextField(blank=True, null=True)
-    calibration_due_date = models.DateField(blank=True, null=True)
-    last_calibration_date = models.DateField(blank=True, null=True)
-    certificate = models.CharField(max_length=200, blank=True, null=True)
-    part_no = models.CharField(max_length=100, blank=True, null=True)
-    return_date = models.DateTimeField(null=True, blank=True)
-    returned_by = models.CharField(max_length=150, null=True, blank=True)
-    received_date = models.DateTimeField(null=True, blank=True)
+    instrument_description = models.TextField(null=True)
+    calibration_due_date = models.DateField(null=True)
+    last_calibration_date = models.DateField(null=True)
+    certificate = models.CharField(max_length=200, null=True)
+    part_no = models.CharField(max_length=100, null=True)
+    return_date = models.DateTimeField(null=True)
+    returned_by = models.CharField(max_length=150, null=True)
+    received_date = models.DateTimeField(null=True)
     received_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
-        blank=True,
         related_name="received_instruments",
     )
 

@@ -169,7 +169,6 @@ class SapPlant(models.Model):
         on_delete=models.CASCADE,
         related_name="sap_plants",
         null=True,
-        blank=True,
     )
     name = models.CharField(max_length=40)
 

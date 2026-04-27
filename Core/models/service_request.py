@@ -26,7 +26,6 @@ class ServiceRequest(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="service_requests",
-        blank=True,
         null=True,
     )
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -34,22 +33,20 @@ class ServiceRequest(models.Model):
     service_number = models.CharField(max_length=100, default="SR-0000")
     machine_id = models.CharField(max_length=100, default="UNKNOWN")
     machine_name = models.CharField(max_length=255)
-    error_date = models.DateTimeField(null=True, blank=True)
+    error_date = models.DateTimeField(null=True)
     requested_date = models.DateField()
-    schedule_date = models.DateTimeField(null=True, blank=True)
-    completed_date = models.DateField(null=True, blank=True)
-    machine_status = models.CharField(max_length=50, null=True, blank=True)
-    comments = models.TextField(null=True, blank=True)
+    schedule_date = models.DateTimeField(null=True)
+    completed_date = models.DateField(null=True)
+    machine_status = models.CharField(max_length=50, null=True)
+    comments = models.TextField(null=True)
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES)
     image = models.ImageField(upload_to="service_request_images/")
     uploaded_at = models.DateTimeField(auto_now_add=True)
-    duration = models.DecimalField(
-        max_digits=6, decimal_places=2, null=True, blank=True
-    )
+    duration = models.DecimalField(max_digits=6, decimal_places=2, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    in_progress_at = models.DateTimeField(null=True, blank=True)
-    completed_at = models.DateTimeField(null=True, blank=True)
+    in_progress_at = models.DateTimeField(null=True)
+    completed_at = models.DateTimeField(null=True)
 
     def get_all_status_durations(self):
         """Return a dictionary with durations for each status (created, in progress, completed)."""
@@ -119,7 +116,6 @@ class ServiceTask(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="service_task",
-        blank=True,
         null=True,
     )
     service_request = models.ForeignKey(
@@ -131,8 +127,8 @@ class ServiceTask(models.Model):
     status_after = models.CharField(max_length=100)
     total_hours = models.FloatField(default=0)
     # technician = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
-    comments = models.TextField(null=True, blank=True)
-    description = models.TextField(null=True, blank=True)
+    comments = models.TextField(null=True)
+    description = models.TextField(null=True)
 
     def __str__(self):
         return f"Task for {self.service_request.machine_id} "
@@ -150,7 +146,6 @@ class ServiceTaskImage(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="service_taskimage",
-        blank=True,
         null=True,
     )
     service_task = models.ForeignKey(

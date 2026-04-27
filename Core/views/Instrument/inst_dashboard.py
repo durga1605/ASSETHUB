@@ -284,11 +284,11 @@ def calibration_dashboard(request):
         )
         location_donut = [
             {
-                "name": l["issued_location"],  # slice name
-                "y": l["total"],  # count
-                "part_no": l["part_number"],  # filter key
+                "name": loc["issued_location"],  # slice name
+                "y": loc["total"],  # count
+                "part_no": loc["part_number"],  # filter key
             }
-            for l in location_qs
+            for loc in location_qs
         ]
         # =====================================================
         # CURRENT MONTH KPI COUNTS (FOR BAR CHART ONLY)

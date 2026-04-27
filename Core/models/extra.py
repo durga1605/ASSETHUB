@@ -84,7 +84,6 @@ class PlantMailConfig(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="mail_configs",
-        blank=True,
         null=True,
     )
 
@@ -92,13 +91,12 @@ class PlantMailConfig(models.Model):
         MenuMaster,
         on_delete=models.CASCADE,
         related_name="mail_configs",
-        blank=True,
         null=True,
     )
 
     to_emails = models.TextField(help_text="Comma separated TO emails")
-    cc_emails = models.TextField(blank=True, null=True)
-    bcc_emails = models.TextField(blank=True, null=True)
+    cc_emails = models.TextField(null=True)
+    bcc_emails = models.TextField(null=True)
 
     is_active = models.BooleanField(default=True)
 

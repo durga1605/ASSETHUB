@@ -39,7 +39,6 @@ class MetallurgyTicket(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="metallurgy_tickets",
-        blank=True,
         null=True,
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="created")
@@ -61,38 +60,38 @@ class MetallurgyTicket(models.Model):
     batch_qty_scale = models.CharField(
         max_length=5, choices=BATCH_QTY_CHOICE, default="Kg's"
     )
-    material_grade = models.CharField(max_length=100, null=True, blank=True)
-    customer_email = models.EmailField(null=True, blank=True)
+    material_grade = models.CharField(max_length=100, null=True)
+    customer_email = models.EmailField(null=True)
     result = models.CharField(max_length=55, default="OK")
     inspected_by = models.CharField(max_length=100)
     # inspected_date = models.DateField(default=timezone.now)
-    verified_by = models.CharField(max_length=100, null=True, blank=True)
-    approved_by = models.CharField(max_length=100, null=True, blank=True)
-    report_pdf = models.FileField(upload_to="met_reports/", null=True, blank=True)
-    remarks = models.TextField(blank=True)
-    sheet_json = models.JSONField(null=True, blank=True)
-    reference_no = models.CharField(max_length=50, blank=True, null=True)
+    verified_by = models.CharField(max_length=100, null=True)
+    approved_by = models.CharField(max_length=100, null=True)
+    report_pdf = models.FileField(upload_to="met_reports/", null=True)
+    remarks = models.TextField(null=True)
+    sheet_json = models.JSONField(null=True)
+    reference_no = models.CharField(max_length=50, null=True)
     qr_generated = models.BooleanField(default=False)
-    qr_code_image = models.ImageField(upload_to="qr_codes/", null=True, blank=True)
-    spec_surface_min = models.CharField(max_length=100, null=True, blank=True)
-    spec_surface_max = models.CharField(max_length=100, null=True, blank=True)
+    qr_code_image = models.ImageField(upload_to="qr_codes/", null=True)
+    spec_surface_min = models.CharField(max_length=100, null=True)
+    spec_surface_max = models.CharField(max_length=100, null=True)
     spec_surface_scale = models.CharField(
         max_length=3, choices=SURFACE_SCALE_CHOICES, default="HRC"
     )
-    spec_core_min = models.CharField(max_length=100, null=True, blank=True)
-    spec_core_max = models.CharField(max_length=100, null=True, blank=True)
+    spec_core_min = models.CharField(max_length=100, null=True)
+    spec_core_max = models.CharField(max_length=100, null=True)
     spec_core_scale = models.CharField(
         max_length=3, choices=CORE_SCALE_CHOICES, default="HRC"
     )
-    spec_casedepth_min = models.CharField(max_length=100, null=True, blank=True)
-    spec_casedepth_max = models.CharField(max_length=100, null=True, blank=True)
+    spec_casedepth_min = models.CharField(max_length=100, null=True)
+    spec_casedepth_max = models.CharField(max_length=100, null=True)
     spec_casedepth_scale = models.CharField(max_length=2, default="mm")
-    case_micro_spec = models.CharField(max_length=100, null=True, blank=True)
-    core_micro_spec = models.CharField(max_length=100, null=True, blank=True)
-    spec_gbo = models.CharField(max_length=100, null=True, blank=True)
-    spec_carbide = models.CharField(max_length=100, null=True, blank=True)
+    case_micro_spec = models.CharField(max_length=100, null=True)
+    core_micro_spec = models.CharField(max_length=100, null=True)
+    spec_gbo = models.CharField(max_length=100, null=True)
+    spec_carbide = models.CharField(max_length=100, null=True)
 
-    part_drawing = models.FileField(upload_to="part_drawings/", blank=True, null=True)
+    part_drawing = models.FileField(upload_to="part_drawings/", null=True)
 
     def __str__(self):
         """Return the report register number as string representation."""
@@ -115,7 +114,6 @@ class MetallurgyReport(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="metallurgy_reports",
-        blank=True,
         null=True,
     )
     ticket = models.OneToOneField(
@@ -130,17 +128,11 @@ class MetallurgyReport(models.Model):
     traverse_values = models.JSONField(default=dict)  # {"R1": 61.5, "S1": 59.8, ...}
     inspected_date = models.DateField(default=timezone.now)
     # Microstructure photos
-    micro_photo_case = models.ImageField(
-        upload_to="metallurgy/photos/", null=True, blank=True
-    )
-    micro_photo_core = models.ImageField(
-        upload_to="metallurgy/photos/", null=True, blank=True
-    )
-    micro_other = models.ImageField(
-        upload_to="metallurgy/photos/", null=True, blank=True
-    )
+    micro_photo_case = models.ImageField(upload_to="metallurgy/photos/", null=True)
+    micro_photo_core = models.ImageField(upload_to="metallurgy/photos/", null=True)
+    micro_other = models.ImageField(upload_to="metallurgy/photos/", null=True)
 
-    observation_table = models.JSONField(blank=True, null=True)
+    observation_table = models.JSONField(null=True)
 
     # Final Judgement
     disposition = models.CharField(
@@ -150,7 +142,7 @@ class MetallurgyReport(models.Model):
             ("Rejected", "Rejected"),
         ],
     )
-    remarks = models.TextField(blank=True, null=True)
+    remarks = models.TextField(null=True)
     cut_off_value = models.DecimalField(
         max_digits=6,
         decimal_places=2,
@@ -160,13 +152,13 @@ class MetallurgyReport(models.Model):
     instruments_used = models.JSONField(
         default=list, help_text="List of instruments used during inspection"
     )
-    case_micro = models.CharField(max_length=255, null=True, blank=True)
-    core_micro = models.CharField(max_length=255, null=True, blank=True)
-    gbo = models.CharField(max_length=50, null=True, blank=True)
+    case_micro = models.CharField(max_length=255, null=True)
+    core_micro = models.CharField(max_length=255, null=True)
+    gbo = models.CharField(max_length=50, null=True)
     # Verification flow
-    checked_by = models.CharField(max_length=100, null=True, blank=True)
-    verified_by = models.CharField(max_length=100, null=True, blank=True)
-    approved_by = models.CharField(max_length=100, null=True, blank=True)
+    checked_by = models.CharField(max_length=100, null=True)
+    verified_by = models.CharField(max_length=100, null=True)
+    approved_by = models.CharField(max_length=100, null=True)
 
     # Submission info
     submitted_by = models.CharField(max_length=100)
@@ -183,26 +175,25 @@ class Specpartmaster(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="metallurgy_part_names",
-        blank=True,
         null=True,
     )
     part_no = models.CharField(max_length=100)
     part_name = models.CharField(max_length=255)
 
-    surface_min = models.FloatField(null=True, blank=True)
-    surface_max = models.FloatField(null=True, blank=True)
+    surface_min = models.FloatField(null=True)
+    surface_max = models.FloatField(null=True)
 
-    core_min = models.FloatField(null=True, blank=True)
-    core_max = models.FloatField(null=True, blank=True)
+    core_min = models.FloatField(null=True)
+    core_max = models.FloatField(null=True)
 
-    ecd_min = models.FloatField(null=True, blank=True)
-    ecd_max = models.FloatField(null=True, blank=True)
+    ecd_min = models.FloatField(null=True)
+    ecd_max = models.FloatField(null=True)
 
-    case_micro = models.CharField(max_length=100, null=True, blank=True)
-    core_micro = models.CharField(max_length=100, null=True, blank=True)
+    case_micro = models.CharField(max_length=100, null=True)
+    core_micro = models.CharField(max_length=100, null=True)
 
-    gbo = models.CharField(max_length=100, null=True, blank=True)
-    carbide = models.CharField(max_length=100, null=True, blank=True)
+    gbo = models.CharField(max_length=100, null=True)
+    carbide = models.CharField(max_length=100, null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -224,7 +215,6 @@ class ProcessMaster(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="metallurgy_processes",
-        blank=True,
         null=True,
     )
     process_name = models.CharField(max_length=255)
@@ -248,7 +238,6 @@ class VendorMaster(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="metallurgy_vendors",
-        blank=True,
         null=True,
     )
     vendor_name = models.CharField(max_length=255)

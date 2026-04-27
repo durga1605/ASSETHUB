@@ -19,19 +19,14 @@ class ChecklistSubmission(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="checklist_submissions",
-        blank=True,
         null=True,
     )
     operator_qr = models.IntegerField()
-    machine = models.ForeignKey(
-        MachineMaster, on_delete=models.CASCADE, null=True, blank=True
-    )
+    machine = models.ForeignKey(MachineMaster, on_delete=models.CASCADE, null=True)
 
     submitted_at = models.DateTimeField(auto_now_add=True)
-    approved_by = models.ForeignKey(
-        User, null=True, blank=True, on_delete=models.SET_NULL
-    )
-    approved_date = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    approved_date = models.DateTimeField(null=True)
 
     def __str__(self):
         return f"{self.machine.machine_unique_id} - {self.operator_qr} ({self.submitted_at})"
@@ -44,7 +39,6 @@ class ChecklistItem(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="checklist_items",
-        blank=True,
         null=True,
     )
     submission = models.ForeignKey(
@@ -53,7 +47,7 @@ class ChecklistItem(models.Model):
     label = models.CharField(max_length=255)
     value = models.CharField(max_length=255)
     is_na = models.BooleanField(default=False)
-    image = models.ImageField(upload_to="checklist_images/", blank=True, null=True)
+    image = models.ImageField(upload_to="checklist_images/", null=True)
 
     def __str__(self):
         return self.label
@@ -66,15 +60,13 @@ class ChecklistTemplate(models.Model):
         Plant,
         on_delete=models.CASCADE,
         related_name="checklist_templates",
-        blank=True,
         null=True,
     )
     machine_type = models.CharField(max_length=50)
-    label = models.CharField(max_length=255, null=True, blank=True)
+    label = models.CharField(max_length=255, null=True)
     example_image = models.ImageField(
         upload_to="checklist_examples/",
         null=True,
-        blank=True,
         help_text="Optional example image for operator reference",
     )
 

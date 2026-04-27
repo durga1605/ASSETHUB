@@ -13,7 +13,7 @@ User = get_user_model()
 class FMEAPart(models.Model):
     """Model representing a part that is subject to FMEA (Failure Mode and Effects Analysis)."""
 
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     FREQUENCY_UNIT_CHOICES = (
         ("days", "Days"),
         ("months", "Months"),
@@ -22,18 +22,16 @@ class FMEAPart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     part_no = models.CharField(max_length=100)
     part_description = models.CharField(max_length=255)
-    last_review_date = models.DateField(null=True, blank=True)
-    customer = models.CharField(max_length=255, null=True, blank=True)
-    frequency_number = models.IntegerField(blank=True, null=True)
+    last_review_date = models.DateField(null=True)
+    customer = models.CharField(max_length=255, null=True)
+    frequency_number = models.IntegerField(null=True)
     frequency_unit = models.CharField(
         max_length=10, default=True, choices=FREQUENCY_UNIT_CHOICES
     )
-    next_review_date = models.DateField(blank=True, null=True)
-    comment = models.TextField(blank=True, null=True)
-    image = models.ImageField(upload_to="fmea/part_images/", null=True, blank=True)
-    updated_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True
-    )
+    next_review_date = models.DateField(null=True)
+    comment = models.TextField(null=True)
+    image = models.ImageField(upload_to="fmea/part_images/", null=True)
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     updated_at = models.DateTimeField(auto_now=True)
     completed_cycles = models.PositiveIntegerField(default=0)
     approval_status = models.CharField(
@@ -79,7 +77,7 @@ class FMEAPart(models.Model):
 class FMEAHistory(models.Model):
     """Model representing the history of reviews for a part under FMEA analysis."""
 
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     APPROVAL_CHOICES = (
         ("pending", "Pending"),
         ("approved", "Approved"),
@@ -89,7 +87,7 @@ class FMEAHistory(models.Model):
     part = models.ForeignKey(FMEAPart, on_delete=models.CASCADE, related_name="history")
     review_date = models.DateField(auto_now_add=True)
     reviewer = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
-    comments = models.TextField(blank=True, null=True)
+    comments = models.TextField(null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     completed = models.BooleanField(default=False)
     approval_status = models.CharField(
@@ -99,10 +97,9 @@ class FMEAHistory(models.Model):
         User,
         on_delete=models.SET_NULL,
         null=True,
-        blank=True,
         related_name="approved_fmea",
     )
-    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True)
 
     def save(self, *args, **kwargs):
         if self.comments:

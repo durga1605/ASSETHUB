@@ -24,14 +24,14 @@ class Asset(models.Model):
     machine_type = models.CharField(max_length=100)
     install_date = models.DateField()
     maint_date = models.DateField()
-    maintenance_date = models.DateField(null=True, blank=True)
+    maintenance_date = models.DateField(null=True)
     min_power = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     max_power = models.DecimalField(max_digits=10, decimal_places=2)
-    qr_code = models.ImageField(upload_to="qr_codes/", blank=True, null=True)
-    operator_id = models.CharField(max_length=100, null=True, blank=True)
-    machine_model_no = models.CharField(max_length=100, null=True, blank=True)
+    qr_code = models.ImageField(upload_to="qr_codes/", null=True)
+    operator_id = models.CharField(max_length=100, null=True)
+    machine_model_no = models.CharField(max_length=100, null=True)
     operator_created_at = models.DateTimeField(default=timezone.now)
-    collection_id = models.CharField(max_length=100, null=True, blank=True)
+    collection_id = models.CharField(max_length=100, null=True)
 
     def save(self, *args, **kwargs):
 
@@ -97,7 +97,7 @@ class MachineFile(models.Model):
 
     file = models.FileField(upload_to=machine_file_upload_path)
     uploaded_at = models.DateTimeField(auto_now_add=True)
-    file_id = models.CharField(max_length=250, null=True, blank=True)
+    file_id = models.CharField(max_length=250, null=True)
 
     def __str__(self):
         return f"{self.asset.machine_id} - {self.file.name}"
@@ -107,14 +107,14 @@ class MachineMaster(models.Model):
     """Model representing the master record for a machine."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
-    machine_name = models.CharField(max_length=255, null=True, blank=True)
-    machine_unique_id = models.CharField(max_length=200, null=True, blank=True)
-    installation_date = models.DateField(null=True, blank=True)
-    assigned_to = models.CharField(max_length=255, null=True, blank=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    machine_name = models.CharField(max_length=255, null=True)
+    machine_unique_id = models.CharField(max_length=200, null=True)
+    installation_date = models.DateField(null=True)
+    assigned_to = models.CharField(max_length=255, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    qr_code = models.ImageField(upload_to="qr_codes/", blank=True, null=True)
-    collection_id = models.CharField(max_length=100, null=True, blank=True)
+    qr_code = models.ImageField(upload_to="qr_codes/", null=True)
+    collection_id = models.CharField(max_length=100, null=True)
 
     def save(self, *args, **kwargs):
         if self.machine_name:
@@ -128,7 +128,7 @@ class MachineMaster(models.Model):
 class MachineMasterDetail(models.Model):
     """Model representing a key-value detail for a machine master record."""
 
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     master = models.ForeignKey(
         MachineMaster, related_name="details", on_delete=models.CASCADE
     )
@@ -152,13 +152,13 @@ class MachineDocument(models.Model):
         ("photo", "Machine Photos"),
         ("video", "Machine Videos"),
     ]
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     master = models.ForeignKey(
         MachineMaster, related_name="documents", on_delete=models.CASCADE
     )
     doc_type = models.CharField(max_length=20, choices=DOCUMENT_TYPES)
     file = models.FileField(upload_to="machine_documents/")
-    file_id = models.CharField(max_length=250, null=True, blank=True)
+    file_id = models.CharField(max_length=250, null=True)
 
     def __str__(self):
         return f"{self.master} - {self.doc_type}"
@@ -167,7 +167,7 @@ class MachineDocument(models.Model):
 class MachineFieldMaster(models.Model):
     """Model representing a master record for machine fields that can be used in service history."""
 
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, blank=True, null=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     name = models.CharField(max_length=200)
     is_active = models.BooleanField(default=True)
 
@@ -194,14 +194,14 @@ class MachineServiceHistory(models.Model):
 
     work_center = models.CharField(max_length=100)
 
-    start_date = models.CharField(max_length=20, null=True, blank=True)
-    start_time = models.CharField(max_length=20, null=True, blank=True)
+    start_date = models.CharField(max_length=20, null=True)
+    start_time = models.CharField(max_length=20, null=True)
 
-    end_date = models.CharField(max_length=20, null=True, blank=True)
-    end_time = models.CharField(max_length=20, null=True, blank=True)
+    end_date = models.CharField(max_length=20, null=True)
+    end_time = models.CharField(max_length=20, null=True)
 
-    downtime = models.CharField(max_length=20, null=True, blank=True)
-    status = models.CharField(max_length=100, null=True, blank=True)
+    downtime = models.CharField(max_length=20, null=True)
+    status = models.CharField(max_length=100, null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -5,6 +5,9 @@
 
 {% with page_title="Checklist" %}
 <link rel="stylesheet" href="{% static 'internal/css/checklist/machine_checklist_detail.css' %}">
+<link href="{% static 'assets/plugins/font-awesome/all.min.css' %}" rel="stylesheet">
+<link rel="icon" href="{% static 'assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -39,7 +42,6 @@
                                     <a href="{% url 'edit_checklist' checklist_id=s.id %}" class="btn btn-sm btn-warning" title="Edit">
                                         <i class="fa fa-edit"></i>
                                     </a>
-
                                     {% if user_role|in_list:'2'%}
                                     <a href="{% url 'delete_checklist' s.id %}" class="btn btn-sm btn-danger btn-delete-checklist" title="Delete">
                                         <i class="fa fa-trash"></i>

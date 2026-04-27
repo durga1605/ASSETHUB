@@ -10,15 +10,12 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-
 from django.utils.timezone import now
 from django.contrib.auth import logout
 from django.views.decorators.csrf import csrf_exempt
-
 from Accounts.models import Employee
 from Core.utils.createLog import CreateLog
 from ...models.extra import AssetLogs
-
 from ...models.metallurgy import (
     MetallurgyReport,
     MetallurgyTicket,
