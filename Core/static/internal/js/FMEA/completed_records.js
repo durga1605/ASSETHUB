@@ -96,7 +96,7 @@ document.addEventListener("click", function (e) {
   }).then((result) => {
     if (result.isConfirmed) {
       const form = document.getElementById("reviewActionForm");
-      form.action = `/fmea/review-action/${historyId}/`;
+      form.action = `/core/fmea/review-action/${historyId}/`;
       document.getElementById("reviewActionInput").value = action;
       form.submit();
     }

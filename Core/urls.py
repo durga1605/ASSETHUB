@@ -337,7 +337,7 @@ urlpatterns = [
         name="receive_instrument",
     ),
     path(
-        "instrument-history/<uuid:instrument_id>/",
+        "instrument-history/<uuid:inst_id>/",
         history.instrument_history,
         name="instrument_history",
     ),

@@ -83,7 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
           // Always allow History
           let historyBtn = `
-          <a href="/instrument/${r.id}/history/"
+          <a href="/core/instrument/${r.id}/history/"
             class="btn btn-sm btn-dark">History</a>
         `;
 
@@ -94,9 +94,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
           // Other roles → all buttons
           return `
-          <a href="/instrument/${r.id}/edit/"
+          <a href="/core/instrument/${r.id}/edit/"
             class="btn btn-sm btn-warning">Edit</a>
-          <a href="/instrument/${r.id}/calibrate/"
+          <a href="/core/instrument/${r.id}/calibrate/"
             class="btn btn-sm btn-info">Calibrate</a>
           ${historyBtn}
         `;

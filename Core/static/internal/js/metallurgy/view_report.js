@@ -17,7 +17,7 @@ const csrftoken = getCookie("csrftoken");
 const reportNo = document.getElementById("mainPage")?.dataset.reportNo || "";
 
 function verifyTicket(reportNo) {
-  fetch(`/metallurgy/verify/${reportNo}/`, {
+  fetch(`/core/metallurgy/verify/${reportNo}/`, {
     method: "POST",
     headers: {
       "X-CSRFToken": csrftoken,
@@ -37,7 +37,7 @@ function verifyTicket(reportNo) {
 }
 
 function approveTicket(reportNo) {
-  fetch(`/metallurgy/approve/${reportNo}/`, {
+  fetch(`/core/metallurgy/approve/${reportNo}/`, {
     method: "POST",
     headers: {
       "X-CSRFToken": csrftoken,
@@ -59,14 +59,40 @@ function approveTicket(reportNo) {
 document.addEventListener("DOMContentLoaded", function () {
   const verifyBtn = document.getElementById("verifyBtn");
   const approveBtn = document.getElementById("approveBtn");
+
   if (verifyBtn) {
     verifyBtn.addEventListener("click", function () {
-      verifyTicket(reportNo);
+      Swal.fire({
+        title: "Are you sure?",
+        text: "Do you want to verify this ticket?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Yes, Verify",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#198754",
+      }).then((result) => {
+        if (result.isConfirmed) {
+          verifyTicket(reportNo);
+        }
+      });
     });
   }
+
   if (approveBtn) {
     approveBtn.addEventListener("click", function () {
-      approveTicket(reportNo);
+      Swal.fire({
+        title: "Are you sure?",
+        text: "Do you want to approve this ticket?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes, Approve",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#0d6efd",
+      }).then((result) => {
+        if (result.isConfirmed) {
+          approveTicket(reportNo);
+        }
+      });
     });
   }
 });

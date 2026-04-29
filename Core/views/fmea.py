@@ -21,6 +21,7 @@ from Accounts.models import Employee
 from ..models.extra import AssetLogs
 from ..models.fmea import FMEAPart, FMEAHistory
 
+
 @login_required
 def dashboard(request):
     """View to display the PFMEA dashboard with KPIs, charts, selection."""

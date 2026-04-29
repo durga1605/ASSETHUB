@@ -33,11 +33,11 @@ def get_instrument_status(inst, today):
 
     if inst.calibration_unit == "days":
         planned = last_calibration_date + timedelta(days=inst.calibration_frequency)
-    if inst.calibration_unit == "months":
+    elif inst.calibration_unit == "months":
         planned = last_calibration_date + relativedelta(
             months=inst.calibration_frequency
         )
-    if inst.calibration_unit == "years":
+    elif inst.calibration_unit == "years":
         planned = last_calibration_date + relativedelta(
             years=inst.calibration_frequency
         )
