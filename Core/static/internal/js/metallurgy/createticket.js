@@ -162,4 +162,33 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }
+
+  const inhouseRadio = document.getElementById("vendor_type_inhouse");
+  const vendorRadio = document.getElementById("vendor_type_vendor");
+
+  const inhouseField = document.getElementById("inhouse_field");
+  const vendorField = document.getElementById("vendor_field");
+
+  function toggleFields() {
+    if (inhouseRadio.checked) {
+      inhouseField.classList.remove("d-none");
+      vendorField.classList.add("d-none");
+
+      // clear vendor select
+      document.getElementById("vendor_select").value = "";
+    } else {
+      vendorField.classList.remove("d-none");
+      inhouseField.classList.add("d-none");
+
+      // clear inhouse select
+      document.getElementById("inhouse_select").value = "";
+    }
+  }
+
+  // Initial load
+  toggleFields();
+
+  // On change
+  inhouseRadio.addEventListener("change", toggleFields);
+  vendorRadio.addEventListener("change", toggleFields);
 });

@@ -21,6 +21,9 @@
                         <a href="{% url 'vendor_master_page' %}" class="btn btn-sm btn-light fw-bold">
                             Add Vendor
                         </a>
+                        <a href="{% url 'inhouse_master_page' %}" class="btn btn-sm btn-light fw-bold">
+                            Add In-house
+                        </a>
                     </div>
                 </div>
                 <div class="card-body">
@@ -91,11 +94,17 @@
                                 </div>
                             </div>
                             <div class="col-md-3" id="inhouse_field">
-                                <label for="vendor" class="form-label fw-bolder">Inhouse Location<span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" id="vendor" name="vendor" placeholder="Enter location" class="form-control">
+                                <label class="form-label fw-bolder">Select Inhouse Loc<span class="form-required">*</span></label>
+                                <select name="vendor" id="inhouse_select" class="form-select">
+                                    <option value="">Select Inhouse Loc</option>
+                                    {% for i in inhouse %}
+                                    <option value="{{ i.inhouse_name }}">{{ i.inhouse_name }}</option>
+                                    {% endfor %}
+                                </select>
                             </div>
-                            <div class="col-md-3" id="vendor_field" class="d-none">
-                                <label for="vendor" class="form-label fw-bolder">Select Vendor<span class="form-required">*</span></label>
+
+                            <div class="col-md-3 d-none" id="vendor_field">
+                                <label class="form-label fw-bolder">Select Vendor<span class="form-required">*</span></label>
                                 <select name="vendor" id="vendor_select" class="form-select">
                                     <option value="">Select Vendor</option>
                                     {% for v in vendors %}

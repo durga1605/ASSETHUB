@@ -1,0 +1,96 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+
+        <!-- 🔹 Form -->
+        <div class="col-md-5">
+            <div class="card mt-5">
+
+                <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Inhouse Master</h5>
+                    <a href="{% url 'create_ticket' %}" class="btn btn-sm btn-light fw-bold">Back</a>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" id="inhouseForm">
+                        {% csrf_token %}
+
+                        {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+
+                        <input type="hidden" name="inhouse_id" id="inhouse_id">
+
+                        <div class="mb-3">
+                            <label class="fw-bold">Inhouse Location</label>
+                            <input type="text" name="inhouse_name" id="inhouse_name" class="form-control" placeholder="Enter Inhouse Location" autocomplete="off" required>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn addguage" id="saveBtn">Save</button>
+                            <button type="reset" class="btn btn-danger" id="cancelBtn">Cancel</button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🔹 Table -->
+        <div class="col-md-5">
+            <div class="card mt-5">
+
+                <div class="card-header rounded bgcolor text-white">
+                    <h5 class="mb-0">Inhouse List</h5>
+                </div>
+
+                <div class="card-body">
+                    <table id="inhousetable" class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Inhouse Name</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for i in inhouses %}
+                            <tr>
+                                <td>{{ i.inhouse_name }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary edit-btn" data-id="{{ i.id }}" data-name="{{ i.inhouse_name }}">
+                                        Edit
+                                    </button>
+
+                                    <button class="btn btn-sm btn-danger delete-btn" data-id="{{ i.id }}">
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/inhouse_master.js' %}"></script>
+
+{% endblock %}

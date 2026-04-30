@@ -21,7 +21,8 @@ $(document).ready(function () {
 
     $("#gbo").val($(this).data("gbo"));
     $("#carbide").val($(this).data("carbide"));
-
+    $("#customer_name").val($(this).data("customer_name"));
+    $("#customer_part_no").val($(this).data("customer_part_no"));
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
@@ -37,7 +38,7 @@ $(document).ready(function () {
       confirmButtonColor: "#d33",
     }).then((result) => {
       if (result.isConfirmed) {
-        window.location.href = "/part-master/delete/" + id + "/";
+        window.location.href = "/core/part-master/delete/" + id + "/";
       }
     });
   });

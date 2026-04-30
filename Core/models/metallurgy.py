@@ -1,5 +1,6 @@
 """Models for metallurgy ticketing system, including  master data."""
 
+import uuid
 from django.utils import timezone
 from django.db import models
 from Accounts.models import Plant
@@ -171,6 +172,7 @@ class MetallurgyReport(models.Model):
 class Specpartmaster(models.Model):
     """Model representing a specification for a part in metallurgy."""
 
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(
         Plant,
         on_delete=models.CASCADE,
@@ -179,22 +181,18 @@ class Specpartmaster(models.Model):
     )
     part_no = models.CharField(max_length=100)
     part_name = models.CharField(max_length=255)
-
     surface_min = models.FloatField(null=True)
     surface_max = models.FloatField(null=True)
-
     core_min = models.FloatField(null=True)
     core_max = models.FloatField(null=True)
-
     ecd_min = models.FloatField(null=True)
     ecd_max = models.FloatField(null=True)
-
     case_micro = models.CharField(max_length=100, null=True)
     core_micro = models.CharField(max_length=100, null=True)
-
     gbo = models.CharField(max_length=100, null=True)
     carbide = models.CharField(max_length=100, null=True)
-
+    customer_name = models.CharField(max_length=255, null=True)
+    customer_part_no = models.CharField(max_length=255, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -203,7 +201,8 @@ class Specpartmaster(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["plant", "part_no"], name="unique_part_per_plant"
+                fields=["plant", "part_no", "customer_part_no"],
+                name="unique_part_per_plant",
             )
         ]
 
@@ -211,6 +210,7 @@ class Specpartmaster(models.Model):
 class ProcessMaster(models.Model):
     """Model representing a process in metallurgy."""
 
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(
         Plant,
         on_delete=models.CASCADE,
@@ -234,6 +234,7 @@ class ProcessMaster(models.Model):
 class VendorMaster(models.Model):
     """Model representing a vendor in metallurgy."""
 
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(
         Plant,
         on_delete=models.CASCADE,
@@ -252,3 +253,36 @@ class VendorMaster(models.Model):
                 fields=["plant", "vendor_name"], name="unique_vendor_per_plant"
             )
         ]
+
+
+class InhouseMaster(models.Model):
+    """
+    Model representing an in-house location master for metallurgy ticket management.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_inhouse_locations",
+        null=True,
+    )
+    inhouse_name = models.CharField(
+        max_length=255,
+        help_text="Name of the in-house location or plant internal area.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        """Return the in-house name as string representation."""
+        return self.inhouse_name
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "inhouse_name"],
+                name="unique_inhouse_location_per_plant",
+            )
+        ]
+        verbose_name = "In-house Location"
+        verbose_name_plural = "In-house Locations"

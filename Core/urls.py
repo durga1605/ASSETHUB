@@ -41,7 +41,6 @@ from Core.views.metallurgy import (
     masters,
 )
 
-
 API_URLPATTERNS = [
     path(
         "api/get_collection_id/",
@@ -212,21 +211,27 @@ urlpatterns = [
     ),
     path("part-master/", masters.part_master_page, name="part_master_page"),
     path(
-        "part-master/delete/<int:spec_id>/",
+        "part-master/delete/<uuid:spec_id>/",
         masters.delete_part_master,
         name="delete_part_master",
     ),
     path("process-master/", masters.process_master_page, name="process_master_page"),
     path(
-        "process-master/delete/<int:process_id>/",
+        "process-master/delete/<uuid:process_id>/",
         masters.delete_process_master,
         name="delete_process_master",
     ),
     path("vendor-master/", masters.vendor_master_page, name="vendor_master_page"),
     path(
-        "vendor-master/delete/<int:vendor_id>/",
+        "vendor-master/delete/<uuid:vendor_id>/",
         masters.delete_vendor_master,
         name="delete_vendor_master",
+    ),
+    path("inhouse-master/", masters.inhouse_master_page, name="inhouse_master_page"),
+    path(
+        "inhouse-master/delete/<uuid:inhouse_id>/",
+        masters.delete_inhouse_master,
+        name="delete_inhouse_master",
     ),
     path("createuser/", create_user.createUser, name="createuser"),
     path("assignrole/", create_user.change_employee_role, name="assignrole"),
