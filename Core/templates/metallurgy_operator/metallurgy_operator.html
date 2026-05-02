@@ -38,12 +38,14 @@
                             <td><strong>IOM Ref No</strong>: {{ ticket.reference_no }}</td>
                         </tr>
                         <tr>
-                            <td><strong>Shift</strong>: {{ ticket.shift }}</td>
                             <td><strong>Process</strong>: {{ ticket.process }}</td>
                             <td><strong>Inspected Date</strong>: {{ today|date:"Y-m-d" }}</td>
+                            <td><strong>Inspection Stage</strong>: {{ ticket.inspection_stage }}</td>
                         </tr>
                         <tr>
                             <td><strong>Material Grade</strong>: {{ ticket.material_grade }}</td>
+                            <td><strong>Customer Name</strong>:{{ticket.customer_name}}</td>
+                            <td><strong>Customer Part No</strong>:{{ticket.customer_part_no}}</td>
                         </tr>
                     </table>
 
@@ -215,7 +217,7 @@
                     <h6 class="fw-bolder">Microstructure Observation</h6>
                     <table class="micro-table" border="1" cellspacing="0" cellpadding="5">
                         <tr class="header-dark">
-                            <td colspan="3">MICRO-PHOTOGRAPH</td>
+                            <td colspan="4">MICRO-PHOTOGRAPH</td>
                         </tr>
                         <tr>
                             <td>
@@ -233,6 +235,12 @@
                             <td>
                                 <input type="file" id="micro_scale" name="micro_photo_scale" accept="image/*">
                                 <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                <img id="preview_scale" src="#" class="micro-photo-img">
+                                <br><br>
+                            </td>
+                            <td>
+                                <input type="file" id="micro_nmtp" name="micro_photo_nmtp" accept="image/*">
+                                <button type="button" id="remove_nmtp" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
                                 <img id="preview_scale" src="#" class="micro-photo-img">
                                 <br><br>
                             </td>

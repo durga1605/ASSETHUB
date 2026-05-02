@@ -91,7 +91,9 @@ class MetallurgyTicket(models.Model):
     core_micro_spec = models.CharField(max_length=100, null=True)
     spec_gbo = models.CharField(max_length=100, null=True)
     spec_carbide = models.CharField(max_length=100, null=True)
-
+    customer_name = models.CharField(max_length=255, null=True)
+    customer_part_no = models.CharField(max_length=255, null=True)
+    inspection_stage = models.CharField(max_length=200, null=True)
     part_drawing = models.FileField(upload_to="part_drawings/", null=True)
 
     def __str__(self):
@@ -132,6 +134,7 @@ class MetallurgyReport(models.Model):
     micro_photo_case = models.ImageField(upload_to="metallurgy/photos/", null=True)
     micro_photo_core = models.ImageField(upload_to="metallurgy/photos/", null=True)
     micro_other = models.ImageField(upload_to="metallurgy/photos/", null=True)
+    micro_nmtp = models.ImageField(upload_to="metallurgy/photos", null=True)
 
     observation_table = models.JSONField(null=True)
 

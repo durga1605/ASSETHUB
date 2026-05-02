@@ -70,6 +70,9 @@ def create_ticket(request):
                 part_drawing = request.FILES.get("part_drawing")
                 report_register_no = generate_report_no()
                 reference_no = generate_reference_no()
+                customer_name = request.POST.get("customer_name")
+                customer_part_no = request.POST.get("customer_part_no")
+                insepction_stage = request.POST.get("inspec_stage")
 
                 ticket = MetallurgyTicket.objects.create(
                     plant=employee.plant,
@@ -102,6 +105,9 @@ def create_ticket(request):
                     spec_gbo=spec_gbo,
                     spec_carbide=spec_carbide,
                     part_drawing=part_drawing,
+                    customer_name=customer_name,
+                    customer_part_no=customer_part_no,
+                    inspection_stage=insepction_stage,
                     status="created",
                 )
 
@@ -283,8 +289,6 @@ def fill_metallurgy_form(request, report_register_no):
                 ticket.spec_gbo = specification["spec_gbo"]
                 ticket.spec_carbide = specification["spec_carbide"]
                 ticket.save()
-
-                # Process static depth values
                 for idx, depth in enumerate(case_depths, start=1):
                     observation_table["depth_values"].append(
                         {
@@ -296,13 +300,10 @@ def fill_metallurgy_form(request, report_register_no):
                             "core": request.POST.get(f"r{idx}", ""),
                         }
                     )
-
-                # Look for any pcd_X_X inputs that aren't in our static list
                 for key, value in request.POST.items():
                     if key.startswith("pcd_") and key not in [
                         f"pcd_{depth.replace('.', '')}" for depth in case_depths
                     ]:
-                        # Extract depth from key (e.g., "pcd_0_8" -> "0.8")
                         depth = key.replace("pcd_", "").replace("_", ".")
                         sample_index = key.replace("pcd_", "")
 
@@ -314,10 +315,7 @@ def fill_metallurgy_form(request, report_register_no):
                                 "core": request.POST.get(f"r{sample_index}", ""),
                             }
                         )
-
-                # Sort all depth values by depth
                 observation_table["depth_values"].sort(key=lambda x: float(x["depth"]))
-
                 MetallurgyReport.objects.update_or_create(
                     plant=employee.plant,
                     ticket=ticket,
@@ -339,6 +337,7 @@ def fill_metallurgy_form(request, report_register_no):
                         "verified_by": request.POST.get("verified_by", ""),
                         "approved_by": request.POST.get("approved_by", ""),
                         "instruments_used": request.POST.getlist("instruments_used"),
+                        "micro_nmtp": request.FILES.get("micro_photo_nmtp"),
                         "submitted_by": (
                             request.user.username
                             if request.user.is_authenticated

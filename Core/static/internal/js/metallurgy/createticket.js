@@ -37,6 +37,11 @@ document.addEventListener("DOMContentLoaded", function () {
         selectedOption.getAttribute("data-gbo") || "";
       document.getElementById("spec_carbide").value =
         selectedOption.getAttribute("data-carbide") || "";
+      document.getElementById("customer_name").value =
+        selectedOption.dataset.customer_name || "";
+      document.getElementById("customer_part_no").value =
+        selectedOption.dataset.customer_part_no || "";
+      console.log(selectedOption.dataset);
     } else {
       document.getElementById("part_name").value = "";
       document.getElementById("spec_surface_min").value = "";
@@ -49,6 +54,8 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("microcore_spec").value = "";
       document.getElementById("spec_gbo").value = "";
       document.getElementById("spec_carbide").value = "";
+      document.getElementById("customer_name").value = "";
+      document.getElementById("customer_part_no").value = "";
     }
   }
 
@@ -93,10 +100,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (vendorType.value === "inhouse") {
-      const vendor = document.getElementById("vendor");
-      if (!vendor || !vendor.value.trim()) {
-        alert("Please enter Inhouse Location");
+      const inhouseSelect = document.getElementById("inhouse_select");
+      if (!inhouseSelect || !inhouseSelect.value.trim()) {
+        alert("Please select a Inhouse Loc");
         return false;
+      }
+      const vendor = document.getElementById("vendor");
+      if (vendor) {
+        vendor.value = inhouseSelect.value;
       }
     } else {
       const vendorSelect = document.getElementById("vendor_select");

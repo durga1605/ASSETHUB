@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded", function () {
     { inputId: "micro_case", previewId: "preview_case" },
     { inputId: "micro_core", previewId: "preview_core" },
     { inputId: "micro_scale", previewId: "preview_scale" },
+    { inputId: "micro_nmtp", previewId: "preview_scale" },
   ];
 
   inputs.forEach(({ inputId, previewId }) => {
@@ -63,6 +64,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const removeCase = document.getElementById("remove_case");
   const removeCore = document.getElementById("remove_core");
   const removeScale = document.getElementById("remove_scale");
+  const removenmtp = document.getElementById("remove_nmtp");
 
   if (removeCase)
     removeCase.addEventListener("click", () =>
@@ -75,6 +77,10 @@ document.addEventListener("DOMContentLoaded", function () {
   if (removeScale)
     removeScale.addEventListener("click", () =>
       removeFile("micro_scale", "preview_scale"),
+    );
+  if (removenmtp)
+    removenmtp.addEventListener("click", () =>
+      removeFile("micro_nmtp", "preview_scale"),
     );
 });
 
@@ -100,6 +106,9 @@ document.getElementById("micro_core")?.addEventListener("change", function () {
   previewImage(this, "preview_core");
 });
 document.getElementById("micro_scale")?.addEventListener("change", function () {
+  previewImage(this, "preview_scale");
+});
+document.getElementById("micro_nmtp")?.addEventListener("change", function () {
   previewImage(this, "preview_scale");
 });
 

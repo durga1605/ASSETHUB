@@ -53,7 +53,8 @@
                                 <select name="part_number" id="part_number" class="form-select" required>
                                     <option value="">Select Part Number</option>
                                     {% for p in parts %}
-                                    <option value="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}">
+                                    <option value="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}">
+
                                         {{ p.part_no }}
                                     </option>
                                     {% endfor %}
@@ -126,6 +127,18 @@
                                     <option value="Kg's">Kg's</option>
                                     <option value="No's">No's</option>
                                 </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Customer Name<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" class="form-control" name="customer_name" placeholder="Enter the Customer Name" id="customer_name" readonly required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Customer Part No<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" class="form-control" name="customer_part_no" placeholder="Enter the Customer Part No" id="customer_part_no" readonly required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bolder">Stage Of Inspection<span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" class="form-control" name="inspec_stage" placeholder="Enter the Inspection Stage" id="inspec_stage" required>
                             </div>
                             <!-- <div class="col-md-3">
                                 <label class="form-label fw-bolder">Email ID<span class="form-required">*</span></label>
