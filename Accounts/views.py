@@ -9,7 +9,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth import get_user_model
 from django.shortcuts import render, redirect
 from django.utils import timezone
-
+from django.utils.http import url_has_allowed_host_and_scheme
 from Core.utils.createLog import CreateLog
 
 from .models import Employee, Role
@@ -31,8 +31,21 @@ def AuthSignIn(request):
     storage = messages.get_messages(request)
     storage.used = True
 
+    next_url = request.GET.get("next")
+    default_redirect = "home"  # named URL
+
+    # =========================
+    # If already authenticated
+    # =========================
     if request.user.is_authenticated:
-        return redirect(request.GET.get("next", "home"))
+        if next_url and url_has_allowed_host_and_scheme(
+            url=next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return redirect(next_url)
+
+        return redirect(default_redirect)
 
     employee_code = False
 
@@ -204,7 +217,12 @@ def AuthSignIn(request):
 
                 response = redirect(request.GET.get("next", "home"))
                 response.set_cookie(
-                    "prev_AssetUser", employee_code, max_age=60 * 60 * 60
+                    "prev_AssetUser",
+                    employee_code,
+                    max_age=60 * 60 * 60,
+                    secure=True,
+                    httponly=True,
+                    samesite="Lax",
                 )
                 return response
 

@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", function () {
     { inputId: "micro_case", previewId: "preview_case" },
     { inputId: "micro_core", previewId: "preview_core" },
     { inputId: "micro_scale", previewId: "preview_scale" },
-    { inputId: "micro_nmtp", previewId: "preview_scale" },
+    { inputId: "micro_nmtp", previewId: "preview_nmtp" },
   ];
 
   inputs.forEach(({ inputId, previewId }) => {
@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", function () {
     );
   if (removenmtp)
     removenmtp.addEventListener("click", () =>
-      removeFile("micro_nmtp", "preview_scale"),
+      removeFile("micro_nmtp", "preview_nmtp"),
     );
 });
 
@@ -109,7 +109,7 @@ document.getElementById("micro_scale")?.addEventListener("change", function () {
   previewImage(this, "preview_scale");
 });
 document.getElementById("micro_nmtp")?.addEventListener("change", function () {
-  previewImage(this, "preview_scale");
+  previewImage(this, "preview_nmtp");
 });
 
 function generateGraph() {

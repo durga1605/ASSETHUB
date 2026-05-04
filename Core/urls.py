@@ -4,7 +4,6 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 
-
 from Core.views import (
     base,
     checklist,
@@ -158,11 +157,6 @@ urlpatterns = [
         name="view_ticket",
     ),
     path("metallurgy/qr/<str:report_no>/", met_lists.qr_view, name="qr_view"),
-    path(
-        "metallurgy/save-sheet/",
-        dashboard.save_metallurgy_sheet,
-        name="save_metallurgy_sheet",
-    ),
     path("metallurgy/qr-list/", met_lists.qr_reference_list, name="qr_reference_list"),
     path(
         "metallurgy/qr-page/<str:reference_no>/",

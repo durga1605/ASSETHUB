@@ -98,16 +98,25 @@ def asset_list(request):
                 # =================================================
                 status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
 
-                for _ in range(5):
+                start_time = time.time()
+                timeout_seconds = 10  # max wait time
+
+                while True:
                     status_resp = requests.get(
                         status_url, headers=headers_file, timeout=10
                     )
                     status_resp.raise_for_status()
 
                     status = status_resp.json()["data"]["status"]
+
                     if status == "processed":
                         break
-                    time.sleep(1)
+
+                    if time.time() - start_time > timeout_seconds:
+                        raise TimeoutError("File processing timeout")
+
+                    # very small delay (optional, non-blocking alternative preferred)
+                    time.sleep(0.2)
 
                 # =================================================
                 # 5️⃣ ADD FILE TO COLLECTION

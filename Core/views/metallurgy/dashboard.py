@@ -123,23 +123,3 @@ def inspector_dashboard(request):
     AssetLogs.log(request, "2", "Unauthorized access to inspector_dashboard")
     logout(request)
     return redirect("signin")
-
-
-@csrf_exempt
-def save_metallurgy_sheet(request):
-    """Save the metallurgy test sheet JSON data."""
-    if request.method == "POST":
-        data = json.loads(request.body)
-        report_no = data.get("report_no")
-        sheet_json = data.get("sheet_data")
-
-        try:
-            ticket = MetallurgyTicket.objects.get(report_register_no=report_no)
-            ticket.sheet_json = sheet_json
-            ticket.save()
-            CreateLog(request, "1", f"Saved metallurgy sheet for ticket {report_no}")
-            return JsonResponse({"message": "Sheet saved successfully!"})
-        except MetallurgyTicket.DoesNotExist:
-            CreateLog(request, "2", f"Ticket not found for sheet save: {report_no}")
-            return JsonResponse({"message": "Ticket not found."}, status=404)
-    return JsonResponse({"message": "Invalid request"}, status=400)

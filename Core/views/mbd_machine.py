@@ -127,11 +127,11 @@ def create_machine_master(request):
                         messages.error(
                             request, "Select equipment OR enter manually, not both."
                         )
-                        return redirect(request.path)
+                        return redirect(reverse("create_machine_master"))
 
                     if not machine_select and not machine_manual:
                         messages.error(request, "Equipment is required.")
-                        return redirect(request.path)
+                        return redirect(reverse("create_machine_master"))
 
                     machine_id = machine_select if machine_select else machine_manual
                     machine_id = machine_id.strip().upper()
@@ -143,7 +143,7 @@ def create_machine_master(request):
                             assigned_plant = Plant.objects.get(code=assigned_plant_code)
                         except Plant.DoesNotExist:
                             messages.error(request, "Selected plant is invalid.")
-                            return redirect(request.path)
+                            return redirect(reverse("create_machine_master"))
                     else:
                         assigned_plant = employee.plant
 
@@ -312,12 +312,18 @@ def create_machine_master(request):
                                 )
 
                                 status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
-                                for _ in range(5):
+
+                                start_time = time.time()
+                                timeout_seconds = 10  # total wait time
+                                retry_delay = 0.5  # retry interval
+
+                                while True:
                                     try:
                                         status_resp = requests.get(
                                             status_url, headers=headers_file, timeout=10
                                         )
                                         status_resp.raise_for_status()
+
                                         status_data = status_resp.json()
                                         status = status_data.get("data", {}).get(
                                             "status", ""
@@ -325,17 +331,22 @@ def create_machine_master(request):
 
                                         if status in ["processed", "completed"]:
                                             uploaded_files.append(file_id)
-
                                             break
-                                        time.sleep(1)
-                                    except Exception:
-                                        time.sleep(1)
-                                else:
-                                    CreateLog(
-                                        request,
-                                        "2",
-                                        f"File processing timeout for {file.name}",
-                                    )
+
+                                    except requests.RequestException:
+                                        # optional: ignore and retry
+                                        pass
+
+                                    # ⛔ timeout condition (replaces for-else logic)
+                                    if time.time() - start_time > timeout_seconds:
+                                        CreateLog(
+                                            request,
+                                            "2",
+                                            f"File processing timeout for {file.name}",
+                                        )
+                                        break
+
+                                    time.sleep(retry_delay)
 
                             except requests.exceptions.RequestException as e:
                                 if hasattr(e, "response") and e.response is not None:
@@ -810,21 +821,35 @@ def machine_edit(request, machine_id):
 
                     status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
 
-                    for _ in range(15):
+                    start_time = time.time()
+                    timeout_seconds = 15  # total max wait
+                    retry_delay = 0.5  # retry interval
 
-                        status = requests.get(
-                            status_url, headers=headers_file, timeout=10
-                        ).json()["data"]["status"]
-                        print("Processing:", status)
+                    while True:
+                        try:
+                            resp = requests.get(
+                                status_url, headers=headers_file, timeout=10
+                            )
+                            resp.raise_for_status()
 
-                        if status in ["processed", "completed"]:
-                            uploaded_files.append(file_id)
-                            print("READY TO ATTACH:", file_id)
+                            status = resp.json().get("data", {}).get("status", "")
+                            print("Processing:", status)
+
+                            if status in ["processed", "completed"]:
+                                uploaded_files.append(file_id)
+                                print("READY TO ATTACH:", file_id)
+                                break
+
+                        except requests.RequestException:
+                            # ignore and retry
+                            pass
+
+                        # ⛔ timeout condition
+                        if time.time() - start_time > timeout_seconds:
+                            print(f"Timeout while processing file {file_id}")
                             break
 
-                        time.sleep(1)
-
-            print("\nALL UPLOADED FILE IDS:", uploaded_files)
+                        time.sleep(retry_delay)
 
             # ==================================================
             # 5️⃣ ATTACH ALL FILES TO SAME COLLECTION
@@ -871,7 +896,7 @@ def machine_edit(request, machine_id):
             print("\n================ MACHINE EDIT END ================\n")
 
             messages.success(request, "Machine updated successfully.")
-            return redirect(request.path)
+            return redirect(reverse("machine_edit"))
 
         except Exception:
             traceback.print_exc()

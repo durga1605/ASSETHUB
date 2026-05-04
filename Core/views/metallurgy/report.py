@@ -165,7 +165,6 @@ def view_metallurgy_report(request, report_register_no):
     return redirect("signin")
 
 
-@csrf_exempt
 @login_required
 def verify_ticket(request, report_register_no):
     """AJAX: Verify a metallurgy ticket and update its status."""
@@ -189,7 +188,6 @@ def verify_ticket(request, report_register_no):
     return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
 
 
-@csrf_exempt
 @login_required
 def approve_ticket(request, report_register_no):
     """Approve a metallurgy ticket and update its status."""
@@ -247,7 +245,6 @@ def solve_metallurgy_ticket(request):
     return redirect("signin")
 
 
-@csrf_exempt
 def export_metallurgy_excel(request, report_register_no):
     """Export metallurgy report to Excel file."""
     report = get_object_or_404(
