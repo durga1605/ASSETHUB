@@ -113,7 +113,7 @@ function previewImage(input, previewId) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  ["micro_case", "micro_core", "micro_scale"].forEach((id) => {
+  ["micro_case", "micro_core", "micro_scale", "micro_nmtp"].forEach((id) => {
     const input = document.getElementById(id);
     if (input) {
       input.addEventListener("change", function () {
@@ -128,6 +128,7 @@ document.addEventListener("DOMContentLoaded", function () {
     { inputId: "micro_case", previewId: "preview_case" },
     { inputId: "micro_core", previewId: "preview_core" },
     { inputId: "micro_scale", previewId: "preview_scale" },
+    { inputId: "micro_nmtp", previewId: "preview_nmtp" },
   ];
   inputs.forEach(({ inputId, previewId }) => {
     const input = document.getElementById(inputId);
@@ -163,7 +164,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const modal = new bootstrap.Modal(modalEl);
     modal.show();
   }
-  ["case", "core", "scale"].forEach((type) => {
+  ["case", "core", "scale", "nmtp"].forEach((type) => {
     const removeBtn = document.getElementById(`remove_${type}`);
     const previewImg = document.getElementById(`preview_${type}`);
     const fileInput = document.getElementById(`micro_${type}`);

@@ -11,7 +11,7 @@
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-7 ">
-            <div class="d-flex justify-content-center mb-3 mt-5">
+            <div class="d-flex justify-content-center mb-3 mt-5 report-toolbar">
                 <button id="printBtn" class="btn btn-primary btn-sm me-2">🖨 Print</button>
                 <button id="pdfBtn" class="btn btn-danger btn-sm me-2">Download as PDF</button>
                 <button id="excelBtn" class="btn btn-success btn-sm">Download as Excel</button>
@@ -20,8 +20,8 @@
             {% if user_role|in_list:'2,3a,3b' %}
             <form method="POST" enctype="multipart/form-data" id="reportForm" name="action_type">
                 {% csrf_token %}
-                <div id="reportContent" class="mb-5">
-                    <div class="pdf-page" id="mainPage" data-report-no="{{ report.ticket.report_register_no }}">
+                <div id="reportContent" class="mb-5 report-shell">
+                    <div class="pdf-page report-page-card" id="mainPage" data-report-no="{{ report.ticket.report_register_no }}">
                         <div class="header d-flex align-items-center justify-content-between p-3">
                             <img src="{% static 'assets/img/LGB_Logo.png' %}" class="logo-lg">
                             <div class="flex-grow-1 text-center">
@@ -114,11 +114,13 @@
                         <br>
                         <table class="table-report table-report-border text-center">
                             <tr class="microphoto-row-style">
-                                <td colspan="6">OBSERVATION</td>
+                                <td colspan="{{ pcd_headers|length|add:'5' }}">OBSERVATION</td>
                             </tr>
                             <tr class="header-row-secondary">
                                 <td width="20%">CASE DEPTH (mm)</td>
-                                <td width="15%">PCD</td>
+                                {% for header in pcd_headers %}
+                                <td width="15%">{{ header }}</td>
+                                {% endfor %}
                                 <td width="10%" colspan="2">SURFACE HARDNESS (HRA)</td>
                                 <td width="10%" colspan="2">CORE HARDNESS HV</td>
                             </tr>
@@ -127,32 +129,35 @@
                                 <td>
                                     <input type="text" name="depth_{{ forloop.counter0 }}" value="{{ row.depth }}" class="form-control form-control-sm text-center depth-input">
                                 </td>
+                                {% for pcd_val in row.pcd_list %}
                                 <td>
-                                    <input type="text" name="pcd_{{ forloop.counter0 }}" value="{{ row.pcd }}" class="form-control form-control-sm text-center pcd-input">
+                                    <input type="text" {% if forloop.first %}name="pcd_{{ forloop.parentloop.counter0 }}" class="form-control form-control-sm text-center pcd-input" {% else %}class="form-control form-control-sm text-center" {% endif %} value="{{ pcd_val }}">
                                 </td>
-                                <td>S{{ forloop.counter }}</td>
-                                <td>
-                                    <input type="text" id="surface_{{ forloop.counter0 }}" name="surface_{{ forloop.counter0 }}" value="{{ row.surface }}" class="form-control form-control-sm text-center surface-input">
-                                </td>
-                                <td>R{{ forloop.counter }}</td>
-                                <td>
-                                    <input type="text" id="core_{{ forloop.counter0 }}" name="core_{{ forloop.counter0 }}" value="{{ row.core }}" class="form-control form-control-sm text-center core-input">
-                                </td>
+                                {% endfor %}
+                                {% if forloop.counter <= 5 %} <td>S{{ forloop.counter }}</td>
+                                    <td>
+                                        <input type="text" id="surface_{{ forloop.counter0 }}" name="surface_{{ forloop.counter0 }}" value="{{ row.surface }}" class="form-control form-control-sm text-center surface-input">
+                                    </td>
+                                    <td>R{{ forloop.counter }}</td>
+                                    <td>
+                                        <input type="text" id="core_{{ forloop.counter0 }}" name="core_{{ forloop.counter0 }}" value="{{ row.core }}" class="form-control form-control-sm text-center core-input">
+                                    </td>
+                                    {% else %}
+                                    <td colspan="4"></td>
+                                    {% endif %}
                             </tr>
 
                             {% endfor %}
-                            <tr id="addDepthRowContainer">
-                                <td colspan="2" class="text-right">
-                                    <button type="button" id="addDepthRow" class="btn btn-sm btn-success btn-smaller pdf-hide">+</button>
-                                </td>
-                            </tr>
-
                             <tr class="ecd-row">
                                 <td class="cell-ecd-label">Effective Case Depth (mm)</td>
                                 <td colspan="1">
                                     <input type="text" name="effective_case_depth" value="{{ report.effective_case_depth }}" class="form-control form-control-sm text-center">
                                 </td>
+                                {% if pcd_headers|length > 1 %}
+                                <td colspan="{{ pcd_headers|length|add:'3' }}"></td>
+                                {% else %}
                                 <td colspan="4"></td>
+                                {% endif %}
                             </tr>
                         </table>
                         <!-- Hidden container for Tabulator export -->
@@ -177,14 +182,14 @@
                             </div>
                         </div>
                     </div>
-                    <div class="pdf-page" id="microPage">
+                    <div class="pdf-page report-page-card" id="microPage">
                         <h6 class="fw-bolder ">Microstructure Observation</h6>
                         <table class="table-report table-report-border" cellspacing="0" cellpadding="5">
                             <tr class="microphoto-row-style">
-                                <td colspan="3">MICRO-PHOTOGRAPH </td>
+                                <td colspan="4">MICRO-PHOTOGRAPH </td>
                             </tr>
                             <tr>
-                                <td width="33.33%">
+                                <td width="25%">
                                     <div class="micro-section">
                                         {% if report.micro_photo_case %}
                                         <img id="preview_case" src="{{ report.micro_photo_case.url }}" class="micro-photo-img" alt="Case Micro">
@@ -195,7 +200,7 @@
                                     </div>
                                 </td>
 
-                                <td width="33.33%">
+                                <td width="25%">
                                     <div class="micro-section">
                                         {% if report.micro_photo_core %}
                                         <img id="preview_core" src="{{ report.micro_photo_core.url }}" class="micro-photo-img" alt="Core Micro">
@@ -206,7 +211,7 @@
                                     </div>
                                 </td>
 
-                                <td width="33.33%">
+                                <td width="25%">
                                     <div class="micro-section">
                                         {% if report.micro_other %}
                                         <img id="preview_scale" src="{{ report.micro_other.url }}" class="micro-photo-img" alt="Micro Other">
@@ -214,6 +219,16 @@
                                         <img id="preview_scale" src="#" class="micro-photo-hidden" alt="Micro Other Preview">
                                         {% endif %}
                                         <input id="micro_scale" type="file" name="micro_other" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                    </div>
+                                </td>
+                                <td width="25%">
+                                    <div class="micro-section">
+                                        {% if report.micro_nmtp %}
+                                        <img id="preview_nmtp" src="{{ report.micro_nmtp.url }}" class="micro-photo-img" alt="NMTP">
+                                        {% else %}
+                                        <img id="preview_nmtp" src="#" class="micro-photo-hidden" alt="NMTP Preview">
+                                        {% endif %}
+                                        <input id="micro_nmtp" type="file" name="micro_nmtp" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_nmtp" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
                                     </div>
                                 </td>
                             </tr>
@@ -337,8 +352,8 @@
 
 
             {% else %}
-            <div id="reportContent" class="mb-5">
-                <div class="pdf-page" id="mainPage" data-report-no="{{ report.ticket.report_register_no }}">
+            <div id="reportContent" class="mb-5 report-shell">
+                <div class="pdf-page report-page-card" id="mainPage" data-report-no="{{ report.ticket.report_register_no }}">
                     <div class="header d-flex align-items-center justify-content-between p-3">
                         <img src="{% static 'assets/img/LGB_Logo.png' %}" class="logo-lg" alt="LGB Logo">
                         <div class="flex-grow-1 text-center">
@@ -413,22 +428,29 @@
                     <br>
                     <table class="table-report table-report-border text-center">
                         <tr class="header-row">
-                            <td colspan="6">OBSERVATION</td>
+                            <td colspan="{{ pcd_headers|length|add:'5' }}">OBSERVATION</td>
                         </tr>
                         <tr class="header-row">
                             <td width="20%">CASE DEPTH (mm)</td>
-                            <td width="15%">PCD</td>
+                            {% for header in pcd_headers %}
+                            <td width="15%">{{ header }}</td>
+                            {% endfor %}
                             <td width="10%" colspan="2">SURFACE HARDNESS (HRA)</td>
                             <td width="10%" colspan="2">CORE HARDNESS HV</td>
                         </tr>
                         {% for row in depth_rows %}
                         <tr>
                             <td>{{ row.depth }}</td>
-                            <td>{{ row.pcd }}</td>
-                            <td>S{{ forloop.counter }}</td>
-                            <td>{{ row.surface }}</td>
-                            <td>R{{ forloop.counter }}</td>
-                            <td>{{ row.core }}</td>
+                            {% for pcd_val in row.pcd_list %}
+                            <td>{{ pcd_val }}</td>
+                            {% endfor %}
+                            {% if forloop.counter <= 5 %} <td>S{{ forloop.counter }}</td>
+                                <td>{{ row.surface }}</td>
+                                <td>R{{ forloop.counter }}</td>
+                                <td>{{ row.core }}</td>
+                                {% else %}
+                                <td colspan="4"></td>
+                                {% endif %}
                         </tr>
                         {% endfor %}
                         <tr class="ecd-row">
@@ -451,30 +473,37 @@
                         </div>
                     </div>
                 </div>
-                <div class="pdf-page" id="microPage">
+                <div class="pdf-page report-page-card" id="microPage">
                     <h6 class="fw-bolder ">Microstructure Observation</h6>
                     <table class="table-report table-report-border" cellspacing="0" cellpadding="5">
                         <tr class="microphoto-row-style">
-                            <td colspan="3">MICRO-PHOTOGRAPH</td>
+                            <td colspan="4">MICRO-PHOTOGRAPH</td>
                         </tr>
                         <tr>
-                            <td width="33%">
+                            <td width="25%">
                                 {% if report.micro_photo_case %}
                                 <img id="micro_photo_case" src="{{ report.micro_photo_case.url }}" class="micro-photo-img" alt="Case Micro">
                                 {% else %}
                                 No image
                                 {% endif %}
                             </td>
-                            <td width="33%">
+                            <td width="25%">
                                 {% if report.micro_photo_core %}
                                 <img id="micro_photo_core" src="{{ report.micro_photo_core.url }}" class="micro-photo-img" alt="Core Micro">
                                 {% else %}
                                 No image
                                 {% endif %}
                             </td>
-                            <td width="34%">
+                            <td width="25%">
                                 {% if report.micro_other %}
                                 <img id="micro_other" src="{{ report.micro_other.url }}" class="micro-photo-img" alt="Other Micro">
+                                {% else %}
+                                No image
+                                {% endif %}
+                            </td>
+                            <td width="25%">
+                                {% if report.micro_nmtp %}
+                                <img id="micro_nmtp" src="{{ report.micro_nmtp.url }}" class="micro-photo-img" alt="NMTP">
                                 {% else %}
                                 No image
                                 {% endif %}

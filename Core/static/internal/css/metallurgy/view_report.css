@@ -525,3 +525,129 @@ thead {
     display: block;
     margin: 10px auto;
 }
+
+/* ===== UI REFRESH (OPERATOR STYLE MATCH) ===== */
+.report-shell {
+    display: grid;
+    gap: 16px;
+}
+
+.report-toolbar {
+    background: #fff;
+    border: 1px solid #dbe3ef;
+    border-radius: 12px;
+    padding: 10px 12px;
+    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+}
+
+.report-toolbar .btn {
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.report-page-card {
+    background: #fff;
+    border: 1px solid #dbe3ef;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.08);
+    overflow: hidden;
+}
+
+#reportContent .header {
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    border-bottom: 1px solid #dbe3ef;
+}
+
+#reportContent table {
+    border-color: #cfd8e3;
+}
+
+#reportContent .table-report,
+#reportContent .table-report-border {
+    margin-bottom: 14px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#reportContent .header-row,
+#reportContent .microphoto-row-style {
+    background: #e8edf5;
+    color: #0b2f6b;
+    letter-spacing: 0.2px;
+}
+
+#reportContent .header-row-secondary,
+#reportContent .section-header-bg {
+    background: #f3f6fb;
+}
+
+#reportContent td,
+#reportContent th {
+    padding: 6px 8px;
+}
+
+#reportContent input.form-control,
+#reportContent textarea.form-control,
+#reportContent select.form-control {
+    border-radius: 8px;
+    border: 1px solid #c6d0de;
+    background: #fff;
+}
+
+#reportContent .chart-container-small,
+#reportContent .centered-div {
+    width: 100%;
+    max-width: 360px;
+}
+
+#reportContent .centered-div-sm {
+    background: #f8fafc;
+    border: 1px solid #dbe3ef;
+    border-radius: 10px;
+    padding: 12px;
+    min-width: 220px;
+}
+
+#reportContent .part-image,
+#reportContent .micro-photo-img {
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.1);
+}
+
+#reportContent .instrument-table {
+    border-radius: 10px;
+    overflow: hidden;
+    border-color: #dbe3ef;
+}
+
+#reportContent .instrument-cell {
+    background: #fff;
+}
+
+@media (max-width: 992px) {
+    .pdf-page {
+        width: 100%;
+        padding: 12px;
+    }
+
+    #reportContent .d-flex.justify-content-around {
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    #reportContent table {
+        font-size: 12px;
+    }
+}
+
+@media print {
+    .report-toolbar {
+        display: none !important;
+    }
+
+    .report-page-card {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+    }
+}

@@ -9,7 +9,6 @@ from dateutil.relativedelta import relativedelta
 from django.shortcuts import render, redirect
 from django.utils import timezone
 
-
 from django.db.models import Count
 from django.contrib.auth.decorators import login_required
 from django.db.models.functions import TruncMonth
@@ -110,8 +109,7 @@ def calibration_dashboard(request):
                 pending += 1
 
         completed = CalibrationRecord.objects.filter(
-            status__in=["PASS", "SERVICE"],
-            date__year=year,
+            status__in=["PASS"],
             **instrument_filter,
         ).count()
 
@@ -234,7 +232,7 @@ def calibration_dashboard(request):
         # =====================================================
         completed_qs = (
             CalibrationRecord.objects.filter(
-                status__in=["PASS", "SERVICE"],
+                status__in=["PASS"],
                 date__gte=start_date,
                 date__lte=end_date + relativedelta(months=1),
                 **instrument_filter,
@@ -315,19 +313,19 @@ def calibration_dashboard(request):
 
         # Completed & Approved for current month
         cm_completed = CalibrationRecord.objects.filter(
-            status__in=["PASS", "SERVICE"],
+            status__in=["PASS"],
             date__year=year,
             date__month=month,
             **instrument_filter,
         ).count()
-
+        print(cm_completed)
         cm_approved = CalibrationRecord.objects.filter(
             is_approved=True,
             date__year=year,
             date__month=month,
             **instrument_filter,
         ).count()
-
+        print(cm_approved)
         # =====================================================
         # CURRENT MONTH STATUS BAR
         # =====================================================

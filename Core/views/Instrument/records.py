@@ -15,7 +15,6 @@ from ...models.instruments import (
     GaugeMaster,
 )
 
-
 READ_ONLY_ROLES = ["1"]
 
 
@@ -68,7 +67,7 @@ def instrument_list(request):
             )
 
             # ❌ HIDE if latest status is FAIL or STO
-            if last_record and last_record.status in ["FAIL", "STO"]:
+            if last_record and last_record.status in ["FAIL", "STO", "SERVICE"]:
                 continue
 
             last_calibration_date = inst.calibration_date
@@ -171,23 +170,32 @@ def instrument_list(request):
 
 @login_required(login_url="signin")
 def calibrated_parts(request):
-    """View to display a list of calibrated instruments"""
+    """View to display all PASS calibration records"""
+
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+
+        # ---------------------------------------------------
+        # Plant Filter
+        # ---------------------------------------------------
         if user_role in ["2", "4b"]:
+
             if not selected_plant:
                 return redirect("select_plant")
 
             plant_filter = {"plant__code": selected_plant}
             plant_code = selected_plant
+
         else:
             plant_filter = {"plant": employee.plant}
             plant_code = employee.plant.code
 
-        # ---------- Division Logic ----------
+        # ---------------------------------------------------
+        # Division Filter
+        # ---------------------------------------------------
         if plant_code == "123":
 
             if user_role == "2":
@@ -198,46 +206,29 @@ def calibrated_parts(request):
         else:
             selected_division = None
 
-        instrument_filter = plant_filter.copy()
+        calibration_filter = plant_filter.copy()
 
         if plant_code == "123" and selected_division:
-            instrument_filter["division__code"] = selected_division
-        # 🔹 Latest calibration record per instrument (order by date + id for consistency)
-        latest_record = CalibrationRecord.objects.filter(
-            **instrument_filter, instrument=OuterRef("pk")
-        ).order_by("-date", "-id")
+            calibration_filter["division__code"] = selected_division
 
-        instruments = (
-            Instrument.objects.annotate(
-                last_record_id=Subquery(latest_record.values("id")[:1]),
-                last_status=Subquery(latest_record.values("status")[:1]),
-                last_date=Subquery(latest_record.values("date")[:1]),
-                last_next_due=Subquery(
-                    latest_record.values("next_calibration_date")[:1]
-                ),
-                last_by=Subquery(latest_record.values("calibrated_by")[:1]),
-                last_location=Subquery(
-                    latest_record.values("calibration_location")[:1]
-                ),
-                last_comments=Subquery(latest_record.values("comments")[:1]),
-                last_certificate=Subquery(latest_record.values("certificate")[:1]),
-                # 🔑 approval fields
-                is_approved=Subquery(latest_record.values("is_approved")[:1]),
-                approved_by=Subquery(latest_record.values("approved_by")[:1]),
-                approved_at=Subquery(latest_record.values("approved_at")[:1]),
-            )
-            .filter(last_status__in=["PASS", "SERVICE"])
-            .order_by("instrument_id")
+        # ---------------------------------------------------
+        # All PASS Records (Approved + Pending)
+        # ---------------------------------------------------
+        records = (
+            CalibrationRecord.objects.filter(status="PASS", **calibration_filter)
+            .select_related("instrument")
+            .order_by("-date", "-id")
         )
 
         return render(
             request,
             "instrumentcalib/completed_instruments.html",
-            {"instruments": instruments},
+            {"records": records},
         )
 
     AssetLogs.log(request, "2", "Unauthorized access to calibrated_parts")
     logout(request)
+
     return redirect("signin")
 
 

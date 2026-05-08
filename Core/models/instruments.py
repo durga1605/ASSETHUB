@@ -296,3 +296,23 @@ class InstrumentIssue(TimeStampedModel):
 
     def __str__(self):
         return f"{self.instrument.instrument_id} issued to {self.request.requested_by}"
+
+
+class CalibrationMonthPlan(models.Model):
+    """_summary_
+    Args:
+        models (_type_): _description_
+    """
+
+    month = models.DateField()
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
+    planned_date = models.DateField()
+    is_completed = models.BooleanField(default=False)
+    completed_date = models.DateField(null=True)
+    calibration_record = models.ForeignKey(
+        CalibrationRecord, null=True, on_delete=models.SET_NULL
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("month", "instrument")

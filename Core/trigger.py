@@ -138,7 +138,9 @@ def send_daily_calibration_mails():
         overdue = []
         due_soon = []
 
-        instruments = Instrument.objects.filter(plant=plant)
+        instruments = Instrument.objects.filter(plant=plant).exclude(
+            status__in=["FAIL", "STO", "SERVICE"]
+        )
 
         for inst in instruments:
 

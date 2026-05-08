@@ -1,6 +1,7 @@
 """Views for metallurgy ticket management."""
 
 import traceback
+import json
 from datetime import datetime
 from django.db import IntegrityError
 
@@ -237,6 +238,14 @@ def fill_metallurgy_form(request, report_register_no):
 
         if request.method == "POST":
             try:
+                observation_json = request.POST.get("observation_table", "").strip()
+                parsed_observation = {}
+                if observation_json:
+                    try:
+                        parsed_observation = json.loads(observation_json)
+                    except json.JSONDecodeError:
+                        parsed_observation = {}
+
                 case_depths = [
                     "0.05",
                     "0.10",
@@ -254,6 +263,25 @@ def fill_metallurgy_form(request, report_register_no):
                     "gbo": request.POST.get("obs_gbo", ""),
                     "carbide": request.POST.get("obs_carbide", ""),
                 }
+                if parsed_observation:
+                    observation_table.update(parsed_observation)
+                    summary_data = parsed_observation.get("summary", {})
+                    observation_table["case_micro"] = summary_data.get(
+                        "case_micro",
+                        observation_table.get("case_micro", ""),
+                    )
+                    observation_table["core_micro"] = summary_data.get(
+                        "core_micro",
+                        observation_table.get("core_micro", ""),
+                    )
+                    observation_table["gbo"] = summary_data.get(
+                        "gbo",
+                        observation_table.get("gbo", ""),
+                    )
+                    observation_table["carbide"] = summary_data.get(
+                        "carbide",
+                        observation_table.get("carbide", ""),
+                    )
 
                 specification = {
                     "spec_surface_scale": request.POST.get("spec_surface_scale", ""),
@@ -289,33 +317,39 @@ def fill_metallurgy_form(request, report_register_no):
                 ticket.spec_gbo = specification["spec_gbo"]
                 ticket.spec_carbide = specification["spec_carbide"]
                 ticket.save()
-                for idx, depth in enumerate(case_depths, start=1):
-                    observation_table["depth_values"].append(
-                        {
-                            "depth": depth,
-                            "pcd": request.POST.get(
-                                f"pcd_{depth.replace('.', '')}", ""
-                            ),
-                            "surface": request.POST.get(f"s{idx}", ""),
-                            "core": request.POST.get(f"r{idx}", ""),
-                        }
-                    )
-                for key, value in request.POST.items():
-                    if key.startswith("pcd_") and key not in [
-                        f"pcd_{depth.replace('.', '')}" for depth in case_depths
-                    ]:
-                        depth = key.replace("pcd_", "").replace("_", ".")
-                        sample_index = key.replace("pcd_", "")
 
+                if not observation_table.get("depth_values"):
+                    for idx, depth in enumerate(case_depths, start=1):
                         observation_table["depth_values"].append(
                             {
                                 "depth": depth,
-                                "pcd": value,
-                                "surface": request.POST.get(f"s{sample_index}", ""),
-                                "core": request.POST.get(f"r{sample_index}", ""),
+                                "pcd": request.POST.get(
+                                    f"pcd_{depth.replace('.', '')}", ""
+                                ),
+                                "surface": request.POST.get(f"s{idx}", ""),
+                                "core": request.POST.get(f"r{idx}", ""),
                             }
                         )
-                observation_table["depth_values"].sort(key=lambda x: float(x["depth"]))
+                    for key, value in request.POST.items():
+                        if key.startswith("pcd_") and key not in [
+                            f"pcd_{depth.replace('.', '')}" for depth in case_depths
+                        ]:
+                            depth = key.replace("pcd_", "").replace("_", ".")
+                            sample_index = key.replace("pcd_", "")
+
+                            observation_table["depth_values"].append(
+                                {
+                                    "depth": depth,
+                                    "pcd": value,
+                                    "surface": request.POST.get(f"s{sample_index}", ""),
+                                    "core": request.POST.get(f"r{sample_index}", ""),
+                                }
+                            )
+
+                observation_table["depth_values"] = sorted(
+                    observation_table.get("depth_values", []),
+                    key=lambda x: float(x.get("depth", 0)),
+                )
                 MetallurgyReport.objects.update_or_create(
                     plant=employee.plant,
                     ticket=ticket,
@@ -329,7 +363,8 @@ def fill_metallurgy_form(request, report_register_no):
                         "micro_other": request.FILES.get("micro_photo_scale"),
                         "case_micro": request.POST.get("case_micro", ""),
                         "core_micro": request.POST.get("core_micro", ""),
-                        "gbo": request.POST.get("gbo_micro", ""),
+                        "gbo": observation_table.get("gbo", ""),
+                        "cut_off_value": request.POST.get("cut_off_value", 500),
                         "remarks": request.POST.get("remarks", ""),
                         "disposition": request.POST.get("disposition", ""),
                         "checked_by": request.user.get_full_name()

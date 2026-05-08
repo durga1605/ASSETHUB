@@ -112,192 +112,31 @@ document.getElementById("micro_nmtp")?.addEventListener("change", function () {
   previewImage(this, "preview_nmtp");
 });
 
-function generateGraph() {
-  const addRow = document.getElementById("addDepthRowContainer");
-  if (!addRow) return;
-
-  const tableRows = addRow.parentNode.querySelectorAll("tr");
-  const cutOffVal =
-    parseFloat(document.getElementById("cutOffInput")?.value) || 500;
-
-  const depths = [];
-  const rootDia = [];
-  const cutOff = [];
-
-  tableRows.forEach((row) => {
-    const cells = row.querySelectorAll("td");
-    if (cells.length >= 2) {
-      const depthText = cells[0]?.innerText?.trim();
-      const depth = parseFloat(depthText);
-      const pcdInput = cells[1]?.querySelector("input");
-      const pcdValue = pcdInput ? parseFloat(pcdInput.value) : NaN;
-
-      if (!isNaN(depth) && !isNaN(pcdValue)) {
-        depths.push(depth);
-        rootDia.push(pcdValue);
-        cutOff.push(cutOffVal);
-      }
-    }
-  });
-
-  const canvas = document.getElementById("caseDepthChart");
-  if (!canvas) return;
-
-  const ctx = canvas.getContext("2d");
-  if (window.caseDepthChartInstance) {
-    window.caseDepthChartInstance.destroy();
-  }
-
-  window.caseDepthChartInstance = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels: depths,
-      datasets: [
-        {
-          label: "Root Dia",
-          data: rootDia,
-          borderColor: "blue",
-          backgroundColor: "blue",
-          fill: false,
-          tension: 0.3,
-          pointStyle: "circle",
-          pointRadius: 5,
-        },
-        {
-          label: `Cut Off (${cutOffVal})`,
-          data: cutOff,
-          borderColor: "brown",
-          backgroundColor: "brown",
-          fill: false,
-          tension: 0.3,
-          pointStyle: "rect",
-          pointRadius: 0,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: true } },
-      scales: {
-        x: { title: { display: true, text: "Case Depth (mm)" } },
-        y: { title: { display: true, text: "Value" }, min: 200, max: 1000 },
-      },
-    },
-  });
-}
-
-function updateEffectiveCaseDepth() {
-  const cutOffInput = document.getElementById("cutOffInput");
-  const cutOffVal = parseFloat(cutOffInput?.value);
-  if (isNaN(cutOffVal)) return;
-
-  const addRow = document.getElementById("addDepthRowContainer");
-  if (!addRow) return;
-
-  const tableRows = Array.from(addRow.parentNode.querySelectorAll("tr")).filter(
-    (row) => {
-      const firstCell = row.cells?.[0];
-      return firstCell && !isNaN(parseFloat(firstCell.innerText));
-    },
-  );
-
-  const dataPoints = [];
-  for (let row of tableRows) {
-    const cells = row.querySelectorAll("td");
-    if (cells.length >= 2) {
-      const depthText = cells[0].innerText.trim();
-      const inputElem = cells[1].querySelector("input");
-      if (!depthText || !inputElem) continue;
-
-      const depth = parseFloat(depthText);
-      const value = parseFloat(inputElem.value);
-      if (!isNaN(depth) && !isNaN(value)) {
-        dataPoints.push({ depth, value });
-      }
-    }
-  }
-
-  if (dataPoints.length === 0) return;
-
-  dataPoints.sort((a, b) => a.depth - b.depth);
-
-  let effectiveDepth = null;
-  const values = dataPoints.map((p) => p.value);
-  const depths = dataPoints.map((p) => p.depth);
-  const maxVal = Math.max(...values);
-  const minVal = Math.min(...values);
-
-  if (cutOffVal >= maxVal) {
-    const idx = values.indexOf(maxVal);
-    effectiveDepth = depths[idx];
-  } else if (cutOffVal <= minVal) {
-    const idx = values.indexOf(minVal);
-    effectiveDepth = depths[idx];
-  } else {
-    for (let i = 0; i < dataPoints.length; i++) {
-      if (dataPoints[i].value === cutOffVal) {
-        effectiveDepth = dataPoints[i].depth;
-        break;
-      }
-    }
-
-    if (effectiveDepth === null) {
-      for (let i = 0; i < dataPoints.length - 1; i++) {
-        const p1 = dataPoints[i];
-        const p2 = dataPoints[i + 1];
-
-        if (
-          (cutOffVal >= p1.value && cutOffVal <= p2.value) ||
-          (cutOffVal <= p1.value && cutOffVal >= p2.value)
-        ) {
-          const slope = (p2.value - p1.value) / (p2.depth - p1.depth);
-          if (slope === 0) {
-            effectiveDepth = (p1.depth + p2.depth) / 2;
-          } else {
-            effectiveDepth = p1.depth + (cutOffVal - p1.value) / slope;
-          }
-          effectiveDepth = parseFloat(effectiveDepth.toFixed(3));
-          break;
-        }
-      }
-    }
-  }
-
-  if (effectiveDepth === null) return;
-
-  const effectiveInput = document.querySelector(
-    'input[name="effective_case_depth"]',
-  );
-  if (effectiveInput) {
-    effectiveInput.value = effectiveDepth;
-  }
-
-  const summaryCaseDepth = document.getElementById("obs_depth");
-  if (summaryCaseDepth) {
-    summaryCaseDepth.value = effectiveDepth;
-  }
-
-  highlightObservations();
-}
-
 function attachListeners() {
-  const cutOffInput = document.getElementById("cutOffInput");
-  if (cutOffInput) {
-    cutOffInput.addEventListener("input", () => {
+  if (attachListeners._attached) return;
+  attachListeners._attached = true;
+
+  document.addEventListener("input", function (e) {
+    if (
+      e.target &&
+      (e.target.id === "cutOffInput" || e.target.matches(".pcd-input"))
+    ) {
       updateEffectiveCaseDepth();
       generateGraph();
       highlightObservations();
-    });
-  }
+    }
 
-  const addRow = document.getElementById("addDepthRowContainer");
-  if (!addRow) return;
-
-  addRow.parentNode.addEventListener("input", function (e) {
-    if (e.target && e.target.matches('td:nth-child(2) input[type="text"]')) {
-      updateEffectiveCaseDepth();
+    if (e.target && e.target.matches(".dynamic-pcd-header")) {
+      syncSummaryEcdTable();
       generateGraph();
+    }
+
+    if (e.target && e.target.matches(".dynamic-spec-ecd")) {
+      const firstDynamicSpec = document.querySelector(".dynamic-spec-ecd");
+      const masterSpec = document.getElementById("spec_casedepth_scale_master");
+      if (firstDynamicSpec && masterSpec) {
+        masterSpec.value = firstDynamicSpec.value;
+      }
       highlightObservations();
     }
   });
@@ -312,7 +151,7 @@ document.addEventListener("input", function (e) {
   }
 });
 
-document.getElementById("addDepthRow")?.addEventListener("click", function () {
+function addDepthRow() {
   const addRow = document.getElementById("addDepthRowContainer");
   if (!addRow) return;
 
@@ -321,30 +160,69 @@ document.getElementById("addDepthRow")?.addEventListener("click", function () {
 
   while (lastRow && lastRow.id !== "effectiveCaseRow") {
     const cellText = lastRow?.cells[0]?.innerText?.trim();
+
     if (cellText && !isNaN(parseFloat(cellText))) {
       lastDepth = parseFloat(cellText);
       break;
     }
+
     lastRow = lastRow.previousElementSibling;
   }
 
   let newDepth = (lastDepth + 0.1).toFixed(1);
-  const sampleIndex = Math.floor(newDepth * 10) + 1;
-  const newRow = document.createElement("tr");
-  newRow.innerHTML = `
-        <td>${newDepth}</td>
-        <td><input type="text" name="pcd_${newDepth.replace(".", "_")}" style="width:100%; text-align:center;"></td>
-        <td>S${sampleIndex}</td>
-        <td><input type="text" name="s${sampleIndex}" id="s${sampleIndex}" style="width:100%; text-align:center;"></td>
-        <td>R${sampleIndex}</td>
-        <td><input type="text" name="r${sampleIndex}" id="r${sampleIndex}" style="width:80%; text-align:center;"> <button type="button" class="btn btn-sm btn-danger btn-smaller remove-depth-row">x</button></td>
+
+  // ================= DYNAMIC PCD COLUMNS =================
+
+  const pcdHeaders = document.querySelectorAll(
+    "#pcd-header-row .pcd-col-header",
+  );
+
+  let pcdCells = "";
+
+  pcdHeaders.forEach((header) => {
+    const pcdId = header.dataset.pcdId || "1";
+    pcdCells += `
+      <td class="pcd-cell" data-pcd-id="${pcdId}">
+        <input type="text"
+               class="pcd-input"
+               name="pcd_${newDepth.replace(".", "_")}_${pcdId}"
+               id="pcd_${newDepth.replace(".", "_")}_${pcdId}"
+               style="width:100%; text-align:center;">
+      </td>
     `;
+  });
+
+  // ================= CREATE ROW =================
+
+  const newRow = document.createElement("tr");
+  newRow.classList.add("dynamic-pcd-depth-row");
+
+  newRow.innerHTML = `
+      <td>${newDepth}</td>
+
+      ${pcdCells}
+
+      <td colspan="4" class="fixed-hardness-spacer dynamic-row-spacer">
+        <button type="button"
+                class="btn btn-sm btn-danger btn-smaller remove-depth-row"
+                title="Remove row">
+            x
+        </button>
+      </td>
+  `;
+
   addRow.parentNode.insertBefore(newRow, addRow);
+
   generateGraph();
   updateEffectiveCaseDepth();
-});
+}
 
 document.addEventListener("click", function (e) {
+  if (e.target && e.target.id === "addDepthRow") {
+    addDepthRow();
+    return;
+  }
+
   if (e.target && e.target.classList.contains("remove-depth-row")) {
     e.target.closest("tr").remove();
     generateGraph();
@@ -481,7 +359,6 @@ function syncMicroToSummary() {
     'input[name="obs_core_micro"]',
   );
   const summaryGbo = document.querySelector('input[name="obs_gbo"]');
-
   const microCase = document.querySelector('input[name="case_micro"]');
   const microCore = document.querySelector('input[name="core_micro"]');
   const microGbo = document.querySelector('input[name="gbo_micro"]');
@@ -516,6 +393,10 @@ document.addEventListener("DOMContentLoaded", function () {
   if (reportForm) {
     reportForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      const jsonInput = document.getElementById("observation_table_json");
+      if (jsonInput) {
+        jsonInput.value = JSON.stringify(buildObservationPayload() || {});
+      }
 
       Swal.fire({
         title: "Confirm Submission",
@@ -604,8 +485,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
 window.addEventListener("load", function () {
   attachListeners();
+  updatePcdColumnWidths();
   updateEffectiveCaseDepth();
   highlightObservations();
+});
+
+window.addEventListener("resize", function () {
+  updatePcdColumnWidths();
 });
 
 document.addEventListener("keydown", function (e) {
@@ -633,3 +519,677 @@ document.addEventListener("keydown", function (e) {
     }
   }
 });
+
+let pcdColumnCount = document.querySelectorAll(".pcd-col-header").length || 1;
+let nextPcdId = 1;
+let chartInstance = null;
+
+function getActivePcdIds() {
+  return Array.from(
+    document.querySelectorAll("#pcd-header-row .pcd-col-header[data-pcd-id]"),
+  )
+    .map((header) => parseInt(header.dataset.pcdId, 10))
+    .filter((id) => Number.isInteger(id));
+}
+
+function initializePcdState() {
+  const headers = document.querySelectorAll("#pcd-header-row .pcd-col-header");
+  headers.forEach((header, index) => {
+    if (!header.dataset.pcdId) {
+      header.dataset.pcdId = String(index + 1);
+    }
+  });
+
+  const headerIds = Array.from(headers).map((header) =>
+    parseInt(header.dataset.pcdId, 10),
+  );
+  const maxHeaderId = headerIds.length ? Math.max(...headerIds) : 1;
+
+  document.querySelectorAll(".observation-table tr").forEach((row) => {
+    if (
+      row.id === "pcd-header-row" ||
+      row.id === "addDepthRowContainer" ||
+      row.id === "effectiveCaseRow" ||
+      row.classList.contains("header-dark") ||
+      row.classList.contains("header-light")
+    ) {
+      return;
+    }
+
+    // Normalize existing static template rows that may not have .pcd-cell classes.
+    const rowCells = Array.from(row.querySelectorAll("td"));
+    let assigned = 0;
+    rowCells.forEach((cell) => {
+      const input = cell.querySelector('input[name^="pcd_"]');
+      if (!input) return;
+      assigned += 1;
+      cell.classList.add("pcd-cell");
+      if (!cell.dataset.pcdId) {
+        cell.dataset.pcdId = String(assigned);
+      }
+    });
+  });
+
+  const effectiveRow = document.getElementById("effectiveCaseRow");
+  if (effectiveRow) {
+    const ecdCells = effectiveRow.querySelectorAll(".ecd-cell");
+    ecdCells.forEach((cell, index) => {
+      if (!cell.dataset.pcdId) {
+        cell.dataset.pcdId = String(index + 1);
+      }
+    });
+  }
+
+  const chartBoxes = document.querySelectorAll(
+    "#dynamicChartsWrapper .chart-box",
+  );
+  chartBoxes.forEach((box, index) => {
+    if (!box.dataset.pcdId) {
+      box.dataset.pcdId = String(index + 1);
+    }
+  });
+
+  const ids = getActivePcdIds();
+  nextPcdId = Math.max(maxHeaderId, ...(ids.length ? ids : [1])) + 1;
+  pcdColumnCount = ids.length || 1;
+}
+
+function getPcdInputFromRow(row, pcdId) {
+  const directInput = row.querySelector(
+    `.pcd-cell[data-pcd-id="${pcdId}"] input.pcd-input`,
+  );
+  if (directInput) return directInput;
+
+  // Fallback for any rows/cells not yet normalized
+  return row.querySelector(`input.pcd-input[name$="_${pcdId}"]`);
+}
+
+function getPcdLabelById(pcdId) {
+  const header = document.querySelector(
+    `#pcd-header-row .pcd-col-header[data-pcd-id="${pcdId}"] .dynamic-pcd-header`,
+  );
+  const fallback = `PCD ${pcdId}`;
+  const label = header?.value?.trim();
+  return label || fallback;
+}
+
+function updatePcdColumnWidths() {
+  const table = document.querySelector(".observation-table");
+  const wrap = document.querySelector(".observation-table-wrap");
+  if (!table) return;
+
+  const pcdCount = getActivePcdIds().length || 1;
+  const wrapWidth = wrap?.clientWidth || table.clientWidth || 1000;
+  const fixedSectionWidthPx = 430; // depth + surface/core stays visible
+  const computedWidth = Math.floor(
+    (wrapWidth - fixedSectionWidthPx) / pcdCount,
+  );
+  const pcdWidthPx = Math.max(72, Math.min(120, computedWidth));
+  table.style.setProperty("--pcd-col-width", `${pcdWidthPx}px`);
+  table.style.minWidth = `${fixedSectionWidthPx + pcdCount * pcdWidthPx}px`;
+}
+
+function buildObservationPayload() {
+  const observationTable = document.querySelector(".observation-table");
+  if (!observationTable) return null;
+
+  const pcdIds = getActivePcdIds();
+  const pcdHeaders = {};
+  pcdIds.forEach((pcdId) => {
+    pcdHeaders[pcdId] = getPcdLabelById(pcdId);
+  });
+
+  const depthRows = [];
+  observationTable.querySelectorAll("tr").forEach((row) => {
+    if (
+      row.id === "pcd-header-row" ||
+      row.id === "addDepthRowContainer" ||
+      row.id === "effectiveCaseRow" ||
+      row.classList.contains("header-dark") ||
+      row.classList.contains("header-light")
+    ) {
+      return;
+    }
+
+    const depth = row.cells?.[0]?.innerText?.trim();
+    if (!depth || isNaN(parseFloat(depth))) return;
+
+    const pcdValues = {};
+    pcdIds.forEach((pcdId) => {
+      pcdValues[pcdId] = getPcdInputFromRow(row, pcdId)?.value?.trim() || "";
+    });
+
+    const sInput = row.querySelector('input[name^="s"]');
+    const rInput = row.querySelector('input[name^="r"]');
+    depthRows.push({
+      depth,
+      pcd_values: pcdValues,
+      surface: sInput?.value?.trim() || "",
+      core: rInput?.value?.trim() || "",
+    });
+  });
+
+  const effectiveCaseDepth = {};
+  pcdIds.forEach((pcdId) => {
+    effectiveCaseDepth[pcdId] =
+      document
+        .querySelector(`input[name="effective_case_depth_${pcdId}"]`)
+        ?.value?.trim() || "";
+  });
+
+  const specCaseDepth = {};
+  document.querySelectorAll(".dynamic-spec-ecd").forEach((input) => {
+    const pcdId = input.name.split("_").pop();
+    specCaseDepth[pcdId] = input.value?.trim() || "";
+  });
+
+  return {
+    pcd_ids: pcdIds,
+    pcd_headers: pcdHeaders,
+    depth_values: depthRows,
+    effective_case_depth: effectiveCaseDepth,
+    spec_case_depth: specCaseDepth,
+    cut_off_value: document.getElementById("cutOffInput")?.value || "",
+    summary: {
+      surface: document.getElementById("obs_surface")?.value || "",
+      core: document.getElementById("obs_core")?.value || "",
+      depth: document.getElementById("obs_depth")?.value || "",
+      case_micro:
+        document.querySelector('input[name="obs_case_micro"]')?.value || "",
+      core_micro:
+        document.querySelector('input[name="obs_core_micro"]')?.value || "",
+      gbo: document.querySelector('input[name="obs_gbo"]')?.value || "",
+      carbide: document.querySelector('input[name="obs_carbide"]')?.value || "",
+    },
+  };
+}
+
+function syncSummaryEcdTable() {
+  const specContainer = document.getElementById("summarySpecEcdContainer");
+  const obsContainer = document.getElementById("summaryObsEcdContainer");
+  const masterSpec = document.getElementById("spec_casedepth_scale_master");
+  const ids = getActivePcdIds();
+
+  if (!specContainer || !obsContainer || !masterSpec) return;
+
+  const defaultSpec = masterSpec.value || "";
+  const existingSpecValues = {};
+  document.querySelectorAll(".dynamic-spec-ecd").forEach((input) => {
+    const pcdId = input.name.split("_").pop();
+    existingSpecValues[pcdId] = input.value;
+  });
+  specContainer.innerHTML = "";
+  obsContainer.innerHTML = "";
+
+  const specTable = document.createElement("table");
+  specTable.className = "summary-ecd-table";
+  const obsTable = document.createElement("table");
+  obsTable.className = "summary-ecd-table";
+
+  ids.forEach((pcdId, index) => {
+    const label = getPcdLabelById(pcdId);
+
+    const specRow = document.createElement("tr");
+    const specValue = existingSpecValues[String(pcdId)] ?? defaultSpec;
+    specRow.innerHTML = `
+      <td class="summary-ecd-label-cell">${label}</td>
+      <td class="summary-ecd-value-cell">
+        <input type="text" autocomplete="off" class="dynamic-spec-ecd" name="spec_casedepth_scale_${pcdId}" value="${specValue}">
+      </td>
+    `;
+    specTable.appendChild(specRow);
+
+    const obsVal =
+      document.querySelector(`input[name="effective_case_depth_${pcdId}"]`)
+        ?.value || "";
+    const obsRow = document.createElement("tr");
+    obsRow.innerHTML = `
+      <td class="summary-ecd-label-cell">${label}</td>
+      <td class="summary-ecd-value-cell">
+        <input type="text" autocomplete="off" readonly value="${obsVal}">
+      </td>
+    `;
+    obsTable.appendChild(obsRow);
+
+    if (index === 0) {
+      const firstSpecInput = specRow.querySelector("input");
+      if (firstSpecInput) {
+        masterSpec.value = firstSpecInput.value;
+      }
+    }
+  });
+
+  specContainer.appendChild(specTable);
+  obsContainer.appendChild(obsTable);
+}
+
+// ================= UPDATE TOP HEADER COLSPAN =================
+
+function updateObservationColspan() {
+  const titleCell = document.getElementById("observationTitle");
+
+  if (!titleCell) return;
+
+  // Depth + PCD columns + Surface(2) + Core(2)
+
+  const totalCols = 1 + pcdColumnCount + 2 + 2;
+
+  titleCell.colSpan = totalCols;
+}
+
+// ================= UPDATE SPECIAL ROWS =================
+
+function updateSpecialRows() {
+  // ---------- ADD ROW ----------
+  const addRow = document.getElementById("addDepthRowContainer");
+
+  if (addRow) {
+    if (!addRow.cells[0]) {
+      addRow.appendChild(document.createElement("td"));
+    }
+    if (!addRow.cells[1]) {
+      const spacerCell = document.createElement("td");
+      spacerCell.className = "fixed-hardness-spacer";
+      addRow.appendChild(spacerCell);
+    }
+    addRow.cells[0].colSpan = 1 + pcdColumnCount; // depth + pcd section
+    addRow.cells[1].colSpan = 4; // fixed hardness section
+  }
+
+  // ---------- EFFECTIVE ROW ----------
+  const effectiveRow = document.getElementById("effectiveCaseRow");
+
+  if (effectiveRow) {
+    if (effectiveRow.cells[0]) {
+      effectiveRow.cells[0].colSpan = 1;
+    }
+
+    Array.from(effectiveRow.querySelectorAll(".ecd-cell")).forEach((cell) => {
+      cell.colSpan = 1;
+    });
+
+    let spacer = effectiveRow.querySelector(".fixed-hardness-spacer");
+    if (!spacer) {
+      spacer = document.createElement("td");
+      spacer.className = "fixed-hardness-spacer";
+      effectiveRow.appendChild(spacer);
+    }
+    spacer.colSpan = 4;
+  }
+}
+
+// ================= MAIN CLICK EVENT =================
+
+document.addEventListener("click", function (e) {
+  // ==================================================
+  // ADD COLUMN
+  // ==================================================
+
+  if (e.target.classList.contains("add-col")) {
+    const table = document.querySelector(".observation-table");
+
+    const headerRow = document.getElementById("pcd-header-row");
+    const effectiveRow = document.getElementById("effectiveCaseRow");
+    if (!table || !headerRow || !effectiveRow) return;
+
+    const pcdId = nextPcdId++;
+    pcdColumnCount = getActivePcdIds().length + 1;
+
+    const th = document.createElement("td");
+    th.classList.add("pcd-col-header");
+    th.dataset.pcdId = String(pcdId);
+
+    th.innerHTML = `
+            <div class="pcd-header-wrapper">
+
+                <input type="text"
+                       value="PCD ${pcdId}"
+                       class="pcd-header-input dynamic-pcd-header">
+
+                <button type="button"
+                        class="btn btn-danger btn-sm remove-col">
+                    x
+                </button>
+
+            </div>
+        `;
+
+    const surfaceHeader = headerRow.querySelector(".surface-header");
+
+    if (surfaceHeader) {
+      headerRow.insertBefore(th, surfaceHeader);
+    } else {
+      headerRow.appendChild(th);
+    }
+
+    const rows = table.querySelectorAll("tr");
+
+    rows.forEach((row) => {
+      if (
+        row.id === "pcd-header-row" ||
+        row.classList.contains("header-dark") ||
+        row.classList.contains("header-light")
+      ) {
+        return;
+      }
+      if (row.id === "addDepthRowContainer" || row.id === "effectiveCaseRow") {
+        return;
+      }
+
+      const depthCell = row.cells[0];
+
+      if (!depthCell) return;
+
+      const depthText = depthCell.innerText.trim();
+
+      const depthKey = depthText.replace(".", "_");
+
+      const td = document.createElement("td");
+      td.classList.add("pcd-cell");
+      td.dataset.pcdId = String(pcdId);
+
+      td.innerHTML = `
+                <input type="text"
+                       class="pcd-input dynamic-pcd-input"
+                       name="pcd_${depthKey}_${pcdId}"
+                       id="pcd_${depthKey}_${pcdId}">
+            `;
+
+      const surfaceLabelCell = row.querySelector(".surface-label-cell");
+      const hardnessSpacer = row.querySelector(".fixed-hardness-spacer");
+
+      if (surfaceLabelCell) {
+        row.insertBefore(td, surfaceLabelCell);
+      } else if (hardnessSpacer) {
+        row.insertBefore(td, hardnessSpacer);
+      } else {
+        row.appendChild(td);
+      }
+    });
+
+    const ecdCell = document.createElement("td");
+    ecdCell.className = "ecd-cell";
+    ecdCell.dataset.pcdId = String(pcdId);
+    ecdCell.innerHTML = `<input type="text" autocomplete="off" name="effective_case_depth_${pcdId}" class="ecd-input" readonly>`;
+    const spacer = effectiveRow.querySelector(".fixed-hardness-spacer");
+    if (spacer) {
+      effectiveRow.insertBefore(ecdCell, spacer);
+    } else {
+      effectiveRow.appendChild(ecdCell);
+    }
+
+    pcdColumnCount = getActivePcdIds().length;
+    updateObservationColspan();
+    updateSpecialRows();
+    updatePcdColumnWidths();
+    syncSummaryEcdTable();
+    generateGraph();
+    updateEffectiveCaseDepth();
+  }
+
+  // ==================================================
+  // REMOVE COLUMN
+  // ==================================================
+
+  if (e.target.classList.contains("remove-col")) {
+    const headerCell = e.target.closest(".pcd-col-header");
+
+    if (!headerCell) return;
+    const pcdId = parseInt(headerCell.dataset.pcdId, 10);
+    if (!Number.isInteger(pcdId)) return;
+    if (getActivePcdIds().length <= 1) return;
+
+    headerCell.remove();
+
+    document
+      .querySelectorAll(`.observation-table .pcd-cell[data-pcd-id="${pcdId}"]`)
+      .forEach((cell) => cell.remove());
+
+    document
+      .querySelectorAll(`#effectiveCaseRow .ecd-cell[data-pcd-id="${pcdId}"]`)
+      .forEach((cell) => cell.remove());
+
+    pcdColumnCount = getActivePcdIds().length;
+
+    updateObservationColspan();
+    updateSpecialRows();
+    updatePcdColumnWidths();
+    syncSummaryEcdTable();
+    generateGraph();
+    updateEffectiveCaseDepth();
+  }
+});
+
+// ================= INITIAL LOAD =================
+
+initializePcdState();
+updateObservationColspan();
+updateSpecialRows();
+updatePcdColumnWidths();
+syncSummaryEcdTable();
+
+// =====================================================
+// SINGLE COMBINED CHART
+// =====================================================
+
+function generateGraph() {
+  const cutOffVal =
+    parseFloat(document.getElementById("cutOffInput")?.value) || 500;
+  const tableRows = document.querySelectorAll(".observation-table tr");
+  const activePcdIds = getActivePcdIds();
+  const canvas = document.getElementById("caseDepthChart_1");
+  if (!canvas) return;
+
+  const allDepths = [];
+  tableRows.forEach((row) => {
+    const depth = parseFloat(row.cells?.[0]?.innerText?.trim() || "");
+    if (!isNaN(depth)) allDepths.push(depth);
+  });
+  const labels = [...new Set(allDepths)];
+  const datasets = [];
+  const palette = [
+    "#3b82f6",
+    "#f97316",
+    "#14b8a6",
+    "#8b5cf6",
+    "#ef4444",
+    "#0ea5e9",
+  ];
+
+  activePcdIds.forEach((pcdId, index) => {
+    const valuesByDepth = {};
+    tableRows.forEach((row) => {
+      const depth = parseFloat(row.cells?.[0]?.innerText?.trim() || "");
+      if (isNaN(depth)) return;
+      const pcdInput = getPcdInputFromRow(row, pcdId);
+      const value = parseFloat(pcdInput?.value?.trim() || "");
+      valuesByDepth[depth] = isNaN(value) ? null : value;
+    });
+
+    const color = palette[index % palette.length];
+    datasets.push({
+      label: getPcdLabelById(pcdId),
+      data: labels.map((depth) => valuesByDepth[depth] ?? null),
+      borderColor: color,
+      backgroundColor: color,
+      fill: false,
+      tension: 0.3,
+      pointRadius: 4,
+      spanGaps: true,
+    });
+  });
+
+  datasets.push({
+    label: "Cut Off Value",
+    data: labels.map(() => cutOffVal),
+    borderColor: "#d97706",
+    backgroundColor: "#d97706",
+    borderDash: [8, 6],
+    fill: false,
+    tension: 0,
+    pointRadius: 0,
+  });
+
+  const ctx = canvas.getContext("2d");
+  if (chartInstance) {
+    chartInstance.destroy();
+  }
+
+  chartInstance = new Chart(ctx, {
+    type: "line",
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: true } },
+      scales: {
+        x: { title: { display: true, text: "Case Depth (mm)" } },
+        y: { title: { display: true, text: "Value" }, min: 100, max: 1000 },
+      },
+    },
+  });
+}
+
+// =====================================================
+// DYNAMIC ECD CALCULATION
+// =====================================================
+
+function updateEffectiveCaseDepth() {
+  const cutOffInput = document.getElementById("cutOffInput");
+
+  const cutOffVal = parseFloat(cutOffInput?.value);
+
+  if (isNaN(cutOffVal)) return;
+
+  const addRow = document.getElementById("addDepthRowContainer");
+
+  if (!addRow) return;
+
+  const tableRows = Array.from(addRow.parentNode.querySelectorAll("tr")).filter(
+    (row) => {
+      const firstCell = row.cells?.[0];
+
+      return firstCell && !isNaN(parseFloat(firstCell.innerText));
+    },
+  );
+
+  const activePcdIds = getActivePcdIds();
+  const summaryCaseDepth = document.getElementById("obs_depth");
+  if (summaryCaseDepth && activePcdIds.length === 0) {
+    summaryCaseDepth.value = "";
+  }
+  for (const pcdId of activePcdIds) {
+    const dataPoints = [];
+
+    tableRows.forEach((row) => {
+      const cells = row.querySelectorAll("td");
+
+      const depthText = cells[0]?.innerText?.trim();
+
+      if (!depthText) return;
+
+      const depth = parseFloat(depthText);
+
+      const inputElem = getPcdInputFromRow(row, pcdId);
+
+      if (!inputElem) return;
+
+      const value = parseFloat(inputElem.value);
+
+      if (!isNaN(depth) && !isNaN(value)) {
+        dataPoints.push({
+          depth,
+          value,
+        });
+      }
+    });
+
+    const effectiveInput = document.querySelector(
+      `input[name="effective_case_depth_${pcdId}"]`,
+    );
+    if (dataPoints.length === 0) {
+      if (effectiveInput) effectiveInput.value = "";
+      continue;
+    }
+
+    dataPoints.sort((a, b) => a.depth - b.depth);
+
+    let effectiveDepth = null;
+
+    const values = dataPoints.map((p) => p.value);
+
+    const depths = dataPoints.map((p) => p.depth);
+
+    const maxVal = Math.max(...values);
+
+    const minVal = Math.min(...values);
+
+    // =====================================================
+    // ECD CALCULATION
+    // =====================================================
+
+    if (cutOffVal >= maxVal) {
+      const idx = values.indexOf(maxVal);
+
+      effectiveDepth = depths[idx];
+    } else if (cutOffVal <= minVal) {
+      const idx = values.indexOf(minVal);
+
+      effectiveDepth = depths[idx];
+    } else {
+      // EXACT MATCH
+
+      for (let i = 0; i < dataPoints.length; i++) {
+        if (dataPoints[i].value === cutOffVal) {
+          effectiveDepth = dataPoints[i].depth;
+
+          break;
+        }
+      }
+
+      // INTERPOLATION
+
+      if (effectiveDepth === null) {
+        for (let i = 0; i < dataPoints.length - 1; i++) {
+          const p1 = dataPoints[i];
+
+          const p2 = dataPoints[i + 1];
+
+          if (
+            (cutOffVal >= p1.value && cutOffVal <= p2.value) ||
+            (cutOffVal <= p1.value && cutOffVal >= p2.value)
+          ) {
+            const slope = (p2.value - p1.value) / (p2.depth - p1.depth);
+
+            if (slope === 0) {
+              effectiveDepth = (p1.depth + p2.depth) / 2;
+            } else {
+              effectiveDepth = p1.depth + (cutOffVal - p1.value) / slope;
+            }
+
+            effectiveDepth = parseFloat(effectiveDepth.toFixed(3));
+
+            break;
+          }
+        }
+      }
+    }
+
+    // =====================================================
+    // UPDATE ECD INPUT
+    // =====================================================
+
+    if (effectiveInput) {
+      effectiveInput.value = effectiveDepth ?? "";
+    }
+
+    // FIRST COLUMN -> SUMMARY
+
+    if (pcdId === activePcdIds[0] && summaryCaseDepth) {
+      summaryCaseDepth.value = effectiveDepth ?? "";
+    }
+  }
+
+  syncSummaryEcdTable();
+  highlightObservations();
+}

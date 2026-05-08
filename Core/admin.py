@@ -230,16 +230,18 @@ class CalibrationRecordAdmin(admin.ModelAdmin):
     """Admin configuration for CalibrationRecord model."""
 
     list_display = (
+        "plant",
         "instrument",
         "certificate",
         "status",
         "reaction_plan",
         "date",
         "next_calibration_date",
+        "is_approved",
         "created_at",
         "updated_at",
     )
-    list_filter = ("instrument", "status", "date")
+    list_filter = ("instrument", "status", "date", "plant")
 
 
 class FMEApartAdmin(admin.ModelAdmin):

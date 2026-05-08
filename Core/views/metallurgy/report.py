@@ -130,9 +130,34 @@ def view_metallurgy_report(request, report_register_no):
 
         # GET mode
         obs_data = report.observation_table or {}
-        depth_rows = obs_data.get("depth_values", [])
+        depth_rows_raw = obs_data.get("depth_values", [])
+
+        pcd_ids = obs_data.get("pcd_ids", [])
+        if not pcd_ids:
+            pcd_ids = [1]
+        pcd_ids = [str(pid) for pid in pcd_ids]
+
+        pcd_headers_map = obs_data.get("pcd_headers", {}) or {}
+        pcd_headers = [pcd_headers_map.get(pid, f"PCD {idx + 1}") for idx, pid in enumerate(pcd_ids)]
+
+        depth_rows = []
+        for row in depth_rows_raw:
+            row_pcd_values = row.get("pcd_values", {})
+            if not row_pcd_values:
+                row_pcd_values = {pcd_ids[0]: row.get("pcd", "")}
+
+            pcd_list = [row_pcd_values.get(pid, "") for pid in pcd_ids]
+            depth_rows.append(
+                {
+                    "depth": row.get("depth", ""),
+                    "pcd_list": pcd_list,
+                    "surface": row.get("surface", ""),
+                    "core": row.get("core", ""),
+                }
+            )
+
         depth_labels = [row.get("depth") for row in depth_rows]
-        pcd_values = [row.get("pcd") for row in depth_rows]
+        pcd_values = [row.get("pcd_list", [""])[0] for row in depth_rows]
 
         return render(
             request,
@@ -143,6 +168,7 @@ def view_metallurgy_report(request, report_register_no):
                 "depth_rows": depth_rows,
                 "depth_labels": depth_labels,
                 "pcd_values": pcd_values,
+                "pcd_headers": pcd_headers,
                 "case_micro": obs_data.get("case_micro", "-"),
                 "core_micro": obs_data.get("core_micro", "-"),
                 "gbo": obs_data.get("gbo", "-"),
