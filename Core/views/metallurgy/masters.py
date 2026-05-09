@@ -12,8 +12,10 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
 from django.contrib import messages
 
-from Accounts.models import Employee, Plant
+from Accounts.models import Division, Employee, Plant
 from Core.utils.createLog import CreateLog
+from Core.trigger import get_menu_mail_recipients
+from Core.tasks import send_metallurgy_ticket_created_mail
 from ...models.extra import AssetLogs
 
 from ...models.metallurgy import (
@@ -23,7 +25,68 @@ from ...models.metallurgy import (
     VendorMaster,
     MetallurgyReport,
     InhouseMaster,
+    MetallurgyUserMaster,
 )
+
+DIVISION_WISE_PLANT_CODE = "123"
+
+
+def get_scope(request, employee, user_role):
+    """Match instrument_master plant/division scope behavior."""
+    selected_plant = request.session.get("selected_plant")
+    if user_role in ["2", "4b"]:
+        if not selected_plant:
+            return None, None, None
+        plant_obj = Plant.objects.get(code=selected_plant)
+        plant_code = selected_plant
+    else:
+        plant_obj = employee.plant
+        plant_code = employee.plant.code
+
+    division_obj = None
+    if plant_code == DIVISION_WISE_PLANT_CODE:
+        division_code = (
+            request.session.get("selected_division")
+            if user_role in ["2", "4b"]
+            else (employee.division.code if employee.division else None)
+        )
+        if division_code:
+            division_obj = Division.objects.filter(code=division_code).first()
+        if not division_obj:
+            return plant_obj, plant_code, None
+
+    return plant_obj, plant_code, division_obj
+
+
+def build_filter(plant_obj, plant_code, division_obj):
+    model_filter = {"plant": plant_obj}
+    if plant_code == DIVISION_WISE_PLANT_CODE and division_obj:
+        model_filter["division"] = division_obj
+    return model_filter
+
+
+def build_filter_from_ticket(ticket):
+    """Same plant (+ division for 123) rules as build_filter, from ticket row."""
+    if not ticket or not ticket.plant:
+        return {}
+    return build_filter(ticket.plant, ticket.plant.code, ticket.division)
+
+
+def approval_users_qs_for_ticket(ticket):
+    """MetallurgyUserMaster queryset: plant + division (123) via build_filter_from_ticket."""
+    scope = build_filter_from_ticket(ticket)
+    if not scope:
+        return MetallurgyUserMaster.objects.filter(is_active=True).order_by(
+            "employee_no"
+        )
+    qs = MetallurgyUserMaster.objects.filter(**scope, is_active=True).order_by(
+        "employee_no"
+    )
+    if not qs.exists():
+        return MetallurgyUserMaster.objects.filter(is_active=True).order_by(
+            "employee_no"
+        )
+    return qs
 
 
 @login_required(login_url="signin")
@@ -31,15 +94,14 @@ def create_ticket(request):
     """Create a new metallurgy ticket if user is authorized."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-    selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
-            if not selected_plant:
-                return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-        else:
-            plant_filter = {"plant": employee.plant}
+        plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
+        if not plant_obj:
+            return redirect("select_plant")
+        if plant_code == DIVISION_WISE_PLANT_CODE and not division_obj:
+            messages.error(request, "Please select division.")
+            return redirect("select_plant")
+        plant_filter = build_filter(plant_obj, plant_code, division_obj)
         if request.method == "POST":
             try:
                 date = request.POST["date"]
@@ -76,7 +138,8 @@ def create_ticket(request):
                 insepction_stage = request.POST.get("inspec_stage")
 
                 ticket = MetallurgyTicket.objects.create(
-                    plant=employee.plant,
+                    plant=plant_obj,
+                    division=division_obj,
                     date=date,
                     shift=shift,
                     received_from=received_from,
@@ -115,6 +178,30 @@ def create_ticket(request):
                 AssetLogs.log(
                     request, "0", f"created ticket {ticket.report_register_no}"
                 )
+                try:
+                    recipients = get_menu_mail_recipients(
+                        plant=plant_obj,
+                        menu_code="METALLURGY",
+                        division=division_obj,
+                    )
+                    send_metallurgy_ticket_created_mail(
+                        recipients["to"],
+                        recipients["cc"],
+                        recipients["bcc"],
+                        {
+                            "ticket": ticket,
+                            "plant": plant_obj,
+                            "division": division_obj,
+                            "created_by": request.user.get_full_name()
+                            or request.user.username,
+                        },
+                    )
+                except Exception as mail_exc:
+                    CreateLog(
+                        request,
+                        "2",
+                        f"Mail send failed for ticket {ticket.report_register_no}: {str(mail_exc)}",
+                    )
                 return render(
                     request,
                     "metallurgy/create_ticket.html",
@@ -351,7 +438,8 @@ def fill_metallurgy_form(request, report_register_no):
                     key=lambda x: float(x.get("depth", 0)),
                 )
                 MetallurgyReport.objects.update_or_create(
-                    plant=employee.plant,
+                    plant=ticket.plant,
+                    division=ticket.division,
                     ticket=ticket,
                     defaults={
                         "surface_hardness": request.POST.get("obs_surface", ""),
@@ -407,6 +495,7 @@ def fill_metallurgy_form(request, report_register_no):
             {
                 "ticket": ticket,
                 "today": timezone.now(),
+                "approval_users": approval_users_qs_for_ticket(ticket),
                 "instrument_choices": [
                     "Rockwell Hardness Tester-Saroj-Twin",
                     "Digital Rockwell Hardness Tester",
@@ -428,16 +517,14 @@ def part_master_page(request):
 
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-    selected_plant = request.session.get("selected_plant")
-
     if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
-
-        if user_role in ["2", "4b"]:
-            if not selected_plant:
-                return redirect("select_plant")
-            plant_obj = Plant.objects.get(code=selected_plant)
-        else:
-            plant_obj = employee.plant
+        plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
+        if not plant_obj:
+            return redirect("select_plant")
+        if plant_code == DIVISION_WISE_PLANT_CODE and not division_obj:
+            messages.error(request, "Please select division.")
+            return redirect("select_plant")
+        master_filter = build_filter(plant_obj, plant_code, division_obj)
 
         if request.method == "POST":
             part_id = request.POST.get("part_id")
@@ -453,7 +540,7 @@ def part_master_page(request):
 
             # 🔹 Duplicate check (UPDATED ✅)
             existing_qs = Specpartmaster.objects.filter(
-                plant=plant_obj,
+                **master_filter,
                 part_no__iexact=part_no,
                 customer_part_no__iexact=customer_part_no,
             )
@@ -470,10 +557,10 @@ def part_master_page(request):
 
             # 🔹 Create / Update
             if part_id:
-                part = get_object_or_404(Specpartmaster, id=part_id, plant=plant_obj)
+                part = get_object_or_404(Specpartmaster, id=part_id, **master_filter)
                 action = "updated"
             else:
-                part = Specpartmaster(plant=plant_obj)
+                part = Specpartmaster(plant=plant_obj, division=division_obj)
                 action = "created"
 
             # 🔹 Assign fields
@@ -481,7 +568,7 @@ def part_master_page(request):
             part.part_name = part_name
             part.customer_name = customer_name or None
             part.customer_part_no = customer_part_no or None
-
+            part.division = division_obj
             part.surface_min = request.POST.get("surface_min") or None
             part.surface_max = request.POST.get("surface_max") or None
             part.core_min = request.POST.get("core_min") or None
@@ -508,7 +595,7 @@ def part_master_page(request):
             return redirect("part_master_page")
 
         # 🔹 List
-        parts = Specpartmaster.objects.filter(plant=plant_obj).order_by("-id")
+        parts = Specpartmaster.objects.filter(**master_filter).order_by("-id")
 
         return render(
             request,
@@ -535,19 +622,14 @@ def process_master_page(request):
 
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-    selected_plant = request.session.get("selected_plant")
-
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-
-        # 🔹 Plant handling
-        if user_role in ["2", "4b"]:
-            if not selected_plant:
-                return redirect("select_plant")
-            plant_obj = Plant.objects.get(code=selected_plant)
-            plant_filter = {"plant": plant_obj}
-        else:
-            plant_obj = employee.plant
-            plant_filter = {"plant": plant_obj}
+        plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
+        if not plant_obj:
+            return redirect("select_plant")
+        if plant_code == DIVISION_WISE_PLANT_CODE and not division_obj:
+            messages.error(request, "Please select division.")
+            return redirect("select_plant")
+        plant_filter = build_filter(plant_obj, plant_code, division_obj)
 
         if request.method == "POST":
             process_id = request.POST.get("process_id")
@@ -559,7 +641,8 @@ def process_master_page(request):
 
             # 🔹 Duplicate check
             existing_qs = ProcessMaster.objects.filter(
-                plant=plant_obj, process_name__iexact=process_name
+                **plant_filter,
+                process_name__iexact=process_name,
             )
 
             if process_id:
@@ -575,9 +658,10 @@ def process_master_page(request):
                 process = get_object_or_404(
                     ProcessMaster,
                     id=process_id,
-                    plant=plant_obj,
+                    **plant_filter,
                 )
                 process.process_name = process_name
+                process.division = division_obj
                 process.save()
                 messages.success(request, "Process updated successfully!")
 
@@ -586,6 +670,7 @@ def process_master_page(request):
                     ProcessMaster.objects.create(
                         plant=plant_obj,
                         process_name=process_name,
+                        division=division_obj,
                     )
                     messages.success(request, "Process created successfully!")
                 except IntegrityError:
@@ -621,30 +706,30 @@ def vendor_master_page(request):
     """View and manage the vendor master list for authorized users."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-    selected_plant = request.session.get("selected_plant")
-
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role in ["2", "4b"]:
-            if not selected_plant:
-                return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-        else:
-            plant_filter = {"plant": employee.plant}
+        plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
+        if not plant_obj:
+            return redirect("select_plant")
+        if plant_code == DIVISION_WISE_PLANT_CODE and not division_obj:
+            messages.error(request, "Please select division.")
+            return redirect("select_plant")
+        plant_filter = build_filter(plant_obj, plant_code, division_obj)
 
         if request.method == "POST":
             vendor_id = request.POST.get("vendor_id")
             vendor_name = request.POST.get("vendor_name")
 
             if vendor_id:
-                vendor = VendorMaster.objects.get(id=vendor_id)
+                vendor = get_object_or_404(VendorMaster, id=vendor_id, **plant_filter)
                 vendor.vendor_name = vendor_name
+                vendor.division = division_obj
                 vendor.save()
                 messages.success(request, "Vendor updated successfully!")
             else:
                 try:
                     VendorMaster.objects.create(
-                        plant=employee.plant,
+                        plant=plant_obj,
+                        division=division_obj,
                         vendor_name=vendor_name,
                     )
                     messages.success(request, "Vendor created successfully!")
@@ -674,20 +759,14 @@ def inhouse_master_page(request):
 
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-    selected_plant = request.session.get("selected_plant")
-
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-
-        # 🔹 Role-based plant filtering
-        if user_role in ["2", "4b"]:
-            if not selected_plant:
-                return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-            plant_obj = Plant.objects.get(code=selected_plant)
-        else:
-            plant_filter = {"plant": employee.plant}
-            plant_obj = employee.plant
+        plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
+        if not plant_obj:
+            return redirect("select_plant")
+        if plant_code == DIVISION_WISE_PLANT_CODE and not division_obj:
+            messages.error(request, "Please select division.")
+            return redirect("select_plant")
+        plant_filter = build_filter(plant_obj, plant_code, division_obj)
 
         # 🔹 Create / Update logic
         if request.method == "POST":
@@ -696,8 +775,11 @@ def inhouse_master_page(request):
 
             if inhouse_id:
                 # Update
-                inhouse = InhouseMaster.objects.get(id=inhouse_id)
+                inhouse = get_object_or_404(
+                    InhouseMaster, id=inhouse_id, **plant_filter
+                )
                 inhouse.inhouse_name = inhouse_name
+                inhouse.division = division_obj
                 inhouse.save()
                 messages.success(request, "In-house location updated successfully!")
             else:
@@ -706,6 +788,7 @@ def inhouse_master_page(request):
                     InhouseMaster.objects.create(
                         plant=plant_obj,
                         inhouse_name=inhouse_name,
+                        division=division_obj,
                     )
                     messages.success(request, "In-house location created successfully!")
                 except IntegrityError:
@@ -740,3 +823,91 @@ def delete_inhouse_master(request, inhouse_id):
         request, f"In-house location {inhouse_name} has been deleted successfully!"
     )
     return redirect("inhouse_master_page")
+
+
+def user_master_page(request):
+    """View and manage metallurgy approval user master records."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
+        if not plant_obj:
+            return redirect("select_plant")
+        if plant_code == DIVISION_WISE_PLANT_CODE and not division_obj:
+            messages.error(request, "Please select division.")
+            return redirect("select_plant")
+        plant_filter = build_filter(plant_obj, plant_code, division_obj)
+
+        if request.method == "POST":
+            user_id = request.POST.get("user_id")
+            employee_no = request.POST.get("employee_no", "").strip().upper()
+            employee_name = request.POST.get("employee_name", "").strip().upper()
+            is_active = request.POST.get("is_active") == "on"
+
+            if not employee_no or not employee_name:
+                messages.error(request, "Employee No and Employee Name are required!")
+                return redirect("metallurgy_user_master_page")
+
+            existing_qs = MetallurgyUserMaster.objects.filter(
+                **plant_filter,
+                employee_no__iexact=employee_no,
+            )
+            if user_id:
+                existing_qs = existing_qs.exclude(id=user_id)
+            if existing_qs.exists():
+                messages.error(
+                    request,
+                    f"Employee No '{employee_no}' already exists for this plant!",
+                )
+                return redirect("metallurgy_user_master_page")
+
+            if user_id:
+                user_master = get_object_or_404(
+                    MetallurgyUserMaster, id=user_id, **plant_filter
+                )
+                user_master.employee_no = employee_no
+                user_master.employee_name = employee_name
+                user_master.is_active = is_active
+                user_master.division = division_obj
+
+                user_master.save()
+                messages.success(request, "Approval user updated successfully!")
+            else:
+                MetallurgyUserMaster.objects.create(
+                    plant=plant_obj,
+                    division=division_obj,
+                    employee_no=employee_no,
+                    employee_name=employee_name,
+                    is_active=is_active,
+                )
+                messages.success(request, "Approval user created successfully!")
+
+            return redirect("metallurgy_user_master_page")
+
+        approval_users = MetallurgyUserMaster.objects.filter(**plant_filter).order_by(
+            "-created_at"
+        )
+        edit_user = None
+        edit_id = request.GET.get("edit")
+        if edit_id:
+            edit_user = get_object_or_404(
+                MetallurgyUserMaster, id=edit_id, **plant_filter
+            )
+        return render(
+            request,
+            "metallurgy/user_master.html",
+            {"approval_users": approval_users, "edit_user": edit_user},
+        )
+
+    AssetLogs.log(request, "2", "Unauthorized access to user_master_page")
+    logout(request)
+    return redirect("signin")
+
+
+def delete_user_master(request, user_id):
+    """Delete a metallurgy approval user from master list."""
+    user_master = MetallurgyUserMaster.objects.get(id=user_id)
+    emp_display = f"{user_master.employee_no} - {user_master.employee_name}"
+    user_master.delete()
+    messages.success(request, f"Approval user {emp_display} deleted successfully!")
+    return redirect("metallurgy_user_master_page")

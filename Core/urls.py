@@ -227,6 +227,16 @@ urlpatterns = [
         masters.delete_inhouse_master,
         name="delete_inhouse_master",
     ),
+    path(
+        "metallurgy-user-master/",
+        masters.user_master_page,
+        name="metallurgy_user_master_page",
+    ),
+    path(
+        "metallurgy-user-master/delete/<uuid:user_id>/",
+        masters.delete_user_master,
+        name="delete_metallurgy_user_master",
+    ),
     path("createuser/", create_user.createUser, name="createuser"),
     path("assignrole/", create_user.change_employee_role, name="assignrole"),
     path("instruments/", records.instrument_list, name="instrument_list"),
@@ -439,5 +449,10 @@ urlpatterns = [
         "plant-mail-config/edit/<str:plant_code>/<str:menu_code>/",
         plant_email.edit_plant_mail_config,
         name="edit_plant_mail_config",
+    ),
+    path(
+        "plant-mail-config/edit/<str:plant_code>/<str:menu_code>/<str:division_code>/",
+        plant_email.edit_plant_mail_config,
+        name="edit_plant_mail_config_by_division",
     ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

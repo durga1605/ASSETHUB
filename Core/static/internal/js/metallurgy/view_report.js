@@ -13,55 +13,80 @@ function getCookie(name) {
   return cookieValue;
 }
 
-const csrftoken = getCookie("csrftoken");
+const viewReportCsrfToken = getCookie("csrftoken");
 const reportNo = document.getElementById("mainPage")?.dataset.reportNo || "";
 
-function verifyTicket(reportNo) {
-  fetch(`/core/metallurgy/verify/${reportNo}/`, {
+function verifyTicket(reportNo, approvalUserId) {
+  return fetch(`/core/metallurgy/verify/${reportNo}/`, {
     method: "POST",
     headers: {
-      "X-CSRFToken": csrftoken,
+      "X-CSRFToken": viewReportCsrfToken,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ action: "verify" }),
+    body: JSON.stringify({
+      action: "verify",
+      approval_user_id: approvalUserId || "",
+    }),
   })
     .then((res) => res.json())
     .then((data) => {
       if (data.status === "success") {
         document.getElementById("verifiedBy").innerHTML =
           `<span>Verified by ${data.verified_by}</span>`;
+        Swal.fire("Verified", "Report verified successfully.", "success");
       } else {
-        alert("Verification failed");
+        Swal.fire("Failed", data.message || "Verification failed.", "error");
       }
+    })
+    .catch(() => {
+      Swal.fire("Error", "Unable to verify report.", "error");
     });
 }
 
-function approveTicket(reportNo) {
-  fetch(`/core/metallurgy/approve/${reportNo}/`, {
+function approveTicket(reportNo, approvalUserId) {
+  return fetch(`/core/metallurgy/approve/${reportNo}/`, {
     method: "POST",
     headers: {
-      "X-CSRFToken": csrftoken,
+      "X-CSRFToken": viewReportCsrfToken,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ action: "approve" }),
+    body: JSON.stringify({
+      action: "approve",
+      approval_user_id: approvalUserId || "",
+    }),
   })
     .then((res) => res.json())
     .then((data) => {
       if (data.status === "success") {
         document.getElementById("approvedBy").innerHTML =
           `<span>Approved by ${data.approved_by}</span>`;
+        Swal.fire("Approved", "Report approved successfully.", "success");
       } else {
-        alert("Approval failed");
+        Swal.fire("Failed", data.message || "Approval failed.", "error");
       }
+    })
+    .catch(() => {
+      Swal.fire("Error", "Unable to approve report.", "error");
     });
 }
 
 document.addEventListener("DOMContentLoaded", function () {
   const verifyBtn = document.getElementById("verifyBtn");
   const approveBtn = document.getElementById("approveBtn");
+  const verifyUserSelect = document.getElementById("verifyUserSelect");
+  const approveUserSelect = document.getElementById("approveUserSelect");
 
   if (verifyBtn) {
     verifyBtn.addEventListener("click", function () {
+      const selectedUserId = verifyUserSelect?.value || "";
+      if (!selectedUserId) {
+        Swal.fire(
+          "Select User",
+          "Please select a user for verification.",
+          "warning",
+        );
+        return;
+      }
       Swal.fire({
         title: "Are you sure?",
         text: "Do you want to verify this ticket?",
@@ -72,7 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
         confirmButtonColor: "#198754",
       }).then((result) => {
         if (result.isConfirmed) {
-          verifyTicket(reportNo);
+          verifyTicket(reportNo, selectedUserId);
         }
       });
     });
@@ -80,6 +105,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (approveBtn) {
     approveBtn.addEventListener("click", function () {
+      const selectedUserId = approveUserSelect?.value || "";
+      if (!selectedUserId) {
+        Swal.fire(
+          "Select User",
+          "Please select a user for approval.",
+          "warning",
+        );
+        return;
+      }
       Swal.fire({
         title: "Are you sure?",
         text: "Do you want to approve this ticket?",
@@ -90,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
         confirmButtonColor: "#0d6efd",
       }).then((result) => {
         if (result.isConfirmed) {
-          approveTicket(reportNo);
+          approveTicket(reportNo, selectedUserId);
         }
       });
     });
@@ -179,6 +213,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function updateChartFromInputs() {
+  if (document.querySelector(".observation-table")) return;
   const depthInputs = document.querySelectorAll(".depth-input");
   const pcdInputs = document.querySelectorAll(".pcd-input");
   const depths = [];
@@ -239,6 +274,7 @@ function updateChartFromInputs() {
 }
 
 function calculateECD() {
+  if (document.querySelector(".observation-table")) return;
   const depthInputs = document.querySelectorAll(".depth-input");
   const pcdInputs = document.querySelectorAll(".pcd-input");
   const cutoff =
@@ -281,23 +317,25 @@ function calculateECD() {
     });
 }
 
-function generateGraph() {
+function generateLegacyGraph() {
   updateChartFromInputs();
 }
 
 document.addEventListener("input", function (e) {
   if (
-    e.target.classList.contains("depth-input") ||
-    e.target.classList.contains("pcd-input") ||
-    e.target.id === "cutOffInput"
+    !e.target.classList.contains("depth-input") &&
+    !e.target.classList.contains("pcd-input") &&
+    e.target.id !== "cutOffInput"
   ) {
-    calculateECD();
-    updateChartFromInputs();
+    return;
   }
+  if (document.querySelector(".observation-table")) return;
+  calculateECD();
+  updateChartFromInputs();
 });
 
 const addDepthRowBtn = document.getElementById("addDepthRow");
-if (addDepthRowBtn) {
+if (addDepthRowBtn && !document.querySelector(".observation-table")) {
   addDepthRowBtn.addEventListener("click", function () {
     const addRow = document.getElementById("addDepthRowContainer");
     if (!addRow) return;
@@ -327,18 +365,18 @@ if (addDepthRowBtn) {
         input.addEventListener("input", updateSummaryFromObservations);
       });
     updateSummaryFromObservations();
-    generateGraph();
+    generateLegacyGraph();
     calculateECD();
   });
 }
 
 document.addEventListener("click", function (e) {
-  if (e.target.classList.contains("remove-depth-row")) {
-    const row = e.target.closest("tr");
-    if (row) row.remove();
-    generateGraph();
-    calculateECD();
-  }
+  if (!e.target.classList.contains("remove-depth-row")) return;
+  if (document.querySelector(".observation-table")) return;
+  const row = e.target.closest("tr");
+  if (row) row.remove();
+  generateLegacyGraph();
+  calculateECD();
 });
 
 function checkSpecCompliance() {
@@ -377,7 +415,8 @@ document
 let tabulatorInstance = null;
 
 document.addEventListener("DOMContentLoaded", function () {
-  // Chart initialization (existing)
+  // Legacy single-series chart (no operator observation table)
+  if (document.getElementById("caseDepthChart_1")) return;
   const depthsEl = document.getElementById("depth-data");
   const pcdEl = document.getElementById("pcd-data");
   if (depthsEl && pcdEl) {
@@ -508,7 +547,9 @@ if (pdfBtn) {
       return;
     }
 
-    const chartCanvas = document.getElementById("caseDepthChart");
+    const chartCanvas =
+      document.getElementById("caseDepthChart_1") ||
+      document.getElementById("caseDepthChart");
     let chartImage = null;
     if (chartCanvas) {
       chartImage = chartCanvas.toDataURL("image/png");
@@ -588,7 +629,9 @@ if (pdfBtn) {
 const printBtn = document.getElementById("printBtn");
 if (printBtn) {
   printBtn.addEventListener("click", function () {
-    const chartCanvas = document.getElementById("caseDepthChart");
+    const chartCanvas =
+      document.getElementById("caseDepthChart_1") ||
+      document.getElementById("caseDepthChart");
     if (chartCanvas) {
       const chartImage = chartCanvas.toDataURL("image/png");
       chartCanvas.outerHTML = `<img src="${chartImage}" class="chart-image-style" alt="Case Depth Chart">`;
@@ -706,6 +749,7 @@ function applyDispositionHighlight(value) {
 }
 
 function updateSummaryFromObservations() {
+  if (document.querySelector(".observation-table")) return;
   const surfaceInputs = Array.from(document.querySelectorAll("input")).filter(
     (input) => /^surface_\d+$/.test(input.name) || /^s\d+$/.test(input.name),
   );
@@ -794,28 +838,34 @@ document
   });
 
 document.addEventListener("DOMContentLoaded", function () {
-  const submitBtn = document.getElementById("submitReport");
-  const form = document.querySelector("form");
-  if (submitBtn && form) {
-    submitBtn.addEventListener("click", function () {
-      Swal.fire({
-        title: "Are you sure?",
-        text: "Do you want to save the changes?",
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonText: "Yes, save it",
-        cancelButtonText: "Cancel",
-        reverseButtons: true,
-      }).then((result) => {
-        if (result.isConfirmed) {
-          form.submit();
-        }
-      });
-    });
-  }
-  if (form) {
+  const form = document.querySelector("#reportForm");
+  if (form && !document.getElementById("observation_table_json")) {
     form.addEventListener("keydown", function (e) {
       if (e.key === "Enter") e.preventDefault();
     });
   }
+});
+
+// Ensure Chart.js paints after layout (metallurgy operator table + flex chart row).
+function refreshMetallurgyCaseDepthChart() {
+  const canvas = document.getElementById("caseDepthChart_1");
+  if (!canvas || typeof Chart === "undefined") return;
+  if (typeof generateGraph === "function") {
+    generateGraph();
+  }
+  if (typeof updateEffectiveCaseDepth === "function") {
+    updateEffectiveCaseDepth();
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  if (!document.querySelector(".metallurgy-report-view")) return;
+  requestAnimationFrame(refreshMetallurgyCaseDepthChart);
+  setTimeout(refreshMetallurgyCaseDepthChart, 80);
+  setTimeout(refreshMetallurgyCaseDepthChart, 250);
+});
+
+window.addEventListener("load", function () {
+  if (!document.querySelector(".metallurgy-report-view")) return;
+  setTimeout(refreshMetallurgyCaseDepthChart, 50);
 });

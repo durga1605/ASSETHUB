@@ -32,6 +32,7 @@
                                     <tr>
                                         <th>Plant Code</th>
                                         <th>Plant Name</th>
+                                        <th>Division</th>
                                         <th>To Emails</th>
                                         <th>Cc Emails</th>
                                         <th>Action</th>
@@ -43,7 +44,20 @@
                                         <td>{{ row.plant.code }}</td>
                                         <td>{{ row.plant.name }}</td>
                                         <td>
-                                            {% if row.config and row.config.to_emails %}
+                                            {% if row.division %}
+                                            {{ row.division.code }}
+                                            {% else %}
+                                            —
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if row.division %}
+                                            {% for email in row.division_to %}
+                                            {{ email }}<br>
+                                            {% empty %}
+                                            —
+                                            {% endfor %}
+                                            {% elif row.config and row.config.to_emails %}
                                             {% for email in row.config.get_to_list %}
                                             {{ email }}<br>
                                             {% endfor %}
@@ -52,7 +66,13 @@
                                             {% endif %}
                                         </td>
                                         <td>
-                                            {% if row.config and row.config.cc_emails %}
+                                            {% if row.division %}
+                                            {% for email in row.division_cc %}
+                                            {{ email }}<br>
+                                            {% empty %}
+                                            —
+                                            {% endfor %}
+                                            {% elif row.config and row.config.cc_emails %}
                                             {% for email in row.config.get_cc_list %}
                                             {{ email }}<br>
                                             {% endfor %}
@@ -61,9 +81,15 @@
                                             {% endif %}
                                         </td>
                                         <td>
+                                            {% if row.division %}
+                                            <a href="{% url 'edit_plant_mail_config_by_division' row.plant.code item.menu.code row.division.code %}" class="btn btn-sm btn-primary">
+                                                EDIT
+                                            </a>
+                                            {% else %}
                                             <a href="{% url 'edit_plant_mail_config' row.plant.code item.menu.code %}" class="btn btn-sm btn-primary">
                                                 EDIT
                                             </a>
+                                            {% endif %}
                                         </td>
                                     </tr>
                                     {% endfor %}

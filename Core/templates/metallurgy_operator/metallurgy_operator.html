@@ -6,7 +6,7 @@
 
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-8">
+        <div class="col-md-10">
             <div class="excel-wrapper mt-5 mb-5">
                 <div class="header">
                     <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo" class="logo-lg" />
@@ -331,9 +331,13 @@
                                 <input type="text" value="{{ request.user.get_full_name|default:request.user.username }}" readonly>
                             </td>
                             <td>Verified By</td>
-                            <td><input type="text" autocomplete="off" name="verified_by"></td>
+                            <td>
+                                <input type="text" autocomplete="off" name="verified_by" class="form-control form-control-sm " readonly>
+                            </td>
                             <td>Approved By</td>
-                            <td><input type="text" autocomplete="off" name="approved_by"></td>
+                            <td>
+                                <input type="text" autocomplete="off" name="approved_by" class="form-control form-control-sm " readonly>
+                            </td>
                         </tr>
                     </table>
 

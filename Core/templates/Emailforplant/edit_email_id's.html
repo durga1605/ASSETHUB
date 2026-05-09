@@ -11,26 +11,30 @@
             <div class="card mt-5" style="max-width:700px;margin:auto;">
                 <div class="card-body">
 
-                    <h4 class="text-center mb-4" >
+                    <h4 class="text-center mb-4">
                         Edit Mail Config — {{ plant.name }} ({{ plant.code }})
                     </h4>
+                    {% if selected_division %}
+                    <h6 class="text-center mb-3">
+                        Division: {{ selected_division.code }}
+                    </h6>
+                    {% endif %}
 
                     <form method="post">
                         {% csrf_token %}
-
                         <div class="mb-3">
                             <label class="form-label">To Emails</label>
-                            <textarea name="to_emails" class="form-control" rows="3" placeholder="email1@lgb.co.in, email2@lgb.co.in">{{ config.to_emails }}</textarea>
+                            <textarea name="to_emails" class="form-control email-tagify" rows="3" placeholder="email1@lgb.co.in, email2@lgb.co.in">{{ initial_to }}</textarea>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">Cc Emails</label>
-                            <textarea name="cc_emails" class="form-control" rows="3" placeholder="email1@lgb.co.in, email2@lgb.co.in">{{ config.cc_emails }}</textarea>
+                            <textarea name="cc_emails" class="form-control email-tagify" rows="3" placeholder="email1@lgb.co.in, email2@lgb.co.in">{{ initial_cc }}</textarea>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">Bcc Emails</label>
-                            <textarea name="bcc_emails" class="form-control" rows="2" placeholder="optional">{{ config.bcc_emails }}</textarea>
+                            <textarea name="bcc_emails" class="form-control email-tagify" rows="2" placeholder="optional">{{ initial_bcc }}</textarea>
                         </div>
 
                         <div class="text-center">

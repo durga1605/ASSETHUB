@@ -1,7 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
-  function setupTagify(textareaName) {
-    const input = document.querySelector(`textarea[name="${textareaName}"]`);
-
+  function setupTagify(input) {
+    if (!input) return null;
     const tagify = new Tagify(input, {
       pattern: /^[a-zA-Z0-9._%+-]+@lgb\.co\.in$/,
       dropdown: {
@@ -20,7 +19,8 @@ document.addEventListener("DOMContentLoaded", function () {
     return tagify;
   }
 
-  const toTagify = setupTagify("to_emails");
-  const ccTagify = setupTagify("cc_emails");
-  const bccTagify = setupTagify("bcc_emails");
+  const tagifyInputs = document.querySelectorAll("textarea.email-tagify");
+  tagifyInputs.forEach(function (input) {
+    setupTagify(input);
+  });
 });

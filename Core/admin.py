@@ -146,6 +146,7 @@ class MetallurgyTicketAdmin(admin.ModelAdmin):
         "part_number",
         "process",
         "plant",
+        "division",
         "status",
     )
     list_filter = (
@@ -154,6 +155,7 @@ class MetallurgyTicketAdmin(admin.ModelAdmin):
         "shift",
         "process",
         "plant",
+        "division",
         "vendor_details",
     )
 
@@ -163,6 +165,7 @@ class MetallurgyReportAdmin(admin.ModelAdmin):
 
     list_display = (
         "plant",
+        "division",
         "ticket",
         "surface_hardness",
         "core_hardness",
@@ -180,6 +183,7 @@ class MetallurgyReportAdmin(admin.ModelAdmin):
         "verified_by",
         "approved_by",
         "plant",
+        "division",
         "submitted_at",
     )
 
@@ -202,8 +206,9 @@ class SpecpartmasterAdmin(admin.ModelAdmin):
         "carbide",
         "created_at",
         "plant",
+        "division",
     )
-    list_filter = ("part_no", "part_name", "plant")
+    list_filter = ("part_no", "part_name", "plant", "division")
 
 
 class InstrumentAdmin(admin.ModelAdmin):
@@ -425,7 +430,7 @@ class PlantMenuPermissionAdmin(admin.ModelAdmin):
 class PlantMailConfigAdmin(admin.ModelAdmin):
     """Admin configuration for PlantMailConfig model."""
 
-    list_display = ("to_emails", "cc_emails", "bcc_emails", "plant", "menu")
+    list_display = ("to_emails", "cc_emails", "bcc_emails", "plant", "menu", "division")
 
 
 class MachineServiceHistoryAdmin(admin.ModelAdmin):

@@ -177,3 +177,54 @@ def send_completed_calibrations_mail(to, cc, bcc, context):
         print("Completed calibrations mail:", res.status_code, res.text)
     except Exception as e:
         print("Completed calibrations mail error:", str(e))
+
+
+def send_metallurgy_ticket_created_mail(to_emails, cc_emails, bcc_emails, context):
+    """Send mail when metallurgy ticket gets created."""
+    to_emails = [e for e in (to_emails or []) if e]
+    cc_emails = [e for e in (cc_emails or []) if e]
+    bcc_emails = [e for e in (bcc_emails or []) if e]
+
+    if not to_emails:
+        return
+
+    ticket = context.get("ticket")
+    plant = context.get("plant")
+    division = context.get("division")
+    created_by = context.get("created_by", "-")
+
+    body = f"""
+    <html>
+      <body>
+        <h3>New Metallurgy Ticket Created</h3>
+        <p><b>Ticket No:</b> {getattr(ticket, "report_register_no", "-")}</p>
+        <p><b>Reference No:</b> {getattr(ticket, "reference_no", "-")}</p>
+        <p><b>Plant:</b> {getattr(plant, "name", "-")} ({getattr(plant, "code", "-")})</p>
+        <p><b>Division:</b> {getattr(division, "name", "-")} ({getattr(division, "code", "-")})</p>
+        <p><b>Part No:</b> {getattr(ticket, "part_number", "-")}</p>
+        <p><b>Part Name:</b> {getattr(ticket, "part_name", "-")}</p>
+        <p><b>Process:</b> {getattr(ticket, "process", "-")}</p>
+        <p><b>Created By:</b> {created_by}</p>
+      </body>
+    </html>
+    """
+
+    payload = {
+        "to": to_emails,
+        "cc": cc_emails,
+        "bcc": bcc_emails,
+        "subject": f"Metallurgy Ticket Created - {getattr(ticket, 'report_register_no', '-')}",
+        "body": body,
+        "display_name": "Asset Hub",
+    }
+    headers = {
+        "Authorization": f"Secret {settings.MAIL_TOKEN}",
+        "Content-Type": "application/json",
+    }
+    try:
+        res = requests.post(
+            settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
+        )
+        print("Metallurgy created mail:", res.status_code, res.text)
+    except Exception as e:
+        print("Metallurgy created mail error:", str(e))

@@ -1,9 +1,10 @@
 """Models for extra functionalities such as logging, menu permissions, and email configurations."""
 
+import json
 from django.db import models
 from django.contrib.auth import get_user_model
 
-from Accounts.models import Plant
+from Accounts.models import Plant, Division
 
 
 User = get_user_model()
@@ -93,6 +94,13 @@ class PlantMailConfig(models.Model):
         related_name="mail_configs",
         null=True,
     )
+    division = models.ForeignKey(
+        Division,
+        on_delete=models.CASCADE,
+        related_name="mail_configs",
+        null=True,
+        blank=True,
+    )
 
     to_emails = models.TextField(help_text="Comma separated TO emails")
     cc_emails = models.TextField(null=True)
@@ -103,8 +111,33 @@ class PlantMailConfig(models.Model):
     class Meta:
         unique_together = ("plant", "menu")
 
+    def _load_json_map(self, value):
+        """Parse division-wise JSON map if stored in text field."""
+        if not value:
+            return None
+        try:
+            data = json.loads(value)
+        except Exception:
+            return None
+        if not isinstance(data, dict):
+            return None
+        cleaned = {}
+        for key, raw_list in data.items():
+            if not isinstance(raw_list, list):
+                continue
+            cleaned[str(key)] = [
+                str(item).strip() for item in raw_list if str(item).strip()
+            ]
+        return cleaned
+
     def _clean_list(self, value):
         """Helper method to clean and split comma-separated email lists."""
+        json_map = self._load_json_map(value)
+        if json_map is not None:
+            merged = set()
+            for emails in json_map.values():
+                merged.update(emails)
+            return sorted(merged)
         if not value:
             return []
         return [
@@ -112,6 +145,24 @@ class PlantMailConfig(models.Model):
             for e in value.split(",")
             if e and e.strip() and e.strip().lower() != "none"
         ]
+
+    def _division_list(self, value, division_code):
+        """Return email list for selected division."""
+        json_map = self._load_json_map(value)
+        if json_map is None:
+            return self._clean_list(value)
+        return json_map.get(str(division_code), [])
+
+    def set_division_emails(self, field_name, division_code, emails):
+        """Store one division list in JSON map format."""
+        current = getattr(self, field_name) or ""
+        json_map = self._load_json_map(current)
+        if json_map is None:
+            json_map = {}
+        json_map[str(division_code)] = [
+            email.strip() for email in (emails or []) if email and email.strip()
+        ]
+        setattr(self, field_name, json.dumps(json_map))
 
     def get_to_list(self):
         """Return cleaned list of TO emails."""
@@ -126,7 +177,20 @@ class PlantMailConfig(models.Model):
 
         return self._clean_list(self.bcc_emails)
 
+    def get_division_to_list(self, division_code):
+        """Return division TO list."""
+        return self._division_list(self.to_emails, division_code)
+
+    def get_division_cc_list(self, division_code):
+        """Return division CC list."""
+        return self._division_list(self.cc_emails, division_code)
+
+    def get_division_bcc_list(self, division_code):
+        """Return division BCC list."""
+        return self._division_list(self.bcc_emails, division_code)
+
     def __str__(self):
         plant_name = self.plant.name if self.plant else "No Plant"
         menu_name = self.menu.name if self.menu else "No Menu"
-        return f"{plant_name} - {menu_name}"
+        division_name = self.division.code if self.division else "ALL"
+        return f"{plant_name} - {menu_name} - {division_name}"

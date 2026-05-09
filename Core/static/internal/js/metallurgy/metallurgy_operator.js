@@ -197,7 +197,19 @@ function addDepthRow() {
   const newRow = document.createElement("tr");
   newRow.classList.add("dynamic-pcd-depth-row");
 
-  newRow.innerHTML = `
+  const blankMerge = document.querySelector(
+    ".observation-table td.hardness-blank-merge",
+  );
+
+  if (blankMerge) {
+    const cur = parseInt(blankMerge.getAttribute("rowspan"), 10) || 1;
+    blankMerge.setAttribute("rowspan", String(cur + 1));
+    newRow.innerHTML = `
+      <td>${newDepth}</td>
+      ${pcdCells}
+    `;
+  } else {
+    newRow.innerHTML = `
       <td>${newDepth}</td>
 
       ${pcdCells}
@@ -209,7 +221,8 @@ function addDepthRow() {
             x
         </button>
       </td>
-  `;
+    `;
+  }
 
   addRow.parentNode.insertBefore(newRow, addRow);
 
@@ -224,7 +237,15 @@ document.addEventListener("click", function (e) {
   }
 
   if (e.target && e.target.classList.contains("remove-depth-row")) {
-    e.target.closest("tr").remove();
+    const row = e.target.closest("tr");
+    const blankMerge = document.querySelector(
+      ".observation-table td.hardness-blank-merge",
+    );
+    if (blankMerge && row && !row.querySelector(".fixed-hardness-spacer")) {
+      const rs = parseInt(blankMerge.getAttribute("rowspan"), 10) || 1;
+      if (rs > 1) blankMerge.setAttribute("rowspan", String(rs - 1));
+    }
+    if (row) row.remove();
     generateGraph();
     updateEffectiveCaseDepth();
   }
@@ -398,9 +419,14 @@ document.addEventListener("DOMContentLoaded", function () {
         jsonInput.value = JSON.stringify(buildObservationPayload() || {});
       }
 
+      const page =
+        document.getElementById("reportForm")?.dataset?.metallurgyPage || "";
       Swal.fire({
         title: "Confirm Submission",
-        text: "Are you sure you want to save and upload this metallurgical report?",
+        text:
+          page === "view_report"
+            ? "Save changes to this metallurgical report?"
+            : "Are you sure you want to save and upload this metallurgical report?",
         icon: "question",
         showCancelButton: true,
         confirmButtonColor: "#3085d6",
@@ -525,15 +551,15 @@ let nextPcdId = 1;
 let chartInstance = null;
 
 function getActivePcdIds() {
-  return Array.from(
-    document.querySelectorAll("#pcd-header-row .pcd-col-header[data-pcd-id]"),
-  )
+  return Array.from(document.querySelectorAll(".pcd-col-header[data-pcd-id]"))
     .map((header) => parseInt(header.dataset.pcdId, 10))
     .filter((id) => Number.isInteger(id));
 }
 
 function initializePcdState() {
-  const headers = document.querySelectorAll("#pcd-header-row .pcd-col-header");
+  const headers = document.querySelectorAll(
+    "#pcd-header-row .pcd-col-header, #pcd-header-row-readonly .pcd-col-header",
+  );
   headers.forEach((header, index) => {
     if (!header.dataset.pcdId) {
       header.dataset.pcdId = String(index + 1);
@@ -605,11 +631,15 @@ function getPcdInputFromRow(row, pcdId) {
 }
 
 function getPcdLabelById(pcdId) {
-  const header = document.querySelector(
+  const headerInput = document.querySelector(
     `#pcd-header-row .pcd-col-header[data-pcd-id="${pcdId}"] .dynamic-pcd-header`,
   );
+  const readonlyHeaderCell = document.querySelector(
+    `#pcd-header-row-readonly .pcd-col-header[data-pcd-id="${pcdId}"]`,
+  );
   const fallback = `PCD ${pcdId}`;
-  const label = header?.value?.trim();
+  const label =
+    headerInput?.value?.trim() || readonlyHeaderCell?.textContent?.trim();
   return label || fallback;
 }
 
@@ -961,12 +991,14 @@ document.addEventListener("click", function (e) {
 });
 
 // ================= INITIAL LOAD =================
-
-initializePcdState();
-updateObservationColspan();
-updateSpecialRows();
-updatePcdColumnWidths();
-syncSummaryEcdTable();
+// Skip when observation table not in DOM (e.g. other pages using this bundle).
+if (document.querySelector(".observation-table")) {
+  initializePcdState();
+  updateObservationColspan();
+  updateSpecialRows();
+  updatePcdColumnWidths();
+  syncSummaryEcdTable();
+}
 
 // =====================================================
 // SINGLE COMBINED CHART
@@ -1002,7 +1034,12 @@ function generateGraph() {
       const depth = parseFloat(row.cells?.[0]?.innerText?.trim() || "");
       if (isNaN(depth)) return;
       const pcdInput = getPcdInputFromRow(row, pcdId);
-      const value = parseFloat(pcdInput?.value?.trim() || "");
+      let rawValue = pcdInput?.value?.trim() || "";
+      if (!rawValue) {
+        const pcdCell = row.querySelector(`.pcd-cell[data-pcd-id="${pcdId}"]`);
+        rawValue = pcdCell?.textContent?.trim() || "";
+      }
+      const value = parseFloat(rawValue);
       valuesByDepth[depth] = isNaN(value) ? null : value;
     });
 
@@ -1013,9 +1050,10 @@ function generateGraph() {
       borderColor: color,
       backgroundColor: color,
       fill: false,
-      tension: 0.3,
+      tension: 0.25,
       pointRadius: 4,
-      spanGaps: true,
+      pointHoverRadius: 6,
+      spanGaps: false,
     });
   });
 
@@ -1027,8 +1065,21 @@ function generateGraph() {
     borderDash: [8, 6],
     fill: false,
     tension: 0,
-    pointRadius: 0,
+    pointRadius: 2,
+    pointHoverRadius: 3,
   });
+
+  const plottedValues = [];
+  datasets.forEach((set) => {
+    (set.data || []).forEach((value) => {
+      if (typeof value === "number" && !isNaN(value)) plottedValues.push(value);
+    });
+  });
+  const yMinRaw = plottedValues.length ? Math.min(...plottedValues) : 100;
+  const yMaxRaw = plottedValues.length ? Math.max(...plottedValues) : 1000;
+  const yPadding = Math.max(20, Math.ceil((yMaxRaw - yMinRaw) * 0.1));
+  const yMin = Math.max(0, Math.floor(yMinRaw - yPadding));
+  const yMax = Math.ceil(yMaxRaw + yPadding);
 
   const ctx = canvas.getContext("2d");
   if (chartInstance) {
@@ -1043,8 +1094,15 @@ function generateGraph() {
       maintainAspectRatio: false,
       plugins: { legend: { display: true } },
       scales: {
-        x: { title: { display: true, text: "Case Depth (mm)" } },
-        y: { title: { display: true, text: "Value" }, min: 100, max: 1000 },
+        x: {
+          title: { display: true, text: "Case Depth (mm)" },
+          ticks: {
+            autoSkip: false,
+            maxRotation: 0,
+            minRotation: 0,
+          },
+        },
+        y: { title: { display: true, text: "Value" }, min: yMin, max: yMax },
       },
     },
   });

@@ -3,7 +3,7 @@
 import uuid
 from django.utils import timezone
 from django.db import models
-from Accounts.models import Plant
+from Accounts.models import Plant, Division
 
 
 def generate_report_no():
@@ -42,6 +42,8 @@ class MetallurgyTicket(models.Model):
         related_name="metallurgy_tickets",
         null=True,
     )
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="created")
     date = models.DateField(default=timezone.now)
     shift = models.CharField(max_length=5, default="I")
@@ -119,6 +121,7 @@ class MetallurgyReport(models.Model):
         related_name="metallurgy_reports",
         null=True,
     )
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     ticket = models.OneToOneField(
         MetallurgyTicket, on_delete=models.CASCADE, related_name="report"
     )
@@ -182,6 +185,7 @@ class Specpartmaster(models.Model):
         related_name="metallurgy_part_names",
         null=True,
     )
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     part_no = models.CharField(max_length=100)
     part_name = models.CharField(max_length=255)
     surface_min = models.FloatField(null=True)
@@ -204,7 +208,7 @@ class Specpartmaster(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["plant", "part_no", "customer_part_no"],
+                fields=["plant", "division", "part_no", "customer_part_no"],
                 name="unique_part_per_plant",
             )
         ]
@@ -220,6 +224,8 @@ class ProcessMaster(models.Model):
         related_name="metallurgy_processes",
         null=True,
     )
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+
     process_name = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -229,7 +235,8 @@ class ProcessMaster(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["plant", "process_name"], name="unique_process_per_plant"
+                fields=["plant", "division", "process_name"],
+                name="unique_process_per_plant",
             )
         ]
 
@@ -244,6 +251,7 @@ class VendorMaster(models.Model):
         related_name="metallurgy_vendors",
         null=True,
     )
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     vendor_name = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -253,7 +261,8 @@ class VendorMaster(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["plant", "vendor_name"], name="unique_vendor_per_plant"
+                fields=["plant", "division", "vendor_name"],
+                name="unique_vendor_per_plant",
             )
         ]
 
@@ -270,6 +279,7 @@ class InhouseMaster(models.Model):
         related_name="metallurgy_inhouse_locations",
         null=True,
     )
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     inhouse_name = models.CharField(
         max_length=255,
         help_text="Name of the in-house location or plant internal area.",
@@ -283,9 +293,38 @@ class InhouseMaster(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["plant", "inhouse_name"],
+                fields=["plant", "division", "inhouse_name"],
                 name="unique_inhouse_location_per_plant",
             )
         ]
         verbose_name = "In-house Location"
         verbose_name_plural = "In-house Locations"
+
+
+class MetallurgyUserMaster(models.Model):
+    """Master table for employees who can verify/approve metallurgy reports."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_user_masters",
+        null=True,
+    )
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+    employee_no = models.CharField(max_length=50)
+    employee_name = models.CharField(max_length=255)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        """Return employee number and name for display."""
+        return f"{self.employee_no} - {self.employee_name}"
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "division", "employee_no"],
+                name="unique_metallurgy_employee_per_plant",
+            )
+        ]

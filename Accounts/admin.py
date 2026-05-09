@@ -16,6 +16,7 @@ class EmployeeAdmin(admin.ModelAdmin):
         "role",
         "plant",
         "department",
+        "division",
         "last_seen",
         "created_at",
         "updated_at",

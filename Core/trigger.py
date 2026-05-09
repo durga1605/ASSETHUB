@@ -3,6 +3,7 @@
 from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
+from Accounts.models import Plant, Division
 from Core.models.extra import PlantMailConfig, MenuMaster
 from Core.models.instruments import Instrument, CalibrationRecord
 from Core.models.fmea import (
@@ -20,6 +21,51 @@ from .tasks import (
     send_completed_calibrations_mail,
 )
 
+DIVISION_WISE_PLANT_CODE = "123"
+
+
+def get_menu_mail_recipients(plant, menu_code, division=None):
+    """Resolve mail recipients by menu/plant with division support for plant 123."""
+    if not plant:
+        return {"to": [], "cc": [], "bcc": []}
+
+    if isinstance(plant, str):
+        plant = Plant.objects.filter(code=plant).first()
+    if not plant:
+        return {"to": [], "cc": [], "bcc": []}
+
+    menu = MenuMaster.objects.filter(code=menu_code).first()
+    if not menu:
+        menu = MenuMaster.objects.filter(name__iexact=menu_code).first()
+    if not menu:
+        return {"to": [], "cc": [], "bcc": []}
+
+    config = PlantMailConfig.objects.filter(
+        plant=plant, menu=menu, division__isnull=True, is_active=True
+    ).first()
+    if not config:
+        return {"to": [], "cc": [], "bcc": []}
+
+    if plant.code == DIVISION_WISE_PLANT_CODE:
+        division_code = None
+        if isinstance(division, Division):
+            division_code = division.code
+        elif division:
+            division_code = str(division)
+
+        if division_code:
+            return {
+                "to": config.get_division_to_list(division_code),
+                "cc": config.get_division_cc_list(division_code),
+                "bcc": config.get_division_bcc_list(division_code),
+            }
+
+    return {
+        "to": config.get_to_list(),
+        "cc": config.get_cc_list(),
+        "bcc": config.get_bcc_list(),
+    }
+
 
 def send_daily_fmea_mails():
     """Sends daily email notifications about pending and upcoming FMEA reviews for each plant."""
@@ -28,7 +74,7 @@ def send_daily_fmea_mails():
     fmea_menu = MenuMaster.objects.get(code="PFMEA")
 
     configs = PlantMailConfig.objects.filter(
-        is_active=True, menu=fmea_menu
+        is_active=True, menu=fmea_menu, division__isnull=True
     ).select_related("plant")
 
     for config in configs:
@@ -92,7 +138,7 @@ def send_weekly_completed_fmea_mails():
     fmea_menu = MenuMaster.objects.get(code="PFMEA")
 
     configs = PlantMailConfig.objects.filter(
-        is_active=True, menu=fmea_menu
+        is_active=True, menu=fmea_menu, division__isnull=True
     ).select_related("plant")
 
     for config in configs:
@@ -129,7 +175,7 @@ def send_daily_calibration_mails():
     calib_menu = MenuMaster.objects.get(code="CALIBRATION")
 
     configs = PlantMailConfig.objects.filter(
-        is_active=True, menu=calib_menu
+        is_active=True, menu=calib_menu, division__isnull=True
     ).select_related("plant")
 
     for config in configs:
@@ -214,7 +260,7 @@ def send_weekly_completed_calibration_mails():
     calib_menu = MenuMaster.objects.get(code="CALIBRATION")
 
     configs = PlantMailConfig.objects.filter(
-        is_active=True, menu=calib_menu
+        is_active=True, menu=calib_menu, division__isnull=True
     ).select_related("plant")
 
     for config in configs:

@@ -2,6 +2,7 @@
 
 import base64
 import json
+import re
 from io import BytesIO
 import openpyxl
 from openpyxl.drawing.image import Image as XLImage
@@ -19,7 +20,136 @@ from ...models.extra import AssetLogs
 from ...models.metallurgy import (
     MetallurgyReport,
     MetallurgyTicket,
+    MetallurgyUserMaster,
 )
+from .masters import approval_users_qs_for_ticket, build_filter_from_ticket
+
+
+def _depth_slug(depth_val):
+    """Match operator input names: 0.05 -> pcd_005_1 style slug."""
+    try:
+        return f"{float(str(depth_val).strip()):.2f}".replace(".", "")
+    except (ValueError, TypeError):
+        return re.sub(r"[^\w]", "_", str(depth_val))
+
+
+def _effective_case_depth_as_map(obs_data, pcd_ids):
+    """Normalize stored ECD to a dict keyed by pcd id string."""
+    raw = obs_data.get("effective_case_depth") if obs_data else None
+    pcd_ids = [str(p) for p in (pcd_ids or ["1"])]
+    out = {pid: "" for pid in pcd_ids}
+    if raw is None:
+        return out
+    if isinstance(raw, dict):
+        for pid in pcd_ids:
+            out[pid] = str(raw.get(pid, "") or "").strip()
+        return out
+    if pcd_ids:
+        out[pcd_ids[0]] = str(raw).strip()
+    return out
+
+
+def _infer_pcd_ids_from_rows(depth_rows_raw):
+    """Recover column ids from saved depth_values when pcd_ids missing."""
+    for row in depth_rows_raw or []:
+        pv = row.get("pcd_values") or {}
+        if pv:
+            try:
+                return sorted([str(k) for k in pv.keys()], key=lambda x: int(x))
+            except ValueError:
+                return sorted([str(k) for k in pv.keys()])
+    return []
+
+
+def _build_observation_context(report):
+    """Shared GET context for observation table + dynamic PCD columns."""
+    obs_data = report.observation_table or {}
+    depth_rows_raw = obs_data.get("depth_values", [])
+
+    pcd_ids = obs_data.get("pcd_ids") or []
+    if not pcd_ids:
+        pcd_ids = _infer_pcd_ids_from_rows(depth_rows_raw)
+    if not pcd_ids:
+        pcd_ids = ["1"]
+    pcd_ids = [str(pid) for pid in pcd_ids]
+
+    pcd_headers_map = obs_data.get("pcd_headers", {}) or {}
+    pcd_headers = [
+        pcd_headers_map.get(pid, f"PCD {idx + 1}") for idx, pid in enumerate(pcd_ids)
+    ]
+    primary_pcd_id = pcd_ids[0]
+
+    master_spec_ecd = ""
+    if report.ticket.spec_casedepth_min and report.ticket.spec_casedepth_max:
+        master_spec_ecd = (
+            f"{report.ticket.spec_casedepth_min}-{report.ticket.spec_casedepth_max}"
+        )
+
+    ecd_map = _effective_case_depth_as_map(obs_data, pcd_ids)
+
+    spec_ecd_map = obs_data.get("spec_case_depth") or {}
+    if isinstance(spec_ecd_map, str):
+        spec_ecd_map = {}
+
+    pcd_columns = []
+    for idx, pid in enumerate(pcd_ids):
+        label = pcd_headers_map.get(pid, f"PCD {idx + 1}")
+        spec_row = str(spec_ecd_map.get(str(pid), "") or "").strip()
+        if not spec_row:
+            spec_row = master_spec_ecd
+        pcd_columns.append(
+            {
+                "id": pid,
+                "label": label,
+                "ecd": ecd_map.get(pid, ""),
+                "spec_ecd": spec_row,
+            }
+        )
+
+    depth_rows = []
+    for row in depth_rows_raw:
+        row_pcd_values = row.get("pcd_values", {})
+        if not row_pcd_values:
+            row_pcd_values = {pcd_ids[0]: row.get("pcd", "")}
+
+        pcd_list = [row_pcd_values.get(pid, "") for pid in pcd_ids]
+        pcd_cells = [
+            {
+                "id": pid,
+                "value": row_pcd_values.get(pid, ""),
+            }
+            for pid in pcd_ids
+        ]
+        depth_rows.append(
+            {
+                "depth": row.get("depth", ""),
+                "depth_slug": _depth_slug(row.get("depth", "")),
+                "pcd_list": pcd_list,
+                "pcd_cells": pcd_cells,
+                "surface": row.get("surface", ""),
+                "core": row.get("core", ""),
+            }
+        )
+
+    depth_labels = [row.get("depth") for row in depth_rows]
+    pcd_values = [row.get("pcd_list", [""])[0] for row in depth_rows]
+    # One merged blank cell under Surface/Core for depths beyond row 5 (no inner horizontal rules).
+    hardness_blank_rowspan = max(len(depth_rows) - 5, 0)
+
+    return {
+        "obs_data": obs_data,
+        "depth_rows": depth_rows,
+        "depth_labels": depth_labels,
+        "pcd_values": pcd_values,
+        "pcd_headers": pcd_headers,
+        "pcd_ids": pcd_ids,
+        "pcd_columns": pcd_columns,
+        "primary_pcd_id": primary_pcd_id,
+        "ecd_map": ecd_map,
+        "spec_ecd_map": spec_ecd_map,
+        "master_spec_ecd": master_spec_ecd,
+        "hardness_blank_rowspan": hardness_blank_rowspan,
+    }
 
 
 @login_required(login_url="signin")
@@ -37,6 +167,7 @@ def view_metallurgy_report(request, report_register_no):
         ticket = report.ticket
 
         if request.method == "POST":
+            existing_obs = report.observation_table or {}
 
             # Handle Verify-only submission
             if "verified_by" in request.POST:
@@ -54,20 +185,26 @@ def view_metallurgy_report(request, report_register_no):
                     "view_metallurgy_report", report_register_no=report_register_no
                 )
 
-            # Full form submission
+            # Full form submission — prefer full observation JSON (same as operator save)
             report.surface_hardness = request.POST.get("obs_surface", "").strip()
             report.core_hardness = request.POST.get("obs_core", "").strip()
-            report.effective_case_depth = request.POST.get(
-                "effective_case_depth", ""
-            ).strip()
+            report.effective_case_depth = request.POST.get("obs_depth", "").strip()
 
             report.case_micro = request.POST.get("case_micro", "").strip()
             report.core_micro = request.POST.get("core_micro", "").strip()
-            report.gbo = request.POST.get("gbo", "").strip()
-            report.carbide = request.POST.get("carbide", "").strip()
+            report.gbo = (
+                request.POST.get("gbo_micro") or request.POST.get("gbo", "") or ""
+            ).strip()
 
             report.disposition = request.POST.get("disposition", "In Progress").strip()
             report.remarks = request.POST.get("remarks", "").strip()
+
+            cov = request.POST.get("cut_off_value")
+            if cov not in (None, ""):
+                try:
+                    report.cut_off_value = float(cov)
+                except ValueError:
+                    pass
 
             # Uploaded images
             if "micro_photo_case" in request.FILES:
@@ -76,34 +213,115 @@ def view_metallurgy_report(request, report_register_no):
                 report.micro_photo_core = request.FILES["micro_photo_core"]
             if "micro_other" in request.FILES:
                 report.micro_other = request.FILES["micro_other"]
+            if "micro_nmtp" in request.FILES:
+                report.micro_nmtp = request.FILES["micro_nmtp"]
 
-            # Depth-wise observation table
-            depth_values = []
-            index = 0
-            while True:
-                depth = request.POST.get(f"depth_{index}")
-                pcd = request.POST.get(f"pcd_{index}")
-                surface = request.POST.get(f"surface_{index}")
-                core = request.POST.get(f"core_{index}")
-                if not any([depth, pcd, surface, core]):
-                    break
-                depth_values.append(
-                    {
-                        "depth": depth.strip(),
-                        "pcd": pcd.strip(),
-                        "surface": surface.strip(),
-                        "core": core.strip(),
-                    }
+            parsed_hidden = {}
+            raw_ot = request.POST.get("observation_table", "").strip()
+            if raw_ot:
+                try:
+                    parsed_hidden = json.loads(raw_ot)
+                    if not isinstance(parsed_hidden, dict):
+                        parsed_hidden = {}
+                except json.JSONDecodeError:
+                    parsed_hidden = {}
+
+            if parsed_hidden:
+                merged_obs = {**(existing_obs or {}), **parsed_hidden}
+                summary_block = parsed_hidden.get("summary") or {}
+                merged_obs["case_micro"] = summary_block.get(
+                    "case_micro",
+                    merged_obs.get("case_micro", report.case_micro),
                 )
-                index += 1
+                merged_obs["core_micro"] = summary_block.get(
+                    "core_micro",
+                    merged_obs.get("core_micro", report.core_micro),
+                )
+                merged_obs["gbo"] = summary_block.get(
+                    "gbo",
+                    merged_obs.get("gbo", report.gbo),
+                )
+                merged_obs["carbide"] = summary_block.get(
+                    "carbide",
+                    merged_obs.get(
+                        "carbide",
+                        request.POST.get("obs_carbide", "").strip(),
+                    ),
+                )
+                report.observation_table = merged_obs
+                if summary_block.get("surface"):
+                    report.surface_hardness = str(summary_block["surface"]).strip()
+                if summary_block.get("core"):
+                    report.core_hardness = str(summary_block["core"]).strip()
+                if summary_block.get("depth"):
+                    report.effective_case_depth = str(summary_block["depth"]).strip()
+                report.case_micro = merged_obs.get("case_micro", report.case_micro)
+                report.core_micro = merged_obs.get("core_micro", report.core_micro)
+                report.gbo = merged_obs.get("gbo", report.gbo)
+            else:
+                # Fallback: indexed POST fields (no JS payload)
+                depth_values = []
+                pcd_ids = [str(pid) for pid in (existing_obs.get("pcd_ids") or [])]
+                if not pcd_ids:
+                    discovered_ids = set()
+                    for key in request.POST.keys():
+                        m = re.match(r"^pcd_[^_]+_(\d+)$", key)
+                        if m:
+                            discovered_ids.add(m.group(1))
+                    pcd_ids = sorted(discovered_ids, key=lambda x: int(x)) or ["1"]
 
-            report.observation_table = {
-                "depth_values": depth_values,
-                "case_micro": report.case_micro,
-                "core_micro": report.core_micro,
-                "gbo": report.gbo,
-                "carbide": report.carbide,
-            }
+                pcd_headers_map = existing_obs.get("pcd_headers", {}) or {}
+                pcd_headers_map = {
+                    str(pid): pcd_headers_map.get(str(pid), f"PCD {idx + 1}")
+                    for idx, pid in enumerate(pcd_ids)
+                }
+
+                index = 0
+                while True:
+                    depth = request.POST.get(f"depth_{index}")
+                    if depth is None:
+                        break
+
+                    pcd_values = {}
+                    for pcd_id in pcd_ids:
+                        val = request.POST.get(f"pcd_{index}_{pcd_id}", "")
+                        pcd_values[pcd_id] = val.strip() if isinstance(val, str) else ""
+
+                    if len(pcd_ids) == 1 and not pcd_values.get(pcd_ids[0]):
+                        pcd_values[pcd_ids[0]] = request.POST.get(
+                            f"pcd_{index}", ""
+                        ).strip()
+
+                    surface = request.POST.get(f"surface_{index}")
+                    core = request.POST.get(f"core_{index}")
+                    depth_values.append(
+                        {
+                            "depth": depth.strip(),
+                            "pcd": pcd_values.get(pcd_ids[0], ""),
+                            "pcd_values": pcd_values,
+                            "surface": (surface or "").strip(),
+                            "core": (core or "").strip(),
+                        }
+                    )
+                    index += 1
+
+                ecd_fallback = {}
+                for pid in pcd_ids:
+                    ecd_fallback[pid] = request.POST.get(
+                        f"effective_case_depth_{pid}", ""
+                    ).strip()
+
+                report.observation_table = {
+                    **(existing_obs or {}),
+                    "pcd_ids": pcd_ids,
+                    "pcd_headers": pcd_headers_map,
+                    "depth_values": depth_values,
+                    "effective_case_depth": ecd_fallback,
+                    "case_micro": report.case_micro,
+                    "core_micro": report.core_micro,
+                    "gbo": report.gbo,
+                    "carbide": request.POST.get("obs_carbide", "").strip(),
+                }
 
             report.instruments_used = request.POST.getlist("instruments_used")
             report.inspected_date = now()
@@ -129,35 +347,10 @@ def view_metallurgy_report(request, report_register_no):
             return redirect("metallurgy_dashboard")
 
         # GET mode
-        obs_data = report.observation_table or {}
-        depth_rows_raw = obs_data.get("depth_values", [])
+        obs_ctx = _build_observation_context(report)
+        obs_data = obs_ctx["obs_data"]
 
-        pcd_ids = obs_data.get("pcd_ids", [])
-        if not pcd_ids:
-            pcd_ids = [1]
-        pcd_ids = [str(pid) for pid in pcd_ids]
-
-        pcd_headers_map = obs_data.get("pcd_headers", {}) or {}
-        pcd_headers = [pcd_headers_map.get(pid, f"PCD {idx + 1}") for idx, pid in enumerate(pcd_ids)]
-
-        depth_rows = []
-        for row in depth_rows_raw:
-            row_pcd_values = row.get("pcd_values", {})
-            if not row_pcd_values:
-                row_pcd_values = {pcd_ids[0]: row.get("pcd", "")}
-
-            pcd_list = [row_pcd_values.get(pid, "") for pid in pcd_ids]
-            depth_rows.append(
-                {
-                    "depth": row.get("depth", ""),
-                    "pcd_list": pcd_list,
-                    "surface": row.get("surface", ""),
-                    "core": row.get("core", ""),
-                }
-            )
-
-        depth_labels = [row.get("depth") for row in depth_rows]
-        pcd_values = [row.get("pcd_list", [""])[0] for row in depth_rows]
+        approval_users = approval_users_qs_for_ticket(ticket)
 
         return render(
             request,
@@ -165,15 +358,24 @@ def view_metallurgy_report(request, report_register_no):
             {
                 "report": report,
                 "ticket": ticket,
-                "depth_rows": depth_rows,
-                "depth_labels": depth_labels,
-                "pcd_values": pcd_values,
-                "pcd_headers": pcd_headers,
+                "depth_rows": obs_ctx["depth_rows"],
+                "depth_labels": obs_ctx["depth_labels"],
+                "pcd_values": obs_ctx["pcd_values"],
+                "pcd_headers": obs_ctx["pcd_headers"],
+                "pcd_ids": obs_ctx["pcd_ids"],
+                "pcd_columns": obs_ctx["pcd_columns"],
+                "primary_pcd_id": obs_ctx["primary_pcd_id"],
+                "ecd_map": obs_ctx["ecd_map"],
+                "spec_ecd_map": obs_ctx["spec_ecd_map"],
+                "master_spec_ecd": obs_ctx["master_spec_ecd"],
+                "hardness_blank_rowspan": obs_ctx["hardness_blank_rowspan"],
+                "observation_snapshot": obs_data,
                 "case_micro": obs_data.get("case_micro", "-"),
                 "core_micro": obs_data.get("core_micro", "-"),
                 "gbo": obs_data.get("gbo", "-"),
                 "carbide": obs_data.get("carbide", "-"),
                 "instrument_table": report.instruments_used or [],
+                "approval_users": approval_users,
                 "instrument_choices": [
                     "Rockwell Hardness Tester-Saroj-Twin",
                     "Digital Rockwell Hardness Tester",
@@ -199,8 +401,26 @@ def verify_ticket(request, report_register_no):
             MetallurgyTicket, report_register_no=report_register_no
         )
         report = getattr(ticket, "report", None)
+        payload = {}
+        try:
+            payload = json.loads(request.body.decode("utf-8")) if request.body else {}
+        except json.JSONDecodeError:
+            payload = {}
 
+        approval_user_id = payload.get("approval_user_id")
         verified_by = request.user.get_full_name() or request.user.username
+        if approval_user_id:
+            user_filter = {"id": approval_user_id, "is_active": True}
+            scope = build_filter_from_ticket(ticket)
+            if scope:
+                user_filter.update(scope)
+            approval_user = MetallurgyUserMaster.objects.filter(**user_filter).first()
+            if approval_user is None:
+                lookup = {"id": approval_user_id, "is_active": True}
+                if scope:
+                    lookup.update(scope)
+                approval_user = get_object_or_404(MetallurgyUserMaster, **lookup)
+            verified_by = f"{approval_user.employee_no} - {approval_user.employee_name}"
 
         ticket.verified_by = verified_by
         ticket.save(update_fields=["verified_by"])
@@ -221,7 +441,26 @@ def approve_ticket(request, report_register_no):
     report = getattr(ticket, "report", None)
 
     if request.method == "POST":
+        payload = {}
+        try:
+            payload = json.loads(request.body.decode("utf-8")) if request.body else {}
+        except json.JSONDecodeError:
+            payload = {}
+
+        approval_user_id = payload.get("approval_user_id")
         approved_by = request.user.get_full_name() or request.user.username
+        if approval_user_id:
+            user_filter = {"id": approval_user_id, "is_active": True}
+            scope = build_filter_from_ticket(ticket)
+            if scope:
+                user_filter.update(scope)
+            approval_user = MetallurgyUserMaster.objects.filter(**user_filter).first()
+            if approval_user is None:
+                lookup = {"id": approval_user_id, "is_active": True}
+                if scope:
+                    lookup.update(scope)
+                approval_user = get_object_or_404(MetallurgyUserMaster, **lookup)
+            approved_by = f"{approval_user.employee_no} - {approval_user.employee_name}"
 
         # Update ticket
         ticket.approved_by = approved_by

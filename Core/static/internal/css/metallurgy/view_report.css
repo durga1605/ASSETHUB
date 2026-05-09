@@ -91,9 +91,8 @@ td {
 
 /* Additional styles for A4 optimization */
 .container {
-    max-width: 150mm;
-    /* A4 width */
-    padding: 0;
+    max-width: 100% !important;
+    padding: 0 10px;
 }
 
 .pdf-page {
@@ -148,14 +147,13 @@ thead {
     table-layout: fixed;
 }
 
-.table-report th,
-.table-report td {
+.table-report th {
     text-align: center;
 }
 
-.table-report-border {
+/* .table-report-border {
     border: 1px solid #000;
-}
+} */
 
 /* ===== TABLE HEADERS ===== */
 .header-row {
@@ -228,12 +226,7 @@ thead {
     display: inline;
 }
 
-/* ===== CHART CONTAINERS ===== */
-.chart-container-small {
-    width: 35%;
-    height: 200px;
-    margin: auto;
-}
+
 
 .chart-container-small canvas {
     width: 100% !important;
@@ -532,13 +525,7 @@ thead {
     gap: 16px;
 }
 
-.report-toolbar {
-    background: #fff;
-    border: 1px solid #dbe3ef;
-    border-radius: 12px;
-    padding: 10px 12px;
-    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
-}
+
 
 .report-toolbar .btn {
     border-radius: 8px;
@@ -547,38 +534,37 @@ thead {
 
 .report-page-card {
     background: #fff;
-    border: 1px solid #dbe3ef;
-    border-radius: 14px;
-    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.08);
+    border: 1px solid #000;
+    border-radius: 0;
+    box-shadow: none;
     overflow: hidden;
 }
 
 #reportContent .header {
-    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
-    border-bottom: 1px solid #dbe3ef;
+    background: #fff;
+    border-bottom: 1px solid #000;
 }
 
 #reportContent table {
-    border-color: #cfd8e3;
+    border-color: #000;
 }
 
 #reportContent .table-report,
 #reportContent .table-report-border {
     margin-bottom: 14px;
-    border-radius: 10px;
     overflow: hidden;
 }
 
 #reportContent .header-row,
 #reportContent .microphoto-row-style {
-    background: #e8edf5;
-    color: #0b2f6b;
+    background: #d9d9d9;
+    color: #16171a;
     letter-spacing: 0.2px;
 }
 
 #reportContent .header-row-secondary,
 #reportContent .section-header-bg {
-    background: #f3f6fb;
+    background: #d9d9d9;
 }
 
 #reportContent td,
@@ -594,7 +580,6 @@ thead {
     background: #fff;
 }
 
-#reportContent .chart-container-small,
 #reportContent .centered-div {
     width: 100%;
     max-width: 360px;
@@ -649,5 +634,130 @@ thead {
         box-shadow: none !important;
         border: none !important;
         border-radius: 0 !important;
+    }
+}
+
+/* ----- Metallurgy view report: observation blank merge + chart + micro width ----- */
+.metallurgy-report-view .excel-wrapper.pdf-page {
+    overflow: visible;
+}
+
+.metallurgy-report-view .observation-table td.hardness-blank-merge {
+    border: none !important;
+    border-left: 1px solid #000 !important;
+    border-right: 1px solid #000 !important;
+    border-top: 1px solid #000 !important;
+    border-bottom: 1px solid #000 !important;
+    background: #fff;
+    vertical-align: top;
+    padding: 8px !important;
+}
+
+.metallurgy-report-view #microPage.metallurgy-micro-card {
+    width: 90%;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
+
+.metallurgy-report-view #microPage .metallurgy-micro-main-table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.metallurgy-report-view .chart-section {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-around;
+}
+
+
+
+/* ===== CHART SECTION ===== */
+
+.metallurgy-report-view .chart-section {
+    width: 100%;
+}
+
+.metallurgy-report-view .report-chart-image-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+}
+
+.metallurgy-report-view .report-chart-col,
+.metallurgy-report-view .report-image-col {
+    flex: 0 0 calc(50% - 6px);
+    max-width: calc(50% - 6px);
+    min-width: 0;
+}
+
+.metallurgy-report-view .chart-section .row {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.metallurgy-report-view .chart-box {
+    width: auto;
+}
+
+.metallurgy-report-view .chart-container-small {
+    width: 100% !important;
+    height: 320px !important;
+    position: relative;
+    margin: 0;
+}
+
+.metallurgy-report-view .chart-container-small canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+/* Part image section */
+.metallurgy-report-view .drawing-container {
+    width: 100%;
+    height: 320px;
+    border: 1px solid #ccc;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+#reportContent.metallurgy-report-view .chart-container-small {
+    min-height: 360px !important;
+    height: 360px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto;
+    margin-right: auto;
+    position: relative;
+}
+
+#reportContent.metallurgy-report-view .chart-section {
+    display: block !important;
+}
+
+#reportContent.metallurgy-report-view #dynamicChartsWrapper,
+#reportContent.metallurgy-report-view #dynamicChartsWrapperReadonly {
+    width: 100%;
+    margin: 0;
+}
+
+@media (max-width: 991px) {
+    .metallurgy-report-view .report-chart-image-row {
+        flex-wrap: wrap;
+    }
+
+    .metallurgy-report-view .report-chart-col,
+    .metallurgy-report-view .report-image-col {
+        flex: 0 0 100%;
+        max-width: 100%;
     }
 }
