@@ -16,8 +16,23 @@ function getCookie(name) {
 const viewReportCsrfToken = getCookie("csrftoken");
 const reportNo = document.getElementById("mainPage")?.dataset.reportNo || "";
 
+function readMetallurgyAjaxUrls() {
+  const el = document.getElementById("metallurgy-ajax-urls");
+  if (!el || !el.textContent) {
+    return null;
+  }
+  try {
+    return JSON.parse(el.textContent);
+  } catch {
+    return null;
+  }
+}
+
 function verifyTicket(reportNo, approvalUserId) {
-  return fetch(`/core/metallurgy/verify/${reportNo}/`, {
+  const urls = readMetallurgyAjaxUrls();
+  const url =
+    urls?.verify || `/core/metallurgy/verify/${encodeURIComponent(reportNo)}/`;
+  return fetch(url, {
     method: "POST",
     headers: {
       "X-CSRFToken": viewReportCsrfToken,
@@ -28,7 +43,10 @@ function verifyTicket(reportNo, approvalUserId) {
       approval_user_id: approvalUserId || "",
     }),
   })
-    .then((res) => res.json())
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then((data) => {
       if (data.status === "success") {
         document.getElementById("verifiedBy").innerHTML =
@@ -44,7 +62,11 @@ function verifyTicket(reportNo, approvalUserId) {
 }
 
 function approveTicket(reportNo, approvalUserId) {
-  return fetch(`/core/metallurgy/approve/${reportNo}/`, {
+  const urls = readMetallurgyAjaxUrls();
+  const url =
+    urls?.approve ||
+    `/core/metallurgy/approve/${encodeURIComponent(reportNo)}/`;
+  return fetch(url, {
     method: "POST",
     headers: {
       "X-CSRFToken": viewReportCsrfToken,
@@ -55,7 +77,10 @@ function approveTicket(reportNo, approvalUserId) {
       approval_user_id: approvalUserId || "",
     }),
   })
-    .then((res) => res.json())
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then((data) => {
       if (data.status === "success") {
         document.getElementById("approvedBy").innerHTML =
@@ -528,101 +553,117 @@ document.addEventListener("DOMContentLoaded", function () {
 
 const pdfBtn = document.getElementById("pdfBtn");
 if (pdfBtn) {
-  pdfBtn.addEventListener("click", function () {
-    // Cleanup: remove validation styling and hide pdf-hide elements
-    document
-      .querySelectorAll(".is-invalid")
-      .forEach((el) => el.classList.remove("is-invalid"));
-    document
-      .querySelectorAll(".pdf-hide")
-      .forEach((el) => (el.style.display = "none"));
-
-    if (!tabulatorInstance) {
-      alert("Export data not ready. Please try again.");
-      // Restore
-      document
-        .querySelectorAll(".pdf-hide")
-        .forEach((el) => (el.style.display = ""));
-      if (typeof checkSpecCompliance === "function") checkSpecCompliance();
+  pdfBtn.addEventListener("click", async function () {
+    const { jsPDF } = window.jspdf || {};
+    if (!jsPDF || typeof html2canvas === "undefined") {
+      Swal.fire("Error", "PDF libraries not loaded.", "error");
       return;
     }
 
-    const chartCanvas =
-      document.getElementById("caseDepthChart_1") ||
-      document.getElementById("caseDepthChart");
-    let chartImage = null;
-    if (chartCanvas) {
-      chartImage = chartCanvas.toDataURL("image/png");
-    }
-
-    tabulatorInstance.download(
-      "pdf",
-      `Metallurgy_Report_${reportNo}.pdf`,
-      {
-        orientation: "portrait",
-        paper: "a4",
-        jsPDF: { orientation: "portrait", unit: "mm", format: "a4" },
-        autoTable: {
-          theme: "grid",
-          headStyles: {
-            fillColor: [217, 217, 217],
-            textColor: [0, 0, 0],
-            fontSize: 10,
-            fontStyle: "bold",
-          },
-          bodyStyles: {
-            fillColor: [255, 255, 255],
-            textColor: [0, 0, 0],
-            fontSize: 9,
-          },
-          alternateRowStyles: { fillColor: [245, 245, 245] },
-          margin: { top: 20, right: 10, bottom: 10, left: 10 },
-        },
-      },
-      function (pdf) {
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        const margin = 10;
-
-        // Add title
-        pdf.setFontSize(14);
-        pdf.text("L.G. BALAKRISHNAN & BROS LTD", pageWidth / 2, margin + 5, {
-          align: "center",
+    // Hide action controls from PDF output.
+    const hideSelectors = [
+      ".pdf-hide",
+      ".add-col",
+      ".remove-col",
+      "#addDepthRowContainer",
+      "#verifyBtn",
+      "#approveBtn",
+      "#submitReport",
+    ];
+    const hiddenElements = [];
+    hideSelectors.forEach((selector) => {
+      document.querySelectorAll(selector).forEach((el) => {
+        hiddenElements.push({
+          el,
+          display: el.style.display,
+          visibility: el.style.visibility,
         });
-        pdf.setFontSize(12);
-        pdf.text("METALLURGICAL REPORT", pageWidth / 2, margin + 12, {
-          align: "center",
-        });
+        el.style.display = "none";
+        el.style.visibility = "hidden";
+      });
+    });
 
-        // Add chart image after table if available
-        if (chartImage) {
-          const chartWidth = 80;
-          const chartHeight = 50;
-          const tableEndY = pdf.lastAutoTable.finalY;
-          let chartY = tableEndY + 10;
-          if (chartY + chartHeight > pageHeight - margin) {
-            pdf.addPage();
-            chartY = margin;
-          }
-          pdf.addImage(
-            chartImage,
-            "PNG",
-            (pageWidth - chartWidth) / 2,
-            chartY,
-            chartWidth,
-            chartHeight,
+    document
+      .querySelectorAll(".is-invalid")
+      .forEach((el) => el.classList.remove("is-invalid"));
+
+    const restoreHidden = () => {
+      hiddenElements.forEach(({ el, display, visibility }) => {
+        el.style.display = display;
+        el.style.visibility = visibility;
+      });
+      if (typeof checkSpecCompliance === "function") checkSpecCompliance();
+    };
+
+    try {
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 6;
+      const targetIds = ["mainPage", "microPage"];
+
+      for (let i = 0; i < targetIds.length; i += 1) {
+        const section = document.getElementById(targetIds[i]);
+        if (!section) continue;
+
+        const canvas = await html2canvas(section, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+        });
+        const imgData = canvas.toDataURL("image/png");
+        const imgWidth = pageWidth - margin * 2;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        if (i > 0) pdf.addPage();
+
+        let y = margin;
+        let remainingHeight = imgHeight;
+        let renderedHeight = 0;
+
+        // Slice long page content over multiple A4 pages.
+        while (remainingHeight > 0) {
+          const renderHeight = Math.min(
+            remainingHeight,
+            pageHeight - margin * 2,
           );
+          const sourceY = (renderedHeight * canvas.height) / imgHeight;
+          const sourceHeight = (renderHeight * canvas.height) / imgHeight;
+
+          const pageCanvas = document.createElement("canvas");
+          pageCanvas.width = canvas.width;
+          pageCanvas.height = sourceHeight;
+          const pageCtx = pageCanvas.getContext("2d");
+          pageCtx.drawImage(
+            canvas,
+            0,
+            sourceY,
+            canvas.width,
+            sourceHeight,
+            0,
+            0,
+            canvas.width,
+            sourceHeight,
+          );
+
+          const pageImg = pageCanvas.toDataURL("image/png");
+          pdf.addImage(pageImg, "PNG", margin, y, imgWidth, renderHeight);
+
+          renderedHeight += renderHeight;
+          remainingHeight -= renderHeight;
+          if (remainingHeight > 0) {
+            pdf.addPage();
+            y = margin;
+          }
         }
+      }
 
-        pdf.save(`Metallurgy_Report_${reportNo}.pdf`);
-
-        // Restore
-        document
-          .querySelectorAll(".pdf-hide")
-          .forEach((el) => (el.style.display = ""));
-        if (typeof checkSpecCompliance === "function") checkSpecCompliance();
-      },
-    );
+      pdf.save(`Metallurgy_Report_${reportNo}.pdf`);
+    } catch (err) {
+      Swal.fire("Error", "Unable to generate PDF.", "error");
+    } finally {
+      restoreHidden();
+    }
   });
 }
 

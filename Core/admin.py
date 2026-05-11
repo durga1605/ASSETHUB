@@ -159,6 +159,13 @@ class MetallurgyTicketAdmin(admin.ModelAdmin):
         "vendor_details",
     )
 
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        """Return ModelForm with all fields not required."""
+        form = super().get_form(request, obj, change=change, **kwargs)
+        for field in form.base_fields.values():
+            field.required = False
+        return form
+
 
 class MetallurgyReportAdmin(admin.ModelAdmin):
     """Admin configuration for MetallurgyReport model."""
@@ -186,6 +193,13 @@ class MetallurgyReportAdmin(admin.ModelAdmin):
         "division",
         "submitted_at",
     )
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        """Return ModelForm with all fields not required."""
+        form = super().get_form(request, obj, change=change, **kwargs)
+        for field in form.base_fields.values():
+            field.required = False
+        return form
 
 
 class SpecpartmasterAdmin(admin.ModelAdmin):

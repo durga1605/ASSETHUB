@@ -8,9 +8,9 @@ from dateutil.relativedelta import relativedelta
 from django.db import models
 from django.utils import timezone
 from django.contrib.auth import get_user_model
+from django.conf import settings
 from Accounts.models import Division, Plant
 from .extra import TimeStampedModel
-from django.conf import settings
 
 User = get_user_model()
 
@@ -142,6 +142,7 @@ class CalibrationRecord(TimeStampedModel):
         super().save(*args, **kwargs)
 
     def badge_color(self):
+        """Return color for status badge based on STATUS_COLOR_MAP."""
         return settings.STATUS_COLOR_MAP.get(self.status, "gray")
 
 
@@ -299,10 +300,7 @@ class InstrumentIssue(TimeStampedModel):
 
 
 class CalibrationMonthPlan(models.Model):
-    """_summary_
-    Args:
-        models (_type_): _description_
-    """
+    """Model storing the monthly calibration plan for each instrument."""
 
     month = models.DateField()
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
@@ -316,3 +314,24 @@ class CalibrationMonthPlan(models.Model):
 
     class Meta:
         unique_together = ("month", "instrument")
+
+
+class CalibrationMonthCount(models.Model):
+    """Persist monthly scheduled counts at start of month."""
+
+    month = models.DateField()
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(
+        Division, on_delete=models.CASCADE, null=True, blank=True
+    )
+    scheduled_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("month", "plant", "division")
+
+    def __str__(self):
+        plant_code = self.plant.code if self.plant else "ALL"
+        division_code = self.division.code if self.division else "ALL"
+        return f"{plant_code}/{division_code} {self.month} = {self.scheduled_count}"

@@ -11,18 +11,22 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.timezone import now
 from django.contrib.auth import logout
-from django.views.decorators.csrf import csrf_exempt
 from Accounts.models import Employee
 from Core.utils.createLog import CreateLog
+from Core.trigger import (
+    notify_metallurgy_report_approved,
+    notify_metallurgy_report_pending,
+)
 from ...models.extra import AssetLogs
 from ...models.metallurgy import (
     MetallurgyReport,
     MetallurgyTicket,
     MetallurgyUserMaster,
 )
-from .masters import approval_users_qs_for_ticket, build_filter_from_ticket
+from .masters import approval_users_qs_for_ticket
 
 
 def _depth_slug(depth_val):
@@ -55,7 +59,7 @@ def _infer_pcd_ids_from_rows(depth_rows_raw):
         pv = row.get("pcd_values") or {}
         if pv:
             try:
-                return sorted([str(k) for k in pv.keys()], key=lambda x: int(x))
+                return sorted([str(k) for k in pv.keys()], key=int)
             except ValueError:
                 return sorted([str(k) for k in pv.keys()])
     return []
@@ -262,14 +266,16 @@ def view_metallurgy_report(request, report_register_no):
                 # Fallback: indexed POST fields (no JS payload)
                 depth_values = []
                 pcd_ids = [str(pid) for pid in (existing_obs.get("pcd_ids") or [])]
+
                 if not pcd_ids:
                     discovered_ids = set()
+
                     for key in request.POST.keys():
                         m = re.match(r"^pcd_[^_]+_(\d+)$", key)
                         if m:
                             discovered_ids.add(m.group(1))
-                    pcd_ids = sorted(discovered_ids, key=lambda x: int(x)) or ["1"]
 
+                    pcd_ids = sorted(discovered_ids, key=int) or ["1"]
                 pcd_headers_map = existing_obs.get("pcd_headers", {}) or {}
                 pcd_headers_map = {
                     str(pid): pcd_headers_map.get(str(pid), f"PCD {idx + 1}")
@@ -336,6 +342,12 @@ def view_metallurgy_report(request, report_register_no):
                     "1",
                     f"Updated metallurgy report for ticket {report_register_no}",
                 )
+                try:
+                    notify_metallurgy_report_pending(
+                        ticket, report, report.submitted_by
+                    )
+                except Exception as mail_exc:
+                    print("Metallurgy pending notification:", mail_exc)
             except Exception as e:
                 print("Save failed:", e)
                 CreateLog(
@@ -385,6 +397,14 @@ def view_metallurgy_report(request, report_register_no):
                     "Auto Micro Vickers Hardness Tester-HT-163",
                 ],
                 "user_role": user_role,
+                "metallurgy_ajax_urls": {
+                    "verify": reverse(
+                        "verify_ticket", args=[ticket.report_register_no]
+                    ),
+                    "approve": reverse(
+                        "approve_ticket", args=[ticket.report_register_no]
+                    ),
+                },
             },
         )
 
@@ -397,6 +417,7 @@ def view_metallurgy_report(request, report_register_no):
 def verify_ticket(request, report_register_no):
     """AJAX: Verify a metallurgy ticket and update its status."""
     if request.method == "POST":
+        print(request.body)
         ticket = get_object_or_404(
             MetallurgyTicket, report_register_no=report_register_no
         )
@@ -408,19 +429,10 @@ def verify_ticket(request, report_register_no):
             payload = {}
 
         approval_user_id = payload.get("approval_user_id")
-        verified_by = request.user.get_full_name() or request.user.username
-        if approval_user_id:
-            user_filter = {"id": approval_user_id, "is_active": True}
-            scope = build_filter_from_ticket(ticket)
-            if scope:
-                user_filter.update(scope)
-            approval_user = MetallurgyUserMaster.objects.filter(**user_filter).first()
-            if approval_user is None:
-                lookup = {"id": approval_user_id, "is_active": True}
-                if scope:
-                    lookup.update(scope)
-                approval_user = get_object_or_404(MetallurgyUserMaster, **lookup)
-            verified_by = f"{approval_user.employee_no} - {approval_user.employee_name}"
+        print(approval_user_id)
+        met_apr_usr = MetallurgyUserMaster.objects.get(id=approval_user_id)
+
+        verified_by = met_apr_usr.employee_no
 
         ticket.verified_by = verified_by
         ticket.save(update_fields=["verified_by"])
@@ -448,19 +460,9 @@ def approve_ticket(request, report_register_no):
             payload = {}
 
         approval_user_id = payload.get("approval_user_id")
-        approved_by = request.user.get_full_name() or request.user.username
-        if approval_user_id:
-            user_filter = {"id": approval_user_id, "is_active": True}
-            scope = build_filter_from_ticket(ticket)
-            if scope:
-                user_filter.update(scope)
-            approval_user = MetallurgyUserMaster.objects.filter(**user_filter).first()
-            if approval_user is None:
-                lookup = {"id": approval_user_id, "is_active": True}
-                if scope:
-                    lookup.update(scope)
-                approval_user = get_object_or_404(MetallurgyUserMaster, **lookup)
-            approved_by = f"{approval_user.employee_no} - {approval_user.employee_name}"
+        met_apr_usr = MetallurgyUserMaster.objects.get(id=approval_user_id)
+
+        approved_by = met_apr_usr.employee_no
 
         # Update ticket
         ticket.approved_by = approved_by
@@ -470,6 +472,11 @@ def approve_ticket(request, report_register_no):
         if report:
             report.approved_by = approved_by
             report.save(update_fields=["approved_by"])
+
+        try:
+            notify_metallurgy_report_approved(ticket, report, approved_by)
+        except Exception as mail_exc:
+            print("Metallurgy approved notification:", mail_exc)
 
         return JsonResponse({"status": "success", "approved_by": approved_by})
 

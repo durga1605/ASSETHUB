@@ -11,7 +11,6 @@ from Core.views import (
     create_user,
     fmea,
     machine_details,
-    mbd_machine,
     plant_selection,
     plantwise_menu,
     test,
@@ -38,6 +37,11 @@ from Core.views.metallurgy import (
     report,
     dashboard,
     masters,
+)
+
+from Core.views.Asset import (
+    asset_list,
+    master,
 )
 
 API_URLPATTERNS = [
@@ -145,6 +149,16 @@ urlpatterns = [
         name="delete_checklist",
     ),
     path("metallurgy/create/", masters.create_ticket, name="create_ticket"),
+    path(
+        "metallurgy/verify/<str:report_register_no>/",
+        report.verify_ticket,
+        name="verify_ticket",
+    ),
+    path(
+        "metallurgy/approve/<str:report_register_no>/",
+        report.approve_ticket,
+        name="approve_ticket",
+    ),
     path("metallurgy/", dashboard.metallurgy_dashboard, name="metallurgy_dashboard"),
     path(
         "metallurgy/fill/<str:report_register_no>/",
@@ -182,16 +196,6 @@ urlpatterns = [
         "report/<str:report_register_no>/export-excel/",
         report.export_metallurgy_excel,
         name="export_metallurgy_excel",
-    ),
-    path(
-        "metallurgy/verify/<str:report_register_no>/",
-        report.verify_ticket,
-        name="verify_ticket",
-    ),
-    path(
-        "metallurgy/approve/<str:report_register_no>/",
-        report.approve_ticket,
-        name="approve_ticket",
     ),
     path(
         "solve-ticket/",
@@ -271,6 +275,11 @@ urlpatterns = [
         "instrument/calibration/dashboard/",
         inst_dashboard.calibration_dashboard,
         name="calibration_dashboard",
+    ),
+    path(
+        "instrument/calibration/dashboard/data/",
+        inst_dashboard.calibration_dashboard_data,
+        name="calibration_dashboard_data",
     ),
     path("calibrated-parts/", records.calibrated_parts, name="calibrated_parts"),
     path(
@@ -395,38 +404,36 @@ urlpatterns = [
         machine_details.submission_files,
         name="submission_files",
     ),
-    path("create/", mbd_machine.create_machine_master, name="create_machine_master"),
-    path("qr/<uuid:pk>/", mbd_machine.machine_qr_view, name="machine_qr_view"),
+    path("create/", master.create_machine_master, name="create_machine_master"),
+    path("qr/<uuid:pk>/", asset_list.machine_qr_view, name="machine_qr_view"),
     path(
-        "machine/view/<uuid:pk>/", mbd_machine.machine_web_view, name="machine_web_view"
+        "machine/view/<uuid:pk>/", asset_list.machine_web_view, name="machine_web_view"
     ),
-    path("list/", mbd_machine.machine_master_list, name="machine_master_list"),
+    path("list/", asset_list.machine_master_list, name="machine_master_list"),
     path(
         "operator/machine-pdf/",
-        mbd_machine.machine_pdf_operator_view,
+        asset_list.machine_pdf_operator_view,
         name="machine_pdf_operator",
     ),
-    path(
-        "machine/edit/<uuid:machine_id>/", mbd_machine.machine_edit, name="machine_edit"
-    ),
+    path("machine/edit/<uuid:machine_id>/", master.machine_edit, name="machine_edit"),
     path(
         "machine/delete/<uuid:machine_id>/",
-        mbd_machine.machine_delete,
+        master.machine_delete,
         name="machine_delete",
     ),
     path(
         "machine-field-master/",
-        mbd_machine.machine_field_master_view,
+        master.machine_field_master_view,
         name="machine_field_master",
     ),
-    path("machine-field-master/edit/<int:machine_id>/", mbd_machine.machine_field_edit),
+    path("machine-field-master/edit/<int:machine_id>/", master.machine_field_edit),
     path(
         "machine-field-master/delete/<int:machine_id>/",
-        mbd_machine.machine_field_delete,
+        master.machine_field_delete,
     ),
     path(
         "check-machine-id/",
-        mbd_machine.check_machine_unique_id,
+        asset_list.check_machine_unique_id,
         name="check_machine_unique_id",
     ),
     path("select-plant/", plant_selection.select_plant, name="select_plant"),

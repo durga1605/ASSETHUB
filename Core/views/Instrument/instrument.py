@@ -16,7 +16,6 @@ from ...models.instruments import (
     GaugeMaster,
 )
 
-
 READ_ONLY_ROLES = ["1"]
 
 

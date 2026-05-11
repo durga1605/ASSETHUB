@@ -1,0 +1,69 @@
+{% load static %}
+<html>
+
+<head>
+    <link rel="stylesheet" href="{% static 'internal/css/emails/metallurgy_mail.css' %}">
+</head>
+
+<body class="mail-bg">
+    <table role="presentation" class="mail-wrap" cellspacing="0" cellpadding="0" border="0">
+        <tr>
+            <td align="center">
+                <table role="presentation" class="mail-container" cellspacing="0" cellpadding="0" border="0">
+                    <tr>
+                        <td class="mail-header">
+                            <div class="mail-brand">ASSET HUB • METALLURGY</div>
+                            <div class="mail-title">Ticket Created</div>
+                            <div class="mail-badge mail-badge-new">NEW</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="mail-summary">
+                            New metallurgy ticket created. Details below.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="mail-table-wrap">
+                            <table role="presentation" class="mail-table" cellspacing="0" cellpadding="0" border="0">
+                                <tr>
+                                    <td class="mail-key">Ticket No</td>
+                                    <td class="mail-val">{{ ticket.report_register_no }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="mail-key">Reference No (IOM)</td>
+                                    <td class="mail-val">{{ ticket.reference_no|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="mail-key">Plant</td>
+                                    <td class="mail-val">{{ plant.name }} ({{ plant.code }})</td>
+                                </tr>
+                                <tr>
+                                    <td class="mail-key">Division</td>
+                                    <td class="mail-val">{% if division %}{{ division.name }} ({{ division.code }}){% else %}-{% endif %}</td>
+                                </tr>
+                                <tr>
+                                    <td class="mail-key">Part No</td>
+                                    <td class="mail-val">{{ ticket.part_number }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="mail-key">Part Name</td>
+                                    <td class="mail-val">{{ ticket.part_name|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="mail-key">Process</td>
+                                    <td class="mail-val">{{ ticket.process }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="mail-key">Created By</td>
+                                    <td class="mail-val">{{ created_by }}</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+
+</html>

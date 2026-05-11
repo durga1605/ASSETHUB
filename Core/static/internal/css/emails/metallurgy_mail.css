@@ -1,0 +1,97 @@
+.mail-bg {
+  margin: 0;
+  padding: 0;
+  background: #f3f6fb;
+}
+
+.mail-wrap {
+  width: 100%;
+  background: #f3f6fb;
+  padding: 20px 0;
+}
+
+.mail-container {
+  max-width: 680px;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-family: Arial, sans-serif;
+}
+
+.mail-header {
+  padding: 18px 22px;
+  background: #0f172a;
+  border-radius: 12px 12px 0 0;
+}
+
+.mail-brand {
+  font-size: 12px;
+  color: #cbd5e1;
+  letter-spacing: 0.5px;
+}
+
+.mail-title {
+  margin-top: 6px;
+  font-size: 22px;
+  line-height: 28px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.mail-badge {
+  margin-top: 10px;
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mail-badge-new {
+  background: #14532d;
+  color: #dcfce7;
+}
+
+.mail-badge-pending {
+  background: #78350f;
+  color: #fef3c7;
+}
+
+.mail-badge-approved {
+  background: #14532d;
+  color: #dcfce7;
+}
+
+.mail-summary {
+  padding: 20px 22px 6px 22px;
+  font-size: 14px;
+  color: #334155;
+  line-height: 20px;
+}
+
+.mail-table-wrap {
+  padding: 0 22px 18px 22px;
+}
+
+.mail-table {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  border-collapse: collapse;
+}
+
+.mail-key {
+  padding: 10px 12px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+  width: 42%;
+}
+
+.mail-val {
+  padding: 10px 12px;
+  color: #0f172a;
+  font-size: 13px;
+}

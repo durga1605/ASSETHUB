@@ -3,14 +3,11 @@
 import json
 
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.contrib.auth import logout
-from django.views.decorators.csrf import csrf_exempt
 
 from Accounts.models import Employee
-from Core.utils.createLog import CreateLog
 
 from ...models.extra import AssetLogs
 from ...models.metallurgy import (

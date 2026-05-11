@@ -686,6 +686,7 @@
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/metallurgy_operator.js' %}"></script>
+{{ metallurgy_ajax_urls|json_script:"metallurgy-ajax-urls" }}
 <script src="{% static 'internal/js/metallurgy/view_report.js' %}"></script>
 
 {% endblock body %}

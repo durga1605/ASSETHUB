@@ -133,6 +133,7 @@ def instrument_calibration_history(request, instrument_id):
 @login_required(login_url="signin")
 def instrument_tracking_history(request, instrument_id):
     """View to display the tracking history of a specific instrument."""
+
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -145,6 +146,7 @@ def instrument_tracking_history(request, instrument_id):
 
             plant_filter = {"plant__code": selected_plant}
             plant_code = selected_plant
+
         else:
             plant_filter = {"plant": employee.plant}
             plant_code = employee.plant.code
@@ -163,17 +165,27 @@ def instrument_tracking_history(request, instrument_id):
         if plant_code == "123" and selected_division:
             instrument_filter["division__code"] = selected_division
 
+        # ---------- Instrument Filter ----------
+        instrument_filter["instrument__instrument_id"] = instrument_id
+
         history = (
             InstrumentIssue.objects.filter(**instrument_filter)
-            .select_related("request")
+            .select_related(
+                "instrument",
+                "request",
+                "issued_by",
+                "received_by",
+            )
             .order_by("-issue_date")
         )
 
         return render(
             request,
             "instrumentcalib/tracking_history.html",
-            {"history": history},
+            {
+                "history": history,
+            },
         )
 
-    AssetLogs.log(request, "2", "Unauthorized access to add_username")
+    AssetLogs.log(request, "2", "Unauthorized access to instrument_tracking_history")
     return redirect("signin")

@@ -5,6 +5,36 @@ from django.template.loader import render_to_string
 from django.conf import settings
 
 
+def _send_mail_one_by_one(to_emails, cc_emails, bcc_emails, subject, html, log_label):
+    """Send one mail per TO recipient (keeps loop behavior consistent)."""
+    to_emails = [e for e in (to_emails or []) if e]
+    cc_emails = [e for e in (cc_emails or []) if e]
+    bcc_emails = [e for e in (bcc_emails or []) if e]
+    if not to_emails:
+        return
+
+    headers = {
+        "Authorization": f"Secret {settings.MAIL_TOKEN}",
+        "Content-Type": "application/json",
+    }
+    for addr in to_emails:
+        payload = {
+            "to": [addr],
+            "cc": cc_emails,
+            "bcc": bcc_emails,
+            "subject": subject,
+            "body": html,
+            "display_name": "Asset Hub",
+        }
+        try:
+            res = requests.post(
+                settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
+            )
+            print(f"{log_label}:", addr, res.status_code, res.text)
+        except Exception as e:
+            print(f"{log_label} error:", addr, str(e))
+
+
 def send_completed_reviews_mail(to_emails, cc_emails, bcc_emails, context):
     """Sends an email notification about completed FMEA reviews."""
     html = render_to_string("emails/completed_review_emails.html", context)
@@ -180,51 +210,41 @@ def send_completed_calibrations_mail(to, cc, bcc, context):
 
 
 def send_metallurgy_ticket_created_mail(to_emails, cc_emails, bcc_emails, context):
-    """Send mail when metallurgy ticket gets created."""
-    to_emails = [e for e in (to_emails or []) if e]
-    cc_emails = [e for e in (cc_emails or []) if e]
-    bcc_emails = [e for e in (bcc_emails or []) if e]
-
-    if not to_emails:
-        return
-
+    """Send mail when metallurgy ticket gets created (HTML template)."""
     ticket = context.get("ticket")
-    plant = context.get("plant")
-    division = context.get("division")
-    created_by = context.get("created_by", "-")
+    html = render_to_string("emails/metallurgy_ticket_created.html", context)
+    subject = f"Metallurgy Ticket Created - {getattr(ticket, 'report_register_no', '-')}"
+    _send_mail_one_by_one(
+        to_emails, cc_emails, bcc_emails, subject, html, "Metallurgy created mail"
+    )
 
-    body = f"""
-    <html>
-      <body>
-        <h3>New Metallurgy Ticket Created</h3>
-        <p><b>Ticket No:</b> {getattr(ticket, "report_register_no", "-")}</p>
-        <p><b>Reference No:</b> {getattr(ticket, "reference_no", "-")}</p>
-        <p><b>Plant:</b> {getattr(plant, "name", "-")} ({getattr(plant, "code", "-")})</p>
-        <p><b>Division:</b> {getattr(division, "name", "-")} ({getattr(division, "code", "-")})</p>
-        <p><b>Part No:</b> {getattr(ticket, "part_number", "-")}</p>
-        <p><b>Part Name:</b> {getattr(ticket, "part_name", "-")}</p>
-        <p><b>Process:</b> {getattr(ticket, "process", "-")}</p>
-        <p><b>Created By:</b> {created_by}</p>
-      </body>
-    </html>
-    """
 
-    payload = {
-        "to": to_emails,
-        "cc": cc_emails,
-        "bcc": bcc_emails,
-        "subject": f"Metallurgy Ticket Created - {getattr(ticket, 'report_register_no', '-')}",
-        "body": body,
-        "display_name": "Asset Hub",
-    }
-    headers = {
-        "Authorization": f"Secret {settings.MAIL_TOKEN}",
-        "Content-Type": "application/json",
-    }
-    try:
-        res = requests.post(
-            settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
-        )
-        print("Metallurgy created mail:", res.status_code, res.text)
-    except Exception as e:
-        print("Metallurgy created mail error:", str(e))
+def send_metallurgy_report_pending_approval_mail(
+    to_emails, cc_emails, bcc_emails, context
+):
+    """Send mail when metallurgy inspection report is submitted, pending approval."""
+    ticket = context.get("ticket")
+    html = render_to_string("emails/metallurgy_report_pending_approval.html", context)
+    subject = (
+        f"Metallurgy Report Pending Approval - {getattr(ticket, 'report_register_no', '-')}"
+    )
+    _send_mail_one_by_one(
+        to_emails,
+        cc_emails,
+        bcc_emails,
+        subject,
+        html,
+        "Metallurgy pending approval mail",
+    )
+
+
+def send_metallurgy_report_approved_mail(to_emails, cc_emails, bcc_emails, context):
+    """Send one mail per TO recipient when metallurgy report is approved."""
+    ticket = context.get("ticket")
+    html = render_to_string("emails/metallurgy_report_approved.html", context)
+    subject = (
+        f"Metallurgy Report Approved - {getattr(ticket, 'report_register_no', '-')}"
+    )
+    _send_mail_one_by_one(
+        to_emails, cc_emails, bcc_emails, subject, html, "Metallurgy approved mail"
+    )

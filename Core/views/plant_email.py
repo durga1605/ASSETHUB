@@ -25,11 +25,6 @@ def get_divisions_for_plant(plant):
     ]
 
 
-def update_aggregate_config(plant, menu):
-    """Backward compatibility helper (no-op for JSON map storage)."""
-    return
-
-
 @login_required
 def plant_mail_config_list(request):
     """View to list plant email configurations for each menu, ."""

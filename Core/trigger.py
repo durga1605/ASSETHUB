@@ -19,6 +19,8 @@ from .tasks import (
     send_overdue_instruments_mail,
     send_due_soon_instruments_mail,
     send_completed_calibrations_mail,
+    send_metallurgy_report_pending_approval_mail,
+    send_metallurgy_report_approved_mail,
 )
 
 DIVISION_WISE_PLANT_CODE = "123"
@@ -65,6 +67,64 @@ def get_menu_mail_recipients(plant, menu_code, division=None):
         "cc": config.get_cc_list(),
         "bcc": config.get_bcc_list(),
     }
+
+
+def notify_metallurgy_report_pending(ticket, report, submitted_by):
+    """Mail division (via PlantMailConfig + METALLURGY) when report submitted, pending approval."""
+    if not ticket or not getattr(ticket, "plant", None):
+        return
+    division = ticket.division or (
+        getattr(report, "division", None) if report is not None else None
+    )
+    try:
+        recipients = get_menu_mail_recipients(
+            plant=ticket.plant,
+            menu_code="METALLURGY",
+            division=division,
+        )
+        send_metallurgy_report_pending_approval_mail(
+            recipients["to"],
+            recipients["cc"],
+            recipients["bcc"],
+            {
+                "ticket": ticket,
+                "report": report,
+                "plant": ticket.plant,
+                "division": division,
+                "submitted_by": submitted_by or "-",
+            },
+        )
+    except Exception as exc:
+        print("notify_metallurgy_report_pending:", str(exc))
+
+
+def notify_metallurgy_report_approved(ticket, report, approved_by):
+    """One approved-mail per TO address for division-scoped METALLURGY recipients."""
+    if not ticket or not getattr(ticket, "plant", None):
+        return
+    division = ticket.division or (
+        getattr(report, "division", None) if report is not None else None
+    )
+    try:
+        recipients = get_menu_mail_recipients(
+            plant=ticket.plant,
+            menu_code="METALLURGY",
+            division=division,
+        )
+        send_metallurgy_report_approved_mail(
+            recipients["to"],
+            recipients["cc"],
+            recipients["bcc"],
+            {
+                "ticket": ticket,
+                "report": report,
+                "plant": ticket.plant,
+                "division": division,
+                "approved_by": approved_by or "-",
+            },
+        )
+    except Exception as exc:
+        print("notify_metallurgy_report_approved:", str(exc))
 
 
 def send_daily_fmea_mails():

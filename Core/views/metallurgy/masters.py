@@ -14,7 +14,7 @@ from django.contrib import messages
 
 from Accounts.models import Division, Employee, Plant
 from Core.utils.createLog import CreateLog
-from Core.trigger import get_menu_mail_recipients
+from Core.trigger import get_menu_mail_recipients, notify_metallurgy_report_pending
 from Core.tasks import send_metallurgy_ticket_created_mail
 from ...models.extra import AssetLogs
 
@@ -59,6 +59,7 @@ def get_scope(request, employee, user_role):
 
 
 def build_filter(plant_obj, plant_code, division_obj):
+    """Build filter dict for models based on plant/division scope."""
     model_filter = {"plant": plant_obj}
     if plant_code == DIVISION_WISE_PLANT_CODE and division_obj:
         model_filter["division"] = division_obj
@@ -325,6 +326,15 @@ def fill_metallurgy_form(request, report_register_no):
 
         if request.method == "POST":
             try:
+                _, plant_code, division_obj = get_scope(request, employee, user_role)
+                if (
+                    plant_code == DIVISION_WISE_PLANT_CODE
+                    and division_obj
+                    and ticket.division_id is None
+                ):
+                    ticket.division = division_obj
+                    ticket.save(update_fields=["division"])
+
                 observation_json = request.POST.get("observation_table", "").strip()
                 parsed_observation = {}
                 if observation_json:
@@ -437,11 +447,11 @@ def fill_metallurgy_form(request, report_register_no):
                     observation_table.get("depth_values", []),
                     key=lambda x: float(x.get("depth", 0)),
                 )
-                MetallurgyReport.objects.update_or_create(
-                    plant=ticket.plant,
-                    division=ticket.division,
+                report, _ = MetallurgyReport.objects.update_or_create(
                     ticket=ticket,
                     defaults={
+                        "plant": ticket.plant,
+                        "division": ticket.division,
                         "surface_hardness": request.POST.get("obs_surface", ""),
                         "core_hardness": request.POST.get("obs_core", ""),
                         "effective_case_depth": request.POST.get("obs_depth", ""),
@@ -475,6 +485,17 @@ def fill_metallurgy_form(request, report_register_no):
                 )
                 ticket.status = "solved"
                 ticket.save(update_fields=["inspected_by", "status"])
+
+                try:
+                    notify_metallurgy_report_pending(
+                        ticket, report, report.submitted_by
+                    )
+                except Exception as mail_exc:
+                    print(
+                        "Metallurgy pending notification (fill_metallurgy_form):",
+                        mail_exc,
+                    )
+
                 return redirect("solve_metallurgy_ticket")
             except Exception:
                 AssetLogs.log(
