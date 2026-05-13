@@ -74,7 +74,7 @@ $(document).ready(function () {
       confirmButtonText: "Update",
     }).then((result) => {
       if (result.isConfirmed && result.value) {
-        $.post(`/location/edit/${id}/`, {
+        $.post(`/core/location/edit/${id}/`, {
           location_name: result.value,
           csrfmiddlewaretoken: getCSRFToken(),
         })
@@ -102,7 +102,7 @@ $(document).ready(function () {
       confirmButtonText: "Yes, Delete",
     }).then((result) => {
       if (result.isConfirmed) {
-        $.post(`/location/delete/${id}/`, {
+        $.post(`/core/location/delete/${id}/`, {
           csrfmiddlewaretoken: getCSRFToken(),
         }).done(() => {
           row.remove();

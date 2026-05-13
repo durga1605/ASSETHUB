@@ -135,7 +135,7 @@ $(document).ready(function () {
       confirmButtonText: "Update",
     }).then((result) => {
       if (result.isConfirmed && result.value) {
-        $.post(`/username/edit/${id}/`, {
+        $.post(`/core/username/edit/${id}/`, {
           username: result.value,
           csrfmiddlewaretoken: getCSRFToken(),
         })
@@ -163,7 +163,7 @@ $(document).ready(function () {
       confirmButtonText: "Yes, Delete",
     }).then((result) => {
       if (result.isConfirmed) {
-        $.post(`/username/delete/${id}/`, {
+        $.post(`/core/username/delete/${id}/`, {
           csrfmiddlewaretoken: getCSRFToken(),
         }).done(() => {
           row.remove();

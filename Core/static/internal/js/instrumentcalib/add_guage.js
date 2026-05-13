@@ -1,3 +1,11 @@
+/** Must match `path("core/", include("Core.urls"))` in Asset/urls.py */
+const CORE_BASE = "/core";
+
+function getGaugeCsrfToken() {
+  const el = document.querySelector("[name=csrfmiddlewaretoken]");
+  return el ? el.value : "";
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   const gaugeWrapper = document.getElementById("gaugeWrapper");
 
@@ -34,30 +42,49 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  // 🟡 SWEETALERT CONFIRM + FIXED CSRF
+  // 🟡 SWEETALERT CONFIRM + CSRF (header + body for Django)
   document.querySelector("form").addEventListener("submit", function (e) {
     e.preventDefault();
 
     const form = this;
     const formData = new FormData(form);
 
-    // ADD CSRF TOKEN TO FORMDATA
-    const csrfToken = document.querySelector(
-      "[name=csrfmiddlewaretoken]",
-    ).value;
+    const csrfToken = getGaugeCsrfToken();
     formData.append("csrfmiddlewaretoken", csrfToken);
 
-    // FIRST → CHECK DUPLICATE
-    fetch("/gauge/check-duplicate/", {
+    fetch(`${CORE_BASE}/gauge/check-duplicate/`, {
       method: "POST",
       body: formData,
+      credentials: "same-origin",
       headers: {
         "X-Requested-With": "XMLHttpRequest",
+        "X-CSRFToken": csrfToken,
       },
     })
-      .then((res) => res.json())
+      .then(async (res) => {
+        const ct = (res.headers.get("content-type") || "").toLowerCase();
+        if (!ct.includes("application/json")) {
+          const text = await res.text();
+          if (res.status === 403 || res.status === 401) {
+            throw new Error(
+              "Session expired or CSRF failed. Reload the page and try again.",
+            );
+          }
+          throw new Error(
+            text && text.length < 200
+              ? `Server returned non-JSON (${res.status})`
+              : `Server returned HTML instead of JSON (${res.status}). Check URL prefix matches /core/.`,
+          );
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(
+            data.error || data.detail || `Request failed (${res.status})`,
+          );
+        }
+        return data;
+      })
       .then((data) => {
-        // ❌ DUPLICATE FOUND
         if (data.duplicate) {
           Swal.fire({
             icon: "error",
@@ -67,7 +94,6 @@ document.addEventListener("DOMContentLoaded", function () {
           return;
         }
 
-        // ✅ NO DUPLICATE → ASK SAVE CONFIRM
         Swal.fire({
           title: "Save Gauge?",
           text: "Do you want to save the gauge(s)?",
@@ -83,7 +109,11 @@ document.addEventListener("DOMContentLoaded", function () {
       })
       .catch((error) => {
         console.error("Duplicate check failed:", error);
-        Swal.fire("Error", "Please try again", "error");
+        Swal.fire(
+          "Error",
+          error && error.message ? error.message : "Please try again",
+          "error",
+        );
       });
   });
 });
@@ -91,11 +121,10 @@ document.addEventListener("DOMContentLoaded", function () {
 $(document).ready(function () {
   const table = $("#gaugeTable").DataTable();
 
-  // ✏️ EDIT GAUGE - COMPLETELY FIXED
   $(document).on("click", ".edit-gauge", function () {
     const row = $(this).closest("tr");
     const id = row.data("id");
-    const gaugeNameCell = row.find(".gauge-name"); // Direct DOM selector
+    const gaugeNameCell = row.find(".gauge-name");
     const oldName = gaugeNameCell.text().trim();
 
     Swal.fire({
@@ -110,8 +139,6 @@ $(document).ready(function () {
     }).then((result) => {
       if (result.isConfirmed && result.value.trim()) {
         const newName = result.value.toUpperCase().trim();
-
-        // ✅ GET CSRF TOKEN
         const csrfToken = $("[name=csrfmiddlewaretoken]").val();
 
         $.ajaxSetup({
@@ -125,16 +152,12 @@ $(document).ready(function () {
           },
         });
 
-        $.post(`/gauge/edit/${id}/`, {
+        $.post(`${CORE_BASE}/gauge/edit/${id}/`, {
           gauge_name: newName,
         })
-          .done((response) => {
-            // Update both DOM and DataTables
+          .done(() => {
             gaugeNameCell.text(newName);
-
-            // Force DataTables to redraw this row
             table.row(row).invalidate().draw(false);
-
             Swal.fire("Updated!", "Gauge updated successfully", "success");
           })
           .fail((xhr) => {
@@ -155,7 +178,6 @@ $(document).ready(function () {
     });
   });
 
-  // 🗑️ DELETE GAUGE - SINGLE FIXED VERSION (REMOVED DUPLICATE)
   $(document).on("click", ".delete-gauge", function () {
     const row = $(this).closest("tr");
     const id = row.data("id");
@@ -181,7 +203,7 @@ $(document).ready(function () {
           },
         });
 
-        $.post(`/gauge/delete/${id}/`, {})
+        $.post(`${CORE_BASE}/gauge/delete/${id}/`, {})
           .done(() => {
             table.row(row).remove().draw();
             Swal.fire("Deleted!", "Gauge removed", "success");

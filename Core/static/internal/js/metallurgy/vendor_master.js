@@ -19,7 +19,7 @@ $(document).ready(function () {
       confirmButtonColor: "#d33",
     }).then((result) => {
       if (result.isConfirmed) {
-        window.location.href = "/vendor-master/delete/" + id + "/";
+        window.location.href = "/core/vendor-master/delete/" + id + "/";
       }
     });
   });

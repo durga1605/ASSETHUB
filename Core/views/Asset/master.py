@@ -26,8 +26,6 @@ from ...models.asset import (
     MachineServiceHistory,
 )
 
-# ========== HELPER FUNCTIONS FOR create_machine_master ==========
-
 
 def _fetch_sap_equipments(plant_filter):
     """Fetch SAP equipments for the given plant filter."""
@@ -37,10 +35,10 @@ def _fetch_sap_equipments(plant_filter):
         if not sap_plant:
             return sap_equipments
 
-        url = settings.SFQA_BAPI
+        url = settings.SFQA_BAPI + "/api/v1/call_bapi"
         payload = {
             "bapi": "ZBAPI_EQUIPMENT_DETAILS",
-            "Client": "RPS",
+            "Client": settings.SFQA_BAPI_CLIENT,
             "params": {
                 "LV_PLANT": sap_plant.code,
                 "DATE_CHECK": {
@@ -77,7 +75,7 @@ def _process_sap_service_history(request, master, machine_id, assigned_plant):
             )
             return
 
-        url = settings.SFQA_BAPI
+        url = settings.SFQA_BAPI + "/api/v1/call_bapi"
         payload = {
             "bapi": "ZBAPI_EQUIPMENT_DETAILS",
             "Client": settings.SFQA_BAPI_CLIENT,
@@ -494,7 +492,7 @@ def create_machine_master(request):
             sap_plant = SapPlant.objects.filter(**plant_filter).first()
             if sap_plant:
 
-                url = settings.SFQA_BAPI
+                url = settings.SFQA_BAPI + "/api/v1/call_bapi"
 
                 payload = {
                     "bapi": "ZBAPI_EQUIPMENT_DETAILS",
@@ -629,7 +627,7 @@ def create_machine_master(request):
                                 f"{assigned_plant.code} skipping service history",
                             )
                         else:
-                            url = settings.SFQA_BAPI
+                            url = settings.SFQA_BAPI + "/api/v1/call_bapi"
                             payload = {
                                 "bapi": "ZBAPI_EQUIPMENT_DETAILS",
                                 "Client": settings.SFQA_BAPI_CLIENT,

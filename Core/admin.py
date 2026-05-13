@@ -21,6 +21,7 @@ from Core.models.instruments import (
     UserNameMaster,
     CalibrationMasterDetail,
     CalibrationMasterFile,
+    CalibrationMonthCount,
 )
 from Core.models.asset import (
     MachineMaster,
@@ -32,7 +33,15 @@ from Core.models.asset import (
     MachineDocument,
     MachineServiceHistory,
 )
-from Core.models.metallurgy import MetallurgyReport, MetallurgyTicket, Specpartmaster
+from Core.models.metallurgy import (
+    MetallurgyReport,
+    MetallurgyTicket,
+    Specpartmaster,
+    ProcessMaster,
+    VendorMaster,
+    InhouseMaster,
+    MetallurgyUserMaster,
+)
 from Core.models.service_request import (
     ServiceRequest,
     ServiceTask,
@@ -223,6 +232,34 @@ class SpecpartmasterAdmin(admin.ModelAdmin):
         "division",
     )
     list_filter = ("part_no", "part_name", "plant", "division")
+
+
+class ProcessMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for ProcessMaster model."""
+
+    list_display = ("process_name", "plant", "division", "created_at")
+    list_filter = ("process_name", "plant", "division")
+
+
+class VendorMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for VendorMaster model."""
+
+    list_display = ("vendor_name", "plant", "division", "created_at")
+    list_filter = ("vendor_name", "plant", "division")
+
+
+class InhouseMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for InhouseMaster model."""
+
+    list_display = ("inhouse_name", "plant", "division", "created_at")
+    list_filter = ("inhouse_name", "plant", "division")
+
+
+class MetallurgyUserMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for MetallurgyUserMaster model."""
+
+    list_display = ("employee_name", "plant", "division", "created_at")
+    list_filter = ("employee_name", "plant", "division")
 
 
 class InstrumentAdmin(admin.ModelAdmin):
@@ -468,6 +505,13 @@ class MachineServiceHistoryAdmin(admin.ModelAdmin):
     list_filter = ("plant", "start_date", "end_date")
 
 
+class CalibrationMonthCountAdmin(admin.ModelAdmin):
+    """Admin configuration for CalibrationMonthCount model."""
+
+    list_display = ("month", "plant", "division", "scheduled_count")
+    list_filter = ("month", "plant", "division")
+
+
 # Register your models here.
 admin.site.register(Asset, AssetAdmin)
 admin.site.register(ServiceRequest, ServiceRequestAdmin)
@@ -502,3 +546,8 @@ admin.site.register(MachineServiceHistory, MachineServiceHistoryAdmin)
 admin.site.register(InstrumentRequest, InstrumentRequestAdmin)
 admin.site.register(InstrumentIssue, InstrumentIssueAdmin)
 admin.site.register(Specpartmaster, SpecpartmasterAdmin)
+admin.site.register(CalibrationMonthCount, CalibrationMonthCountAdmin)
+admin.site.register(ProcessMaster, ProcessMasterAdmin)
+admin.site.register(VendorMaster, VendorMasterAdmin)
+admin.site.register(InhouseMaster, InhouseMasterAdmin)
+admin.site.register(MetallurgyUserMaster, MetallurgyUserMasterAdmin)

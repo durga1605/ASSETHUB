@@ -17,16 +17,48 @@ READ_ONLY_ROLES = ["1"]
 
 @login_required(login_url="signin")
 def check_gauge_duplicate(request):
-    """AJAX view to check for duplicate gauge names"""
+    """AJAX view to check duplicate gauge names (same plant/division scope as add_gauge)."""
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=405)
+
     employee = Employee.objects.get(employee_code=request.user)
-    plant = employee.plant
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        return JsonResponse({"error": "Unauthorized"}, status=403)
+
+    if user_role in ["2", "4b"]:
+        if not selected_plant:
+            return JsonResponse({"error": "Select a plant first."}, status=400)
+        plant_filter = {"plant__code": selected_plant}
+        plant_code = selected_plant
+    else:
+        if not employee.plant_id:
+            return JsonResponse({"error": "No plant assigned to user."}, status=400)
+        plant_filter = {"plant": employee.plant}
+        plant_code = employee.plant.code
+
+    if plant_code == "123":
+        if user_role == "2":
+            selected_division = request.session.get("selected_division")
+        else:
+            selected_division = employee.division.code if employee.division_id else None
+    else:
+        selected_division = None
+
+    instrument_filter = plant_filter.copy()
+    if plant_code == "123" and selected_division:
+        instrument_filter["division__code"] = selected_division
 
     names = request.POST.getlist("gauge_name[]")
 
     for name in names:
         name = name.strip().upper()
+        if not name:
+            continue
 
-        if GaugeMaster.objects.filter(gauge_name=name, plant=plant).exists():
+        if GaugeMaster.objects.filter(gauge_name=name, **instrument_filter).exists():
             return JsonResponse({"duplicate": True, "name": name})
 
     return JsonResponse({"duplicate": False})
@@ -204,6 +236,7 @@ def delete_gauge(request, pk):
     """View to delete a gauge, with logging of the deletion action."""
     if request.method == "POST":
         gauge = get_object_or_404(GaugeMaster, pk=pk)
+        deleted_name = gauge.gauge_name
         gauge.delete()
 
         # Log gauge deletion
@@ -211,7 +244,7 @@ def delete_gauge(request, pk):
             CreateLog(
                 request,
                 "INFO",
-                f"Gauge deleted: {gauge.gauge_name}",
+                f"Gauge deleted: {deleted_name}",
             )
         except Exception as e:
             CreateLog(request, "ERROR", str(e))

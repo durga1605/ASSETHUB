@@ -213,7 +213,9 @@ def send_metallurgy_ticket_created_mail(to_emails, cc_emails, bcc_emails, contex
     """Send mail when metallurgy ticket gets created (HTML template)."""
     ticket = context.get("ticket")
     html = render_to_string("emails/metallurgy_ticket_created.html", context)
-    subject = f"Metallurgy Ticket Created - {getattr(ticket, 'report_register_no', '-')}"
+    subject = (
+        f"Metallurgy Ticket Created - {getattr(ticket, 'report_register_no', '-')}"
+    )
     _send_mail_one_by_one(
         to_emails, cc_emails, bcc_emails, subject, html, "Metallurgy created mail"
     )
@@ -225,9 +227,7 @@ def send_metallurgy_report_pending_approval_mail(
     """Send mail when metallurgy inspection report is submitted, pending approval."""
     ticket = context.get("ticket")
     html = render_to_string("emails/metallurgy_report_pending_approval.html", context)
-    subject = (
-        f"Metallurgy Report Pending Approval - {getattr(ticket, 'report_register_no', '-')}"
-    )
+    subject = f"Metallurgy Report Pending Approval - {getattr(ticket, 'report_register_no', '-')}"
     _send_mail_one_by_one(
         to_emails,
         cc_emails,

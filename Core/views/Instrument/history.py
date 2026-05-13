@@ -138,9 +138,13 @@ def instrument_tracking_history(request, instrument_id):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
 
-    if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+    allowed_roles = ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]
 
+    if user_role in allowed_roles:
+
+        # ---------- Plant Filter ----------
         if user_role in ["2", "4b"]:
+
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -151,33 +155,36 @@ def instrument_tracking_history(request, instrument_id):
             plant_filter = {"plant": employee.plant}
             plant_code = employee.plant.code
 
-        # ---------- Division Logic ----------
+        # ---------- Division Filter ----------
+        instrument_filter = plant_filter.copy()
+
         if plant_code == "123":
+
             if user_role == "2":
                 selected_division = request.session.get("selected_division")
             else:
                 selected_division = employee.division.code
-        else:
-            selected_division = None
 
-        instrument_filter = plant_filter.copy()
-
-        if plant_code == "123" and selected_division:
-            instrument_filter["division__code"] = selected_division
+            if selected_division:
+                instrument_filter["division__code"] = selected_division
 
         # ---------- Instrument Filter ----------
-        instrument_filter["instrument__instrument_id"] = instrument_id
+        # instrument_id from URL is UUID
+        instrument_filter["instrument_id"] = instrument_id
 
+        # ---------- Fetch History ----------
         history = (
-            InstrumentIssue.objects.filter(**instrument_filter)
+            InstrumentIssue.objects.filter(request__instrument_id=instrument_id)
             .select_related(
                 "instrument",
                 "request",
-                "issued_by",
                 "received_by",
             )
             .order_by("-issue_date")
         )
+
+        print("History Count:", history.count())
+        print(history)
 
         return render(
             request,
@@ -188,4 +195,5 @@ def instrument_tracking_history(request, instrument_id):
         )
 
     AssetLogs.log(request, "2", "Unauthorized access to instrument_tracking_history")
+
     return redirect("signin")

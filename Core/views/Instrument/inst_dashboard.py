@@ -240,13 +240,20 @@ def get_dashboard_chart_data(instrument_filter, today, year, month):
         month__year=year, **saved_filter
     )
     plan_map = {q.month.month: q.scheduled_count for q in plan_year_qs}
-    scheduled_series = [plan_map.get(i, 0) for i in range(1, 13)]
+    scheduled_series = [
+        plan_map.get(i, scheduled_counter.get(i, 0)) for i in range(1, 13)
+    ]
 
     plan_12_qs = CalibrationMonthCount.objects.filter(
         month__range=(start_date, end_date), **saved_filter
     )
     plan_12_map = {(q.month.year, q.month.month): q.scheduled_count for q in plan_12_qs}
-    scheduled_12_series = [plan_12_map.get((m.year, m.month), 0) for m in month_list]
+    scheduled_12_series = [
+        plan_12_map.get(
+            (m.year, m.month), scheduled_12_counter.get((m.year, m.month), 0)
+        )
+        for m in month_list
+    ]
 
     cm_scheduled_data = CalibrationMonthCount.objects.filter(
         month__year=year,
@@ -255,41 +262,7 @@ def get_dashboard_chart_data(instrument_filter, today, year, month):
     ).aggregate(total=Count("scheduled_count"))
     cm_scheduled = cm_scheduled_data["total"] or 0
 
-    if not any(scheduled_series):
-        scheduled_counter = Counter()
-        scheduled_12_counter = Counter()
-        for inst in instruments:
-            status, planned = get_dashboard_status(inst, today)
-            last_date = inst.latest_record_date or inst.calibration_date
-            if not last_date:
-                continue
-
-            if status in ["FAIL", "STO"]:
-                continue
-
-            if inst.calibration_unit == "days":
-                scheduled_date = last_date + timedelta(days=inst.calibration_frequency)
-            elif inst.calibration_unit == "months":
-                scheduled_date = last_date + relativedelta(
-                    months=inst.calibration_frequency
-                )
-            elif inst.calibration_unit == "years":
-                scheduled_date = last_date + relativedelta(
-                    years=inst.calibration_frequency
-                )
-            else:
-                continue
-
-            if scheduled_date.year == year:
-                scheduled_counter[scheduled_date.month] += 1
-            if start_date <= scheduled_date.replace(day=1) <= end_date:
-                key = (scheduled_date.year, scheduled_date.month)
-                scheduled_12_counter[key] += 1
-
-        scheduled_series = [scheduled_counter.get(i, 0) for i in range(1, 13)]
-        scheduled_12_series = [
-            scheduled_12_counter.get((m.year, m.month), 0) for m in month_list
-        ]
+    if not cm_scheduled:
         cm_scheduled = sum(
             1
             for inst in instruments

@@ -56,7 +56,7 @@ $(document).ready(function () {
           },
         });
 
-        $.post(`/instrument-master/edit/${id}/`, {
+        $.post(`/core/instrument-master/edit/${id}/`, {
           instrument_id: newVal,
         })
           .done((response) => {
@@ -116,7 +116,7 @@ $(document).ready(function () {
           },
         });
 
-        $.post(`/instrument-master/delete/${id}/`, {})
+        $.post(`/core/instrument-master/delete/${id}/`, {})
           .done(() => {
             // ✅ Use DataTables proper removal
             table.row(row).remove().draw();

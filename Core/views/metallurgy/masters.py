@@ -714,9 +714,36 @@ def process_master_page(request):
     return redirect("signin")
 
 
+@login_required(login_url="signin")
 def delete_process_master(request, process_id):
-    """Delete a process from the master list."""
-    process = ProcessMaster.objects.get(id=process_id)
+    """Delete a process within the user's plant/division scope (POST only)."""
+    if request.method != "POST":
+        messages.error(request, "Delete must use a confirmed form action.")
+        return redirect("process_master_page")
+
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        AssetLogs.log(request, "2", "Unauthorized access to delete_process_master")
+        logout(request)
+        return redirect("signin")
+
+    plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
+    if not plant_obj:
+        return redirect("select_plant")
+    if plant_code == DIVISION_WISE_PLANT_CODE and not division_obj:
+        messages.error(request, "Please select division.")
+        return redirect("select_plant")
+    plant_filter = build_filter(plant_obj, plant_code, division_obj)
+
+    process = ProcessMaster.objects.filter(id=process_id, **plant_filter).first()
+    if not process:
+        messages.error(
+            request,
+            "Process not found, already deleted, or not in your current plant/division scope.",
+        )
+        return redirect("process_master_page")
+
     process_name = process.process_name
     process.delete()
     messages.success(request, f"Process {process_name} has been deleted successfully!")
