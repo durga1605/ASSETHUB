@@ -41,10 +41,54 @@
                                 <input type="text" class="form-control" value="{{ request.user.first_name }}" readonly>
                             </div>
 
-                            <!-- Location -->
-                            <div class="col-md-3">
+                            <!-- Request Type -->
+                            <div class="col-md-4">
+                                <label class="form-label d-block">Request Type</label>
+
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="request_type" value="INHOUSE" id="inhouseRadio" checked>
+
+                                    <label class="form-check-label" for="inhouseRadio">
+                                        Inhouse
+                                    </label>
+                                </div>
+
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="request_type" value="VENDOR" id="vendorRadio">
+
+                                    <label class="form-check-label" for="vendorRadio">
+                                        Vendor
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Inhouse Location -->
+                            <div class="col-md-4" id="locationDiv">
                                 <label class="form-label">Location</label>
-                                <input type="text" name="location" class="form-control" placeholder="Enter Location" required>
+
+                                <input type="text" name="location" class="form-control" placeholder="Enter Location">
+                            </div>
+
+                            <!-- Vendor Dropdown -->
+                            <div class="col-md-4 d-none" id="vendorDiv">
+                                <label class="form-label">Vendor</label>
+
+                                <select name="vendor" class="form-control">
+                                    <option value="">Select Vendor</option>
+
+                                    {% for v in vendors %}
+                                    <option value="{{ v.id }}">
+                                        {{ v.vendor_code }} - {{ v.vendor_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Vendor Person -->
+                            <div class="col-md-4 d-none" id="vendorPersonDiv">
+                                <label class="form-label">Vendor Person Name</label>
+
+                                <input type="text" name="vendor_person_name" class="form-control" placeholder="Enter Vendor Person Name">
                             </div>
 
                             <!-- Machine -->
@@ -77,6 +121,9 @@
                                     <!-- <th>Description</th> -->
                                     <th>User</th>
                                     <th>Location</th>
+                                    <th>Request Type</th>
+                                    <th>Vendor</th>
+                                    <th>Vendor Person</th>
                                     <th>Machine</th>
                                     <th>Status</th>
                                     <th>Action</th>
@@ -89,7 +136,26 @@
                                     <td>{{ r.instrument.name }}</td>
                                     <!-- <td>{{ r.instrument.instrument_description }}</td> -->
                                     <td>{{ r.requested_by }}</td>
-                                    <td>{{ r.location }}</td>
+                                    <td>
+
+                                        {% if r.location %}
+                                        {{ r.location }}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+
+                                    </td>
+                                    <td>{{ r.request_type }}</td>
+
+                                    <td>
+                                        {% if r.vendor %}
+                                        {{ r.vendor.vendor_code }} - {{ r.vendor.vendor_name }}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ r.vendor_person_name|default:"-" }}</td>
                                     <td>{{ r.machine_name }}</td>
                                     <td>
                                         {% if r.status == "REQUESTED" %}

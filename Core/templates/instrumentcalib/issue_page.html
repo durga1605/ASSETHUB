@@ -20,6 +20,8 @@
                                     <th>Instrument Name</th>
                                     <th>User</th>
                                     <th>Location</th>
+                                    <th>vendor details</th>
+                                    <th>Vendor Person</th>
                                     <th>Machine</th>
                                     <th>Action</th>
                                 </tr>
@@ -30,7 +32,15 @@
                                     <td>{{ r.request_date }}</td>
                                     <td>{{ r.instrument.name }}</td>
                                     <td>{{ r.requested_by }}</td>
-                                    <td>{{ r.location }}</td>
+                                    <td>
+                                        {% if r.location %}
+                                        {{ r.location }}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ r.vendor.vendor_code }} - {{ r.vendor.vendor_name }}</td>
+                                    <td>{{ r.vendor_person_name|default:"-" }}</td>
                                     <td>{{ r.machine_name }}</td>
                                     <td>
                                         {% if r.status == "REQUESTED" %}

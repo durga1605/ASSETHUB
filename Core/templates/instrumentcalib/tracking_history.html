@@ -14,56 +14,69 @@
                     </a> -->
                 </div>
                 <div class="card-body">
-                    <table id="tracking_history_table" class="table table-bordered table-striped">
-                        <thead>
-                            <tr>
-                                <th>Instrument</th>
-                                <th>Requested By</th>
-                                <th>Requested Date</th>
-                                <th>Issued By</th>
-                                <th>Issued Date</th>
-                                <th>Location</th>
-                                <th>Machine</th>
-                                <th>Return Date</th>
-                                <th>Received By</th>
-                                <th>Received Date</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
+                    <div class="table-responsive">
+                        <table id="tracking_history_table" class="table table-bordered table-striped nowrap w-100">
+                            <thead>
+                                <tr>
+                                    <th>Instrument</th>
+                                    <th>Requested By</th>
+                                    <th>Requested Date</th>
+                                    <th>Issued By</th>
+                                    <th>Issued Date</th>
+                                    <th>Location</th>
+                                    <th>Vendor</th>
+                                    <th>Vendor Person Name</th>
+                                    <th>Machine</th>
+                                    <th>Return Date</th>
+                                    <th>Received By</th>
+                                    <th>Received Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
 
-                        <tbody>
-                            {% for h in history %}
-                            <tr>
-                                <td>{{ h.instrument.instrument_id }}</td>
-                                <td>{{ h.request.requested_by }}</td>
-                                <td>{{ h.request.request_date }}</td>
-                                <td>{{ h.issued_by }}</td>
-                                <td>{{ h.issue_date }}</td>
-                                <td>{{ h.request.location }}</td>
-                                <td>{{ h.request.machine_name }}</td>
-                                <td>
-                                    {% if h.return_date %}
-                                    {{ h.return_date }}
-                                    {% else %}
-                                    -
-                                    {% endif %}
-                                </td>
-                                <td>{{ h.received_by.first_name }}</td>
-                                <td>{{ h.received_date }}</td>
-                                <td>
-                                    {% if h.received_date %}
-                                    <span class="badge bg-success">Completed</span>
-                                    {% elif h.return_date %}
-                                    <span class="badge bg-warning">Returned</span>
-                                    {% else %}
-                                    <span class="badge bg-danger">In Use</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
+                            <tbody>
+                                {% for h in history %}
+                                <tr>
+                                    <td>{{ h.instrument.instrument_id }}</td>
+                                    <td>{{ h.request.requested_by }}</td>
+                                    <td>{{ h.request.request_date }}</td>
+                                    <td>{{ h.issued_by }}</td>
+                                    <td>{{ h.issue_date }}</td>
+                                    <td>{{ h.request.location }}</td>
+                                    <td>
+                                        {% if h.vendor %}
+                                        {{ h.vendor.vendor_code }} - {{ h.vendor.vendor_name }}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
 
-                    </table>
+                                    <td>{{ h.vendor_person_name|default:"-" }}</td>
+                                    <td>{{ h.request.machine_name }}</td>
+                                    <td>
+                                        {% if h.return_date %}
+                                        {{ h.return_date }}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ h.received_by.first_name }}</td>
+                                    <td>{{ h.received_date }}</td>
+                                    <td>
+                                        {% if h.received_date %}
+                                        <span class="badge bg-success">Completed</span>
+                                        {% elif h.return_date %}
+                                        <span class="badge bg-warning">Returned</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">In Use</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

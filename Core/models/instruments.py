@@ -239,20 +239,53 @@ class InstrumentMaster(TimeStampedModel):
         return self.instrument_id
 
 
+class Vendordetails(TimeStampedModel):
+    """Model representing a vendor master with unique vendor code."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+    vendor_code = models.CharField(max_length=50, unique=True)
+    vendor_name = models.CharField(max_length=255)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.vendor_code} - {self.vendor_name}"
+
+
 class InstrumentRequest(TimeStampedModel):
     """Model representing a request to use an instrument."""
 
+    REQUEST_TYPE = (
+        ("INHOUSE", "Inhouse"),
+        ("VENDOR", "Vendor"),
+    )
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
     request_date = models.DateField(auto_now_add=True)
-
+    request_type = models.CharField(
+        max_length=20,
+        choices=REQUEST_TYPE,
+        default="INHOUSE",
+    )
     requested_by = models.CharField(max_length=150)
     location = models.CharField(max_length=200)
     machine_name = models.CharField(max_length=200)
+    vendor = models.ForeignKey(
+        Vendordetails,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
 
+    vendor_person_name = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+    )
     status = models.CharField(
         max_length=20,
         choices=[

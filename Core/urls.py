@@ -30,6 +30,7 @@ from Core.views.Instrument import (
     issue_receive,
     history,
     inst_dashboard,
+    vendor,
 )
 
 from Core.views.metallurgy import (
@@ -302,6 +303,15 @@ urlpatterns = [
     path("location/edit/<uuid:pk>/", location.edit_location, name="edit_location"),
     path(
         "location/delete/<uuid:pk>/", location.delete_location, name="delete_location"
+    ),
+    path("vendor-details/", vendor.vendor_details_page, name="vendor_details_page"),
+    path(
+        "vendor/edit/<uuid:pk>/", vendor.edit_vendor_details, name="edit_vendor_details"
+    ),
+    path(
+        "vendor/delete/<uuid:pk>/",
+        vendor.delete_vendor_details,
+        name="delete_vendor_details",
     ),
     path(
         "gauge/check-duplicate/",

@@ -15,6 +15,7 @@ from ...models.instruments import (
     Instrument,
     CalibrationRecord,
     InstrumentIssue,
+    Vendordetails,
 )
 
 READ_ONLY_ROLES = ["1"]
@@ -182,6 +183,7 @@ def instrument_tracking_history(request, instrument_id):
             )
             .order_by("-issue_date")
         )
+        vendors = Vendordetails.objects.filter(**plant_filter).order_by("vendor_code")
 
         print("History Count:", history.count())
         print(history)
@@ -191,6 +193,7 @@ def instrument_tracking_history(request, instrument_id):
             "instrumentcalib/tracking_history.html",
             {
                 "history": history,
+                "vendors": vendors,
             },
         )
 

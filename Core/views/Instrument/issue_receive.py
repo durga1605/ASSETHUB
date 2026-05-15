@@ -14,6 +14,7 @@ from ...models.instruments import (
     InstrumentIssue,
     InstrumentRequest,
     LocationMaster,
+    Vendordetails,
 )
 
 READ_ONLY_ROLES = ["1"]
@@ -22,6 +23,7 @@ READ_ONLY_ROLES = ["1"]
 @login_required(login_url="signin")
 def instrument_request(request):
     """View to handle instrument requests from users."""
+
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
@@ -30,21 +32,25 @@ def instrument_request(request):
 
         # ---------- Plant Logic ----------
         if user_role in ["2", "4b"]:
+
             if not selected_plant:
                 return redirect("select_plant")
 
             plant_filter = {"plant__code": selected_plant}
             plant_code = selected_plant
+
         else:
             plant_filter = {"plant": employee.plant}
             plant_code = employee.plant.code
 
         # ---------- Division Logic ----------
         if plant_code == "123":
+
             if user_role == "2":
                 selected_division = request.session.get("selected_division")
             else:
                 selected_division = employee.division.code
+
         else:
             selected_division = None
 
@@ -53,82 +59,167 @@ def instrument_request(request):
         if plant_code == "123" and selected_division:
             instrument_filter["division__code"] = selected_division
 
-        # ✅ UNIQUE INSTRUMENT NAMES (IMPORTANT)
+        # ---------- Instruments ----------
         instruments = (
             Instrument.objects.filter(**instrument_filter)
-            .order_by("name")  # required for distinct
-            .distinct("name")  # PostgreSQL only
+            .order_by("name")
+            .distinct("name")
         )
 
         locations = LocationMaster.objects.filter(**instrument_filter)
+
+        vendors = Vendordetails.objects.filter(**plant_filter).order_by("vendor_code")
+
         plant = Plant.objects.get(code=plant_code)
 
         division = None
+
         if plant_code == "123":
             division = Division.objects.get(code=selected_division)
 
         # ---------- POST ----------
         if request.method == "POST":
-            instrument_id = request.POST.get("instrument")
-            location = request.POST.get("location")
-            machine = request.POST.get("machine_name")
 
+            instrument_id = request.POST.get("instrument")
+
+            request_type = request.POST.get("request_type", "INHOUSE")
+
+            location = request.POST.get("location", "").strip()
+
+            vendor_id = request.POST.get("vendor")
+
+            vendor_person_name = (
+                request.POST.get("vendor_person_name", "").strip().upper()
+            )
+
+            machine = request.POST.get("machine_name", "").strip()
+
+            # ---------- Validation ----------
             if not instrument_id:
-                # Log validation error
+
                 try:
                     CreateLog(
                         request,
                         "ERROR",
                         "No instrument selected during request",
                     )
+
                 except Exception as e:
                     CreateLog(request, "ERROR", str(e))
+
                 messages.error(request, "Please select an instrument")
+
                 return redirect("instrument_request")
 
             try:
                 instrument = Instrument.objects.get(id=instrument_id)
+
             except Instrument.DoesNotExist:
-                # Log error
+
                 try:
                     CreateLog(
                         request,
                         "ERROR",
                         f"Invalid instrument selected: {instrument_id}",
                     )
+
                 except Exception as e:
                     CreateLog(request, "ERROR", str(e))
+
                 messages.error(request, "Invalid instrument selected")
+
                 return redirect("instrument_request")
 
+            # ---------- Vendor Logic ----------
+            selected_vendor = None
+
+            if request_type == "VENDOR":
+
+                if not vendor_id:
+
+                    messages.error(request, "Please select a vendor")
+
+                    return redirect("instrument_request")
+
+                try:
+                    selected_vendor = Vendordetails.objects.get(id=vendor_id)
+
+                except Vendordetails.DoesNotExist:
+
+                    messages.error(request, "Invalid vendor selected")
+
+                    return redirect("instrument_request")
+
+                if not vendor_person_name:
+
+                    messages.error(
+                        request,
+                        "Please enter vendor person name",
+                    )
+
+                    return redirect("instrument_request")
+
+            # ---------- Inhouse Validation ----------
+            if request_type == "INHOUSE":
+
+                if not location:
+
+                    messages.error(request, "Please enter location")
+
+                    return redirect("instrument_request")
+
+            # ---------- Create Request ----------
             InstrumentRequest.objects.create(
                 plant=plant,
                 division=division,
                 instrument=instrument,
-                requested_by=f"{request.user.username} - {request.user.first_name}",
+                requested_by=(
+                    f"{request.user.username}" f" - " f"{request.user.first_name}"
+                ),
                 location=location.upper(),
                 machine_name=machine.upper(),
+                request_type=request_type,
+                vendor=selected_vendor,
+                vendor_person_name=vendor_person_name,
             )
 
-            # Log instrument request creation
+            # ---------- Logs ----------
             try:
+
+                log_message = (
+                    f"Instrument requested: "
+                    f"{instrument.instrument_id} "
+                    f"- By: {request.user.username}"
+                )
+
+                if request_type == "VENDOR" and selected_vendor:
+
+                    log_message += f" | Vendor: " f"{selected_vendor.vendor_code}"
+
                 CreateLog(
                     request,
                     "INFO",
-                    f"Instrument requested:"
-                    f"{instrument.instrument_id}"
-                    f"- By: {request.user.username}",
+                    log_message,
                 )
+
             except Exception as e:
+
                 CreateLog(request, "ERROR", str(e))
 
-            messages.success(request, "Instrument requested successfully!")
+            messages.success(
+                request,
+                "Instrument requested successfully!",
+            )
+
             return redirect("instrument_request")
 
         # ---------- GET ----------
         requests = (
             InstrumentRequest.objects.filter(**instrument_filter)
-            .select_related("instrument")
+            .select_related(
+                "instrument",
+                "vendor",
+            )
             .order_by("-created_at")
         )
 
@@ -138,12 +229,18 @@ def instrument_request(request):
             {
                 "instruments": instruments,
                 "locations": locations,
+                "vendors": vendors,
                 "requests": requests,
                 "now": now(),
             },
         )
 
-    AssetLogs.log(request, "2", "Unauthorized access to add_username")
+    AssetLogs.log(
+        request,
+        "2",
+        "Unauthorized access to add_username",
+    )
+
     return redirect("signin")
 
 
@@ -186,12 +283,14 @@ def issue_instrument(request):
             .select_related("instrument")
             .order_by("-created_at")
         )
+        vendors = Vendordetails.objects.filter(**plant_filter).order_by("vendor_code")
 
         return render(
             request,
             "instrumentcalib/issue_page.html",
             {
                 "requests": requests,
+                "vendors": vendors,
             },
         )
 

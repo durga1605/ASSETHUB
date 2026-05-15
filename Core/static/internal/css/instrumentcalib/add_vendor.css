@@ -1,0 +1,13 @@
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.btn {
+    background-color: #bde268;
+    color: #000;
+}
+
+.form-control:focus {
+    border-color: #bde268;
+    box-shadow: 0 0 0 0.2rem rgba(189, 226, 104, 0.25);
+}

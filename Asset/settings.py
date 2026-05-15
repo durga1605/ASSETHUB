@@ -8,7 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config("SecretKey")
 
-DEBUG = False
+DEBUG = config("DEBUG", default=False, cast=bool)
 DOMAIN = config("DOMAIN")
 if sys.argv[1] == "runserver":
     DEBUG = True

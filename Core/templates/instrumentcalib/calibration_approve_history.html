@@ -19,75 +19,77 @@
                 </div>
 
                 <div class="card-body">
-                    <table class="table table-striped  table-hover" id="approvetable">
-                        <thead>
-                            <tr>
-                                <th>Instrument ID</th>
-                                <th>Name</th>
-                                <th>Description</th>
-                                <th>Calibration Date</th>
-                                <th>Next Due</th>
-                                <th>Status</th>
-                                <th>Calibrated By</th>
-                                <th>Location</th>
-                                <th>Comments</th>
-                                <th>Certificate</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
+                    <div class="table-responsive">
+                        <table class="table table-striped  table-hover" id="approvetable">
+                            <thead>
+                                <tr>
+                                    <th>Instrument ID</th>
+                                    <th>Name</th>
+                                    <th>Description</th>
+                                    <th>Calibration Date</th>
+                                    <th>Next Due</th>
+                                    <th>Status</th>
+                                    <th>Calibrated By</th>
+                                    <th>Location</th>
+                                    <th>Comments</th>
+                                    <th>Certificate</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
 
-                        <tbody>
-                            {% for rec in records %}
-                            <tr>
-                                <td class="fw-bold">{{ rec.instrument.instrument_id }}</td>
-                                <td>{{ rec.instrument.name }}</td>
-                                <td>{{ rec.instrument.instrument_description|default:"-" }}</td>
-                                <td>{{ rec.date|date:"d/m/Y" }}</td>
-                                <td>{{ rec.next_calibration_date|date:"d/m/Y" }}</td>
+                            <tbody>
+                                {% for rec in records %}
+                                <tr>
+                                    <td class="fw-bold">{{ rec.instrument.instrument_id }}</td>
+                                    <td>{{ rec.instrument.name }}</td>
+                                    <td>{{ rec.instrument.instrument_description|default:"-" }}</td>
+                                    <td>{{ rec.date|date:"d/m/Y" }}</td>
+                                    <td>{{ rec.next_calibration_date|date:"d/m/Y" }}</td>
 
-                                <td>
-                                    {% if rec.status == "PASS" %}
-                                    <span class="badge bg-success">PASS</span>
-                                    {% else %}
-                                    <span class="badge bg-warning text-dark">SERVICE</span>
-                                    {% endif %}
-                                </td>
-
-                                <td>{{ rec.calibrated_by|default:"-" }}</td>
-                                <td>{{ rec.calibration_location|default:"-" }}</td>
-                                <td>{{ rec.comments|default:"-" }}</td>
-
-                                <td class="text-center">
-                                    {% if rec.certificate %}
-                                    <a href="{{ rec.certificate.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                        View
-                                    </a>
-                                    {% else %}
-                                    <span class="text-muted">-</span>
-                                    {% endif %}
-                                </td>
-
-                                <td>
-                                    {% if rec.is_approved %}
-                                    <span class="badge bg-success" title="Approved on {{ rec.approved_at }}">
-                                        Approved by {{ rec.approved_by }}
-                                    </span>
-                                    {% else %}
-                                    <form method="post" action="{% url 'approve_calibration' rec.id %}" class="approve-form"> {% csrf_token %}
-                                        {% if user_role|in_list:'2,5b' %}
-                                        <button type="submit" class="btn btn-sm btn-success">
-                                            Approve
-                                        </button>
+                                    <td>
+                                        {% if rec.status == "PASS" %}
+                                        <span class="badge bg-success">PASS</span>
+                                        {% else %}
+                                        <span class="badge bg-warning text-dark">SERVICE</span>
                                         {% endif %}
-                                    </form>
-                                    {% endif %}
-                                </td>
+                                    </td>
 
-                            </tr>
-                            {% endfor %}
-                        </tbody>
+                                    <td>{{ rec.calibrated_by|default:"-" }}</td>
+                                    <td>{{ rec.calibration_location|default:"-" }}</td>
+                                    <td>{{ rec.comments|default:"-" }}</td>
 
-                    </table>
+                                    <td class="text-center">
+                                        {% if rec.certificate %}
+                                        <a href="{{ rec.certificate.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            View
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if rec.is_approved %}
+                                        <span class="badge bg-success" title="Approved on {{ rec.approved_at }}">
+                                            Approved by {{ rec.approved_by }}
+                                        </span>
+                                        {% else %}
+                                        <form method="post" action="{% url 'approve_calibration' rec.id %}" class="approve-form"> {% csrf_token %}
+                                            {% if user_role|in_list:'2,5b' %}
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                Approve
+                                            </button>
+                                            {% endif %}
+                                        </form>
+                                        {% endif %}
+                                    </td>
+
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

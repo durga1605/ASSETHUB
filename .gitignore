@@ -142,6 +142,8 @@ ENV/
 env.bak/
 venv.bak/
 
+static_files/-
+
 # Spyder project settings
 .spyderproject
 .spyproject

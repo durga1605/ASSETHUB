@@ -17,3 +17,20 @@ $(document).ready(function () {
     });
   }
 });
+
+// 🔄 Toggle Inhouse / Vendor
+$("input[name='request_type']").change(function () {
+  let value = $(this).val();
+
+  if (value === "INHOUSE") {
+    $("#locationDiv").removeClass("d-none");
+
+    $("#vendorDiv").addClass("d-none");
+    $("#vendorPersonDiv").addClass("d-none");
+  } else {
+    $("#locationDiv").addClass("d-none");
+
+    $("#vendorDiv").removeClass("d-none");
+    $("#vendorPersonDiv").removeClass("d-none");
+  }
+});
