@@ -138,6 +138,39 @@ def create_ticket(request):
                 customer_part_no = request.POST.get("customer_part_no")
                 insepction_stage = request.POST.get("inspec_stage")
 
+                # Fallback to the selected Part Master values if the form did not submit spec values.
+                selected_part = Specpartmaster.objects.filter(
+                    part_no=part_number,
+                    **plant_filter,
+                ).first()
+                if selected_part:
+                    if not spec_surface_min:
+                        spec_surface_min = selected_part.surface_min
+                    if not spec_surface_max:
+                        spec_surface_max = selected_part.surface_max
+                    if not spec_core_min:
+                        spec_core_min = selected_part.core_min
+                    if not spec_core_max:
+                        spec_core_max = selected_part.core_max
+                    if not spec_casedepth_min:
+                        spec_casedepth_min = selected_part.ecd_min
+                    if not spec_casedepth_max:
+                        spec_casedepth_max = selected_part.ecd_max
+                    if not microcase_spec:
+                        microcase_spec = selected_part.case_micro
+                    if not microcore_spec:
+                        microcore_spec = selected_part.core_micro
+                    if not spec_gbo:
+                        spec_gbo = selected_part.gbo
+                    if not spec_carbide:
+                        spec_carbide = selected_part.carbide
+                    if not customer_name:
+                        customer_name = selected_part.customer_name
+                    if not customer_part_no:
+                        customer_part_no = selected_part.customer_part_no
+                    if selected_part.image:
+                        part_drawing = selected_part.image
+
                 ticket = MetallurgyTicket.objects.create(
                     plant=plant_obj,
                     division=division_obj,
@@ -175,7 +208,9 @@ def create_ticket(request):
                     inspection_stage=insepction_stage,
                     status="created",
                 )
-
+                spec_part = Specpartmaster.objects.filter(
+                    part_no=Specpartmaster.ticket.part_number
+                ).first()
                 AssetLogs.log(
                     request, "0", f"created ticket {ticket.report_register_no}"
                 )
@@ -447,36 +482,42 @@ def fill_metallurgy_form(request, report_register_no):
                     observation_table.get("depth_values", []),
                     key=lambda x: float(x.get("depth", 0)),
                 )
+                defaults = {
+                    "plant": ticket.plant,
+                    "division": ticket.division,
+                    "surface_hardness": request.POST.get("obs_surface", ""),
+                    "core_hardness": request.POST.get("obs_core", ""),
+                    "effective_case_depth": request.POST.get("obs_depth", ""),
+                    "observation_table": observation_table,
+                    "case_micro": request.POST.get("case_micro", ""),
+                    "core_micro": request.POST.get("core_micro", ""),
+                    "gbo": observation_table.get("gbo", ""),
+                    "cut_off_value": request.POST.get("cut_off_value", 500),
+                    "remarks": request.POST.get("remarks", ""),
+                    "disposition": request.POST.get("disposition", ""),
+                    "checked_by": request.user.get_full_name() or request.user.username,
+                    "verified_by": request.POST.get("verified_by", ""),
+                    "approved_by": request.POST.get("approved_by", ""),
+                    "instruments_used": request.POST.getlist("instruments_used"),
+                    "submitted_by": (
+                        request.user.username
+                        if request.user.is_authenticated
+                        else "Operator"
+                    ),
+                }
+
+                if "micro_photo_case" in request.FILES:
+                    defaults["micro_photo_case"] = request.FILES["micro_photo_case"]
+                if "micro_photo_core" in request.FILES:
+                    defaults["micro_photo_core"] = request.FILES["micro_photo_core"]
+                if "micro_photo_scale" in request.FILES:
+                    defaults["micro_other"] = request.FILES["micro_photo_scale"]
+                if "micro_photo_nmtp" in request.FILES:
+                    defaults["micro_nmtp"] = request.FILES["micro_photo_nmtp"]
+
                 report, _ = MetallurgyReport.objects.update_or_create(
                     ticket=ticket,
-                    defaults={
-                        "plant": ticket.plant,
-                        "division": ticket.division,
-                        "surface_hardness": request.POST.get("obs_surface", ""),
-                        "core_hardness": request.POST.get("obs_core", ""),
-                        "effective_case_depth": request.POST.get("obs_depth", ""),
-                        "observation_table": observation_table,
-                        "micro_photo_case": request.FILES.get("micro_photo_case"),
-                        "micro_photo_core": request.FILES.get("micro_photo_core"),
-                        "micro_other": request.FILES.get("micro_photo_scale"),
-                        "case_micro": request.POST.get("case_micro", ""),
-                        "core_micro": request.POST.get("core_micro", ""),
-                        "gbo": observation_table.get("gbo", ""),
-                        "cut_off_value": request.POST.get("cut_off_value", 500),
-                        "remarks": request.POST.get("remarks", ""),
-                        "disposition": request.POST.get("disposition", ""),
-                        "checked_by": request.user.get_full_name()
-                        or request.user.username,
-                        "verified_by": request.POST.get("verified_by", ""),
-                        "approved_by": request.POST.get("approved_by", ""),
-                        "instruments_used": request.POST.getlist("instruments_used"),
-                        "micro_nmtp": request.FILES.get("micro_photo_nmtp"),
-                        "submitted_by": (
-                            request.user.username
-                            if request.user.is_authenticated
-                            else "Operator"
-                        ),
-                    },
+                    defaults=defaults,
                 )
 
                 # Update ticket status
@@ -553,7 +594,7 @@ def part_master_page(request):
             part_name = request.POST.get("part_name", "").strip()
             customer_name = request.POST.get("customer_name", "").strip()
             customer_part_no = request.POST.get("customer_part_no", "").strip()
-
+            image = request.FILES.get("image")
             # 🔹 Basic validation
             if not part_no or not part_name:
                 messages.error(request, "Part No and Part Name are required!")
@@ -600,7 +641,8 @@ def part_master_page(request):
             part.core_micro = request.POST.get("core_micro")
             part.gbo = request.POST.get("gbo")
             part.carbide = request.POST.get("carbide")
-
+            if image:
+                part.image = image
             try:
                 part.save()
             except IntegrityError:

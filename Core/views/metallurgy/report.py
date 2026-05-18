@@ -25,8 +25,9 @@ from ...models.metallurgy import (
     MetallurgyReport,
     MetallurgyTicket,
     MetallurgyUserMaster,
+    Specpartmaster,
 )
-from .masters import approval_users_qs_for_ticket
+from .masters import approval_users_qs_for_ticket, build_filter_from_ticket
 
 
 def _depth_slug(depth_val):
@@ -63,6 +64,56 @@ def _infer_pcd_ids_from_rows(depth_rows_raw):
             except ValueError:
                 return sorted([str(k) for k in pv.keys()])
     return []
+
+
+def _ticket_master_fallback(ticket):
+    """Return display-friendly ticket values using part master lookup when ticket values are missing."""
+    if not ticket or not ticket.part_number:
+        return ticket
+
+    master_filter = build_filter_from_ticket(ticket)
+    if not master_filter:
+        return ticket
+
+    part_master = Specpartmaster.objects.filter(
+        **master_filter,
+        part_no__iexact=ticket.part_number,
+    ).first()
+    if not part_master and ticket.customer_part_no:
+        part_master = Specpartmaster.objects.filter(
+            **master_filter,
+            customer_part_no__iexact=ticket.customer_part_no,
+        ).first()
+
+    if not part_master:
+        return ticket
+
+    def safe_val(value):
+        return "" if value is None else str(value)
+
+    ticket.part_name = ticket.part_name or part_master.part_name
+    ticket.customer_name = ticket.customer_name or part_master.customer_name
+    ticket.customer_part_no = ticket.customer_part_no or part_master.customer_part_no
+    ticket.spec_surface_min = ticket.spec_surface_min or safe_val(
+        part_master.surface_min
+    )
+    ticket.spec_surface_max = ticket.spec_surface_max or safe_val(
+        part_master.surface_max
+    )
+    ticket.spec_core_min = ticket.spec_core_min or safe_val(part_master.core_min)
+    ticket.spec_core_max = ticket.spec_core_max or safe_val(part_master.core_max)
+    ticket.spec_casedepth_min = ticket.spec_casedepth_min or safe_val(
+        part_master.ecd_min
+    )
+    ticket.spec_casedepth_max = ticket.spec_casedepth_max or safe_val(
+        part_master.ecd_max
+    )
+    ticket.case_micro_spec = ticket.case_micro_spec or part_master.case_micro
+    ticket.core_micro_spec = ticket.core_micro_spec or part_master.core_micro
+    ticket.spec_gbo = ticket.spec_gbo or part_master.gbo
+    ticket.spec_carbide = ticket.spec_carbide or part_master.carbide
+
+    return ticket
 
 
 def _build_observation_context(report):
@@ -359,6 +410,7 @@ def view_metallurgy_report(request, report_register_no):
             return redirect("metallurgy_dashboard")
 
         # GET mode
+        ticket = _ticket_master_fallback(ticket)
         obs_ctx = _build_observation_context(report)
         obs_data = obs_ctx["obs_data"]
 

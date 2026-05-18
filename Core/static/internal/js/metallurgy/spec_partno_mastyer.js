@@ -121,3 +121,21 @@ $("#saveBtn").click(function () {
     }
   });
 });
+
+document.getElementById("image").addEventListener("change", function () {
+  const file = this.files[0];
+
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function (e) {
+    const preview = document.getElementById("imagePreview");
+
+    preview.src = e.target.result;
+
+    preview.classList.remove("d-none");
+  };
+
+  reader.readAsDataURL(file);
+});

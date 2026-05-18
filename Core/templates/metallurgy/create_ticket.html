@@ -30,7 +30,6 @@
                     </div>
                 </div>
                 <div class="card-body">
-
                     <form method="post" enctype="multipart/form-data" id="vendorForm">
                         {% csrf_token %}
                         <div class="row g-3 mb-5">
@@ -56,8 +55,7 @@
                                 <select name="part_number" id="part_number" class="form-select" required>
                                     <option value="">Select Part Number</option>
                                     {% for p in parts %}
-                                    <option value="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}">
-
+                                    <option value="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-image="{% if p.image and p.image.name %}{{ p.image.url }}{% endif %}">
                                         {{ p.part_no }}
                                     </option>
                                     {% endfor %}
@@ -216,9 +214,16 @@
                                 <label class="form-label fw-bolder">Material Grade</label>
                                 <input type="text" autocomplete="off" name="material_grade" placeholder="Enter Material Grade" class="form-control">
                             </div>
-                            <div class="col-md-2">
-                                <label for="part_drawing" class="form-label fw-bolder">Part Drawing</label>
-                                <input type="file" id="part_drawing" name="part_drawing" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.dwg,.dxf">
+                            <div class="col-md-3">
+                                <label class="fw-bold">Part Image</label>
+
+                                <div id="partImageContainer" class="border rounded p-2 text-center bg-light" style="min-height:120px;">
+
+                                    <div class="text-muted">
+                                        No part image available.
+                                    </div>
+
+                                </div>
                             </div>
                         </div>
 

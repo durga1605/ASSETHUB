@@ -204,25 +204,41 @@ document.addEventListener("DOMContentLoaded", function () {
         reader.readAsDataURL(file);
       }
     });
-    preview.addEventListener("click", function () {
-      showImageInModal(this.src);
+  });
+
+  const modalEl =
+    document.getElementById("imageModalEditable") ||
+    document.getElementById("imageModalReadonly");
+  const bootstrapModal = modalEl ? new bootstrap.Modal(modalEl) : null;
+
+  function showImageInModal(src) {
+    if (
+      !src ||
+      src === "#" ||
+      src.trim() === "" ||
+      src === window.location.href
+    )
+      return;
+    const modalImg = document.getElementById("modalImage");
+    if (!modalImg || !bootstrapModal) return;
+    modalImg.src = src;
+    bootstrapModal.show();
+  }
+
+  document.querySelectorAll(".micro-photo-img").forEach((img) => {
+    img.style.cursor = "pointer";
+    img.addEventListener("click", function () {
+      showImageInModal(this.getAttribute("src") || "");
     });
   });
+
   const partImage = document.getElementById("partImage");
   if (partImage) {
     partImage.addEventListener("click", function () {
-      showImageInModal(this.src);
+      showImageInModal(this.getAttribute("src") || "");
     });
   }
-  function showImageInModal(src) {
-    const modalImg = document.getElementById("modalImage");
-    if (!modalImg) return;
-    modalImg.src = src;
-    const modalEl = document.getElementById("imageModal");
-    if (!modalEl) return;
-    const modal = new bootstrap.Modal(modalEl);
-    modal.show();
-  }
+
   ["case", "core", "scale", "nmtp"].forEach((type) => {
     const removeBtn = document.getElementById(`remove_${type}`);
     const previewImg = document.getElementById(`preview_${type}`);
@@ -404,31 +420,52 @@ document.addEventListener("click", function (e) {
   calculateECD();
 });
 
+function getNumericValues(text) {
+  const matches = text.match(/-?\d+(?:\.\d+)?/g);
+  if (!matches) return [];
+  return matches.map((value) => parseFloat(value)).filter((num) => !isNaN(num));
+}
+
+function isValueOutOfRange(raw, min, max) {
+  if (!raw) return false;
+  const rangeMatch = raw.match(/(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/);
+  if (rangeMatch) {
+    const valMin = parseFloat(rangeMatch[1]);
+    const valMax = parseFloat(rangeMatch[2]);
+    return valMin < min || valMax > max;
+  }
+  const values = getNumericValues(raw);
+  return values.some((val) => val < min || val > max);
+}
+
+function toggleSpecHighlight(element, condition) {
+  element.classList.toggle("table-danger", condition);
+  element.classList.toggle("text-white", condition);
+}
+
 function checkSpecCompliance() {
-  document.querySelectorAll("td[data-min][data-max] input").forEach((input) => {
-    const td = input.closest("td");
-    if (!td) return;
+  document.querySelectorAll("td[data-min][data-max]").forEach((td) => {
     const min = parseFloat(td.dataset.min);
     const max = parseFloat(td.dataset.max);
-    const raw = input.value.trim();
-    const match = raw.match(/(\d+\.?\d*)\s*-\s*(\d+\.?\d*)/);
-    let isOutOfSpec = false;
-    if (match) {
-      const valMin = parseFloat(match[1]);
-      const valMax = parseFloat(match[2]);
-      if (valMin < min || valMax > max) isOutOfSpec = true;
-    } else {
-      const val = parseFloat(raw.replace(/[^\d.-]/g, ""));
-      if (!isNaN(val) && (val < min || val > max)) isOutOfSpec = true;
+    if (Number.isNaN(min) || Number.isNaN(max)) return;
+    const raw = td.textContent.trim();
+    const isOutOfSpec = isValueOutOfRange(raw, min, max);
+    toggleSpecHighlight(td, isOutOfSpec);
+    const input = td.querySelector("input");
+    if (input) {
+      input.classList.toggle("is-invalid", isOutOfSpec);
     }
-    input.classList.toggle("is-invalid", isOutOfSpec);
   });
-  document.querySelectorAll("td[data-spec] input").forEach((input) => {
-    const td = input.closest("td");
-    if (!td) return;
+
+  document.querySelectorAll("td[data-spec]").forEach((td) => {
     const expected = td.dataset.spec?.trim().toLowerCase();
-    const actual = input.value.trim().toLowerCase();
-    input.classList.toggle("is-invalid", expected && actual !== expected);
+    const actual = td.textContent.trim().toLowerCase();
+    const isOutOfSpec = expected && actual !== expected;
+    toggleSpecHighlight(td, isOutOfSpec);
+    const input = td.querySelector("input");
+    if (input) {
+      input.classList.toggle("is-invalid", isOutOfSpec);
+    }
   });
 }
 window.addEventListener("load", checkSpecCompliance);

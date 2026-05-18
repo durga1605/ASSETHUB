@@ -46,7 +46,7 @@
                                 <td><strong>HT Date</strong>: {{ report.ticket.date }}</td>
                             </tr>
                             <tr>
-                                <td><strong>Part Name</strong>: {{ report.ticket.part_name }}</td>
+                                <td><strong>Part Name</strong>: {{ report.ticket.part_name|default:"-" }}</td>
                                 <td><strong>Sampling Qty</strong>: {{ report.ticket.sampling_qty }}</td>
                                 <td><strong>IOM Ref No</strong>: {{ report.ticket.reference_no }}</td>
                             </tr>
@@ -81,8 +81,8 @@
                             </tr>
                             <tr>
                                 <td class="label-bold">SPECIFICATION</td>
-                                <td><input type="text" autocomplete="off" class="input-w-65" name="spec_surface_scale" value="{{ report.ticket.spec_surface_min }}-{{ report.ticket.spec_surface_max }}"> ({{ report.ticket.spec_surface_scale }})</td>
-                                <td><input type="text" autocomplete="off" class="input-w-65" name="spec_core_scale" value="{{ report.ticket.spec_core_min }}-{{ report.ticket.spec_core_max }}">({{ report.ticket.spec_core_scale }}) </td>
+                                <td><input type="text" autocomplete="off" class="input-w-65" name="spec_surface_scale" value="{{ report.ticket.spec_surface_min|default_if_none:'' }}-{{ report.ticket.spec_surface_max|default_if_none:'' }}"> ({{ report.ticket.spec_surface_scale|default:'' }})</td>
+                                <td><input type="text" autocomplete="off" class="input-w-65" name="spec_core_scale" value="{{ report.ticket.spec_core_min|default_if_none:'' }}-{{ report.ticket.spec_core_max|default_if_none:'' }}">({{ report.ticket.spec_core_scale|default:'' }}) </td>
                                 <td id="summary_spec_ecd_cell">
                                     <div id="summarySpecEcdContainer">
                                         <table class="summary-ecd-table">
@@ -99,10 +99,10 @@
                                     <input type="hidden" autocomplete="off" class="input-w-70" name="spec_casedepth_scale" id="spec_casedepth_scale_master" value="{{ master_spec_ecd }}">
                                     <input type="hidden" name="spec_casedepth_scale_unit" value="{{ report.ticket.spec_casedepth_scale }}">
                                 </td>
-                                <td><input type="text" autocomplete="off" class="input-w-100" name="case_micro_spec" value="{{ report.ticket.case_micro_spec }}"></td>
-                                <td><input type="text" autocomplete="off" class="input-w-100" name="core_micro_spec" value="{{ report.ticket.core_micro_spec }}"></td>
-                                <td><input type="text" autocomplete="off" class="input-w-100" name="spec_gbo" value="{{ report.ticket.spec_gbo }}"></td>
-                                <td><input type="text" autocomplete="off" class="input-w-100" name="spec_carbide" value="{{ report.ticket.spec_carbide }}"></td>
+                                <td><input type="text" autocomplete="off" class="input-w-100" name="case_micro_spec" value="{{ report.ticket.case_micro_spec|default:'' }}"></td>
+                                <td><input type="text" autocomplete="off" class="input-w-100" name="core_micro_spec" value="{{ report.ticket.core_micro_spec|default:'' }}"></td>
+                                <td><input type="text" autocomplete="off" class="input-w-100" name="spec_gbo" value="{{ report.ticket.spec_gbo|default:'' }}"></td>
+                                <td><input type="text" autocomplete="off" class="input-w-100" name="spec_carbide" value="{{ report.ticket.spec_carbide|default:'' }}"></td>
                             </tr>
                             <tr>
                                 <td class="label-bold">OBSERVATION</td>
@@ -200,11 +200,13 @@
                                 </div>
                                 <div class="report-image-col">
                                     <div class="drawing-container">
-                                        <h6 class="fw-bold">Part Image</h6>
-                                        {% if ticket.part_image %}
-                                        <img id="partImage" src="{{ ticket.part_image.url }}" alt="Part Image" class="part-image">
+                                        <h6 class="fw-bold">Part Drawing</h6>
+                                        {% if ticket.part_drawing %}
+                                        <a href="{{ ticket.part_drawing.url }}" target="_blank" class="text-decoration-none">
+                                            View Drawing
+                                        </a>
                                         {% else %}
-                                        <p class="text-muted">No part image available.</p>
+                                        <p class="text-muted">No part drawing available.</p>
                                         {% endif %}
                                     </div>
                                 </div>
@@ -220,10 +222,10 @@
                             <tr>
                                 <td width="25%">
                                     <div class="micro-section">
-                                        {% if report.micro_photo_case %}
-                                        <img id="preview_case" src="{{ report.micro_photo_case.url }}" class="micro-photo-img" alt="Case Micro">
+                                        {% if report.micro_photo_case and report.micro_photo_case.name %}
+                                        <img id="preview_case" src="{{ report.micro_photo_case.url }}" class="micro-photo-img d-block" alt="Case Micro">
                                         {% else %}
-                                        <img id="preview_case" src="#" class="micro-photo-hidden" alt="Case Micro Preview">
+                                        <img id="preview_case" src="" class="micro-photo-hidden" alt="Case Preview">
                                         {% endif %}
                                         <input id="micro_case" type="file" name="micro_photo_case" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
                                     </div>
@@ -231,10 +233,10 @@
 
                                 <td width="25%">
                                     <div class="micro-section">
-                                        {% if report.micro_photo_core %}
-                                        <img id="preview_core" src="{{ report.micro_photo_core.url }}" class="micro-photo-img" alt="Core Micro">
+                                        {% if report.micro_photo_core and report.micro_photo_core.name %}
+                                        <img id="preview_core" src="{{ report.micro_photo_core.url }}" class="micro-photo-img d-block" alt="Core Micro">
                                         {% else %}
-                                        <img id="preview_core" src="#" class="micro-photo-hidden" alt="Core Micro Preview">
+                                        <img id="preview_core" src="" class="micro-photo-hidden" alt="Core Preview">
                                         {% endif %}
                                         <input id="micro_core" type="file" name="micro_photo_core" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
                                     </div>
@@ -242,20 +244,20 @@
 
                                 <td width="25%">
                                     <div class="micro-section">
-                                        {% if report.micro_other %}
-                                        <img id="preview_scale" src="{{ report.micro_other.url }}" class="micro-photo-img" alt="Micro Other">
+                                        {% if report.micro_other and report.micro_other.name %}
+                                        <img id="preview_other" src="{{ report.micro_other.url }}" class="micro-photo-img d-block" alt="Other Micro">
                                         {% else %}
-                                        <img id="preview_scale" src="#" class="micro-photo-hidden" alt="Micro Other Preview">
+                                        <img id="preview_other" src="" class="micro-photo-hidden" alt="Other Preview">
                                         {% endif %}
                                         <input id="micro_scale" type="file" name="micro_other" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
                                     </div>
                                 </td>
                                 <td width="25%">
                                     <div class="micro-section">
-                                        {% if report.micro_nmtp %}
-                                        <img id="preview_nmtp" src="{{ report.micro_nmtp.url }}" class="micro-photo-img" alt="NMTP">
+                                        {% if report.micro_nmtp and report.micro_nmtp.name %}
+                                        <img id="preview_nmtp" src="{{ report.micro_nmtp.url }}" class="micro-photo-img d-block" alt="NMTP Micro">
                                         {% else %}
-                                        <img id="preview_nmtp" src="#" class="micro-photo-hidden" alt="NMTP Preview">
+                                        <img id="preview_nmtp" src="" class="micro-photo-hidden" alt="NMTP Preview">
                                         {% endif %}
                                         <input id="micro_nmtp" type="file" name="micro_nmtp" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_nmtp" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
                                     </div>
@@ -275,17 +277,20 @@
                             </tr>
                         </table>
                         <!-- Image Preview Modal -->
-                        <div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content">
-                                    <!-- Close Button -->
+                        <div class="modal fade" id="imageModalEditable" tabindex="-1" aria-hidden="true">
+
+                            <div class="modal-dialog modal-dialog-centered modal-xl">
+                                <div class="modal-content bg-transparent border-0">
+
                                     <div class="modal-header border-0">
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal">
+                                        </button>
                                     </div>
 
                                     <div class="modal-body text-center">
-                                        <img id="modalImage" src="#" alt="Preview" class="modal-image">
+                                        <img id="modalImage" src="" class="img-fluid rounded shadow">
                                     </div>
+
                                 </div>
                             </div>
                         </div>
@@ -419,7 +424,7 @@
                             <td><strong>HT Date</strong>: {{ report.ticket.date }}</td>
                         </tr>
                         <tr>
-                            <td><strong>Part Name</strong>: {{ report.ticket.part_name }}</td>
+                            <td><strong>Part Name</strong>: {{ report.ticket.part_name|default:"-" }}</td>
                             <td><strong>Sampling Qty</strong>: {{ report.ticket.sampling_qty }}</td>
                             <td><strong>IOM Ref No</strong>: {{ report.ticket.reference_no }}</td>
                         </tr>
@@ -454,19 +459,19 @@
                         </tr>
                         <tr>
                             <td class="cell-spec-label">SPECIFICATION</td>
-                            <td>{{ report.ticket.spec_surface_min }} - {{ report.ticket.spec_surface_max }} ({{report.ticket.spec_surface_scale}})</td>
-                            <td>{{ report.ticket.spec_core_min }} - {{ report.ticket.spec_core_max }} ({{ report.ticket.spec_core_scale}})</td>
-                            <td>{{ report.ticket.spec_casedepth_min }} - {{ report.ticket.spec_casedepth_max }} ({{report.ticket.spec_casedepth_scale}})</td>
-                            <td>{{report.ticket.case_micro_spec}}</td>
-                            <td>{{report.ticket.core_micro_spec}}</td>
-                            <td>{{report.ticket.spec_gbo}}</td>
-                            <td>{{report.ticket.spec_carbide}}</td>
+                            <td>{{ report.ticket.spec_surface_min|default_if_none:'' }} - {{ report.ticket.spec_surface_max|default_if_none:'' }} ({{ report.ticket.spec_surface_scale|default:'' }})</td>
+                            <td>{{ report.ticket.spec_core_min|default_if_none:'' }} - {{ report.ticket.spec_core_max|default_if_none:'' }} ({{ report.ticket.spec_core_scale|default:'' }})</td>
+                            <td>{{ report.ticket.spec_casedepth_min|default_if_none:'' }} - {{ report.ticket.spec_casedepth_max|default_if_none:'' }} ({{ report.ticket.spec_casedepth_scale|default:'' }})</td>
+                            <td>{{ report.ticket.case_micro_spec|default:'' }}</td>
+                            <td>{{ report.ticket.core_micro_spec|default:'' }}</td>
+                            <td>{{ report.ticket.spec_gbo|default:'' }}</td>
+                            <td>{{ report.ticket.spec_carbide|default:'' }}</td>
                         </tr>
                         <tr>
                             <td class="cell-spec-label">OBSERVATION</td>
-                            <td data-min="{{ report.ticket.spec_surface_min }}" data-max="{{ report.ticket.spec_surface_max }}">{{ report.surface_hardness }}</td>
-                            <td data-min="{{ report.ticket.spec_core_min }}" data-max="{{ report.ticket.spec_core_max }}">{{ report.core_hardness }}</td>
-                            <td data-min="{{ report.ticket.spec_casedepth_min }}" data-max="{{ report.ticket.spec_casedepth_max }}">
+                            <td data-min="{{ report.ticket.spec_surface_min|default_if_none:'' }}" data-max="{{ report.ticket.spec_surface_max|default_if_none:'' }}">{{ report.surface_hardness }}</td>
+                            <td data-min="{{ report.ticket.spec_core_min|default_if_none:'' }}" data-max="{{ report.ticket.spec_core_max|default_if_none:'' }}">{{ report.core_hardness }}</td>
+                            <td data-min="{{ report.ticket.spec_casedepth_min|default_if_none:'' }}" data-max="{{ report.ticket.spec_casedepth_max|default_if_none:'' }}">
                                 {% for col in pcd_columns %}<div><strong>{{ col.label }}:</strong> {{ col.ecd }}</div>{% endfor %}
                             </td>
                             <td>{{ case_micro }}</td>
@@ -534,11 +539,13 @@
                             </div>
                             <div class="report-image-col">
                                 <div class="drawing-container">
-                                    <h6 class="fw-bold">Part Image</h6>
-                                    {% if ticket.part_image %}
-                                    <img id="partImage" src="{{ ticket.part_image.url }}" alt="Part Image" class="part-image">
+                                    <h6 class="fw-bold">Part Drawing</h6>
+                                    {% if ticket.part_drawing %}
+                                    <a href="{{ ticket.part_drawing.url }}" target="_blank" class="text-decoration-none">
+                                        View Drawing
+                                    </a>
                                     {% else %}
-                                    <p class="text-muted">No part image available.</p>
+                                    <p class="text-muted">No part drawing available.</p>
                                     {% endif %}
                                 </div>
                             </div>
@@ -589,17 +596,20 @@
                         </tr>
                     </table>
                     <br>
-                    <div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content">
-                                <!-- Close Button -->
+                    <div class="modal fade" id="imageModalReadonly" tabindex="-1" aria-hidden="true">
+
+                        <div class="modal-dialog modal-dialog-centered modal-xl">
+                            <div class="modal-content bg-transparent border-0">
+
                                 <div class="modal-header border-0">
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal">
+                                    </button>
                                 </div>
 
                                 <div class="modal-body text-center">
-                                    <img id="modalImage" src="#" alt="Preview" class="modal-image">
+                                    <img id="modalImage" src="" class="img-fluid rounded shadow">
                                 </div>
+
                             </div>
                         </div>
                     </div>

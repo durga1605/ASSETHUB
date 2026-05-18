@@ -41,6 +41,30 @@ document.addEventListener("DOMContentLoaded", function () {
         selectedOption.dataset.customer_name || "";
       document.getElementById("customer_part_no").value =
         selectedOption.dataset.customer_part_no || "";
+
+      // Handle part image
+      // Handle part image
+      const imageUrl = selectedOption.getAttribute("data-image") || "";
+
+      const imageContainer = document.getElementById("partImageContainer");
+
+      if (imageContainer) {
+        if (imageUrl) {
+          imageContainer.innerHTML = `
+      <img src="${imageUrl}"
+           id="partImage"
+           class="img-fluid rounded border"
+           style="max-height:140px;width:100%;object-fit:contain;">
+    `;
+        } else {
+          imageContainer.innerHTML = `
+      <div class="text-muted">
+        No part image available.
+      </div>
+    `;
+        }
+      }
+
       console.log(selectedOption.dataset);
     } else {
       document.getElementById("part_name").value = "";
@@ -56,6 +80,17 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("spec_carbide").value = "";
       document.getElementById("customer_name").value = "";
       document.getElementById("customer_part_no").value = "";
+
+      // Hide image and show no image message when no part selected
+      const imageContainer = document.getElementById("partImageContainer");
+
+      if (imageContainer) {
+        imageContainer.innerHTML = `
+    <div class="text-muted">
+      No part image available.
+    </div>
+  `;
+      }
     }
   }
 
