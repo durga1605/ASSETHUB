@@ -1,16 +1,69 @@
 """This module defines scheduled tasks that run daily or weekly to send email notifications"""
 
+import re
+
 import requests
-from django.template.loader import render_to_string
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.template.loader import render_to_string
+
+
+def _normalize_email_list(emails):
+    """Strip, split on comma/semicolon, keep only valid addresses."""
+    if not emails:
+        return []
+    if isinstance(emails, str):
+        emails = re.split(r"[,;]", emails)
+    cleaned = []
+    for raw in emails:
+        addr = (raw or "").strip()
+        if not addr:
+            continue
+        try:
+            validate_email(addr)
+        except ValidationError:
+            print(f"Skipping invalid email address: {addr!r}")
+            continue
+        if addr not in cleaned:
+            cleaned.append(addr)
+    return cleaned
+
+
+def _render_mail_html(template_name, context, fallback_text):
+    """Render email HTML; mail API rejects empty body."""
+    html = render_to_string(template_name, context).strip()
+    if html:
+        return html
+    print(f"Mail template {template_name} rendered empty; using fallback body")
+    return f"<p>{fallback_text}</p>"
+
+
+def _build_mail_payload(to_addrs, cc_addrs, bcc_addrs, subject, html):
+    """Build mail API payload; omit empty cc/bcc (API returns 400 for empty lists)."""
+    body = (html or "").strip()
+    if not body:
+        body = f"<p>{subject}</p>"
+    payload = {
+        "to": to_addrs,
+        "subject": subject,
+        "body": body,
+        "display_name": "Asset Hub",
+    }
+    if cc_addrs:
+        payload["cc"] = cc_addrs
+    if bcc_addrs:
+        payload["bcc"] = bcc_addrs
+    return payload
 
 
 def _send_mail_one_by_one(to_emails, cc_emails, bcc_emails, subject, html, log_label):
     """Send one mail per TO recipient (keeps loop behavior consistent)."""
-    to_emails = [e for e in (to_emails or []) if e]
-    cc_emails = [e for e in (cc_emails or []) if e]
-    bcc_emails = [e for e in (bcc_emails or []) if e]
+    to_emails = _normalize_email_list(to_emails)
+    cc_emails = _normalize_email_list(cc_emails)
+    bcc_emails = _normalize_email_list(bcc_emails)
     if not to_emails:
+        print(f"{log_label}: skipped — no valid TO recipients")
         return
 
     headers = {
@@ -18,18 +71,15 @@ def _send_mail_one_by_one(to_emails, cc_emails, bcc_emails, subject, html, log_l
         "Content-Type": "application/json",
     }
     for addr in to_emails:
-        payload = {
-            "to": [addr],
-            "cc": cc_emails,
-            "bcc": bcc_emails,
-            "subject": subject,
-            "body": html,
-            "display_name": "Asset Hub",
-        }
+        per_cc = [e for e in cc_emails if e.lower() != addr.lower()]
+        per_bcc = [e for e in bcc_emails if e.lower() != addr.lower()]
+        payload = _build_mail_payload([addr], per_cc, per_bcc, subject, html)
         try:
             res = requests.post(
                 settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
             )
+            if res.status_code >= 400:
+                print(f"{log_label} body length:", len(payload.get("body", "")))
             print(f"{log_label}:", addr, res.status_code, res.text)
         except Exception as e:
             print(f"{log_label} error:", addr, str(e))
@@ -212,7 +262,12 @@ def send_completed_calibrations_mail(to, cc, bcc, context):
 def send_metallurgy_ticket_created_mail(to_emails, cc_emails, bcc_emails, context):
     """Send mail when metallurgy ticket gets created (HTML template)."""
     ticket = context.get("ticket")
-    html = render_to_string("emails/metallurgy_ticket_created.html", context)
+    reg_no = getattr(ticket, "report_register_no", "-")
+    html = _render_mail_html(
+        "emails/metallurgy_ticket_created.html",
+        context,
+        f"Metallurgy ticket {reg_no} was created.",
+    )
     subject = (
         f"Metallurgy Ticket Created - {getattr(ticket, 'report_register_no', '-')}"
     )
@@ -226,8 +281,13 @@ def send_metallurgy_report_pending_approval_mail(
 ):
     """Send mail when metallurgy inspection report is submitted, pending approval."""
     ticket = context.get("ticket")
-    html = render_to_string("emails/metallurgy_report_pending_approval.html", context)
-    subject = f"Metallurgy Report Pending Approval - {getattr(ticket, 'report_register_no', '-')}"
+    reg_no = getattr(ticket, "report_register_no", "-")
+    html = _render_mail_html(
+        "emails/metallurgy_report_pending_approval.html",
+        context,
+        f"Metallurgy report {reg_no} is pending approval.",
+    )
+    subject = f"Metallurgy Report Pending Approval - {reg_no}"
     _send_mail_one_by_one(
         to_emails,
         cc_emails,
@@ -241,10 +301,13 @@ def send_metallurgy_report_pending_approval_mail(
 def send_metallurgy_report_approved_mail(to_emails, cc_emails, bcc_emails, context):
     """Send one mail per TO recipient when metallurgy report is approved."""
     ticket = context.get("ticket")
-    html = render_to_string("emails/metallurgy_report_approved.html", context)
-    subject = (
-        f"Metallurgy Report Approved - {getattr(ticket, 'report_register_no', '-')}"
+    reg_no = getattr(ticket, "report_register_no", "-")
+    html = _render_mail_html(
+        "emails/metallurgy_report_approved.html",
+        context,
+        f"Metallurgy report {reg_no} was approved.",
     )
+    subject = f"Metallurgy Report Approved - {reg_no}"
     _send_mail_one_by_one(
         to_emails, cc_emails, bcc_emails, subject, html, "Metallurgy approved mail"
     )

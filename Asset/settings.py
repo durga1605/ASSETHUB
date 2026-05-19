@@ -206,7 +206,7 @@ CRONJOBS = [
         ["send_emails_weeklycompleted_instcalib"],
     ),
     (
-        "0 5 12 * *",
+        "0 5 5 * *",
         "django.core.management.call_command",
         ["generate_monthly_schedule"],
     ),

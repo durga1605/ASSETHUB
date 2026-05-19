@@ -56,11 +56,14 @@ def get_menu_mail_recipients(plant, menu_code, division=None):
             division_code = str(division)
 
         if division_code:
-            return {
-                "to": config.get_division_to_list(division_code),
-                "cc": config.get_division_cc_list(division_code),
-                "bcc": config.get_division_bcc_list(division_code),
-            }
+            to_list = config.get_division_to_list(division_code)
+            cc_list = config.get_division_cc_list(division_code)
+            bcc_list = config.get_division_bcc_list(division_code)
+            if not to_list:
+                to_list = config.get_to_list()
+                cc_list = config.get_cc_list()
+                bcc_list = config.get_bcc_list()
+            return {"to": to_list, "cc": cc_list, "bcc": bcc_list}
 
     return {
         "to": config.get_to_list(),
@@ -244,9 +247,7 @@ def send_daily_calibration_mails():
         overdue = []
         due_soon = []
 
-        instruments = Instrument.objects.filter(plant=plant).exclude(
-            status__in=["FAIL", "STO", "SERVICE"]
-        )
+        instruments = Instrument.objects.filter(plant=plant)
 
         for inst in instruments:
 
@@ -256,12 +257,15 @@ def send_daily_calibration_mails():
                 .first()
             )
 
-            # ✅ attach location (priority: last record → issued)
+            # Skip FAIL / STO / SERVICE instruments
+            if last_record and last_record.status in ["FAIL", "STO", "SERVICE"]:
+                continue
+
+            # attach location
             if last_record and getattr(last_record, "location", None):
                 inst.calibration_location = last_record.location
             else:
                 inst.calibration_location = inst.issued_location
-
             if not inst.calibration_date:
                 continue
 

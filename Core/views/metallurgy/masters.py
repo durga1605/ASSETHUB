@@ -209,7 +209,8 @@ def create_ticket(request):
                     status="created",
                 )
                 spec_part = Specpartmaster.objects.filter(
-                    part_no=Specpartmaster.ticket.part_number
+                    part_no=part_number,
+                    **plant_filter,
                 ).first()
                 AssetLogs.log(
                     request, "0", f"created ticket {ticket.report_register_no}"
@@ -244,6 +245,7 @@ def create_ticket(request):
                     {
                         "ticket": ticket,
                         "parts": Specpartmaster.objects.filter(**plant_filter),
+                        "spec_part": spec_part,
                     },
                 )
 

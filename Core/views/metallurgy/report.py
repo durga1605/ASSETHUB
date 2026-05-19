@@ -481,8 +481,17 @@ def verify_ticket(request, report_register_no):
             payload = {}
 
         approval_user_id = payload.get("approval_user_id")
-        print(approval_user_id)
-        met_apr_usr = MetallurgyUserMaster.objects.get(id=approval_user_id)
+        if not approval_user_id:
+            return JsonResponse(
+                {"status": "error", "message": "Select a user to verify."},
+                status=400,
+            )
+        met_apr_usr = MetallurgyUserMaster.objects.filter(id=approval_user_id).first()
+        if not met_apr_usr:
+            return JsonResponse(
+                {"status": "error", "message": "Invalid approval user."},
+                status=400,
+            )
 
         verified_by = met_apr_usr.employee_no
 
@@ -512,7 +521,17 @@ def approve_ticket(request, report_register_no):
             payload = {}
 
         approval_user_id = payload.get("approval_user_id")
-        met_apr_usr = MetallurgyUserMaster.objects.get(id=approval_user_id)
+        if not approval_user_id:
+            return JsonResponse(
+                {"status": "error", "message": "Select a user to approve."},
+                status=400,
+            )
+        met_apr_usr = MetallurgyUserMaster.objects.filter(id=approval_user_id).first()
+        if not met_apr_usr:
+            return JsonResponse(
+                {"status": "error", "message": "Invalid approval user."},
+                status=400,
+            )
 
         approved_by = met_apr_usr.employee_no
 
