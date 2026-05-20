@@ -34,11 +34,14 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "Accounts",
-    "Core",
+    "Core.apps.CoreConfig",
     "single_session",
     "rest_framework",
     "django_crontab",
+    "auditlog",
 ]
+
+AUDITLOG_CID_HEADER = "X-Request-ID"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -49,6 +52,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "Core.middleware.RequestIDMiddleware",
+    "auditlog.middleware.AuditlogMiddleware",
 ]
 
 ROOT_URLCONF = "Asset.urls"

@@ -1,7 +1,6 @@
 """Views for managing vendor master, including adding, editing, and deleting vendors."""
 
 from django.shortcuts import render, redirect, get_object_or_404
-from django.urls import reverse
 from django.contrib import messages
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
@@ -62,7 +61,7 @@ def vendor_details_page(request):
             if existing_codes:
                 messages.error(
                     request,
-                    "Vendor code(s) already exist: %s" % ", ".join(existing_codes),
+                    f"Vendor code(s) already exist: {', '.join(existing_codes)}",
                 )
                 return redirect("vendor_details_page")
 
@@ -107,7 +106,6 @@ def vendor_details_page(request):
 def edit_vendor_details(request, pk):
     """View to edit an existing vendor."""
     if request.method == "POST":
-        employee = Employee.objects.get(employee_code=request.user)
         vendor = get_object_or_404(Vendordetails, pk=pk)
 
         vendor_name = request.POST.get("vendor_name", "").strip().upper()

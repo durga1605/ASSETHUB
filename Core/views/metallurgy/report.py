@@ -27,8 +27,8 @@ from ...models.metallurgy import (
     MetallurgyUserMaster,
     Specpartmaster,
 )
-from .masters import approval_users_qs_for_ticket, build_filter_from_ticket
-
+from .masters import approval_users_qs_for_ticket
+from .met_extras import build_filter_from_ticket
 
 def _depth_slug(depth_val):
     """Match operator input names: 0.05 -> pcd_005_1 style slug."""
@@ -67,7 +67,7 @@ def _infer_pcd_ids_from_rows(depth_rows_raw):
 
 
 def _ticket_master_fallback(ticket):
-    """Return display-friendly ticket values using part master lookup when ticket values are missing."""
+    """Return display-friendly ticket values using part master"""
     if not ticket or not ticket.part_number:
         return ticket
 

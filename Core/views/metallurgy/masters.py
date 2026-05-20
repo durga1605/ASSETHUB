@@ -12,10 +12,15 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
 from django.contrib import messages
 
-from Accounts.models import Division, Employee, Plant
+from Accounts.models import Employee
 from Core.utils.createLog import CreateLog
 from Core.trigger import get_menu_mail_recipients, notify_metallurgy_report_pending
 from Core.tasks import send_metallurgy_ticket_created_mail
+from ...views.metallurgy.met_extras import (
+    get_scope,
+    build_filter,
+    approval_users_qs_for_ticket,
+)
 from ...models.extra import AssetLogs
 
 from ...models.metallurgy import (
@@ -29,65 +34,6 @@ from ...models.metallurgy import (
 )
 
 DIVISION_WISE_PLANT_CODE = "123"
-
-
-def get_scope(request, employee, user_role):
-    """Match instrument_master plant/division scope behavior."""
-    selected_plant = request.session.get("selected_plant")
-    if user_role in ["2", "4b"]:
-        if not selected_plant:
-            return None, None, None
-        plant_obj = Plant.objects.get(code=selected_plant)
-        plant_code = selected_plant
-    else:
-        plant_obj = employee.plant
-        plant_code = employee.plant.code
-
-    division_obj = None
-    if plant_code == DIVISION_WISE_PLANT_CODE:
-        division_code = (
-            request.session.get("selected_division")
-            if user_role in ["2", "4b"]
-            else (employee.division.code if employee.division else None)
-        )
-        if division_code:
-            division_obj = Division.objects.filter(code=division_code).first()
-        if not division_obj:
-            return plant_obj, plant_code, None
-
-    return plant_obj, plant_code, division_obj
-
-
-def build_filter(plant_obj, plant_code, division_obj):
-    """Build filter dict for models based on plant/division scope."""
-    model_filter = {"plant": plant_obj}
-    if plant_code == DIVISION_WISE_PLANT_CODE and division_obj:
-        model_filter["division"] = division_obj
-    return model_filter
-
-
-def build_filter_from_ticket(ticket):
-    """Same plant (+ division for 123) rules as build_filter, from ticket row."""
-    if not ticket or not ticket.plant:
-        return {}
-    return build_filter(ticket.plant, ticket.plant.code, ticket.division)
-
-
-def approval_users_qs_for_ticket(ticket):
-    """MetallurgyUserMaster queryset: plant + division (123) via build_filter_from_ticket."""
-    scope = build_filter_from_ticket(ticket)
-    if not scope:
-        return MetallurgyUserMaster.objects.filter(is_active=True).order_by(
-            "employee_no"
-        )
-    qs = MetallurgyUserMaster.objects.filter(**scope, is_active=True).order_by(
-        "employee_no"
-    )
-    if not qs.exists():
-        return MetallurgyUserMaster.objects.filter(is_active=True).order_by(
-            "employee_no"
-        )
-    return qs
 
 
 @login_required(login_url="signin")
@@ -138,7 +84,6 @@ def create_ticket(request):
                 customer_part_no = request.POST.get("customer_part_no")
                 insepction_stage = request.POST.get("inspec_stage")
 
-                # Fallback to the selected Part Master values if the form did not submit spec values.
                 selected_part = Specpartmaster.objects.filter(
                     part_no=part_number,
                     **plant_filter,
