@@ -259,6 +259,38 @@ td {
     text-align: center;
 }
 
+.part-drawing-img {
+    max-width: 100%;
+    max-height: 280px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border: 1px solid #ddd;
+    display: block;
+    margin: 0 auto;
+}
+
+.micro-upload-cell {
+    vertical-align: top;
+    text-align: center;
+}
+
+.micro-upload-cell .micro-photo-img {
+    display: none;
+    margin: 8px auto;
+    max-width: 100%;
+    max-height: 140px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border: 1px solid #ccc;
+}
+
+.micro-upload-cell .micro-photo-img.visible,
+.micro-upload-cell .micro-photo-img.has-image {
+    display: block;
+}
+
 /* ===== MICROSTRUCTURE TABLE ===== */
 .micro-table {
     width: 100%;

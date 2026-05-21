@@ -1,5 +1,7 @@
 """Views for metallurgy ticket management."""
 
+from django.db.models import Q
+
 from Accounts.models import Division, Plant
 
 from ...models.metallurgy import (
@@ -52,17 +54,19 @@ def build_filter_from_ticket(ticket):
 
 
 def approval_users_qs_for_ticket(ticket):
-    """MetallurgyUserMaster queryset: plant + division (123) via build_filter_from_ticket."""
-    scope = build_filter_from_ticket(ticket)
-    if not scope:
-        return MetallurgyUserMaster.objects.filter(is_active=True).order_by(
-            "employee_no"
-        )
-    qs = MetallurgyUserMaster.objects.filter(**scope, is_active=True).order_by(
-        "employee_no"
+    """Active approval users for ticket plant only (division-aware for plant 123)."""
+    if not ticket or not ticket.plant_id:
+        return MetallurgyUserMaster.objects.none()
+
+    qs = MetallurgyUserMaster.objects.filter(
+        plant_id=ticket.plant_id,
+        is_active=True,
     )
-    if not qs.exists():
-        return MetallurgyUserMaster.objects.filter(is_active=True).order_by(
-            "employee_no"
-        )
-    return qs
+
+    if ticket.plant.code == DIVISION_WISE_PLANT_CODE:
+        if ticket.division_id:
+            qs = qs.filter(Q(division_id=ticket.division_id) | Q(division__isnull=True))
+        else:
+            qs = qs.filter(division__isnull=True)
+
+    return qs.order_by("employee_no")

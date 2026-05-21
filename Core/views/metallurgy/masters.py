@@ -484,6 +484,10 @@ def fill_metallurgy_form(request, report_register_no):
                         mail_exc,
                     )
 
+                messages.success(
+                    request,
+                    f"Report {ticket.report_register_no} submitted successfully.",
+                )
                 return redirect("solve_metallurgy_ticket")
             except Exception:
                 AssetLogs.log(

@@ -728,6 +728,52 @@ thead {
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    overflow: hidden;
+}
+
+.part-drawing-img {
+    max-width: 100%;
+    max-height: 280px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border: 1px solid #ddd;
+    cursor: pointer;
+}
+
+.metallurgy-micro-card .micro-photo-img {
+    display: block !important;
+    max-width: 100%;
+    max-height: 160px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+/* PDF capture: force light backgrounds (Chart.js canvas is transparent otherwise) */
+.pdf-capture-prep,
+.pdf-capture-prep .chart-box,
+.pdf-capture-prep .chart-container-small,
+.pdf-capture-prep .drawing-container,
+.pdf-capture-prep .report-chart-col {
+    background: #ffffff !important;
+}
+
+.pdf-capture-prep .pdf-chart-snapshot {
+    background: #ffffff;
+}
+
+.pdf-capture-prep,
+.pdf-capture-prep table,
+.pdf-capture-prep input,
+.pdf-capture-prep select,
+.pdf-capture-prep textarea {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+.pdf-capture-prep .pdf-chart-snapshot {
+    image-rendering: -webkit-optimize-contrast;
 }
 
 #reportContent.metallurgy-report-view .chart-container-small {

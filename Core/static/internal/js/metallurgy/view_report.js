@@ -16,6 +16,17 @@ function getCookie(name) {
 const viewReportCsrfToken = getCookie("csrftoken");
 const reportNo = document.getElementById("mainPage")?.dataset.reportNo || "";
 
+function isRenderableImageSrc(src) {
+  if (!src) return false;
+  const value = String(src).trim();
+  return (
+    value.length > 0 &&
+    value !== "#" &&
+    !value.endsWith("#") &&
+    !value.startsWith("blob:null")
+  );
+}
+
 function readMetallurgyAjaxUrls() {
   const el = document.getElementById("metallurgy-ajax-urls");
   if (!el || !el.textContent) {
@@ -49,9 +60,17 @@ function verifyTicket(reportNo, approvalUserId) {
     })
     .then((data) => {
       if (data.status === "success") {
-        document.getElementById("verifiedBy").innerHTML =
-          `<span>Verified by ${data.verified_by}</span>`;
-        Swal.fire("Verified", "Report verified successfully.", "success");
+        const verifiedEl = document.getElementById("verifiedBy");
+        if (verifiedEl) {
+          verifiedEl.innerHTML = `<span>Verified by ${data.verified_by}</span>`;
+        }
+        Swal.fire({
+          icon: "success",
+          title: "Verified",
+          text: "Report verified successfully.",
+          timer: 1800,
+          showConfirmButton: false,
+        }).then(() => window.location.reload());
       } else {
         Swal.fire("Failed", data.message || "Verification failed.", "error");
       }
@@ -83,9 +102,17 @@ function approveTicket(reportNo, approvalUserId) {
     })
     .then((data) => {
       if (data.status === "success") {
-        document.getElementById("approvedBy").innerHTML =
-          `<span>Approved by ${data.approved_by}</span>`;
-        Swal.fire("Approved", "Report approved successfully.", "success");
+        const approvedEl = document.getElementById("approvedBy");
+        if (approvedEl) {
+          approvedEl.innerHTML = `<span>Approved by ${data.approved_by}</span>`;
+        }
+        Swal.fire({
+          icon: "success",
+          title: "Approved",
+          text: "Report approved successfully.",
+          timer: 1800,
+          showConfirmButton: false,
+        }).then(() => window.location.reload());
       } else {
         Swal.fire("Failed", data.message || "Approval failed.", "error");
       }
@@ -164,22 +191,42 @@ function previewImage(input, previewId) {
     reader.onload = function (e) {
       preview.src = e.target.result;
       preview.style.display = "block";
+      preview.classList.remove("micro-photo-hidden");
     };
     reader.readAsDataURL(file);
   } else if (preview) {
+    preview.src = "";
     preview.style.display = "none";
+    preview.classList.add("micro-photo-hidden");
   }
 }
 
+const MICRO_PREVIEW_IDS = {
+  micro_case: "preview_case",
+  micro_core: "preview_core",
+  micro_scale: "preview_other",
+  micro_nmtp: "preview_nmtp",
+};
+
 document.addEventListener("DOMContentLoaded", function () {
-  ["micro_case", "micro_core", "micro_scale", "micro_nmtp"].forEach((id) => {
-    const input = document.getElementById(id);
+  Object.entries(MICRO_PREVIEW_IDS).forEach(([inputId, previewId]) => {
+    const input = document.getElementById(inputId);
     if (input) {
       input.addEventListener("change", function () {
-        previewImage(this, `preview_${id.split("_")[1]}`);
+        previewImage(this, previewId);
       });
     }
   });
+
+  document
+    .querySelectorAll(".micro-photo-img, .part-drawing-img")
+    .forEach((img) => {
+      const src = img.getAttribute("src") || "";
+      if (isRenderableImageSrc(src)) {
+        img.style.display = "block";
+        img.classList.remove("micro-photo-hidden");
+      }
+    });
 });
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -305,6 +352,7 @@ function updateChartFromInputs() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      backgroundColor: "#ffffff",
       plugins: { legend: { display: true } },
       scales: {
         x: { title: { display: true, text: "Case Depth (mm)" } },
@@ -520,6 +568,7 @@ document.addEventListener("DOMContentLoaded", function () {
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          backgroundColor: "#ffffff",
           plugins: { legend: { display: true } },
           scales: {
             x: { title: { display: true, text: "Case Depth (mm)" } },
@@ -588,6 +637,290 @@ document.addEventListener("DOMContentLoaded", function () {
   // }
 });
 
+/**
+ * PDF export tuned for zoom clarity (~300 DPI equivalent on A4).
+ * Size controlled by max pixel width, not heavy JPEG crushing.
+ */
+const PDF_CAPTURE_SCALE = 2;
+const PDF_PAGE_JPEG_QUALITY = 0.98;
+const PDF_PHOTO_JPEG_QUALITY = 0.96;
+const PDF_PAGE_MAX_WIDTH_PX = 2480;
+const PDF_MICRO_MAX_WIDTH = 800;
+const PDF_DRAWING_MAX_WIDTH = 1200;
+const PDF_CHART_MAX_WIDTH = 1100;
+
+function exportCanvasWithWhiteBackground(
+  sourceCanvas,
+  maxWidth,
+  mimeType = "image/png",
+  quality,
+) {
+  if (!sourceCanvas?.width || !sourceCanvas?.height) {
+    return null;
+  }
+  let width = sourceCanvas.width;
+  let height = sourceCanvas.height;
+  if (width > maxWidth) {
+    height = Math.round((height * maxWidth) / width);
+    width = maxWidth;
+  }
+  const exportCanvas = document.createElement("canvas");
+  exportCanvas.width = width;
+  exportCanvas.height = height;
+  const ctx = exportCanvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(sourceCanvas, 0, 0, width, height);
+  if (mimeType === "image/png") {
+    return exportCanvas.toDataURL("image/png");
+  }
+  return exportCanvas.toDataURL("image/jpeg", quality ?? PDF_PAGE_JPEG_QUALITY);
+}
+
+async function fetchImageAsJpegDataUrl(url, maxWidth, quality) {
+  const response = await fetch(url, { credentials: "same-origin" });
+  if (!response.ok) {
+    throw new Error(`Image fetch failed: ${response.status}`);
+  }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    return await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => {
+        let width = image.naturalWidth || image.width;
+        let height = image.naturalHeight || image.height;
+        if (!width || !height) {
+          reject(new Error("Invalid image dimensions"));
+          return;
+        }
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(image, 0, 0, width, height);
+        URL.revokeObjectURL(objectUrl);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error("Image decode failed"));
+      };
+      image.src = objectUrl;
+    });
+  } catch (err) {
+    URL.revokeObjectURL(objectUrl);
+    throw err;
+  }
+}
+
+async function inlineImagesForPdf(root) {
+  const restored = [];
+  const images = root.querySelectorAll("img");
+  for (const img of images) {
+    const src = img.getAttribute("src");
+    if (!isRenderableImageSrc(src) || src.startsWith("data:")) {
+      if (isRenderableImageSrc(src)) {
+        img.style.display = "block";
+        img.classList.remove("micro-photo-hidden");
+      }
+      continue;
+    }
+    try {
+      const maxWidth = img.classList.contains("part-drawing-img")
+        ? PDF_DRAWING_MAX_WIDTH
+        : PDF_MICRO_MAX_WIDTH;
+      const dataUrl = await fetchImageAsJpegDataUrl(
+        src,
+        maxWidth,
+        PDF_PHOTO_JPEG_QUALITY,
+      );
+      restored.push({
+        img,
+        src,
+        display: img.style.display,
+        visibility: img.style.visibility,
+      });
+      img.setAttribute("data-pdf-original-src", src);
+      img.src = dataUrl;
+      img.style.display = "block";
+      img.style.visibility = "visible";
+      img.classList.remove("micro-photo-hidden");
+    } catch (err) {
+      console.warn("PDF image inline skipped:", src, err);
+    }
+  }
+  return restored;
+}
+
+function restoreInlinedImages(restored) {
+  restored.forEach(({ img, src, display, visibility }) => {
+    img.src = src;
+    img.style.display = display;
+    img.style.visibility = visibility;
+    img.removeAttribute("data-pdf-original-src");
+  });
+}
+
+function hideElementsForPdf(selectors) {
+  const hiddenElements = [];
+  selectors.forEach((selector) => {
+    document.querySelectorAll(selector).forEach((el) => {
+      hiddenElements.push({
+        el,
+        display: el.style.display,
+        visibility: el.style.visibility,
+      });
+      el.style.display = "none";
+      el.style.visibility = "hidden";
+    });
+  });
+  return hiddenElements;
+}
+
+function restoreHiddenElements(hiddenElements) {
+  hiddenElements.forEach(({ el, display, visibility }) => {
+    el.style.display = display;
+    el.style.visibility = visibility;
+  });
+}
+
+function replaceChartsWithCompressedImages(root) {
+  const restored = [];
+  root.querySelectorAll("canvas").forEach((canvas) => {
+    if (!canvas.width || !canvas.height) return;
+    try {
+      const dataUrl = exportCanvasWithWhiteBackground(
+        canvas,
+        PDF_CHART_MAX_WIDTH,
+        "image/png",
+      );
+      if (!dataUrl) return;
+
+      const img = document.createElement("img");
+      img.src = dataUrl;
+      img.className = "pdf-chart-snapshot";
+      img.style.width = "100%";
+      img.style.height = "auto";
+      img.style.maxHeight = "320px";
+      img.style.imageRendering = "auto";
+      img.style.display = "block";
+      img.style.background = "#ffffff";
+      restored.push({
+        canvas,
+        parent: canvas.parentNode,
+        nextSibling: canvas.nextSibling,
+      });
+      canvas.parentNode.replaceChild(img, canvas);
+    } catch (err) {
+      console.warn("Chart export skipped:", err);
+    }
+  });
+  return restored;
+}
+
+function restoreChartCanvases(restored) {
+  restored.forEach(({ canvas, parent, nextSibling }) => {
+    const snapshot = parent.querySelector(".pdf-chart-snapshot");
+    if (!snapshot) return;
+    if (nextSibling) {
+      parent.insertBefore(canvas, nextSibling);
+    } else {
+      parent.appendChild(canvas);
+    }
+    snapshot.remove();
+  });
+}
+
+function downscaleCanvas(sourceCanvas, maxWidth) {
+  let width = sourceCanvas.width;
+  let height = sourceCanvas.height;
+  if (width <= maxWidth) {
+    return sourceCanvas;
+  }
+  height = Math.round((height * maxWidth) / width);
+  width = maxWidth;
+  const scaled = document.createElement("canvas");
+  scaled.width = width;
+  scaled.height = height;
+  const ctx = scaled.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(sourceCanvas, 0, 0, width, height);
+  return scaled;
+}
+
+async function captureSectionAsJpegSlices(
+  section,
+  pageWidth,
+  pageHeight,
+  margin,
+) {
+  const rawCanvas = await html2canvas(section, {
+    scale: PDF_CAPTURE_SCALE,
+    useCORS: true,
+    allowTaint: false,
+    backgroundColor: "#ffffff",
+    logging: false,
+    imageTimeout: 30000,
+    letterRendering: true,
+    removeContainer: true,
+  });
+  const canvas = downscaleCanvas(rawCanvas, PDF_PAGE_MAX_WIDTH_PX);
+
+  const imgWidth = pageWidth - margin * 2;
+  const imgHeight = (canvas.height * imgWidth) / canvas.width;
+  const slices = [];
+  let renderedHeight = 0;
+  let remainingHeight = imgHeight;
+
+  while (remainingHeight > 0) {
+    const renderHeight = Math.min(remainingHeight, pageHeight - margin * 2);
+    const sourceY = (renderedHeight * canvas.height) / imgHeight;
+    const sourceHeight = (renderHeight * canvas.height) / imgHeight;
+
+    const pageCanvas = document.createElement("canvas");
+    pageCanvas.width = canvas.width;
+    pageCanvas.height = Math.max(1, Math.round(sourceHeight));
+    const pageCtx = pageCanvas.getContext("2d");
+    pageCtx.fillStyle = "#ffffff";
+    pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+    pageCtx.drawImage(
+      canvas,
+      0,
+      sourceY,
+      canvas.width,
+      sourceHeight,
+      0,
+      0,
+      canvas.width,
+      pageCanvas.height,
+    );
+
+    slices.push({
+      dataUrl: pageCanvas.toDataURL("image/jpeg", PDF_PAGE_JPEG_QUALITY),
+      renderHeight,
+    });
+
+    renderedHeight += renderHeight;
+    remainingHeight -= renderHeight;
+  }
+
+  return slices;
+}
+
 const pdfBtn = document.getElementById("pdfBtn");
 if (pdfBtn) {
   pdfBtn.addEventListener("click", async function () {
@@ -597,7 +930,6 @@ if (pdfBtn) {
       return;
     }
 
-    // Hide action controls from PDF output.
     const hideSelectors = [
       ".pdf-hide",
       ".add-col",
@@ -606,100 +938,94 @@ if (pdfBtn) {
       "#verifyBtn",
       "#approveBtn",
       "#submitReport",
+      ".micro-input-file",
+      "input[type='file']",
     ];
-    const hiddenElements = [];
-    hideSelectors.forEach((selector) => {
-      document.querySelectorAll(selector).forEach((el) => {
-        hiddenElements.push({
-          el,
-          display: el.style.display,
-          visibility: el.style.visibility,
-        });
-        el.style.display = "none";
-        el.style.visibility = "hidden";
-      });
-    });
+    const hiddenElements = hideElementsForPdf(hideSelectors);
 
     document
       .querySelectorAll(".is-invalid")
       .forEach((el) => el.classList.remove("is-invalid"));
 
-    const restoreHidden = () => {
-      hiddenElements.forEach(({ el, display, visibility }) => {
-        el.style.display = display;
-        el.style.visibility = visibility;
-      });
+    document.querySelectorAll(".micro-photo-hidden").forEach((img) => {
+      if (isRenderableImageSrc(img.getAttribute("src"))) {
+        img.classList.remove("micro-photo-hidden");
+        img.style.display = "block";
+      }
+    });
+
+    let restoredImages = [];
+    let restoredCharts = [];
+    const restoreAll = () => {
+      restoreChartCanvases(restoredCharts);
+      restoreInlinedImages(restoredImages);
+      restoreHiddenElements(hiddenElements);
       if (typeof checkSpecCompliance === "function") checkSpecCompliance();
+      if (typeof refreshMetallurgyCaseDepthChart === "function") {
+        refreshMetallurgyCaseDepthChart();
+      }
     };
 
     try {
+      Swal.fire({
+        title: "Generating PDF...",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
       const pdf = new jsPDF("p", "mm", "a4");
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
       const margin = 6;
       const targetIds = ["mainPage", "microPage"];
+      let firstPage = true;
 
       for (let i = 0; i < targetIds.length; i += 1) {
         const section = document.getElementById(targetIds[i]);
         if (!section) continue;
 
-        const canvas = await html2canvas(section, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-        });
-        const imgData = canvas.toDataURL("image/png");
-        const imgWidth = pageWidth - margin * 2;
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        restoredImages = restoredImages.concat(
+          await inlineImagesForPdf(section),
+        );
+        section.classList.add("pdf-capture-prep");
+        restoredCharts = restoredCharts.concat(
+          replaceChartsWithCompressedImages(section),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 200));
 
-        if (i > 0) pdf.addPage();
+        const slices = await captureSectionAsJpegSlices(
+          section,
+          pageWidth,
+          pageHeight,
+          margin,
+        );
 
-        let y = margin;
-        let remainingHeight = imgHeight;
-        let renderedHeight = 0;
-
-        // Slice long page content over multiple A4 pages.
-        while (remainingHeight > 0) {
-          const renderHeight = Math.min(
-            remainingHeight,
-            pageHeight - margin * 2,
-          );
-          const sourceY = (renderedHeight * canvas.height) / imgHeight;
-          const sourceHeight = (renderHeight * canvas.height) / imgHeight;
-
-          const pageCanvas = document.createElement("canvas");
-          pageCanvas.width = canvas.width;
-          pageCanvas.height = sourceHeight;
-          const pageCtx = pageCanvas.getContext("2d");
-          pageCtx.drawImage(
-            canvas,
-            0,
-            sourceY,
-            canvas.width,
-            sourceHeight,
-            0,
-            0,
-            canvas.width,
-            sourceHeight,
-          );
-
-          const pageImg = pageCanvas.toDataURL("image/png");
-          pdf.addImage(pageImg, "PNG", margin, y, imgWidth, renderHeight);
-
-          renderedHeight += renderHeight;
-          remainingHeight -= renderHeight;
-          if (remainingHeight > 0) {
+        slices.forEach((slice) => {
+          if (!firstPage) {
             pdf.addPage();
-            y = margin;
+          } else {
+            firstPage = false;
           }
-        }
+          pdf.addImage(
+            slice.dataUrl,
+            "JPEG",
+            margin,
+            margin,
+            pageWidth - margin * 2,
+            slice.renderHeight,
+          );
+        });
+
+        section.classList.remove("pdf-capture-prep");
       }
 
+      Swal.close();
       pdf.save(`Metallurgy_Report_${reportNo}.pdf`);
     } catch (err) {
+      console.error("PDF generation failed:", err);
       Swal.fire("Error", "Unable to generate PDF.", "error");
     } finally {
-      restoreHidden();
+      restoreAll();
     }
   });
 }

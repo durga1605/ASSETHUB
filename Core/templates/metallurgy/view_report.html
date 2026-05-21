@@ -10,6 +10,14 @@
 <!-- Tabulator CSS -->
 <link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.min.css' %}">
 
+<div id="metallurgy-flash-messages" class="d-none">
+    {% if messages %}
+    {% for message in messages %}
+    <div class="message-item" data-icon="{{ message.tags }}" data-title="{{ message|escapejs }}"></div>
+    {% endfor %}
+    {% endif %}
+</div>
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10 ">
@@ -202,9 +210,7 @@
                                     <div class="drawing-container">
                                         <h6 class="fw-bold">Part Drawing</h6>
                                         {% if ticket.part_drawing %}
-                                        <a href="{{ ticket.part_drawing.url }}" target="_blank" class="text-decoration-none">
-                                            View Drawing
-                                        </a>
+                                        <img id="partImage" src="{{ ticket.part_drawing.url }}" class="part-drawing-img" alt="Part Drawing">
                                         {% else %}
                                         <p class="text-muted">No part drawing available.</p>
                                         {% endif %}
@@ -227,7 +233,7 @@
                                         {% else %}
                                         <img id="preview_case" src="" class="micro-photo-hidden" alt="Case Preview">
                                         {% endif %}
-                                        <input id="micro_case" type="file" name="micro_photo_case" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                        <input id="micro_case" type="file" name="micro_photo_case" class="form-control form-control-sm mt-2 micro-input-file pdf-hide"> <button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1 pdf-hide">x</button>
                                     </div>
                                 </td>
 
@@ -238,7 +244,7 @@
                                         {% else %}
                                         <img id="preview_core" src="" class="micro-photo-hidden" alt="Core Preview">
                                         {% endif %}
-                                        <input id="micro_core" type="file" name="micro_photo_core" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                        <input id="micro_core" type="file" name="micro_photo_core" class="form-control form-control-sm mt-2 micro-input-file pdf-hide"> <button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1 pdf-hide">x</button>
                                     </div>
                                 </td>
 
@@ -249,7 +255,7 @@
                                         {% else %}
                                         <img id="preview_other" src="" class="micro-photo-hidden" alt="Other Preview">
                                         {% endif %}
-                                        <input id="micro_scale" type="file" name="micro_other" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                        <input id="micro_scale" type="file" name="micro_other" class="form-control form-control-sm mt-2 micro-input-file pdf-hide"> <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1 pdf-hide">x</button>
                                     </div>
                                 </td>
                                 <td width="25%">
@@ -259,7 +265,7 @@
                                         {% else %}
                                         <img id="preview_nmtp" src="" class="micro-photo-hidden" alt="NMTP Preview">
                                         {% endif %}
-                                        <input id="micro_nmtp" type="file" name="micro_nmtp" class="form-control form-control-sm mt-2 micro-input-file"> <button type="button" id="remove_nmtp" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
+                                        <input id="micro_nmtp" type="file" name="micro_nmtp" class="form-control form-control-sm mt-2 micro-input-file pdf-hide"> <button type="button" id="remove_nmtp" class="btn btn-sm btn-danger btn-smaller mt-1 pdf-hide">x</button>
                                     </div>
                                 </td>
                             </tr>
@@ -541,9 +547,7 @@
                                 <div class="drawing-container">
                                     <h6 class="fw-bold">Part Drawing</h6>
                                     {% if ticket.part_drawing %}
-                                    <a href="{{ ticket.part_drawing.url }}" target="_blank" class="text-decoration-none">
-                                        View Drawing
-                                    </a>
+                                    <img id="partImage" src="{{ ticket.part_drawing.url }}" class="part-drawing-img" alt="Part Drawing">
                                     {% else %}
                                     <p class="text-muted">No part drawing available.</p>
                                     {% endif %}

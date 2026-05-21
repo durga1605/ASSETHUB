@@ -7,6 +7,7 @@ from io import BytesIO
 import openpyxl
 from openpyxl.drawing.image import Image as XLImage
 from PIL import Image as PILImage
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
 from django.http import HttpResponse, JsonResponse
@@ -29,6 +30,7 @@ from ...models.metallurgy import (
 )
 from .masters import approval_users_qs_for_ticket
 from .met_extras import build_filter_from_ticket
+
 
 def _depth_slug(depth_val):
     """Match operator input names: 0.05 -> pcd_005_1 style slug."""
@@ -399,6 +401,14 @@ def view_metallurgy_report(request, report_register_no):
                     )
                 except Exception as mail_exc:
                     print("Metallurgy pending notification:", mail_exc)
+                messages.success(
+                    request,
+                    "Report updated successfully.",
+                )
+                return redirect(
+                    "view_metallurgy_report",
+                    report_register_no=report_register_no,
+                )
             except Exception as e:
                 print("Save failed:", e)
                 CreateLog(
@@ -406,8 +416,14 @@ def view_metallurgy_report(request, report_register_no):
                     "2",
                     f"Failed to save metallurgy report for ticket {report_register_no}: {str(e)}",
                 )
-
-            return redirect("metallurgy_dashboard")
+                messages.error(
+                    request,
+                    "Failed to update report. Please try again.",
+                )
+                return redirect(
+                    "view_metallurgy_report",
+                    report_register_no=report_register_no,
+                )
 
         # GET mode
         ticket = _ticket_master_fallback(ticket)
@@ -486,10 +502,15 @@ def verify_ticket(request, report_register_no):
                 {"status": "error", "message": "Select a user to verify."},
                 status=400,
             )
-        met_apr_usr = MetallurgyUserMaster.objects.filter(id=approval_user_id).first()
+        met_apr_usr = (
+            approval_users_qs_for_ticket(ticket).filter(id=approval_user_id).first()
+        )
         if not met_apr_usr:
             return JsonResponse(
-                {"status": "error", "message": "Invalid approval user."},
+                {
+                    "status": "error",
+                    "message": "Invalid approval user for this plant.",
+                },
                 status=400,
             )
 
@@ -526,10 +547,15 @@ def approve_ticket(request, report_register_no):
                 {"status": "error", "message": "Select a user to approve."},
                 status=400,
             )
-        met_apr_usr = MetallurgyUserMaster.objects.filter(id=approval_user_id).first()
+        met_apr_usr = (
+            approval_users_qs_for_ticket(ticket).filter(id=approval_user_id).first()
+        )
         if not met_apr_usr:
             return JsonResponse(
-                {"status": "error", "message": "Invalid approval user."},
+                {
+                    "status": "error",
+                    "message": "Invalid approval user for this plant.",
+                },
                 status=400,
             )
 

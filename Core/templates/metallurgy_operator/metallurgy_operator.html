@@ -4,6 +4,14 @@
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/metallurgy_operator.css' %}">
 <link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
 
+<div id="metallurgy-flash-messages" class="d-none">
+    {% if messages %}
+    {% for message in messages %}
+    <div class="message-item" data-icon="{{ message.tags }}" data-title="{{ message|escapejs }}"></div>
+    {% endfor %}
+    {% endif %}
+</div>
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -19,7 +27,7 @@
                     <img src="{% static 'assets/img/Logo_rolon.png' %}" alt="Rolon Logo" class="logo-sm" />
                 </div>
 
-                <form method="POST" enctype="multipart/form-data" id="reportForm">
+                <form method="POST" enctype="multipart/form-data" id="reportForm" data-metallurgy-page="operator">
                     {% csrf_token %}
                     <table class="info-table">
                         <tr>
@@ -212,13 +220,11 @@
 
                         </div>
                         <div class="drawing-container">
-                            <h6 class="fw-bold">Drawing</h6>
+                            <h6 class="fw-bold">Part Drawing</h6>
                             {% if ticket.part_drawing %}
-                            <a href="{{ ticket.part_drawing.url }}" target="_blank">
-                                View Drawing
-                            </a>
+                            <img id="partDrawingImage" src="{{ ticket.part_drawing.url }}" class="part-drawing-img" alt="Part Drawing">
                             {% else %}
-                            <p>No drawing uploaded.</p>
+                            <p class="text-muted part-drawing-empty">No drawing uploaded.</p>
                             {% endif %}
                         </div>
                     </div>
@@ -229,29 +235,25 @@
                             <td colspan="4">MICRO-PHOTOGRAPH</td>
                         </tr>
                         <tr>
-                            <td>
-                                <input type="file" id="micro_case" name="micro_photo_case" accept="image/*">
-                                <button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
-                                <img id="preview_case" src="#" class="micro-photo-img">
-                                <br><br>
+                            <td class="micro-upload-cell">
+                                <img id="preview_case" src="" class="micro-photo-img" alt="Case Micro">
+                                <input type="file" id="micro_case" name="micro_photo_case" accept="image/*" class="pdf-hide">
+                                <button type="button" id="remove_case" class="btn btn-sm btn-danger btn-smaller mt-1 pdf-hide">x</button>
                             </td>
-                            <td>
-                                <input type="file" id="micro_core" name="micro_photo_core" accept="image/*">
-                                <button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
-                                <img id="preview_core" src="#" class="micro-photo-img">
-                                <br><br>
+                            <td class="micro-upload-cell">
+                                <img id="preview_core" src="" class="micro-photo-img" alt="Core Micro">
+                                <input type="file" id="micro_core" name="micro_photo_core" accept="image/*" class="pdf-hide">
+                                <button type="button" id="remove_core" class="btn btn-sm btn-danger btn-smaller mt-1 pdf-hide">x</button>
                             </td>
-                            <td>
-                                <input type="file" id="micro_scale" name="micro_photo_scale" accept="image/*">
-                                <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
-                                <img id="preview_scale" src="#" class="micro-photo-img">
-                                <br><br>
+                            <td class="micro-upload-cell">
+                                <img id="preview_scale" src="" class="micro-photo-img" alt="Scale Micro">
+                                <input type="file" id="micro_scale" name="micro_photo_scale" accept="image/*" class="pdf-hide">
+                                <button type="button" id="remove_scale" class="btn btn-sm btn-danger btn-smaller mt-1 pdf-hide">x</button>
                             </td>
-                            <td>
-                                <input type="file" id="micro_nmtp" name="micro_photo_nmtp" accept="image/*">
-                                <button type="button" id="remove_nmtp" class="btn btn-sm btn-danger btn-smaller mt-1">x</button>
-                                <img id="preview_nmtp" src="#" class="micro-photo-img">
-                                <br><br>
+                            <td class="micro-upload-cell">
+                                <img id="preview_nmtp" src="" class="micro-photo-img" alt="NMTP Micro">
+                                <input type="file" id="micro_nmtp" name="micro_photo_nmtp" accept="image/*" class="pdf-hide">
+                                <button type="button" id="remove_nmtp" class="btn btn-sm btn-danger btn-smaller mt-1 pdf-hide">x</button>
                             </td>
                         </tr>
 

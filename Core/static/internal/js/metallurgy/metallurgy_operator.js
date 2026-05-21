@@ -1,3 +1,24 @@
+function showMetallurgyFlashMessages() {
+  const container = document.getElementById("metallurgy-flash-messages");
+  if (!container || typeof Swal === "undefined") return;
+
+  container.querySelectorAll(".message-item").forEach((messageEl) => {
+    const tags = (messageEl.dataset.icon || "success").toLowerCase();
+    let icon = "success";
+    if (tags.includes("error")) icon = "error";
+    else if (tags.includes("warning")) icon = "warning";
+
+    Swal.fire({
+      icon,
+      title: messageEl.dataset.title || "Done",
+      timer: 2400,
+      showConfirmButton: false,
+      toast: true,
+      position: "top-end",
+    });
+  });
+}
+
 function getCookie(name) {
   let cookieValue = null;
   if (document.cookie && document.cookie !== "") {
@@ -35,6 +56,7 @@ document.addEventListener("DOMContentLoaded", function () {
         reader.onload = function (e) {
           preview.src = e.target.result;
           preview.style.display = "block";
+          preview.classList.add("visible", "has-image");
         };
         reader.readAsDataURL(file);
       }
@@ -55,8 +77,9 @@ function removeFile(inputId, previewId) {
   const preview = document.getElementById(previewId);
   if (input) input.value = "";
   if (preview) {
-    preview.src = "#";
+    preview.src = "";
     preview.style.display = "none";
+    preview.classList.remove("visible", "has-image");
   }
 }
 
@@ -92,12 +115,28 @@ function previewImage(input, previewId) {
     reader.onload = function (e) {
       preview.src = e.target.result;
       preview.style.display = "block";
+      preview.classList.add("visible", "has-image");
     };
     reader.readAsDataURL(file);
   } else if (preview) {
     preview.style.display = "none";
+    preview.classList.remove("visible", "has-image");
   }
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+  const partDrawing = document.getElementById("partDrawingImage");
+  if (partDrawing && partDrawing.src) {
+    partDrawing.classList.add("has-image");
+    partDrawing.addEventListener("click", function () {
+      const modalImg = document.getElementById("modalImage");
+      const modalEl = document.getElementById("imageModal");
+      if (!modalImg || !modalEl) return;
+      modalImg.src = this.src;
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+  }
+});
 
 document.getElementById("micro_case")?.addEventListener("change", function () {
   previewImage(this, "preview_case");
@@ -410,6 +449,10 @@ function updateDispositionColor() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  showMetallurgyFlashMessages();
+});
+
+document.addEventListener("DOMContentLoaded", function () {
   const reportForm = document.getElementById("reportForm");
   if (reportForm) {
     reportForm.addEventListener("submit", function (e) {
@@ -431,11 +474,17 @@ document.addEventListener("DOMContentLoaded", function () {
         showCancelButton: true,
         confirmButtonColor: "#3085d6",
         cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, Submit Report",
+        confirmButtonText:
+          page === "view_report" ? "Yes, Update" : "Yes, Submit Report",
         cancelButtonText: "Cancel",
         reverseButtons: true,
       }).then((result) => {
         if (result.isConfirmed) {
+          Swal.fire({
+            title: "Saving report...",
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading(),
+          });
           this.submit();
         }
       });
@@ -1092,6 +1141,7 @@ function generateGraph() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      backgroundColor: "#ffffff",
       plugins: { legend: { display: true } },
       scales: {
         x: {
