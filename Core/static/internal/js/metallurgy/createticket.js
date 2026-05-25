@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", function () {
   flatpickr("#date", {
     dateFormat: "Y-m-d",
     allowInput: true,
+    maxDate: "today",
   });
 
   const partSelect = document.getElementById("part_number");
@@ -41,6 +42,8 @@ document.addEventListener("DOMContentLoaded", function () {
         selectedOption.dataset.customer_name || "";
       document.getElementById("customer_part_no").value =
         selectedOption.dataset.customer_part_no || "";
+      document.getElementById("material_grade").value =
+        selectedOption.dataset.material_grade || "";
 
       // Handle part image
       // Handle part image
@@ -80,6 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("spec_carbide").value = "";
       document.getElementById("customer_name").value = "";
       document.getElementById("customer_part_no").value = "";
+      document.getElementById("material_grade").value = "";
 
       // Hide image and show no image message when no part selected
       const imageContainer = document.getElementById("partImageContainer");

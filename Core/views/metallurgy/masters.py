@@ -52,6 +52,20 @@ def create_ticket(request):
         if request.method == "POST":
             try:
                 date = request.POST["date"]
+                # Disable future dates
+                if date > timezone.now().date().isoformat():
+                    messages.error(request, "Future dates are not allowed.")
+                    return render(
+                        request,
+                        "metallurgy/create_ticket.html",
+                        {
+                            "parts": Specpartmaster.objects.filter(**plant_filter),
+                            "processes": ProcessMaster.objects.filter(**plant_filter),
+                            "vendors": VendorMaster.objects.filter(**plant_filter),
+                            "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                            "now": timezone.now(),
+                        },
+                    )
                 shift = request.POST["shift"]
                 received_from = request.POST["received_from"]
                 part_number = request.POST["part_number"]
@@ -113,6 +127,8 @@ def create_ticket(request):
                         customer_name = selected_part.customer_name
                     if not customer_part_no:
                         customer_part_no = selected_part.customer_part_no
+                    if not material_grade:
+                        material_grade = selected_part.mat_grade
                     if selected_part.image:
                         part_drawing = selected_part.image
 
@@ -215,6 +231,7 @@ def create_ticket(request):
                 "processes": ProcessMaster.objects.filter(**plant_filter),
                 "vendors": VendorMaster.objects.filter(**plant_filter),
                 "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                "now": timezone.now(),
             },
         )
 
@@ -545,6 +562,7 @@ def part_master_page(request):
             part_name = request.POST.get("part_name", "").strip()
             customer_name = request.POST.get("customer_name", "").strip()
             customer_part_no = request.POST.get("customer_part_no", "").strip()
+            material_grade = request.POST.get("mat_grade", "").strip()
             image = request.FILES.get("image")
             # 🔹 Basic validation
             if not part_no or not part_name:
@@ -592,6 +610,7 @@ def part_master_page(request):
             part.core_micro = request.POST.get("core_micro")
             part.gbo = request.POST.get("gbo")
             part.carbide = request.POST.get("carbide")
+            part.mat_grade = material_grade or None
             if image:
                 part.image = image
             try:

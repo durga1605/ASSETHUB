@@ -1,0 +1,167 @@
+# ============================================================
+# Enterprise Django Pre-Commit Configuration
+# ============================================================
+#
+# Project:
+#   - Asset
+#
+# Strategy:
+# ------------------------------------------------------------
+# PRE-COMMIT  -> Fast checks
+# PRE-PUSH    -> Full validation
+# CI/CD       -> Full validation + coverage + semgrep
+#
+# Installation:
+# ------------------------------------------------------------
+# pip install pre-commit
+#
+# pre-commit install
+# pre-commit install --hook-type pre-push
+#
+# Manual Run:
+# ------------------------------------------------------------
+# pre-commit run --all-files
+# pre-commit run --hook-stage pre-push --all-files
+# ============================================================
+
+default_language_version:
+  python: python3
+
+fail_fast: false
+
+repos:
+  # ==========================================================
+  # Basic Git / File Safety Checks
+  # ==========================================================
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        stages:
+          - pre-commit
+
+      - id: end-of-file-fixer
+        stages:
+          - pre-commit
+
+      - id: check-yaml
+        stages:
+          - pre-commit
+
+      - id: check-json
+        stages:
+          - pre-commit
+
+      - id: check-toml
+        stages:
+          - pre-commit
+
+      - id: check-ast
+        stages:
+          - pre-commit
+
+      - id: check-merge-conflict
+        stages:
+          - pre-commit
+
+      - id: debug-statements
+        stages:
+          - pre-commit
+
+      - id: detect-private-key
+        stages:
+          - pre-commit
+
+      - id: check-added-large-files
+        args:
+          - --maxkb=2048
+        stages:
+          - pre-commit
+
+  # ==========================================================
+  # Ruff - Fast Python Linting
+  # ==========================================================
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.11.8
+    hooks:
+      - id: ruff
+        name: ruff-lint
+        args:
+          - --fix
+          - --exit-non-zero-on-fix
+          - --exclude=env,.env,venv,.venv,migrations,node_modules
+        stages:
+          - pre-commit
+
+  # ==========================================================
+  # Bandit Security Scanner
+  # ==========================================================
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.8.3
+    hooks:
+      - id: bandit
+        name: bandit-security-check
+        args:
+          - -r
+          - .
+          - -x
+          - ./env,./.env,./venv,./.venv,./migrations,./node_modules
+        pass_filenames: false
+        stages:
+          - pre-push
+
+  # ==========================================================
+  # Local Hooks
+  # ==========================================================
+  - repo: local
+    hooks:
+      # ======================================================
+      # Pylint Django
+      # Only changed Python files
+      # ======================================================
+
+      - id: pylint-django
+        name: pylint-django
+        entry: bash -c 'export PYTHONPATH=$(pwd) && export DJANGO_SETTINGS_MODULE=Asset.settings && pylint --load-plugins=pylint_django --jobs=0 --fail-under=9 "$@"' --
+        language: system
+        types:
+          - python
+        exclude: ^(env|\.env|venv|\.venv|migrations|node_modules)/
+        stages:
+          - pre-commit
+
+      # ======================================================
+      # Django Validation
+      # ======================================================
+
+      - id: django-check
+        name: django-check
+        entry: python manage.py check
+        language: system
+        pass_filenames: false
+        stages:
+          - pre-push
+
+      - id: django-deploy-check
+        name: django-deploy-check
+        entry: python manage.py check --deploy
+        language: system
+        pass_filenames: false
+        stages:
+          - pre-push
+
+      - id: django-migrations-check
+        name: django-migrations-check
+        entry: python manage.py makemigrations --check --dry-run
+        language: system
+        pass_filenames: false
+        stages:
+          - pre-push
+
+      - id: django-tests
+        name: django-tests
+        entry: python manage.py test
+        language: system
+        pass_filenames: false
+        stages:
+          - pre-push

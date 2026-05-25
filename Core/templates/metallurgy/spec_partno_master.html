@@ -112,6 +112,12 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="mb-3">
+                                    <label class="fw-bold">Material Grade</label>
+                                    <input type="text" name="mat_grade" id="mat_grade" class="form-control" placeholder="Enter Material Grade" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
                                     <label class="fw-bold">Part Image</label>
                                     <input type="file" name="image" id="image" class="form-control" accept="image/*">
                                     <img id="imagePreview" src="" class="img-thumbnail mt-2 d-none" style="max-height:120px;">
@@ -153,6 +159,7 @@
                                     <th>Carbide</th>
                                     <th>Customer Name</th>
                                     <th>Customer Part No</th>
+                                    <th>Material Grade</th>
                                     <th>Image</th>
                                     <th>Action</th>
                                 </tr>
@@ -172,6 +179,7 @@
                                     <td>{{ p.carbide }}</td>
                                     <td>{{ p.customer_name }}</td>
                                     <td>{{ p.customer_part_no }}</td>
+                                    <td>{{ p.mat_grade }}</td>
                                     <td>
                                         {% if p.image and p.image.name %}
                                         <img src="{{ p.image.url }}" width="60" height="60" class="rounded border">
@@ -180,7 +188,7 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-image="{% if p.image %}{{ p.image.url }}{% endif %}">
+                                        <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-mat_grade="{{ p.mat_grade }}" data-image="{% if p.image %}{{ p.image.url }}{% endif %}">
                                             Edit
                                         </button>
 

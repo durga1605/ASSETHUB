@@ -5,6 +5,7 @@ import json
 import re
 from io import BytesIO
 import openpyxl
+from openpyxl import styles as openpyxl_styles
 from openpyxl.drawing.image import Image as XLImage
 from PIL import Image as PILImage
 from django.contrib import messages
@@ -614,6 +615,7 @@ def solve_metallurgy_ticket(request):
     return redirect("signin")
 
 
+@login_required
 def export_metallurgy_excel(request, report_register_no):
     """Export metallurgy report to Excel file."""
     report = get_object_or_404(
@@ -622,11 +624,12 @@ def export_metallurgy_excel(request, report_register_no):
 
     observation_data = report.observation_table or {}
     depth_rows = observation_data.get("depth_values", [])
+    traverse_values = report.traverse_values or {}
+    instruments_used = report.instruments_used or []
 
     # Parse chart image from POST
     chart_image_data = None
     if request.method == "POST":
-
         data = json.loads(request.body)
         chart_base64 = data.get("chart")
         if chart_base64:
@@ -637,11 +640,23 @@ def export_metallurgy_excel(request, report_register_no):
     ws = wb.active
     ws.title = "Metallurgy Report"
 
+    # Set column widths
+    ws.column_dimensions["A"].width = 25
+    ws.column_dimensions["B"].width = 15
+    ws.column_dimensions["C"].width = 15
+    ws.column_dimensions["D"].width = 15
+    ws.column_dimensions["E"].width = 15
+    ws.column_dimensions["F"].width = 15
+    ws.column_dimensions["G"].width = 15
+    ws.column_dimensions["H"].width = 15
+
     # HEADER
     ws.merge_cells("A1:H1")
     ws["A1"] = "L.G. BALAKRISHNAN & BROS LTD"
+    ws["A1"].font = openpyxl_styles.Font(bold=True, size=14)
     ws.merge_cells("A2:H2")
     ws["A2"] = "METALLURGICAL REPORT"
+    ws["A2"].font = openpyxl_styles.Font(bold=True, size=12)
 
     row = 4
     # BASIC INFO
@@ -654,31 +669,41 @@ def export_metallurgy_excel(request, report_register_no):
     )
     ws.append(
         [
-            f"Part Number: {report.ticket.part_number}",
-            f"Process: {report.ticket.process}",
+            f"Part Number: {report.ticket.part_number or '-'}",
+            f"Process: {report.ticket.process or '-'}",
             f"HT Date: {report.ticket.date}",
         ]
     )
     ws.append(
         [
-            f"Part Name: {report.ticket.part_name}",
-            f"Sampling Qty: {report.ticket.sampling_qty}",
-            f"IOM Ref No: {report.ticket.reference_no}",
+            f"Part Name: {report.ticket.part_name or '-'}",
+            f"Sampling Qty: {report.ticket.sampling_qty or '-'}",
+            f"IOM Ref No: {report.ticket.reference_no or '-'}",
         ]
     )
-    ws.append([f"Shift: {report.ticket.shift}"])
+    ws.append(
+        [
+            f"Shift: {report.ticket.shift or '-'}",
+            f"Material Grade: {report.ticket.material_grade or '-'}",
+            f"Customer: {report.ticket.customer_name or '-'}",
+        ]
+    )
 
     row = ws.max_row + 2
 
     # SUMMARY TABLE HEADER
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=8)
     ws.cell(row=row, column=1).value = "SUMMARY OF REPORT"
+    ws.cell(row=row, column=1).font = openpyxl_styles.Font(bold=True)
+    ws.cell(row=row, column=1).fill = openpyxl_styles.PatternFill(
+        start_color="D3D3D3", fill_type="solid"
+    )
     row += 1
 
     summary_headers = [
         "PARAMETER",
-        "Surface (HRA)",
-        "Core (HV)",
+        "Surface Hardness",
+        "Core Hardness",
         "Effective Case Depth",
         "CASE MICRO",
         "CORE MICRO",
@@ -686,90 +711,150 @@ def export_metallurgy_excel(request, report_register_no):
         "CARBIDE",
     ]
     ws.append(summary_headers)
+    for cell in ws[row]:
+        cell.font = openpyxl_styles.Font(bold=True)
+        cell.fill = openpyxl_styles.PatternFill(start_color="F0F0F0", fill_type="solid")
+    row += 1
+
+    # SPECIFICATION from ticket
+    spec_surface = f"{report.ticket.spec_surface_min or ''} - {report.ticket.spec_surface_max or ''} ({report.ticket.spec_surface_scale or ''})".strip()
+    spec_core = f"{report.ticket.spec_core_min or ''} - {report.ticket.spec_core_max or ''} ({report.ticket.spec_core_scale or ''})".strip()
+    spec_ecd = f"{report.ticket.spec_casedepth_min or ''} - {report.ticket.spec_casedepth_max or ''} ({report.ticket.spec_casedepth_scale or ''})".strip()
 
     ws.append(
         [
             "SPECIFICATION",
-            "77 ~ 83",
-            "300 ~ 450",
-            "0.5 ~ 0.8",
-            "Fine Tempered Martensite + RA <10%",
-            "Low Carbon Martensite + Bainite",
-            "20µm Max",
-            "No Carbide, 5% in globule form allowed",
+            spec_surface if spec_surface else "-",
+            spec_core if spec_core else "-",
+            spec_ecd if spec_ecd else "-",
+            report.ticket.case_micro_spec or "-",
+            report.ticket.core_micro_spec or "-",
+            report.ticket.spec_gbo or "-",
+            report.ticket.spec_carbide or "-",
         ]
     )
+    row += 1
+
+    # OBSERVATION values
     ws.append(
         [
             "OBSERVATION",
-            report.surface_hardness,
-            report.core_hardness,
-            report.effective_case_depth,
-            report.observation_table.get("case_micro", "-"),
-            report.observation_table.get("core_micro", "-"),
-            report.observation_table.get("gbo", "-"),
-            report.observation_table.get("carbide", "-"),
+            report.surface_hardness or "-",
+            report.core_hardness or "-",
+            report.effective_case_depth or "-",
+            report.case_micro or "-",
+            report.core_micro or "-",
+            report.gbo or "-",
+            "",
         ]
     )
 
     row = ws.max_row + 2
 
-    # OBSERVATION TABLE
+    # OBSERVATION TABLE HEADER
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=6)
     ws.cell(row=row, column=1).value = "OBSERVATION"
+    ws.cell(row=row, column=1).font = openpyxl_styles.Font(bold=True)
+    ws.cell(row=row, column=1).fill = openpyxl_styles.PatternFill(
+        start_color="D3D3D3", fill_type="solid"
+    )
     row += 1
 
-    ws.append(
-        ["CASE DEPTH (mm)", "PCD", "SURFACE HARDNESS (HRA)", "", "CORE HARDNESS HV", ""]
-    )
+    ws.append(["CASE DEPTH (mm)", "PCD", "S1", "S2", "R1", "R2"])
+    for cell in ws[row]:
+        cell.font = openpyxl_styles.Font(bold=True)
+        cell.fill = openpyxl_styles.PatternFill(start_color="F0F0F0", fill_type="solid")
+    row += 1
+
+    # Add observation rows
     for idx, r in enumerate(depth_rows, 1):
+        s_val = traverse_values.get(f"s{idx}", "")
+        r_val = traverse_values.get(f"r{idx}", "")
         ws.append(
             [
-                r.get("depth"),
-                r.get("pcd"),
-                f"S{idx}",
-                r.get("surface"),
-                f"R{idx}" if r.get("core") else "",
-                r.get("core"),
+                r.get("depth", ""),
+                r.get("pcd", ""),
+                s_val,
+                "",
+                r_val,
+                "",
             ]
         )
-    ws.append(["Effective Case Depth (mm)", report.effective_case_depth])
+
+    # Effective Case Depth row
+    ws.append(
+        [
+            "Effective Case Depth (mm)",
+            report.effective_case_depth or "-",
+            "",
+            "",
+            "",
+            "",
+        ]
+    )
 
     row = ws.max_row + 2
 
     # MICROSTRUCTURE OBSERVATION
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=3)
     ws.cell(row=row, column=1).value = "MICROSTRUCTURE OBSERVATION"
+    ws.cell(row=row, column=1).font = openpyxl_styles.Font(bold=True)
+    ws.cell(row=row, column=1).fill = openpyxl_styles.PatternFill(
+        start_color="D3D3D3", fill_type="solid"
+    )
     row += 1
-    ws.append(["Disposition", report.disposition])
+    ws.append(["Disposition", report.disposition or "-"])
     ws.append(["Remarks", report.remarks or "-"])
+
     row = ws.max_row + 2
+
+    # INSTRUMENTS USED
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=3)
+    ws.cell(row=row, column=1).value = "INSTRUMENTS USED FOR METALLURGICAL INSPECTION"
+    ws.cell(row=row, column=1).font = openpyxl_styles.Font(bold=True)
+    ws.cell(row=row, column=1).fill = openpyxl_styles.PatternFill(
+        start_color="D3D3D3", fill_type="solid"
+    )
+    row += 1
+    ws.append([", ".join(instruments_used) if instruments_used else "-"])
+
+    row = ws.max_row + 2
+
+    # SIGNATURE SECTION
     ws.append(
         [
             "Checked By",
-            report.checked_by,
+            report.checked_by or "-",
             "Verified By",
-            report.verified_by,
+            report.verified_by or "-",
             "Approved By",
-            report.approved_by,
+            report.approved_by or "-",
         ]
     )
 
     # Add chart image at bottom
     if chart_image_data:
-        chart_img = PILImage.open(BytesIO(chart_image_data))
-        chart_path = BytesIO()
-        chart_img.save(chart_path, format="PNG")
-        chart_path.seek(0)
-        excel_img = XLImage(chart_path)
-        ws.add_image(excel_img, f"A{ws.max_row + 3}")
+        try:
+            chart_img = PILImage.open(BytesIO(chart_image_data))
+            chart_path = BytesIO()
+            chart_img.save(chart_path, format="PNG")
+            chart_path.seek(0)
+            excel_img = XLImage(chart_path)
+            ws.add_image(excel_img, f"A{ws.max_row + 3}")
+        except Exception:
+            pass
+
+    # Save workbook to BytesIO first
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
 
     # Response
     response = HttpResponse(
+        output.read(),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
     response["Content-Disposition"] = (
         f'attachment; filename="Metallurgy_Report_{report_register_no}.xlsx"'
     )
-    wb.save(response)
     return response

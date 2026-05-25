@@ -201,6 +201,7 @@ class Specpartmaster(models.Model):
     customer_name = models.CharField(max_length=255, null=True)
     customer_part_no = models.CharField(max_length=255, null=True)
     image = models.ImageField(upload_to="part_images/", null=True)
+    mat_grade = models.CharField(max_length=100, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

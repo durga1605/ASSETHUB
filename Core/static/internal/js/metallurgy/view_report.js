@@ -1063,32 +1063,14 @@ if (printBtn) {
 const excelBtn = document.getElementById("excelBtn");
 if (excelBtn) {
   excelBtn.addEventListener("click", function () {
-    // Cleanup: remove validation styling and hide pdf-hide elements
-    document
-      .querySelectorAll(".is-invalid")
-      .forEach((el) => el.classList.remove("is-invalid"));
-    document
-      .querySelectorAll(".pdf-hide")
-      .forEach((el) => (el.style.display = "none"));
-
-    if (!tabulatorInstance) {
-      alert("Export data not ready. Please try again.");
-      document
-        .querySelectorAll(".pdf-hide")
-        .forEach((el) => (el.style.display = ""));
-      if (typeof checkSpecCompliance === "function") checkSpecCompliance();
+    const rn =
+      reportNo || document.getElementById("mainPage")?.dataset?.reportNo || "";
+    if (!rn) {
+      alert("Report number not found");
       return;
     }
-
-    tabulatorInstance.download("xlsx", `Metallurgy_Report_${reportNo}.xlsx`, {
-      sheetName: "Observation Data",
-    });
-
-    // Restore
-    document
-      .querySelectorAll(".pdf-hide")
-      .forEach((el) => (el.style.display = ""));
-    if (typeof checkSpecCompliance === "function") checkSpecCompliance();
+    // Redirect to server-side Excel export
+    window.location.href = `/core/report/${rn}/export-excel/?_=${Date.now()}`;
   });
 }
 

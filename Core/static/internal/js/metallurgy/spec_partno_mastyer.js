@@ -23,6 +23,7 @@ $(document).ready(function () {
     $("#carbide").val($(this).data("carbide"));
     $("#customer_name").val($(this).data("customer_name"));
     $("#customer_part_no").val($(this).data("customer_part_no"));
+    $("#material_grade").val($(this).data("material_grade"));
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
