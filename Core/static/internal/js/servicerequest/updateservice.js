@@ -1,4 +1,59 @@
 document.addEventListener("DOMContentLoaded", function () {
+  const hasSwal = typeof Swal !== "undefined";
+  const showError = (message) => {
+    if (hasSwal) {
+      Swal.fire({ icon: "error", title: "Error", text: message });
+      return;
+    }
+    alert(message);
+  };
+  const showConfirm = (message) => {
+    if (hasSwal) {
+      return Swal.fire({
+        icon: "warning",
+        title: "Are you sure?",
+        text: message,
+        showCancelButton: true,
+        confirmButtonText: "Yes, continue",
+        cancelButtonText: "Cancel",
+      });
+    }
+    return Promise.resolve({ isConfirmed: confirm(message) });
+  };
+  const showDjangoMessages = () => {
+    const wrapper = document.getElementById("serviceUpdateMessages");
+    if (!wrapper) {
+      return;
+    }
+    const rows = wrapper.querySelectorAll("div[data-text]");
+    rows.forEach((row) => {
+      const text = row.getAttribute("data-text") || "";
+      const tag = (row.getAttribute("data-tag") || "").toLowerCase();
+      if (!text) {
+        return;
+      }
+      let icon = "info";
+      if (tag.includes("success")) {
+        icon = "success";
+      } else if (tag.includes("error")) {
+        icon = "error";
+      } else if (tag.includes("warning")) {
+        icon = "warning";
+      }
+
+      if (hasSwal) {
+        Swal.fire({
+          position: "center",
+          icon,
+          title: text,
+          confirmButtonText: "OK",
+        });
+      } else {
+        alert(text);
+      }
+    });
+  };
+
   // Flatpickr for endDate
   flatpickr("#endDate", {
     enableTime: true,
@@ -39,17 +94,21 @@ document.addEventListener("DOMContentLoaded", function () {
   // Delete confirmation
   const deleteForms = document.querySelectorAll(".delete-form");
   deleteForms.forEach((form) => {
-    form.addEventListener("submit", function (e) {
-      if (!confirm("Are you sure you want to delete this task?")) {
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const result = await showConfirm("Delete this service task?");
+      if (!result.isConfirmed) {
         e.preventDefault();
+        return;
       }
+      form.submit();
     });
   });
 
   // Validate task form before submit
   const taskForm = document
     .querySelector(
-      'form[action*="clear_service_request"] input[name="form_type"][value="task_form"]'
+      'form[action*="clear_service_request"] input[name="form_type"][value="task_form"]',
     )
     ?.closest("form");
 
@@ -58,7 +117,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const startDate = new Date(document.getElementById("startDate").value);
       const endDate = new Date(document.getElementById("endDate").value);
       const totalHours = parseFloat(
-        document.getElementById("total_hours").value
+        document.getElementById("total_hours").value,
       );
       const statusBefore = document
         .querySelector('[name="status_before"]')
@@ -66,26 +125,60 @@ document.addEventListener("DOMContentLoaded", function () {
       const statusAfter = document
         .querySelector('[name="status_after"]')
         ?.value.trim();
+      const serviceType = document
+        .querySelector('[name="service_type_details"]')
+        ?.value.trim();
+      const completedBy = document
+        .querySelector('[name="completed_by_name"]')
+        ?.value.trim();
+      const toolSpare = document
+        .querySelector('[name="tool_spare_id"]')
+        ?.value.trim();
 
       if (isNaN(startDate) || isNaN(endDate) || endDate <= startDate) {
-        alert("End Date must be after Start Date.");
+        showError("End Date must be after Start Date.");
         e.preventDefault();
         return;
       }
 
       if (statusAfter === statusBefore) {
-        alert(
-          "Machine Status After must be different from Machine Status Before."
+        showError(
+          "Machine Status After must be different from Machine Status Before.",
         );
         e.preventDefault();
         return;
       }
 
       if (isNaN(totalHours) || totalHours <= 0) {
-        alert("Total hours must be a positive number.");
+        showError("Total hours must be a positive number.");
         e.preventDefault();
         return;
       }
+
+      if (!serviceType || !completedBy || !toolSpare) {
+        showError(
+          "Service type, completed by name, and tool/spares are required.",
+        );
+        e.preventDefault();
+      }
     });
   }
+
+  const clearRequestForm = document
+    .querySelector('input[name="form_type"][value="clear_request_form"]')
+    ?.closest("form");
+  if (clearRequestForm) {
+    clearRequestForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const result = await showConfirm(
+        "Clear request now? This marks request as Completed.",
+      );
+      if (!result.isConfirmed) {
+        return;
+      }
+      clearRequestForm.submit();
+    });
+  }
+
+  showDjangoMessages();
 });

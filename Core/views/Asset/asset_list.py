@@ -18,6 +18,15 @@ from ...models.asset import (
 )
 
 
+def _resolve_plant_filter(employee, user_role, selected_plant):
+    """Return plant filter by role/session. Role 2 uses selected plant."""
+    if user_role == "2":
+        if not selected_plant:
+            return None
+        return {"plant__code": selected_plant}
+    return {"plant": employee.plant}
+
+
 def machine_qr_view(request, pk):
     """Display QR code view for a machine using its UIN."""
     employee = Employee.objects.get(employee_code=request.user)
@@ -25,13 +34,9 @@ def machine_qr_view(request, pk):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
-            if not selected_plant:
-                return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-
-        plant_filter = {"plant": employee.plant}
+        plant_filter = _resolve_plant_filter(employee, user_role, selected_plant)
+        if not plant_filter:
+            return redirect("select_plant")
         master = get_object_or_404(MachineMaster, pk=pk)
 
         # 🔑 Get UIN from details
@@ -91,13 +96,9 @@ def machine_master_list(request):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
-            if not selected_plant:
-                return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-
-        plant_filter = {"plant": employee.plant}
+        plant_filter = _resolve_plant_filter(employee, user_role, selected_plant)
+        if not plant_filter:
+            return redirect("select_plant")
         data = []
 
         masters = MachineMaster.objects.prefetch_related("details").filter(
@@ -144,13 +145,9 @@ def machine_pdf_operator_view(request):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
-            if not selected_plant:
-                return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-
-        plant_filter = {"plant": employee.plant}
+        plant_filter = _resolve_plant_filter(employee, user_role, selected_plant)
+        if not plant_filter:
+            return redirect("select_plant")
         if request.method == "POST":
             machine_qr = request.POST.get("machineQR", "").strip()
 

@@ -46,6 +46,7 @@ from Core.models.service_request import (
     ServiceRequest,
     ServiceTask,
     ServiceTaskImage,
+    ServiceToolSpareMaster,
 )
 
 
@@ -110,6 +111,20 @@ class ServiceTaskImageAdmin(admin.ModelAdmin):
 
     list_display = ("service_task", "uploaded_at")
     list_filter = ("uploaded_at",)
+
+
+class ServiceToolSpareMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for ServiceToolSpareMaster model."""
+
+    list_display = (
+        "tool_name",
+        "spare_details",
+        "is_active",
+        "created_at",
+        "updated_at",
+        "plant",
+    )
+    list_filter = ("tool_name", "is_active", "created_at", "updated_at", "plant")
 
 
 class AssetLogsAdmin(admin.ModelAdmin):
@@ -551,3 +566,4 @@ admin.site.register(ProcessMaster, ProcessMasterAdmin)
 admin.site.register(VendorMaster, VendorMasterAdmin)
 admin.site.register(InhouseMaster, InhouseMasterAdmin)
 admin.site.register(MetallurgyUserMaster, MetallurgyUserMasterAdmin)
+admin.site.register(ServiceToolSpareMaster, ServiceToolSpareMasterAdmin)

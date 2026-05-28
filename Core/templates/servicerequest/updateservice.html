@@ -12,6 +12,13 @@
                     <a href="{% url 'service_request_list' %}" class="btn btn-sm btn-light">Back</a>
                 </div>
                 <div class="card-body">
+                    {% if messages %}
+                    <div id="serviceUpdateMessages" class="d-none">
+                        {% for message in messages %}
+                        <div data-tag="{{ message.tags|default:'info' }}" data-text="{{ message|escape }}"></div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
 
                     <!-- Device Failure Information -->
                     <div class="card custom-card shadow-lg">
@@ -24,9 +31,9 @@
                                 <div class="col-md-4"><label class="form-label fw-bolder">Date of Request :-</label> {{ service.requested_date }}</div>
                                 <div class="col-md-4"><label class="form-label fw-bolder">Machine Status :-</label> {{ service.machine_status }}</div>
                                 <div class="col-md-4"><label class="form-label fw-bolder">Priority :-</label> {{ service.priority }}</div>
-                                <div class="col-md-4"><label class="form-label fw-bolder">Scheduled date :-</label> {{ service.schedule_date }}</div>
-                                <div class="col-md-4"><label class="form-label fw-bolder">File upload :-</label> {{ service.image }}</div>
-                                <div class="col-md-4"><label class="form-label fw-bolder">Comments :-</label> {{ service.comments }}</div>
+                                <!-- <div class="col-md-4"><label class="form-label fw-bolder">Scheduled date :-</label> {{ service.schedule_date }}</div>
+                                <div class="col-md-4"><label class="form-label fw-bolder">File upload :-</label> {{ service.image }}</div> -->
+                                <div class="col-md-4"><label class="form-label fw-bolder">Issue Description :-</label> {{ service.comments }}</div>
                             </div>
                         </div>
                     </div>
@@ -66,13 +73,35 @@
                                         <label class="form-label fw-bolder">Machine Status After *</label>
                                         <select class="form-select" name="status_after" required>
                                             <option value="" selected disabled>Select</option>
+                                            <option value="wrongly booked">Wrongly booked</option>
                                             <option value="Working">Working</option>
                                             <option value="Partially Working">Partially Working</option>
                                         </select>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label fw-bolder">Description</label>
-                                        <textarea class="form-control" name="description" rows="1"></textarea>
+                                        <label class="form-label fw-bolder">Service Type Details *</label>
+                                        <select class="form-select" name="service_type_details" required>
+                                            <option value="" selected disabled>Select</option>
+                                            <option value="Electrical">Electrical</option>
+                                            <option value="Mechanical">Mechanical</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bolder">Completed By Name *</label>
+                                        <input type="text" class="form-control" name="completed_by_name" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bolder">Tool and Spares *</label>
+                                        <select class="form-select" name="tool_spare_id" required>
+                                            <option value="" selected disabled>Select tool</option>
+                                            {% for tool in tool_masters %}
+                                            <option value="{{ tool.id }}">{{ tool.tool_name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bolder">Issue Description</label>
+                                        <textarea class="form-control" name="description" rows="1">{{ service.comments|default:"" }}</textarea>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label fw-bolder">Comments</label>
@@ -97,6 +126,9 @@
                                         <th>End Date</th>
                                         <th>Machine Status Before</th>
                                         <th>Machine Status After</th>
+                                        <th>Service Type</th>
+                                        <th>Completed By</th>
+                                        <th>Tool & Spares</th>
                                         <th>Total Hours</th>
                                         <th>Action</th>
                                     </tr>
@@ -109,6 +141,9 @@
                                         <td>{{ task.end_date }}</td>
                                         <td>{{ task.status_before }}</td>
                                         <td>{{ task.status_after }}</td>
+                                        <td>{{ task.service_type_details|default:"--" }}</td>
+                                        <td>{{ task.completed_by_name|default:"--" }}</td>
+                                        <td>{{ task.tool_spare.tool_name|default:"--" }}</td>
                                         <td>{{ task.total_hours }}</td>
                                         <td>
                                             <a href="#" class="btn btn-sm btn-primary">Edit</a>
@@ -120,7 +155,7 @@
                                     </tr>
                                     {% empty %}
                                     <tr>
-                                        <td colspan="8" class="text-center py-4">
+                                        <td colspan="11" class="text-center py-4">
                                             <img src="{% static 'assets/img/png/photo.png' %}" alt="No data" width="60px">
                                         </td>
                                     </tr>
@@ -132,18 +167,26 @@
 
                     <!-- Uploaded Images or Upload Form -->
                     <div class="card custom-card p-4 mt-4 shadow-lg">
-                        <h5 class="mb-3">Uploaded Images</h5>
+                        <h5 class="mb-3">Uploaded Files</h5>
 
-                        {% if images %}
+                        {% if uploaded_files %}
                         <div class="row">
-                            {% for image in images %}
+                            {% for item in uploaded_files %}
                             <div class="col-md-3 mb-3">
-                                <img src="{{ image.image.url }}" class="img-fluid rounded border" alt="Service Image">
+                                {% if item.is_image %}
+                                <a href="{{ item.obj.image.url }}" target="_blank">
+                                    <img src="{{ item.obj.image.url }}" class="img-fluid rounded border" alt="Service File">
+                                </a>
+                                {% else %}
+                                <a href="{{ item.obj.image.url }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                                    {{ item.obj.image.name|default:"View File" }}
+                                </a>
+                                {% endif %}
                             </div>
                             {% endfor %}
                         </div>
                         {% else %}
-                        <p class="text-muted">No images uploaded.</p>
+                        <p class="text-muted">No files uploaded.</p>
                         {% endif %}
 
                         {% if service.status != "Completed"%}
@@ -151,9 +194,9 @@
                             {% csrf_token %}
                             <input type="hidden" name="form_type" value="image_form">
                             <div class="col-3 mb-3">
-                                <input type="file" class="form-control" name="images" accept="image/*" multiple required>
+                                <input type="file" class="form-control" name="images" multiple required>
                             </div>
-                            <button type="submit" class="btn btn-primary">Upload Images</button> <!-- Add this -->
+                            <button type="submit" class="btn btn-primary">Upload Files</button>
                         </form>
 
                         {% endif %}
@@ -178,6 +221,7 @@
 </div>
 
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+<script src="{% static 'assets/js/plugin/sweetalert2/sweetalert2.min.js' %}"></script>
 <script src="{% static 'internal/js/servicerequest/updateservice.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 

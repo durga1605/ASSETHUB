@@ -206,7 +206,11 @@ def create_ticket(request):
                     {
                         "ticket": ticket,
                         "parts": Specpartmaster.objects.filter(**plant_filter),
+                        "processes": ProcessMaster.objects.filter(**plant_filter),
+                        "vendors": VendorMaster.objects.filter(**plant_filter),
+                        "inhouse": InhouseMaster.objects.filter(**plant_filter),
                         "spec_part": spec_part,
+                        "now": timezone.now(),
                     },
                 )
 
@@ -220,7 +224,14 @@ def create_ticket(request):
                 return render(
                     request,
                     "metallurgy/create_ticket.html",
-                    {"error": "Something Went Wrong.."},
+                    {
+                        "error": "Something Went Wrong..",
+                        "parts": Specpartmaster.objects.filter(**plant_filter),
+                        "processes": ProcessMaster.objects.filter(**plant_filter),
+                        "vendors": VendorMaster.objects.filter(**plant_filter),
+                        "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                        "now": timezone.now(),
+                    },
                 )
 
         return render(
@@ -524,6 +535,10 @@ def fill_metallurgy_form(request, report_register_no):
             "metallurgy_operator/metallurgy_operator.html",
             {
                 "ticket": ticket,
+                "show_gbo_carbide": bool(
+                    (ticket.spec_gbo and str(ticket.spec_gbo).strip())
+                    or (ticket.spec_carbide and str(ticket.spec_carbide).strip())
+                ),
                 "today": timezone.now(),
                 "approval_users": approval_users_qs_for_ticket(ticket),
                 "instrument_choices": [

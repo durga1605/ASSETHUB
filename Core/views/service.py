@@ -2,21 +2,44 @@
 
 import traceback
 from datetime import datetime
+import os
 
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.core.files.storage import FileSystemStorage
 from django.db.models import Count, IntegerField, Max, Sum
 from django.db.models.functions import Cast, Substr, TruncMonth
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.dateparse import parse_date, parse_datetime
 from django.utils.timezone import make_aware, now
 
-from Accounts.models import Employee
+from Accounts.models import Employee, Plant
 from Core.utils.createLog import CreateLog
 from ..models.extra import AssetLogs
-from ..models.service_request import ServiceRequest, ServiceTask, ServiceTaskImage
+from ..models.asset import MachineMaster
+from ..models.service_request import (
+    ServiceRequest,
+    ServiceTask,
+    ServiceTaskImage,
+    ServiceToolSpareMaster,
+)
+
+
+def _service_plant_filter(employee, user_role, selected_plant):
+    """Resolve plant scope by role for service views."""
+    if user_role == "2":
+        if not selected_plant:
+            return None
+        return {"plant__code": selected_plant}
+    return {"plant": employee.plant}
+
+
+def _is_image_file(filename):
+    """Return True if file extension looks like image."""
+    ext = os.path.splitext((filename or "").lower())[1]
+    return ext in [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"]
 
 
 def service_request_list(request):
@@ -45,11 +68,14 @@ def service_request_list(request):
 
         selected_id = request.GET.get("selected")
         selected_service = None
+        selected_service_is_image = False
 
         if selected_id:
             selected_service = ServiceRequest.objects.filter(
                 **plant_filter, id=selected_id
             ).first()
+            if selected_service and selected_service.image:
+                selected_service_is_image = _is_image_file(selected_service.image.name)
 
         return render(
             request,
@@ -57,6 +83,7 @@ def service_request_list(request):
             {
                 "services": services,
                 "selected_service": selected_service,
+                "selected_service_is_image": selected_service_is_image,
                 "search_query": search_query,
             },
         )
@@ -117,7 +144,6 @@ def view_service(request, service_id):
     user_role = Employee.objects.get(employee_code=request.user).role.role_id
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         service = get_object_or_404(ServiceRequest, id=service_id)
-
         service.mark_in_progress()
 
         return render(request, "servicerequest/viewservice.html", {"service": service})
@@ -229,11 +255,12 @@ def update_service(request, service_id):
         if user_role == "2":
             if not selected_plant:
                 return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-        else:
-            plant_filter = {"plant": employee.plant}
         service = get_object_or_404(ServiceRequest, id=service_id)
+        service_plant_filter = {"plant": service.plant}
+        tool_masters = ServiceToolSpareMaster.objects.filter(
+            **service_plant_filter,
+            is_active=True,
+        ).order_by("tool_name")
 
         service.mark_in_progress()
 
@@ -280,10 +307,17 @@ def update_service(request, service_id):
 
             return redirect(f"/servicepage/?selected={service.id}")
 
-        tasks = ServiceTask.objects.filter(**plant_filter, service_request=service)
-        images = ServiceTaskImage.objects.filter(
-            **plant_filter, service_task__service_request=service
+        tasks = ServiceTask.objects.filter(
+            **service_plant_filter,
+            service_request=service,
         )
+        images = ServiceTaskImage.objects.filter(
+            **service_plant_filter, service_task__service_request=service
+        )
+        uploaded_files = [
+            {"obj": item, "is_image": _is_image_file(item.image.name)}
+            for item in images
+        ]
 
         return render(
             request,
@@ -292,6 +326,8 @@ def update_service(request, service_id):
                 "service": service,
                 "tasks": tasks,
                 "images": images,
+                "uploaded_files": uploaded_files,
+                "tool_masters": tool_masters,
             },
         )
 
@@ -309,11 +345,12 @@ def clear_service_request(request, service_id):
         if user_role == "2":
             if not selected_plant:
                 return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-        else:
-            plant_filter = {"plant": employee.plant}
         service = get_object_or_404(ServiceRequest, id=service_id)
+        service_plant_filter = {"plant": service.plant}
+        tool_masters = ServiceToolSpareMaster.objects.filter(
+            **service_plant_filter,
+            is_active=True,
+        ).order_by("tool_name")
 
         # Only mark in progress if required
         if service.status == "Created" and not service.in_progress_at:
@@ -332,11 +369,21 @@ def clear_service_request(request, service_id):
                     )
                     status_after = request.POST.get("status_after")
                     total_hours = float(request.POST.get("total_hours") or 0)
-                    description = request.POST.get("description")
+                    description = (
+                        request.POST.get("description") or service.comments or ""
+                    )
                     comments = request.POST.get("comments")
+                    service_type_details = request.POST.get("service_type_details")
+                    completed_by_name = request.POST.get("completed_by_name")
+                    tool_spare_id = request.POST.get("tool_spare_id")
+                    tool_spare = None
+                    if tool_spare_id:
+                        tool_spare = ServiceToolSpareMaster.objects.filter(
+                            **service_plant_filter, id=tool_spare_id
+                        ).first()
 
                     ServiceTask.objects.create(
-                        plant=employee.plant,
+                        plant=service.plant,
                         service_request=service,
                         start_date=start_date,
                         end_date=end_date,
@@ -345,6 +392,9 @@ def clear_service_request(request, service_id):
                         total_hours=total_hours,
                         description=description,
                         comments=comments,
+                        service_type_details=service_type_details,
+                        completed_by_name=completed_by_name,
+                        tool_spare=tool_spare,
                     )
 
                     CreateLog(
@@ -369,7 +419,7 @@ def clear_service_request(request, service_id):
 
             if form_type == "image_form":
                 tasks = ServiceTask.objects.filter(
-                    **plant_filter, service_request=service
+                    **service_plant_filter, service_request=service
                 )
                 last_task = tasks.last()
 
@@ -380,18 +430,18 @@ def clear_service_request(request, service_id):
                     )
                     return redirect("clear_service_request", service_id=service_id)
 
-                images_uploaded = request.FILES.getlist("images")
-                for img in images_uploaded:
+                files_uploaded = request.FILES.getlist("images")
+                for img in files_uploaded:
                     ServiceTaskImage.objects.create(
-                        plant=employee.plant, service_task=last_task, image=img
+                        plant=service.plant, service_task=last_task, image=img
                     )
 
-                messages.success(request, "Image(s) uploaded.")
+                messages.success(request, "File(s) uploaded.")
                 return redirect("clear_service_request", service_id=service_id)
 
             if form_type == "clear_request_form":
                 tasks = ServiceTask.objects.filter(
-                    **plant_filter, service_request=service
+                    **service_plant_filter, service_request=service
                 )
                 total_duration = tasks.aggregate(total=Sum("total_hours"))["total"] or 0
                 latest_end_date = tasks.aggregate(latest=Max("end_date"))["latest"]
@@ -402,14 +452,23 @@ def clear_service_request(request, service_id):
                 )
                 service.status = "Completed"
                 service.save()
+                messages.success(request, "Service request cleared successfully.")
 
                 return redirect("clear_service_request", service_id=service.id)
 
         # GET method - render page
-        tasks = ServiceTask.objects.filter(**plant_filter, service_request=service)
-        images = ServiceTaskImage.objects.filter(
-            **plant_filter, service_task__service_request=service
+        tasks = ServiceTask.objects.filter(
+            **service_plant_filter,
+            service_request=service,
         )
+        images = ServiceTaskImage.objects.filter(
+            **service_plant_filter,
+            service_task__service_request=service,
+        )
+        uploaded_files = [
+            {"obj": item, "is_image": _is_image_file(item.image.name)}
+            for item in images
+        ]
 
         return render(
             request,
@@ -418,6 +477,8 @@ def clear_service_request(request, service_id):
                 "service": service,
                 "tasks": tasks,
                 "images": images,
+                "uploaded_files": uploaded_files,
+                "tool_masters": tool_masters,
                 "start_date": service.in_progress_at,
             },
         )
@@ -456,23 +517,54 @@ def add_service_request(request):
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role == "2":
-            if not selected_plant:
-                return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
-        else:
-            plant_filter = {"plant": employee.plant}
+        plant_filter = _service_plant_filter(employee, user_role, selected_plant)
+        if not plant_filter:
+            return redirect("select_plant")
+        machine_masters = MachineMaster.objects.filter(**plant_filter).order_by(
+            "machine_unique_id"
+        )
         if request.method == "POST":
             try:
-                machine_id = request.POST.get("machine_id")
-                machine_name = request.POST.get("machine_name")
+                machine_id = (request.POST.get("machine_id") or "").strip().upper()
+                machine_name = (request.POST.get("machine_name") or "").strip().upper()
                 error_date = request.POST.get("error_date")
                 schedule_date = request.POST.get("schedule_date")
                 machine_status = request.POST.get("machine_status")
                 priority = request.POST.get("priority")
                 comments = request.POST.get("comments")
                 image = request.FILES.get("image")
+
+                selected_machine = MachineMaster.objects.filter(
+                    **plant_filter, machine_unique_id=machine_id
+                ).first()
+                if not selected_machine:
+                    messages.error(
+                        request,
+                        "Please select a valid machine id from list.",
+                    )
+                    return render(
+                        request,
+                        "servicerequest/add_service_request.html",
+                        {
+                            "today_date": now().date(),
+                            "machine_masters": machine_masters,
+                        },
+                    )
+
+                machine_name = (selected_machine.machine_name or machine_name).strip()
+                if not machine_name:
+                    messages.error(
+                        request,
+                        "Selected machine does not have a machine name.",
+                    )
+                    return render(
+                        request,
+                        "servicerequest/add_service_request.html",
+                        {
+                            "today_date": now().date(),
+                            "machine_masters": machine_masters,
+                        },
+                    )
 
                 # Auto-generate service number
                 last_service = (
@@ -490,8 +582,24 @@ def add_service_request(request):
                 )
                 new_service_number = f"SR-{last_num + 1:04d}"
 
+                service_plant = employee.plant
+                if "plant__code" in plant_filter:
+                    service_plant = Plant.objects.filter(
+                        code=plant_filter["plant__code"]
+                    ).first()
+                if not service_plant:
+                    messages.error(request, "Invalid plant selection.")
+                    return render(
+                        request,
+                        "servicerequest/add_service_request.html",
+                        {
+                            "today_date": now().date(),
+                            "machine_masters": machine_masters,
+                        },
+                    )
+
                 ServiceRequest.objects.create(
-                    plant=employee.plant,
+                    plant=service_plant,
                     service_number=new_service_number,
                     machine_id=machine_id,
                     machine_name=machine_name,
@@ -506,6 +614,10 @@ def add_service_request(request):
                 )
 
                 CreateLog(request, "1", f"Added service request {new_service_number}")
+                messages.success(
+                    request,
+                    f"Service request {new_service_number} saved successfully.",
+                )
                 return redirect("addservicerequest")
             except Exception as e:
                 CreateLog(request, "2", f"Failed to add service request: {str(e)}")
@@ -516,9 +628,118 @@ def add_service_request(request):
             "servicerequest/add_service_request.html",
             {
                 "today_date": now().date(),
+                "machine_masters": machine_masters,
             },
         )
 
     AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
     logout(request)
     return redirect("signin")
+
+
+def save_service_tool_master(request):
+    """Save plant-wise tool/spare master entry for service requests."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        return JsonResponse({"ok": False, "message": "Unauthorized"}, status=403)
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "message": "Invalid request"}, status=405)
+
+    plant_filter = _service_plant_filter(employee, user_role, selected_plant)
+    if not plant_filter:
+        return JsonResponse(
+            {"ok": False, "message": "Please select plant."},
+            status=400,
+        )
+
+    tool_name = (request.POST.get("tool_name") or "").strip().upper()
+    tool_id = (request.POST.get("tool_id") or "").strip()
+    if not tool_name:
+        return JsonResponse(
+            {"ok": False, "message": "Tool name is required."},
+            status=400,
+        )
+
+    plant = employee.plant
+    if "plant__code" in plant_filter:
+        # role 2 uses selected plant scope
+        plant = Plant.objects.filter(code=plant_filter["plant__code"]).first()
+    if not plant:
+        return JsonResponse({"ok": False, "message": "Invalid plant."}, status=400)
+
+    duplicate_qs = ServiceToolSpareMaster.objects.filter(
+        plant=plant,
+        tool_name=tool_name,
+    )
+    if tool_id:
+        duplicate_qs = duplicate_qs.exclude(id=tool_id)
+    if duplicate_qs.exists():
+        return JsonResponse(
+            {"ok": False, "message": "Tool already exists for this plant."},
+            status=400,
+        )
+
+    if tool_id:
+        obj = ServiceToolSpareMaster.objects.filter(plant=plant, id=tool_id).first()
+        if not obj:
+            return JsonResponse(
+                {"ok": False, "message": "Tool not found for update."},
+                status=404,
+            )
+        obj.tool_name = tool_name
+        obj.is_active = True
+        obj.save(update_fields=["tool_name", "is_active", "updated_at"])
+        message = "Tool master updated successfully."
+    else:
+        obj = ServiceToolSpareMaster.objects.create(
+            plant=plant,
+            tool_name=tool_name,
+            spare_details="",
+            is_active=True,
+        )
+        message = "Tool master saved successfully."
+
+    return JsonResponse(
+        {
+            "ok": True,
+            "message": message,
+            "item": {
+                "id": str(obj.id),
+                "tool_name": obj.tool_name,
+                "is_active": obj.is_active,
+            },
+        }
+    )
+
+
+def list_service_tool_master(request):
+    """List plant-wise tool/spare master entries for service requests."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+    selected_plant = request.session.get("selected_plant")
+
+    if user_role not in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
+        return JsonResponse({"ok": False, "message": "Unauthorized"}, status=403)
+
+    plant_filter = _service_plant_filter(employee, user_role, selected_plant)
+    if not plant_filter:
+        return JsonResponse(
+            {"ok": False, "message": "Please select plant."}, status=400
+        )
+
+    qs = ServiceToolSpareMaster.objects.filter(
+        **plant_filter,
+        is_active=True,
+    ).order_by("tool_name")
+    rows = [
+        {
+            "id": str(item.id),
+            "tool_name": item.tool_name,
+        }
+        for item in qs
+    ]
+    return JsonResponse({"ok": True, "rows": rows})

@@ -34,7 +34,7 @@ class ServiceRequest(models.Model):
     machine_id = models.CharField(max_length=100, default="UNKNOWN")
     machine_name = models.CharField(max_length=255)
     error_date = models.DateTimeField(null=True)
-    requested_date = models.DateField()
+    requested_date = models.DateTimeField(null=True)
     schedule_date = models.DateTimeField(null=True)
     completed_date = models.DateField(null=True)
     machine_status = models.CharField(max_length=50, null=True)
@@ -107,6 +107,11 @@ class ServiceRequest(models.Model):
 class ServiceTask(models.Model):
     """Model representing a service task."""
 
+    SERVICE_TYPE_CHOICES = [
+        ("Electrical", "Electrical"),
+        ("Mechanical", "Mechanical"),
+    ]
+
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -126,6 +131,17 @@ class ServiceTask(models.Model):
     status_before = models.CharField(max_length=100)
     status_after = models.CharField(max_length=100)
     total_hours = models.FloatField(default=0)
+    service_type_details = models.CharField(
+        max_length=20, choices=SERVICE_TYPE_CHOICES, null=True, blank=True
+    )
+    completed_by_name = models.CharField(max_length=150, null=True, blank=True)
+    tool_spare = models.ForeignKey(
+        "ServiceToolSpareMaster",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="service_tasks",
+    )
     # technician = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     comments = models.TextField(null=True)
     description = models.TextField(null=True)
@@ -156,3 +172,37 @@ class ServiceTaskImage(models.Model):
 
     def __str__(self):
         return f"Image for task {self.service_task.id} uploaded on {self.uploaded_at}"
+
+
+class ServiceToolSpareMaster(models.Model):
+    """Plant-wise master for service request tools and spare details."""
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="service_tool_spare_master",
+        null=True,
+    )
+    tool_name = models.CharField(max_length=150)
+    spare_details = models.TextField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "tool_name"],
+                name="unique_service_tool_per_plant",
+            )
+        ]
+        ordering = ["tool_name"]
+
+    def __str__(self):
+        plant_code = self.plant.code if self.plant else "NA"
+        return f"{self.tool_name} ({plant_code})"

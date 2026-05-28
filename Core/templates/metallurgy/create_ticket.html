@@ -49,7 +49,14 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder"> Sending From <span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" name="received_from" placeholder="Enter the location" class="form-control" required>
+                                <select name="received_from" id="received_from" class="form-select" required>
+                                    <option value="">Select In-house Location</option>
+                                    {% for i in inhouse %}
+                                    <option value="{{ i.inhouse_name }}" {% if request.POST.received_from==i.inhouse_name %}selected{% endif %}>
+                                        {{ i.inhouse_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder"> Part Number <span class="form-required">*</span></label>

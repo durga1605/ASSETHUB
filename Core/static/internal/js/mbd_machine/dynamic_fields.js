@@ -268,6 +268,7 @@ function updateSlimSelectOptions() {
 document.addEventListener("DOMContentLoaded", function () {
   const redirectUrlEl = document.getElementById("redirectUrl");
   const checkUrl = redirectUrlEl?.dataset.checkMachineUniqueIdUrl || "";
+  const successRedirectUrl = redirectUrlEl?.value || "";
   const duplicateError = redirectUrlEl?.dataset.duplicateError === "true";
   const errorMessage = redirectUrlEl?.dataset.errorMessage || null;
   const messages = Array.from(document.querySelectorAll(".message-data")).map(
@@ -431,15 +432,28 @@ document.addEventListener("DOMContentLoaded", function () {
           })
             .then((response) => {
               if (response.redirected) {
-                showDialog({
-                  icon: "success",
-                  title: "Saved Successfully",
-                  text: "Machine master has been created.",
-                  timer: 2000,
-                  showConfirmButton: false,
-                }).then(() => {
+                const responsePath = new URL(
+                  response.url,
+                  window.location.origin,
+                ).pathname;
+                const successPath = successRedirectUrl
+                  ? new URL(successRedirectUrl, window.location.origin).pathname
+                  : "";
+
+                if (successPath && responsePath === successPath) {
+                  showDialog({
+                    icon: "success",
+                    title: "Saved Successfully",
+                    text: "Machine master has been created.",
+                    timer: 2000,
+                    showConfirmButton: false,
+                  }).then(() => {
+                    window.location.href = response.url;
+                  });
+                } else {
+                  // Redirected back to form or other page -> let server message show.
                   window.location.href = response.url;
-                });
+                }
                 return null;
               }
               return response.text();

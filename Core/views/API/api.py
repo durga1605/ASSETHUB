@@ -15,7 +15,7 @@ class GetCollectionIdByMachine(APIView):
     """
     POST API:
     Input  : machine_unique_id
-    Output : collection_id + machine info + details + service history
+    Output : collection_id + machine info + details + service history + service requests
     """
 
     def post(self, request):

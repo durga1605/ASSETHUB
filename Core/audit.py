@@ -1,4 +1,4 @@
-# core/audit.py
+"""Centralized auditlog auto-registration for project models."""
 
 from django.apps import apps
 from django.db import models as dj_models
@@ -24,6 +24,7 @@ MODEL_AUDIT_CONFIG = {}
 
 
 def get_m2m_fields(model):
+    """Return all ManyToMany field names declared on model."""
     return {
         field.name
         for field in model._meta.get_fields()
@@ -32,7 +33,7 @@ def get_m2m_fields(model):
 
 
 def safe_register_model(model):
-
+    """Register one model in auditlog with safe guards and config."""
     if model._meta.abstract:
         return
 
@@ -59,9 +60,8 @@ def safe_register_model(model):
 
 
 def register_all_models():
-
+    """Register all project models except explicitly excluded apps/models."""
     for app_config in apps.get_app_configs():
-
         if app_config.name in EXCLUDED_APPS:
             continue
 
@@ -70,7 +70,7 @@ def register_all_models():
 
 
 def register_user():
-
+    """Register auth user model with password excluded."""
     if auditlog.contains(User):
         return
 

@@ -46,7 +46,6 @@
                         </div>
                     </div>
 
-
                     <!-- Right Panel: Service Detail -->
                     <div class="col-md-8  pt-4 ">
                         {% if selected_service %}
@@ -71,11 +70,10 @@
                                     <p><strong>Completed Date:</strong> {{ selected_service.completed_date|default:" --" }}</p>
                                     <p><strong>Total Duration:</strong> {{ selected_service.duration|default:" -- " }}</p>
                                     <p><strong>Priority:</strong> {{ selected_service.priority }}</p>
-                                    <p><strong>Image File:</strong>
+                                    <p><strong>Attachment:</strong>
                                         {% if selected_service.image %}
+                                        {% if selected_service_is_image %}
                                         <a href="#" data-bs-toggle="modal" data-bs-target="#serviceImageModal" class="me-2">{{ selected_service.image.name }}</a>
-                                        <a href="{{ selected_service.image.url }}"></a>
-
                                     <div class="modal fade" id="serviceImageModal" tabindex="-1" aria-labelledby="serviceImageModalLabel" aria-hidden="true">
                                         <div class="modal-dialog modal-dialog-centered modal-lg">
                                             <div class="modal-content">
@@ -90,7 +88,10 @@
                                         </div>
                                     </div>
                                     {% else %}
-                                    No image uploaded
+                                    <a href="{{ selected_service.image.url }}" target="_blank" class="me-2">{{ selected_service.image.name }}</a>
+                                    {% endif %}
+                                    {% else %}
+                                    No file uploaded
                                     {% endif %}
 
                                     <p><strong>Request Status:</strong>

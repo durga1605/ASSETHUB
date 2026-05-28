@@ -369,6 +369,7 @@ def create_machine_master(request):
                         "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
                         "Content-Type": "application/json",
                     }
+                    collection_id = None
 
                     create_collection_url = (
                         f"{settings.RPT_API_BASE_URL}/api/v1/knowledge/create"
@@ -379,126 +380,161 @@ def create_machine_master(request):
                         "description": f"Knowledge base for machine {machine_name}",
                     }
 
-                    resp = requests.post(
-                        create_collection_url,
-                        headers=headers_json,
-                        json=payload,
-                        timeout=10,
-                    )
+                    create_error = None
+                    for attempt in range(1, 3):
+                        try:
+                            resp = requests.post(
+                                create_collection_url,
+                                headers=headers_json,
+                                json=payload,
+                                timeout=6,
+                            )
+                            CreateLog(
+                                request,
+                                "1",
+                                f"Collection create attempt {attempt}: "
+                                f"{resp.status_code} - {resp.text}",
+                            )
+                            resp.raise_for_status()
+                            collection_response = resp.json()
+                            CreateLog(
+                                request,
+                                "1",
+                                f"Collection response JSON: {collection_response}",
+                            )
+                            collection_id = collection_response.get("id")
+                            if collection_id:
+                                break
+                            create_error = RuntimeError(
+                                "Collection API success but missing collection id"
+                            )
+                        except Exception as e:
+                            create_error = e
+                            AssetLogs.log(
+                                request,
+                                "2",
+                                f"Collection creation attempt {attempt} failed for "
+                                f"machine {machine_id} | Error: {str(e)}",
+                            )
+                            if attempt < 2:
+                                time.sleep(0.5)
 
-                    try:
-                        resp.raise_for_status()
-                    except requests.exceptions.RequestException as e:
-                        AssetLogs.log(
-                            request,
-                            "2",
-                            f"Collection creation failed for machine"
-                            f"{machine_id} "
-                            f"| Error: {str(e)}",
-                        )
+                    if not collection_id:
+                        raise RuntimeError(
+                            f"Collection creation failed in RPT service: {create_error}"
+                        ) from create_error
 
-                    CreateLog(
-                        request,
-                        "1",
-                        f"Collection creation response: {resp.status_code} - {resp.text}",
-                    )
-
-                    try:
-                        collection_response = resp.json()
+                    if collection_id:
                         CreateLog(
                             request,
                             "1",
-                            f"Collection response JSON: {collection_response}",
+                            f"Created collection {collection_id} for machine {master.machine_name}",
                         )
-                        collection_id = collection_response.get("id")
-                    except Exception:
-                        CreateLog(
-                            request,
-                            "2",
-                            f"Error parsing collection response: {traceback.format_exc()}",
-                        )
-
-                    CreateLog(
-                        request,
-                        "1",
-                        f"Created collection {collection_id} for machine {master.machine_name}",
-                    )
-
-                    master.collection_id = collection_id
-                    master.save(update_fields=["collection_id"])
+                        master.collection_id = collection_id
+                        master.save(update_fields=["collection_id"])
 
                     # =====================================================
                     # 4️⃣ ATTACH FILES TO COLLECTION
                     # =====================================================
-
-                    add_file_url = (
-                        f"{settings.RPT_API_BASE_URL}"
-                        f"/api/v1/knowledge/{collection_id}/file/add"
-                    )
-
-                    headers_add = {
-                        "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
-                        "Content-Type": "application/json",
-                    }
-
-                    for file_id in uploaded_files:
-                        CreateLog(
-                            request,
-                            "1",
-                            f"Attempting to attach file {file_id} to collection {collection_id}",
-                        )
-                        CreateLog(request, "1", f"Add file URL: {add_file_url}")
-
-                        add_resp = requests.post(
-                            add_file_url,
-                            headers=headers_add,
-                            json={"file_id": file_id},
-                            timeout=10,
+                    attach_failed_files = []
+                    if uploaded_files and collection_id:
+                        add_file_url = (
+                            f"{settings.RPT_API_BASE_URL}"
+                            f"/api/v1/knowledge/{collection_id}/file/add"
                         )
 
-                        CreateLog(
-                            request,
-                            "1",
-                            f"Attach response status: {add_resp.status_code}",
-                        )
-                        CreateLog(
-                            request, "1", f"Attach response text: {add_resp.text}"
-                        )
+                        headers_add = {
+                            "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
+                            "Content-Type": "application/json",
+                        }
 
-                        if (
-                            add_resp.status_code == 400
-                            and "content provided is empty" in add_resp.text.lower()
-                        ):
-                            CreateLog(
-                                request, "1", f"Skipping attach for {file_id} (empty)"
-                            )
-                        else:
-                            try:
-                                add_resp.raise_for_status()
-                            except requests.exceptions.RequestException as e:
-                                CreateLog(
-                                    request, "2", f"Attach raise_for_status error: {e}"
-                                )
-
+                        for file_id in uploaded_files:
                             CreateLog(
                                 request,
                                 "1",
-                                f"Attached file"
-                                f"{file_id}"
-                                f"to collection {collection_id}",
+                                f"Attempting to attach file {file_id} to collection {collection_id}",
                             )
+                            CreateLog(request, "1", f"Add file URL: {add_file_url}")
+                            attach_ok = False
+                            attach_error = None
+                            for attempt in range(1, 4):
+                                try:
+                                    add_resp = requests.post(
+                                        add_file_url,
+                                        headers=headers_add,
+                                        json={"file_id": file_id},
+                                        timeout=20,
+                                    )
+                                    CreateLog(
+                                        request,
+                                        "1",
+                                        f"Attach attempt {attempt} status: {add_resp.status_code}",
+                                    )
+                                    CreateLog(
+                                        request,
+                                        "1",
+                                        f"Attach attempt {attempt} text: {add_resp.text}",
+                                    )
+
+                                    if (
+                                        add_resp.status_code == 400
+                                        and "content provided is empty"
+                                        in add_resp.text.lower()
+                                    ):
+                                        CreateLog(
+                                            request,
+                                            "1",
+                                            f"Skipping attach for {file_id} (empty)",
+                                        )
+                                        attach_ok = True
+                                        break
+
+                                    add_resp.raise_for_status()
+                                    CreateLog(
+                                        request,
+                                        "1",
+                                        f"Attached file"
+                                        f"{file_id}"
+                                        f"to collection {collection_id}",
+                                    )
+                                    attach_ok = True
+                                    break
+                                except Exception as e:
+                                    attach_error = e
+                                    CreateLog(
+                                        request,
+                                        "2",
+                                        f"Attach attempt {attempt} failed for file "
+                                        f"{file_id}: {e}",
+                                    )
+                                    if attempt < 3:
+                                        time.sleep(attempt)
+
+                            if not attach_ok:
+                                attach_failed_files.append(file_id)
+                                CreateLog(
+                                    request,
+                                    "2",
+                                    f"Unable to attach file {file_id} to collection {collection_id}: {attach_error}",
+                                )
 
                     messages.success(request, "Machine Master created successfully.")
+                    if attach_failed_files:
+                        messages.warning(
+                            request,
+                            "Machine saved with collection id, but some files were not attached to knowledge base. Please retry in Edit Machine.",
+                        )
 
                     return redirect("machine_master_list")
 
-            except Exception:
+            except Exception as e:
 
                 AssetLogs.log(
                     request,
                     "2",
                     f"Machine master creation failed" f"Error:{traceback.format_exc()}",
                 )
+                messages.error(request, f"Machine creation failed: {e}")
 
                 return render(
                     request,
@@ -736,7 +772,7 @@ def machine_edit(request, machine_id):
             print("\n================ MACHINE EDIT END ================\n")
 
             messages.success(request, "Machine updated successfully.")
-            return redirect(reverse("machine_edit"))
+            return redirect(reverse("machine_edit", args=[master.id]))
 
         except Exception:
             traceback.print_exc()

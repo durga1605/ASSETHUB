@@ -3,6 +3,7 @@
 # pylint: disable=W0223
 from rest_framework import serializers
 from Core.models.asset import MachineMaster, MachineMasterDetail, MachineServiceHistory
+from Core.models.service_request import ServiceRequest, ServiceTask
 
 
 class AssetCollectionRequestSerializer(serializers.Serializer):
@@ -74,6 +75,16 @@ class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
 
     details = MachineMasterDetailSerializer(many=True, read_only=True)
     service_history = MachineServiceHistorySerializer(many=True, read_only=True)
+    service_requests = serializers.SerializerMethodField()
+
+    def get_service_requests(self, obj):
+        """Return service requests and tasks mapped by machine_unique_id."""
+        requests_qs = (
+            ServiceRequest.objects.filter(machine_id=obj.machine_unique_id)
+            .prefetch_related("tasks__tool_spare")
+            .order_by("-created_at")
+        )
+        return ServiceRequestApiSerializer(requests_qs, many=True).data
 
     class Meta:
         model = MachineMaster
@@ -84,4 +95,50 @@ class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
             "installation_date",
             "details",
             "service_history",
+            "service_requests",
+        ]
+
+
+class ServiceTaskApiSerializer(serializers.ModelSerializer):
+    """Serializer for service task in machine response."""
+
+    tool_name = serializers.CharField(source="tool_spare.tool_name", allow_null=True)
+
+    class Meta:
+        model = ServiceTask
+        fields = [
+            "start_date",
+            "end_date",
+            "status_before",
+            "status_after",
+            "total_hours",
+            "service_type_details",
+            "completed_by_name",
+            "description",
+            "comments",
+            "tool_name",
+        ]
+
+
+class ServiceRequestApiSerializer(serializers.ModelSerializer):
+    """Serializer for service request in machine response."""
+
+    tasks = ServiceTaskApiSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = ServiceRequest
+        fields = [
+            "service_number",
+            "machine_id",
+            "machine_name",
+            "error_date",
+            "requested_date",
+            "completed_date",
+            "machine_status",
+            "priority",
+            "status",
+            "created_at",
+            "in_progress_at",
+            "completed_at",
+            "tasks",
         ]

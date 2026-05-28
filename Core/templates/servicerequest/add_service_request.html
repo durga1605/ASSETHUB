@@ -1,17 +1,27 @@
 {% extends 'layout.html' %}
 {% load static %}
 
-
 {% block body %}
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/service_request.css/addservice.css' %}">
+<link rel="stylesheet" href="{% static 'internal/datatable/datatables.min.css' %}">
+<div id="serviceRequestMessages" class="d-none">
+    {% if messages %}
+    {% for message in messages %}
+    <div class="message-item" data-tags="{{ message.tags }}" data-text="{{ message|escapejs }}"></div>
+    {% endfor %}
+    {% endif %}
+</div>
+
 <div class="container px-4 ">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5 shadow-sm rounded">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
                     <h5 class="mb-0">Create Service Request</h5>
-                    <!-- <a href="{% url 'service_request_list' %}" class="btn btn-sm btn-light">Back</a> -->
+                    <button type="button" class="btn btn-sm btn-light fw-bold" data-bs-toggle="modal" data-bs-target="#toolMasterModal">
+                        Tool Master
+                    </button>
                 </div>
                 <div class="card-body">
                     {% if error_message %}
@@ -22,24 +32,31 @@
                         <div class="row g-3 align-items-end">
                             <div class="col-md-4">
                                 <label for="machine_name" class="form-label fw-bolder">Machine Name <span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" name="machine_name" id="machine_name" class="form-control" placeholder="Machine name" required value="{{ request.POST.machine_name|default:'' }}">
+                                <input type="text" autocomplete="off" name="machine_name" id="machine_name" class="form-control" placeholder="Machine name" required readonly value="{{ request.POST.machine_name|default:'' }}">
                             </div>
                             <div class="col-md-4">
                                 <label for="machine_id" class="form-label fw-bolder">Machine ID <span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" name="machine_id" id="machine_id" class="form-control" placeholder="Machine ID" required value="{{ request.POST.machine_id|default:'' }}">
+                                <select name="machine_id" id="machine_id" class="form-select" required>
+                                    <option value="" disabled {% if not request.POST.machine_id %}selected{% endif %}>Select Machine ID</option>
+                                    {% for machine in machine_masters %}
+                                    <option value="{{ machine.machine_unique_id }}" data-machine-name="{{ machine.machine_name|default:'' }}" '{% if request.POST.machine_id == machine.machine_unique_id %}' selected{% endif %}>
+                                        {{ machine.machine_unique_id }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
                             </div>
                             <div class="col-md-4">
-                                <label for="error_date" class="form-label fw-bolder">Date of error occurred <span class="form-required">*</span></label>
+                                <label for="error_date" class="form-label fw-bolder">Date & Time of error occurred <span class="form-required">*</span></label>
                                 <input type="text" autocomplete="off" name="error_date" id="error_date" class="form-control" placeholder="select the error occured date" required value="{{ request.POST.error_date|default:'' }}">
                             </div>
                             <div class="col-md-4">
-                                <label for="requested_date" class="form-label fw-bolder">Date of request <span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" name="requested_date" id="requested_date" class="form-control" value="{{ today_date }}" readonly>
+                                <label for="requested_date" class="form-label fw-bolder">Date & Time of request <span class="form-required">*</span></label>
+                                <input type="text" autocomplete="off" name="requested_date" id="requested_date" class="form-control" readonly>
                             </div>
-                            <div class="col-md-4">
+                            <!-- <div class="col-md-4">
                                 <label for="schedule_date" class="form-label fw-bolder">Schedule Date<span class="form-required">*</span></label>
                                 <input type="date" autocomplete="off" name="schedule_date" id="schedule_date" class="form-control" placeholder="select schedule date" value="{{ request.POST.schedule_date|default:'' }}">
-                            </div>
+                            </div> -->
                             <div class="col-md-4">
                                 <label for="machine_status" class="form-label fw-bolder">Machine Status <span class="form-required">*</span></label>
                                 <select class="form-select" name="machine_status" id="machine_status" required>
@@ -58,19 +75,19 @@
                                     <option value="High" '{% if request.POST.priority == ' High' %}' selected{% endif %}>High</option>
                                 </select>
                             </div>
-                            <div class="col-md-4">
+                            <!-- <div class="col-md-4">
                                 <label for="image" class="form-label fw-bolder">Choose your file</label>
                                 <input type="file" name="image" id="image" class="form-control">
-                            </div>
+                            </div> -->
                             <div class="col-md-4">
-                                <label for="comments" class="form-label fw-bolder">Comments</label>
+                                <label for="comments" class="form-label fw-bolder">Issue Description</label>
                                 <input type="text" autocomplete="off" name="comments" id="comments" class="form-control" placeholder="Enter comments" value="{{ request.POST.comments|default:'' }}">
                             </div>
                         </div>
 
                         <div class="row mt-4">
                             <div class="col-12 d-flex justify-content-center gap-2">
-                                <button type="submit" class="btn">Save</button>
+                                <button type="submit" id="serviceRequestSaveBtn" class="btn">Save</button>
                             </div>
                         </div>
                     </form>
@@ -79,7 +96,49 @@
         </div>
     </div>
 </div>
+<div class="modal fade" id="toolMasterModal" tabindex="-1" aria-labelledby="toolMasterModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header rounded text-white d-flex justify-content-between align-items-center bgcolor">
+                <h5 class="modal-title" id="toolMasterModalLabel">Tool Master</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="toolMasterForm" method="post" action="{% url 'save_service_tool_master' %}">
+                    {% csrf_token %}
+                    <input type="hidden" id="tool_id" name="tool_id" value="">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold" for="tool_name">Tool Name</label>
+                            <input type="text" class="form-control" id="tool_name" name="tool_name" placeholder="Enter tool name" required>
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button type="submit" class="btn btn-sm" id="toolSaveBtn">Save</button>
+                        </div>
+                    </div>
+                </form>
+
+                <hr>
+
+                <div class="table-responsive">
+                    <table id="toolMasterTable" class="table table-bordered table-striped table-sm w-100">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Tool Name</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<input type="hidden" id="toolMasterUrls" data-save-url="{% url 'save_service_tool_master' %}" data-list-url="{% url 'list_service_tool_master' %}">
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+<script src="{% static 'internal/datatable/datatables.min.js' %}"></script>
 <script src="{% static 'internal/js/servicerequest/add_service_request.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 

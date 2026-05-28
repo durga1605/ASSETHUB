@@ -1,17 +1,14 @@
 """Django views for metallurgy ticket and report management."""
 
-import base64
 import json
 import re
-from io import BytesIO
-import openpyxl
-from openpyxl import styles as openpyxl_styles
-from openpyxl.drawing.image import Image as XLImage
-from PIL import Image as PILImage
+from pathlib import Path
+from openpyxl.cell.cell import MergedCell
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.timezone import now
@@ -26,11 +23,11 @@ from ...models.extra import AssetLogs
 from ...models.metallurgy import (
     MetallurgyReport,
     MetallurgyTicket,
-    MetallurgyUserMaster,
     Specpartmaster,
 )
 from .masters import approval_users_qs_for_ticket
 from .met_extras import build_filter_from_ticket
+from .excel_file import export_metallurgy_excel as _excel_export
 
 
 def _depth_slug(depth_val):
@@ -117,6 +114,122 @@ def _ticket_master_fallback(ticket):
     ticket.spec_carbide = ticket.spec_carbide or part_master.carbide
 
     return ticket
+
+
+def _resolve_excel_template_path():
+    """Resolve Case Carburising template path from common locations."""
+    filename = "Case Carburising With GBO (1).xlsx"
+    base_dir = Path(getattr(settings, "BASE_DIR", Path.cwd()))
+    candidates = [
+        base_dir / filename,
+        base_dir.parent / filename,
+        base_dir / "Core" / "templates" / "metallurgy" / filename,
+        base_dir / "Core" / "static" / "internal" / "excel" / filename,
+    ]
+    for path in candidates:
+        if path.exists() and path.is_file():
+            return path
+    return None
+
+
+def _resolve_logo_path(*names):
+    """Resolve logo image path from common static folders."""
+    base_dir = Path(getattr(settings, "BASE_DIR", Path.cwd()))
+    for name in names:
+        candidates = [
+            base_dir / "Core" / "static" / "assets" / "img" / name,
+            base_dir / "static" / "assets" / "img" / name,
+        ]
+        for path in candidates:
+            if path.exists() and path.is_file():
+                return path
+    return None
+
+
+def _all_cells(ws, max_rows=220, max_cols=24):
+    """Yield a bounded set of worksheet cells for label matching."""
+    for row in ws.iter_rows(min_row=1, max_row=max_rows, min_col=1, max_col=max_cols):
+        yield from row
+
+
+def _set_value_by_label_fragment(ws, label_fragment, value):
+    """Set value for label patterns in same cell or adjacent cell."""
+    target = value or "-"
+    fragment = str(label_fragment).strip().lower()
+    for cell in _all_cells(ws):
+        text = str(cell.value or "").strip()
+        if not text:
+            continue
+        if fragment in text.lower():
+            if ":" in text:
+                prefix, suffix = text.split(":", 1)
+                # Pattern: "LABEL: value" in same cell.
+                if str(suffix).strip():
+                    cell.value = f"{prefix}: {target}"
+                else:
+                    # Pattern: "LABEL:" with value in neighbor merged cell.
+                    if not _set_cell_value_safe(ws, cell.row, cell.column + 1, target):
+                        cell.value = f"{prefix}: {target}"
+            else:
+                # Pattern: label text in one cell, value in next cell.
+                if not _set_cell_value_safe(ws, cell.row, cell.column + 1, target):
+                    cell.value = target
+            return True
+    return False
+
+
+def _set_row_value_after_label(ws, row_label, value):
+    """Set value in the next column for a row label."""
+    target = value or "-"
+    label = str(row_label).strip().lower()
+    for cell in _all_cells(ws):
+        text = str(cell.value or "").strip().lower()
+        if text == label:
+            ws.cell(row=cell.row, column=cell.column + 1).value = target
+            return True
+    return False
+
+
+def _set_cell_value_safe(ws, row, col, value):
+    """Set cell value safely even when target is part of merged range."""
+    target = ws.cell(row=row, column=col)
+    if not isinstance(target, MergedCell):
+        target.value = value
+        return True
+
+    for merged in ws.merged_cells.ranges:
+        if target.coordinate in merged:
+            anchor = ws.cell(row=merged.min_row, column=merged.min_col)
+            if not isinstance(anchor, MergedCell):
+                anchor.value = value
+                return True
+            break
+    return False
+
+
+def _find_cell_by_fragment(ws, text_fragment, max_rows=260, max_cols=30):
+    """Find first cell containing text fragment (case-insensitive)."""
+    needle = str(text_fragment or "").strip().lower()
+    if not needle:
+        return None
+    for cell in _all_cells(ws, max_rows=max_rows, max_cols=max_cols):
+        txt = str(cell.value or "").strip().lower()
+        if needle in txt:
+            return cell
+    return None
+
+
+def _set_value_next_to_label(ws, label_fragment, value):
+    """Set value in adjacent right cell when label cell found."""
+    cell = _find_cell_by_fragment(ws, label_fragment)
+    if not cell:
+        return False
+    target_val = value or "-"
+    # Try next few columns to find writable target (merged-safe).
+    for offset in range(1, 7):
+        if _set_cell_value_safe(ws, cell.row, cell.column + offset, target_val):
+            return True
+    return False
 
 
 def _build_observation_context(report):
@@ -439,6 +552,10 @@ def view_metallurgy_report(request, report_register_no):
             {
                 "report": report,
                 "ticket": ticket,
+                "show_gbo_carbide": bool(
+                    (ticket.spec_gbo and str(ticket.spec_gbo).strip())
+                    or (ticket.spec_carbide and str(ticket.spec_carbide).strip())
+                ),
                 "depth_rows": obs_ctx["depth_rows"],
                 "depth_labels": obs_ctx["depth_labels"],
                 "pcd_values": obs_ctx["pcd_values"],
@@ -617,244 +734,5 @@ def solve_metallurgy_ticket(request):
 
 @login_required
 def export_metallurgy_excel(request, report_register_no):
-    """Export metallurgy report to Excel file."""
-    report = get_object_or_404(
-        MetallurgyReport, ticket__report_register_no=report_register_no
-    )
-
-    observation_data = report.observation_table or {}
-    depth_rows = observation_data.get("depth_values", [])
-    traverse_values = report.traverse_values or {}
-    instruments_used = report.instruments_used or []
-
-    # Parse chart image from POST
-    chart_image_data = None
-    if request.method == "POST":
-        data = json.loads(request.body)
-        chart_base64 = data.get("chart")
-        if chart_base64:
-            chart_image_data = base64.b64decode(chart_base64.split(",")[1])
-
-    # Create workbook
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "Metallurgy Report"
-
-    # Set column widths
-    ws.column_dimensions["A"].width = 25
-    ws.column_dimensions["B"].width = 15
-    ws.column_dimensions["C"].width = 15
-    ws.column_dimensions["D"].width = 15
-    ws.column_dimensions["E"].width = 15
-    ws.column_dimensions["F"].width = 15
-    ws.column_dimensions["G"].width = 15
-    ws.column_dimensions["H"].width = 15
-
-    # HEADER
-    ws.merge_cells("A1:H1")
-    ws["A1"] = "L.G. BALAKRISHNAN & BROS LTD"
-    ws["A1"].font = openpyxl_styles.Font(bold=True, size=14)
-    ws.merge_cells("A2:H2")
-    ws["A2"] = "METALLURGICAL REPORT"
-    ws["A2"].font = openpyxl_styles.Font(bold=True, size=12)
-
-    row = 4
-    # BASIC INFO
-    ws.append(
-        [
-            f"Vendor: {report.ticket.vendor_details}",
-            f"HT Batch No: {report.ticket.batch_number}",
-            f"Report No: {report.ticket.report_register_no}",
-        ]
-    )
-    ws.append(
-        [
-            f"Part Number: {report.ticket.part_number or '-'}",
-            f"Process: {report.ticket.process or '-'}",
-            f"HT Date: {report.ticket.date}",
-        ]
-    )
-    ws.append(
-        [
-            f"Part Name: {report.ticket.part_name or '-'}",
-            f"Sampling Qty: {report.ticket.sampling_qty or '-'}",
-            f"IOM Ref No: {report.ticket.reference_no or '-'}",
-        ]
-    )
-    ws.append(
-        [
-            f"Shift: {report.ticket.shift or '-'}",
-            f"Material Grade: {report.ticket.material_grade or '-'}",
-            f"Customer: {report.ticket.customer_name or '-'}",
-        ]
-    )
-
-    row = ws.max_row + 2
-
-    # SUMMARY TABLE HEADER
-    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=8)
-    ws.cell(row=row, column=1).value = "SUMMARY OF REPORT"
-    ws.cell(row=row, column=1).font = openpyxl_styles.Font(bold=True)
-    ws.cell(row=row, column=1).fill = openpyxl_styles.PatternFill(
-        start_color="D3D3D3", fill_type="solid"
-    )
-    row += 1
-
-    summary_headers = [
-        "PARAMETER",
-        "Surface Hardness",
-        "Core Hardness",
-        "Effective Case Depth",
-        "CASE MICRO",
-        "CORE MICRO",
-        "GBO",
-        "CARBIDE",
-    ]
-    ws.append(summary_headers)
-    for cell in ws[row]:
-        cell.font = openpyxl_styles.Font(bold=True)
-        cell.fill = openpyxl_styles.PatternFill(start_color="F0F0F0", fill_type="solid")
-    row += 1
-
-    # SPECIFICATION from ticket
-    spec_surface = f"{report.ticket.spec_surface_min or ''} - {report.ticket.spec_surface_max or ''} ({report.ticket.spec_surface_scale or ''})".strip()
-    spec_core = f"{report.ticket.spec_core_min or ''} - {report.ticket.spec_core_max or ''} ({report.ticket.spec_core_scale or ''})".strip()
-    spec_ecd = f"{report.ticket.spec_casedepth_min or ''} - {report.ticket.spec_casedepth_max or ''} ({report.ticket.spec_casedepth_scale or ''})".strip()
-
-    ws.append(
-        [
-            "SPECIFICATION",
-            spec_surface if spec_surface else "-",
-            spec_core if spec_core else "-",
-            spec_ecd if spec_ecd else "-",
-            report.ticket.case_micro_spec or "-",
-            report.ticket.core_micro_spec or "-",
-            report.ticket.spec_gbo or "-",
-            report.ticket.spec_carbide or "-",
-        ]
-    )
-    row += 1
-
-    # OBSERVATION values
-    ws.append(
-        [
-            "OBSERVATION",
-            report.surface_hardness or "-",
-            report.core_hardness or "-",
-            report.effective_case_depth or "-",
-            report.case_micro or "-",
-            report.core_micro or "-",
-            report.gbo or "-",
-            "",
-        ]
-    )
-
-    row = ws.max_row + 2
-
-    # OBSERVATION TABLE HEADER
-    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=6)
-    ws.cell(row=row, column=1).value = "OBSERVATION"
-    ws.cell(row=row, column=1).font = openpyxl_styles.Font(bold=True)
-    ws.cell(row=row, column=1).fill = openpyxl_styles.PatternFill(
-        start_color="D3D3D3", fill_type="solid"
-    )
-    row += 1
-
-    ws.append(["CASE DEPTH (mm)", "PCD", "S1", "S2", "R1", "R2"])
-    for cell in ws[row]:
-        cell.font = openpyxl_styles.Font(bold=True)
-        cell.fill = openpyxl_styles.PatternFill(start_color="F0F0F0", fill_type="solid")
-    row += 1
-
-    # Add observation rows
-    for idx, r in enumerate(depth_rows, 1):
-        s_val = traverse_values.get(f"s{idx}", "")
-        r_val = traverse_values.get(f"r{idx}", "")
-        ws.append(
-            [
-                r.get("depth", ""),
-                r.get("pcd", ""),
-                s_val,
-                "",
-                r_val,
-                "",
-            ]
-        )
-
-    # Effective Case Depth row
-    ws.append(
-        [
-            "Effective Case Depth (mm)",
-            report.effective_case_depth or "-",
-            "",
-            "",
-            "",
-            "",
-        ]
-    )
-
-    row = ws.max_row + 2
-
-    # MICROSTRUCTURE OBSERVATION
-    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=3)
-    ws.cell(row=row, column=1).value = "MICROSTRUCTURE OBSERVATION"
-    ws.cell(row=row, column=1).font = openpyxl_styles.Font(bold=True)
-    ws.cell(row=row, column=1).fill = openpyxl_styles.PatternFill(
-        start_color="D3D3D3", fill_type="solid"
-    )
-    row += 1
-    ws.append(["Disposition", report.disposition or "-"])
-    ws.append(["Remarks", report.remarks or "-"])
-
-    row = ws.max_row + 2
-
-    # INSTRUMENTS USED
-    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=3)
-    ws.cell(row=row, column=1).value = "INSTRUMENTS USED FOR METALLURGICAL INSPECTION"
-    ws.cell(row=row, column=1).font = openpyxl_styles.Font(bold=True)
-    ws.cell(row=row, column=1).fill = openpyxl_styles.PatternFill(
-        start_color="D3D3D3", fill_type="solid"
-    )
-    row += 1
-    ws.append([", ".join(instruments_used) if instruments_used else "-"])
-
-    row = ws.max_row + 2
-
-    # SIGNATURE SECTION
-    ws.append(
-        [
-            "Checked By",
-            report.checked_by or "-",
-            "Verified By",
-            report.verified_by or "-",
-            "Approved By",
-            report.approved_by or "-",
-        ]
-    )
-
-    # Add chart image at bottom
-    if chart_image_data:
-        try:
-            chart_img = PILImage.open(BytesIO(chart_image_data))
-            chart_path = BytesIO()
-            chart_img.save(chart_path, format="PNG")
-            chart_path.seek(0)
-            excel_img = XLImage(chart_path)
-            ws.add_image(excel_img, f"A{ws.max_row + 3}")
-        except Exception:
-            pass
-
-    # Save workbook to BytesIO first
-    output = BytesIO()
-    wb.save(output)
-    output.seek(0)
-
-    # Response
-    response = HttpResponse(
-        output.read(),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    )
-    response["Content-Disposition"] = (
-        f'attachment; filename="Metallurgy_Report_{report_register_no}.xlsx"'
-    )
-    return response
+    """Delegate Excel export to dedicated module."""
+    return _excel_export(request, report_register_no)

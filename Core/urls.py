@@ -71,6 +71,16 @@ urlpatterns = [
     path("service/chart/", service.service_status_chart, name="service_status_chart"),
     path("service/", service.service_request_list, name="service_request_list"),
     path("add_service_request/", service.add_service_request, name="addservicerequest"),
+    path(
+        "service/tool-master/save/",
+        service.save_service_tool_master,
+        name="save_service_tool_master",
+    ),
+    path(
+        "service/tool-master/list/",
+        service.list_service_tool_master,
+        name="list_service_tool_master",
+    ),
     path("service/view/<uuid:service_id>/", service.view_service, name="viewservice"),
     path("service/edit/<uuid:service_id>/", service.edit_service, name="editservice"),
     path(
