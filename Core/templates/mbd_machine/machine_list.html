@@ -4,6 +4,9 @@
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/mbd_machine/machine_list.css' %}">
 <div class="container">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    <div id="machineFeedbackConfig" class="d-none" data-questions-url-base="{% url 'machine_feedback_questions' '00000000-0000-0000-0000-000000000000' %}" data-submit-url-base="{% url 'machine_feedback_submit' '00000000-0000-0000-0000-000000000000' %}" data-history-url="{% url 'machine_feedback_history' %}"></div>
+
     <div class="row justify-content-center">
         <div class="col-md-11">
             <div class="card mt-5">
@@ -31,59 +34,103 @@
                                     <td>{{ row.machine_name}}</td>
                                     <td>{{ row.machine_unique_id}}</td>
                                     <td>{{ row.created_at|date:"d-m-Y H:i" }}</td>
-                                    <td>
-                                        <button type="button" class="btn btn-sm btn-primary view-qr-btn" data-id="{{ row.id }}" data-uin="{{ row.uin }}" data-qr="{{ row.qr_url }}">
-                                            View QR
-                                        </button>
-
-                                        <a href="{% url 'machine_web_view' row.id %}" target="_blank" class="btn btn-sm btn-success">
-                                            View PDF
-                                        </a>
-
-                                        {% if user_role|in_list:"6,2" %}
-                                        <a href="{% url 'machine_edit' row.id %}" class="btn btn-sm btn-warning " target="_blank">
-                                            Edit
-                                        </a>
-                                        <button class="btn btn-sm btn-danger delete-btn" data-id="{{ row.id }}" data-url="{% url 'machine_delete' row.id %}">
-                                            Delete
-                                        </button>
-                                        {% endif %}
-
+                                    <td class="machine-actions-cell">
+                                        <div class="row justify-content-between">
+                                            <div class="col-md-5">
+                                                <button type="button" class="btn btn-sm btn-warning view-qr-btn" data-id="{{ row.id }}" data-uin="{{ row.uin }}" data-qr="{{ row.qr_url }}">
+                                                    View QR
+                                                </button>
+                                            </div>
+                                            <div class="col-md-7">
+                                                <div class="dropdown machine-action-dropdown">
+                                                    <button type="button" class="btn btn-sm dropdown-toggle machine-action-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                                        More options
+                                                    </button>
+                                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                                        <li>
+                                                            <a href="{% url 'machine_web_view' row.id %}" target="_blank" class="dropdown-item action-view-pdf">
+                                                                View PDF
+                                                            </a>
+                                                        </li>
+                                                        <li>
+                                                            <button type="button" class="dropdown-item action-feedback feedback-btn" data-id="{{ row.id }}" data-machine-name="{{ row.machine_name }}" data-machine-id="{{ row.machine_unique_id }}">
+                                                                Feedback
+                                                            </button>
+                                                        </li>
+                                                        {% if user_role|in_list:"6,2" %}
+                                                        <li>
+                                                            <a href="{% url 'machine_edit' row.id %}" target="_blank" class="dropdown-item action-edit">
+                                                                Edit
+                                                            </a>
+                                                        </li>
+                                                        <li>
+                                                            <button type="button" class="dropdown-item action-delete delete-btn" data-id="{{ row.id }}" data-url="{% url 'machine_delete' row.id %}">
+                                                                Delete
+                                                            </button>
+                                                        </li>
+                                                        {% endif %}
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
-
                                 {% endfor %}
                             </tbody>
                         </table>
-                        <!-- QR MODAL -->
+
                         <div class="modal fade" id="qrModal" tabindex="-1">
                             <div class="modal-dialog modal-dialog-centered">
                                 <div class="modal-content text-center">
-
                                     <div class="modal-header text-white bgcolor">
                                         <h5 class="modal-title mb-0">Machine QR Code</h5>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
-
                                     <div class="modal-body">
                                         <p class="fw-bold">
                                             UIN No :
                                             <span id="modalUin" class="text-primary"></span>
                                         </p>
-
                                         <div id="modalQrBox" class="mb-3">
-                                            <img id="modalQrImg" width="200">
+                                            <img id="modalQrImg" width="200" alt="Machine QR code">
                                         </div>
-
                                         <div class="d-flex justify-content-center gap-2">
-                                            <button class="btn btn-warning btn-sm" id="printQrBtn">
+                                            <button type="button" class="btn btn-warning btn-sm" id="printQrBtn">
                                                 Print QR
                                             </button>
-
                                             <a class="btn btn-info btn-sm" id="downloadQrBtn" download>
                                                 Download QR
                                             </a>
                                         </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal fade" id="machineFeedbackModal" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                <div class="modal-content">
+                                    <div class="modal-header bgcolor text-white">
+                                        <div>
+                                            <h5 class="modal-title mb-1">Machine Feedback</h5>
+                                            <small id="feedbackMachineLabel"></small>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <a href="{% url 'machine_feedback_history' %}" id="feedbackHistoryBtn" class="btn btn-sm btn-light">
+                                                History
+                                            </a>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p id="feedbackQuestionProgress" class="text-muted mb-2"></p>
+                                        <h6 id="feedbackQuestionTitle" class="mb-3"></h6>
+                                        <div id="feedbackQuestionContainer"></div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" id="feedbackPrevBtn">Previous</button>
+                                        <button type="button" class="btn btn-primary" id="feedbackNextBtn">Next</button>
+                                        <button type="button" class="btn btn-success d-none" id="feedbackSubmitBtn">Submit Feedback</button>
                                     </div>
                                 </div>
                             </div>
@@ -94,8 +141,8 @@
         </div>
     </div>
 </div>
-<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/mbd_machine/machine_list.js' %}"></script>
-
+<script src="{% static 'internal/js/mbd_machine/machine_feedback.js' %}"></script>
 {% endblock body %}

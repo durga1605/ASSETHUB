@@ -52,7 +52,7 @@
                                 <select name="received_from" id="received_from" class="form-select" required>
                                     <option value="">Select In-house Location</option>
                                     {% for i in inhouse %}
-                                    <option value="{{ i.inhouse_name }}" {% if request.POST.received_from==i.inhouse_name %}selected{% endif %}>
+                                    <option value="{{ i.inhouse_name }}" '{% if request.POST.received_from == i.inhouse_name %}' selected{% endif %}>
                                         {{ i.inhouse_name }}
                                     </option>
                                     {% endfor %}

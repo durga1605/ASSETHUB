@@ -1,0 +1,99 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/mbd_machine/feedback_question_master.css' %}">
+
+<div class="container">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    <div id="feedbackMasterConfig" class="d-none" data-edit-url-base="{% url 'machine_feedback_question_edit' 0 %}" data-delete-url-base="{% url 'machine_feedback_question_delete' 0 %}"></div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card mt-5">
+                <div class="card-header rounded bgcolor text-white">
+                    <h5 class="mb-0">Create Feedback Question</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="feedbackQuestionForm">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="fw-bold">Question <span class="text-danger">*</span></label>
+                            <textarea name="question_text" class="form-control" rows="2" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="fw-bold">Type <span class="text-danger">*</span></label>
+                            <select name="question_type" id="questionType" class="form-select" required>
+                                <option value="">Select type</option>
+                                {% for value, label in question_types %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3" id="optionsGroup">
+                            <label class="fw-bold">Options</label>
+                            <textarea name="options" id="optionsInput" class="form-control" rows="4" placeholder="One option per line"></textarea>
+                            <small class="text-muted">Required for radio, checkbox, and multi select.</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="fw-bold">Display Order</label>
+                            <input type="number" name="display_order" class="form-control" value="0" min="0">
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="is_required" id="isRequired" checked>
+                            <label class="form-check-label" for="isRequired">Required</label>
+                        </div>
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="submit" class="btn btn-primary">Save Question</button>
+                            <button type="reset" class="btn btn-secondary">Reset</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card mt-5">
+                <div class="card-header rounded bgcolor text-white">
+                    <h5 class="mb-0">Feedback Question List</h5>
+                </div>
+                <div class="card-body">
+                    <table id="feedbackQuestionTable" class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Question</th>
+                                <th>Type</th>
+                                <th>Order</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for q in questions %}
+                            <tr data-id="{{ q.id }}" data-text="{{ q.question_text|escape }}" data-type="{{ q.question_type }}" data-options="{% if q.options %}{{ q.options|join:'|||' }}{% endif %}" data-order="{{ q.display_order }}" data-required="{{ q.is_required|yesno:'1,0' }}">
+                                <td>{{ forloop.counter }}</td>
+                                <td class="question-text">{{ q.question_text }}</td>
+                                <td class="question-type">{{ q.get_question_type_display }}</td>
+                                <td>{{ q.display_order }}</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-warning edit-question-btn">Edit</button>
+                                    <button type="button" class="btn btn-sm btn-danger delete-question-btn">Delete</button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No feedback questions yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/mbd_machine/feedback_question_master.js' %}"></script>
+{% endblock %}

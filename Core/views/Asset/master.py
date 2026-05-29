@@ -13,6 +13,7 @@ from django.conf import settings
 from django.db import transaction
 from django.core.files import File
 
+from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from Core.utils.createLog import CreateLog
 from Accounts.models import Employee, Plant, SapPlant
@@ -25,6 +26,89 @@ from ...models.asset import (
     MachineFieldMaster,
     MachineServiceHistory,
 )
+
+RPT_USER_ERROR_MSG = (
+    "RPT server is having a problem. Could not upload documents. "
+    "Machine details were not saved."
+)
+RPT_COLLECTION_TIMEOUT = (3, 6)
+RPT_FILE_UPLOAD_TIMEOUT = 8
+RPT_FILE_STATUS_MAX_WAIT = 5
+RPT_ATTACH_TIMEOUT = 10
+
+
+def _is_ajax(request):
+    return request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+
+def _machine_master_response(
+    request, ok, message, redirect_url=None, status=200, render_context=None
+):
+    if _is_ajax(request):
+        payload = {"ok": ok, "message": message}
+        if redirect_url:
+            payload["redirect_url"] = redirect_url
+        if not ok:
+            request.session["machine_master_error"] = message
+            payload["reload_url"] = reverse("create_machine_master")
+        return JsonResponse(payload, status=status)
+    if ok:
+        messages.success(request, message)
+        return redirect(redirect_url or "machine_master_list")
+    messages.error(request, message)
+    return render(
+        request,
+        "mbd_machine/machine_master.html",
+        render_context or {},
+    )
+
+
+def _create_rpt_knowledge_collection(request, machine_name, machine_unique_id):
+    headers_json = {
+        "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
+        "Content-Type": "application/json",
+    }
+    create_collection_url = f"{settings.RPT_API_BASE_URL}/api/v1/knowledge/create"
+    payload = {
+        "name": f"Machine-{machine_unique_id}",
+        "description": f"Knowledge base for machine {machine_name}",
+    }
+    create_error = None
+    for attempt in range(1, 3):
+        try:
+            resp = requests.post(
+                create_collection_url,
+                headers=headers_json,
+                json=payload,
+                timeout=RPT_COLLECTION_TIMEOUT,
+            )
+            CreateLog(
+                request,
+                "1",
+                f"Collection create attempt {attempt}: "
+                f"{resp.status_code} - {resp.text}",
+            )
+            resp.raise_for_status()
+            collection_response = resp.json()
+            collection_id = collection_response.get("id")
+            if collection_id:
+                return collection_id
+            create_error = RuntimeError(
+                "Collection API success but missing collection id"
+            )
+        except Exception as exc:
+            create_error = exc
+            AssetLogs.log(
+                request,
+                "2",
+                f"Collection creation attempt {attempt} failed for "
+                f"machine {machine_unique_id} | Error: {exc}",
+            )
+            if attempt < 2:
+                time.sleep(0.3)
+    raise RuntimeError(
+        f"Collection creation failed in RPT service: {create_error}"
+    ) from create_error
 
 
 @login_required(login_url="signin")
@@ -107,75 +191,108 @@ def create_machine_master(request):
                 "2",
                 f"SAP equipment fetch error: {traceback.format_exc()}",
             )
+
+        flash_error = request.session.pop("machine_master_error", None)
+
+        def _form_context(**extra):
+            ctx = {
+                "fields": fields,
+                "doc_types": doc_types,
+                "sap_equipments": sap_equipments,
+                "plant_options": plant_options,
+                "selected_plant_code": selected_plant_code,
+            }
+            if flash_error and "error_message" not in extra:
+                ctx["error_message"] = flash_error
+            ctx.update(extra)
+            return ctx
+
         if request.method == "POST":
 
             try:
+                assigned_plant = None
+                machine_name = request.POST.get("machine_name", "").strip().upper()
+                machine_select = request.POST.get("machine_unique_id")
+                machine_manual = request.POST.get("machine_manual")
+
+                if machine_select and machine_manual:
+                    return _machine_master_response(
+                        request,
+                        False,
+                        "Select equipment OR enter manually, not both.",
+                        status=400,
+                        render_context=_form_context(),
+                    )
+
+                if not machine_select and not machine_manual:
+                    return _machine_master_response(
+                        request,
+                        False,
+                        "Equipment is required.",
+                        status=400,
+                        render_context=_form_context(),
+                    )
+
+                machine_id = machine_select if machine_select else machine_manual
+                machine_id = machine_id.strip().upper()
+
+                assigned_plant_code = request.POST.get("assigned_plant")
+                assigned_plant = None
+                if assigned_plant_code:
+                    try:
+                        assigned_plant = Plant.objects.get(code=assigned_plant_code)
+                    except Plant.DoesNotExist:
+                        return _machine_master_response(
+                            request,
+                            False,
+                            "Selected plant is invalid.",
+                            status=400,
+                            render_context=_form_context(),
+                        )
+                else:
+                    assigned_plant = employee.plant
+
+                duplicate_filter = {"plant": assigned_plant}
+                if MachineMaster.objects.filter(
+                    **duplicate_filter, machine_unique_id=machine_id
+                ).exists():
+                    return _machine_master_response(
+                        request,
+                        False,
+                        "Machine with this unique ID already exists.",
+                        status=400,
+                        render_context=_form_context(duplicate_error=True),
+                    )
+
+                try:
+                    collection_id = _create_rpt_knowledge_collection(
+                        request, machine_name, machine_id
+                    )
+                except Exception as exc:
+                    AssetLogs.log(
+                        request,
+                        "2",
+                        f"RPT collection pre-check failed for {machine_id}: {exc}",
+                    )
+                    return _machine_master_response(
+                        request,
+                        False,
+                        RPT_USER_ERROR_MSG,
+                        status=503,
+                        render_context=_form_context(),
+                    )
+
+                installation_date = request.POST.get("installation_date")
+                keys = request.POST.getlist("key[]")
+                values = request.POST.getlist("value[]")
 
                 with transaction.atomic():
-
-                    # =====================================================
-                    # 1️⃣ CREATE MACHINE MASTER (LOCAL DB)
-                    # =====================================================
-
-                    machine_name = request.POST.get("machine_name", "").strip().upper()
-                    machine_select = request.POST.get("machine_unique_id")
-                    machine_manual = request.POST.get("machine_manual")
-
-                    if machine_select and machine_manual:
-                        messages.error(
-                            request, "Select equipment OR enter manually, not both."
-                        )
-                        return redirect(reverse("create_machine_master"))
-
-                    if not machine_select and not machine_manual:
-                        messages.error(request, "Equipment is required.")
-                        return redirect(reverse("create_machine_master"))
-
-                    machine_id = machine_select if machine_select else machine_manual
-                    machine_id = machine_id.strip().upper()
-
-                    assigned_plant_code = request.POST.get("assigned_plant")
-                    assigned_plant = None
-                    if assigned_plant_code:
-                        try:
-                            assigned_plant = Plant.objects.get(code=assigned_plant_code)
-                        except Plant.DoesNotExist:
-                            messages.error(request, "Selected plant is invalid.")
-                            return redirect(reverse("create_machine_master"))
-                    else:
-                        assigned_plant = employee.plant
-
-                    # Check for duplicate machine_unique_id under selected plant
-                    duplicate_filter = {"plant": assigned_plant}
-                    if MachineMaster.objects.filter(
-                        **duplicate_filter, machine_unique_id=machine_id
-                    ).exists():
-                        context = {
-                            "fields": fields,
-                            "doc_types": doc_types,
-                            "sap_equipments": sap_equipments,
-                            "plant_options": plant_options,
-                            "selected_plant_code": (
-                                assigned_plant.code
-                                if assigned_plant
-                                else selected_plant_code
-                            ),
-                            "duplicate_error": True,
-                        }
-                        return render(
-                            request, "mbd_machine/machine_master.html", context
-                        )
-
-                    installation_date = request.POST.get("installation_date")
-
-                    keys = request.POST.getlist("key[]")
-                    values = request.POST.getlist("value[]")
-
                     master = MachineMaster.objects.create(
                         plant=assigned_plant,
                         machine_name=machine_name,
                         machine_unique_id=machine_id,
                         installation_date=installation_date,
+                        collection_id=collection_id,
                     )
 
                     qr_data = f"MACHINE:{master.machine_unique_id}"
@@ -265,7 +382,7 @@ def create_machine_master(request):
                             )
 
                     # =====================================================
-                    # 2️⃣ UPLOAD FILES FIRST (NO COLLECTION YET)
+                    # 2️⃣ UPLOAD FILES TO RPT
                     # =====================================================
 
                     headers_file = {"Authorization": f"Bearer {settings.RPT_API_TOKEN}"}
@@ -289,7 +406,7 @@ def create_machine_master(request):
                                             content_type,
                                         )
                                     },
-                                    timeout=10,
+                                    timeout=RPT_FILE_UPLOAD_TIMEOUT,
                                 )
                                 upload_resp.raise_for_status()
                                 upload_data = upload_resp.json()
@@ -312,8 +429,8 @@ def create_machine_master(request):
                                 status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
 
                                 start_time = time.time()
-                                timeout_seconds = 10  # total wait time
-                                retry_delay = 0.5  # retry interval
+                                timeout_seconds = RPT_FILE_STATUS_MAX_WAIT
+                                retry_delay = 0.5
 
                                 while True:
                                     try:
@@ -362,79 +479,7 @@ def create_machine_master(request):
                                 )
 
                     # =====================================================
-                    # 3️⃣ CREATE KNOWLEDGE COLLECTION
-                    # =====================================================
-
-                    headers_json = {
-                        "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
-                        "Content-Type": "application/json",
-                    }
-                    collection_id = None
-
-                    create_collection_url = (
-                        f"{settings.RPT_API_BASE_URL}/api/v1/knowledge/create"
-                    )
-
-                    payload = {
-                        "name": f"Machine-{master.id}",
-                        "description": f"Knowledge base for machine {machine_name}",
-                    }
-
-                    create_error = None
-                    for attempt in range(1, 3):
-                        try:
-                            resp = requests.post(
-                                create_collection_url,
-                                headers=headers_json,
-                                json=payload,
-                                timeout=6,
-                            )
-                            CreateLog(
-                                request,
-                                "1",
-                                f"Collection create attempt {attempt}: "
-                                f"{resp.status_code} - {resp.text}",
-                            )
-                            resp.raise_for_status()
-                            collection_response = resp.json()
-                            CreateLog(
-                                request,
-                                "1",
-                                f"Collection response JSON: {collection_response}",
-                            )
-                            collection_id = collection_response.get("id")
-                            if collection_id:
-                                break
-                            create_error = RuntimeError(
-                                "Collection API success but missing collection id"
-                            )
-                        except Exception as e:
-                            create_error = e
-                            AssetLogs.log(
-                                request,
-                                "2",
-                                f"Collection creation attempt {attempt} failed for "
-                                f"machine {machine_id} | Error: {str(e)}",
-                            )
-                            if attempt < 2:
-                                time.sleep(0.5)
-
-                    if not collection_id:
-                        raise RuntimeError(
-                            f"Collection creation failed in RPT service: {create_error}"
-                        ) from create_error
-
-                    if collection_id:
-                        CreateLog(
-                            request,
-                            "1",
-                            f"Created collection {collection_id} for machine {master.machine_name}",
-                        )
-                        master.collection_id = collection_id
-                        master.save(update_fields=["collection_id"])
-
-                    # =====================================================
-                    # 4️⃣ ATTACH FILES TO COLLECTION
+                    # 3️⃣ ATTACH FILES TO COLLECTION
                     # =====================================================
                     attach_failed_files = []
                     if uploaded_files and collection_id:
@@ -457,13 +502,13 @@ def create_machine_master(request):
                             CreateLog(request, "1", f"Add file URL: {add_file_url}")
                             attach_ok = False
                             attach_error = None
-                            for attempt in range(1, 4):
+                            for attempt in range(1, 3):
                                 try:
                                     add_resp = requests.post(
                                         add_file_url,
                                         headers=headers_add,
                                         json={"file_id": file_id},
-                                        timeout=20,
+                                        timeout=RPT_ATTACH_TIMEOUT,
                                     )
                                     CreateLog(
                                         request,
@@ -507,7 +552,7 @@ def create_machine_master(request):
                                         f"Attach attempt {attempt} failed for file "
                                         f"{file_id}: {e}",
                                     )
-                                    if attempt < 3:
+                                    if attempt < 2:
                                         time.sleep(attempt)
 
                             if not attach_ok:
@@ -518,49 +563,47 @@ def create_machine_master(request):
                                     f"Unable to attach file {file_id} to collection {collection_id}: {attach_error}",
                                 )
 
-                    messages.success(request, "Machine Master created successfully.")
-                    if attach_failed_files:
-                        messages.warning(
-                            request,
-                            "Machine saved with collection id, but some files were not attached to knowledge base. Please retry in Edit Machine.",
-                        )
+                success_message = "Machine Master created successfully."
+                if attach_failed_files:
+                    success_message += (
+                        " Some files were not attached to the knowledge base; "
+                        "you can retry from Edit Machine."
+                    )
 
-                    return redirect("machine_master_list")
+                list_url = reverse("machine_master_list")
+                return _machine_master_response(
+                    request,
+                    True,
+                    success_message,
+                    redirect_url=list_url,
+                )
 
             except Exception as e:
-
                 AssetLogs.log(
                     request,
                     "2",
-                    f"Machine master creation failed" f"Error:{traceback.format_exc()}",
+                    f"Machine master creation failed Error:{traceback.format_exc()}",
                 )
-                messages.error(request, f"Machine creation failed: {e}")
-
-                return render(
+                error_message = f"Machine creation failed: {e}"
+                if "RPT" in str(e) or "Collection" in str(e):
+                    error_message = RPT_USER_ERROR_MSG
+                return _machine_master_response(
                     request,
-                    "mbd_machine/machine_master.html",
-                    {
-                        "fields": fields,
-                        "doc_types": doc_types,
-                        "sap_equipments": sap_equipments,
-                        "plant_options": plant_options,
-                        "selected_plant_code": (
+                    False,
+                    error_message,
+                    status=500,
+                    render_context=_form_context(
+                        selected_plant_code=(
                             assigned_plant.code
                             if assigned_plant
                             else selected_plant_code
                         ),
-                    },
+                    ),
                 )
         return render(
             request,
             "mbd_machine/machine_master.html",
-            {
-                "fields": fields,
-                "doc_types": doc_types,
-                "sap_equipments": sap_equipments,
-                "plant_options": plant_options,
-                "selected_plant_code": selected_plant_code,
-            },
+            _form_context(),
         )
 
     AssetLogs.log(request, "2", "Unauthorized access to instrument_list")

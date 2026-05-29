@@ -43,6 +43,11 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{% url 'machine_feedback_question_master' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'machine_feedback_question_master' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Feedback Questions</span>
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{% url 'machine_pdf_operator' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'machine_pdf_operator' %}active{% endif %}">
                                     <span class="sub-item fw-bolder">Scan Machine</span>
                                 </a>

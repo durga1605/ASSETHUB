@@ -1,3 +1,87 @@
 .bgcolor {
     background: linear-gradient(90deg, #001f3f, #003366);
 }
+
+.machine-actions-cell {
+    min-width: 130px;
+    white-space: nowrap;
+}
+
+.machine-action-dropdown .dropdown-toggle::after {
+    margin-left: 0.35rem;
+}
+
+.machine-action-toggle {
+    background: #0d6efd;
+    border: 1px solid #0d6efd;
+    color: #fff;
+}
+
+.machine-action-toggle:hover,
+.machine-action-toggle:focus {
+    background: #0b5ed7;
+    border-color: #0b5ed7;
+    color: #fff;
+}
+
+.machine-action-dropdown .dropdown-menu {
+    min-width: 10rem;
+}
+
+.machine-action-dropdown .dropdown-item {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.machine-action-dropdown .dropdown-item.action-view-qr {
+    color: #0d6efd;
+}
+
+.machine-action-dropdown .dropdown-item.action-view-pdf {
+    color: #198754;
+}
+
+.machine-action-dropdown .dropdown-item.action-edit {
+    color: #fd7e14;
+}
+
+.machine-action-dropdown .dropdown-item.action-delete {
+    color: #dc3545;
+}
+
+.machine-action-dropdown .dropdown-item.action-view-qr:hover,
+.machine-action-dropdown .dropdown-item.action-view-qr:focus {
+    background: rgba(13, 110, 253, 0.12);
+}
+
+.machine-action-dropdown .dropdown-item.action-view-pdf:hover,
+.machine-action-dropdown .dropdown-item.action-view-pdf:focus {
+    background: rgba(25, 135, 84, 0.12);
+}
+
+.machine-action-dropdown .dropdown-item.action-edit:hover,
+.machine-action-dropdown .dropdown-item.action-edit:focus {
+    background: rgba(253, 126, 20, 0.12);
+}
+
+.machine-action-dropdown .dropdown-item.action-delete:hover,
+.machine-action-dropdown .dropdown-item.action-delete:focus {
+    background: rgba(220, 53, 69, 0.12);
+}
+
+.machine-action-dropdown .dropdown-item.action-feedback {
+    color: #6f42c1;
+}
+
+.machine-action-dropdown .dropdown-item.action-feedback:hover,
+.machine-action-dropdown .dropdown-item.action-feedback:focus {
+    background: rgba(111, 66, 193, 0.12);
+}
+
+#machineFeedbackModal .modal-header {
+    align-items: flex-start;
+}
+
+.card-body .table-responsive {
+    overflow: visible;
+}

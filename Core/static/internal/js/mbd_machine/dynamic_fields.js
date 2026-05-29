@@ -25,8 +25,8 @@ function showDialog(options) {
 function showLoadingState() {
   if (typeof Swal !== "undefined") {
     Swal.fire({
-      title: "Uploading Documents",
-      text: "Please wait while we process the machine details and files.",
+      title: "Saving Machine",
+      text: "Uploading documents and saving details. This may take up to 10 seconds.",
       allowOutsideClick: false,
       allowEscapeKey: false,
       didOpen: () => {
@@ -34,7 +34,21 @@ function showLoadingState() {
       },
     });
   } else {
-    console.log("Uploading Documents... (SweetAlert unavailable)");
+    console.log("Saving machine... (SweetAlert unavailable)");
+  }
+}
+
+function closeLoadingState() {
+  if (typeof Swal !== "undefined") {
+    Swal.close();
+  }
+}
+
+function resetSubmitButton() {
+  const submitBtn = document.getElementById("submitBtn");
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerText = "Submit & Generate QR";
   }
 }
 
@@ -266,6 +280,10 @@ function updateSlimSelectOptions() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  if (window.uploadedFiles) {
+    window.uploadedFiles = {};
+  }
+
   const redirectUrlEl = document.getElementById("redirectUrl");
   const checkUrl = redirectUrlEl?.dataset.checkMachineUniqueIdUrl || "";
   const successRedirectUrl = redirectUrlEl?.value || "";
@@ -425,40 +443,63 @@ document.addEventListener("DOMContentLoaded", function () {
             });
           }
 
+          const controller = new AbortController();
+          const requestTimeout = setTimeout(() => controller.abort(), 120000);
+
           fetch(form.action || window.location.href, {
             method: "POST",
             body: formData,
             credentials: "same-origin",
+            headers: {
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            signal: controller.signal,
           })
-            .then((response) => {
-              if (response.redirected) {
-                const responsePath = new URL(
-                  response.url,
-                  window.location.origin,
-                ).pathname;
-                const successPath = successRedirectUrl
-                  ? new URL(successRedirectUrl, window.location.origin).pathname
-                  : "";
+            .then(async (response) => {
+              clearTimeout(requestTimeout);
+              const contentType = response.headers.get("content-type") || "";
 
-                if (successPath && responsePath === successPath) {
+              if (contentType.includes("application/json")) {
+                const data = await response.json();
+                closeLoadingState();
+
+                if (data.ok) {
                   showDialog({
                     icon: "success",
                     title: "Saved Successfully",
-                    text: "Machine master has been created.",
-                    timer: 2000,
+                    text: data.message || "Machine master has been created.",
+                    timer: 2500,
                     showConfirmButton: false,
                   }).then(() => {
-                    window.location.href = response.url;
+                    window.location.href =
+                      data.redirect_url || successRedirectUrl || response.url;
                   });
-                } else {
-                  // Redirected back to form or other page -> let server message show.
-                  window.location.href = response.url;
+                  return;
                 }
-                return null;
+
+                resetSubmitButton();
+                if (data.reload_url) {
+                  window.location.href = data.reload_url;
+                  return;
+                }
+                showDialog({
+                  icon: "error",
+                  title: "Save Failed",
+                  text:
+                    data.message ||
+                    "Unable to save the machine. Please try again.",
+                });
+                return;
               }
-              return response.text();
-            })
-            .then((html) => {
+
+              if (response.redirected) {
+                closeLoadingState();
+                window.location.href = response.url;
+                return;
+              }
+
+              const html = await response.text();
+              closeLoadingState();
               if (html) {
                 document.open();
                 document.write(html);
@@ -466,11 +507,17 @@ document.addEventListener("DOMContentLoaded", function () {
               }
             })
             .catch((error) => {
+              clearTimeout(requestTimeout);
+              closeLoadingState();
+              resetSubmitButton();
               console.error("Submit error:", error);
+              const isAbort = error && error.name === "AbortError";
               showDialog({
                 icon: "error",
                 title: "Submission Failed",
-                text: "Unable to save the machine. Please try again.",
+                text: isAbort
+                  ? "Request timed out. Please check the machine list or try again."
+                  : "Unable to save the machine. Please try again.",
               });
             });
         }
@@ -489,8 +536,9 @@ document.addEventListener("DOMContentLoaded", function () {
   if (errorMessage) {
     showDialog({
       icon: "error",
-      title: "Error",
+      title: "Save Failed",
       text: errorMessage,
+      confirmButtonText: "OK",
     });
   }
 

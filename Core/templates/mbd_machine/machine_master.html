@@ -21,7 +21,10 @@
             <div class="card mt-5">
                 <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Machine Master Details</h5>
-                    <a href="{% url 'machine_field_master' %}" class="btn btn-sm btn-light fw-bold">Add Field</a>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'machine_field_master' %}" class="btn btn-sm btn-light fw-bold">Add Field</a>
+                        <a href="{% url 'machine_feedback_question_master' %}" class="btn btn-sm btn-light fw-bold">Feedback Questions</a>
+                    </div>
                 </div>
 
                 <div class="card-body">

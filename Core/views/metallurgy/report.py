@@ -632,7 +632,7 @@ def verify_ticket(request, report_register_no):
                 status=400,
             )
 
-        verified_by = met_apr_usr.employee_no
+        verified_by = met_apr_usr.employee_name
 
         ticket.verified_by = verified_by
         ticket.save(update_fields=["verified_by"])
@@ -677,7 +677,7 @@ def approve_ticket(request, report_register_no):
                 status=400,
             )
 
-        approved_by = met_apr_usr.employee_no
+        approved_by = met_apr_usr.employee_name
 
         # Update ticket
         ticket.approved_by = approved_by

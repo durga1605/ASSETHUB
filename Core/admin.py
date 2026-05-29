@@ -32,6 +32,9 @@ from Core.models.asset import (
     AssetDetail,
     MachineDocument,
     MachineServiceHistory,
+    MachineFeedbackAnswer,
+    MachineFeedbackQuestionMaster,
+    MachineFeedbackResponse,
 )
 from Core.models.metallurgy import (
     MetallurgyReport,
@@ -411,6 +414,32 @@ class MachineFieldMasterAdmin(admin.ModelAdmin):
     list_display = ("name", "plant")
 
 
+class MachineFeedbackQuestionMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for MachineFeedbackQuestionMaster model."""
+
+    list_display = (
+        "question_text",
+        "question_type",
+        "display_order",
+        "is_active",
+        "plant",
+    )
+    list_filter = ("question_type", "is_active", "plant")
+
+
+class MachineFeedbackResponseAdmin(admin.ModelAdmin):
+    """Admin configuration for MachineFeedbackResponse model."""
+
+    list_display = ("id", "machine", "submitted_by", "submitted_at", "plant")
+    list_filter = ("plant", "submitted_at")
+
+
+class MachineFeedbackAnswerAdmin(admin.ModelAdmin):
+    """Admin configuration for MachineFeedbackAnswer model."""
+
+    list_display = ("response", "question")
+
+
 class GaugeMasterAdmin(admin.ModelAdmin):
     """Admin configuration for GaugeMaster model."""
 
@@ -548,6 +577,9 @@ admin.site.register(MachineFile, MachineFileAdmin)
 admin.site.register(MachineMaster, MachineMasterAdmin)
 admin.site.register(MachineMasterDetail, MachineMasterDetailAdmin)
 admin.site.register(MachineFieldMaster, MachineFieldMasterAdmin)
+admin.site.register(MachineFeedbackQuestionMaster, MachineFeedbackQuestionMasterAdmin)
+admin.site.register(MachineFeedbackResponse, MachineFeedbackResponseAdmin)
+admin.site.register(MachineFeedbackAnswer, MachineFeedbackAnswerAdmin)
 admin.site.register(AssetDetail, AssetDetailAdmin)
 admin.site.register(MachineDocument, MachineDocumentAdmin)
 admin.site.register(GaugeMaster, GaugeMasterAdmin)

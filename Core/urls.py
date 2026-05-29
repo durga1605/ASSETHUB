@@ -42,6 +42,7 @@ from Core.views.metallurgy import (
 
 from Core.views.Asset import (
     asset_list,
+    feedback,
     master,
 )
 
@@ -455,6 +456,41 @@ urlpatterns = [
         "check-machine-id/",
         asset_list.check_machine_unique_id,
         name="check_machine_unique_id",
+    ),
+    path(
+        "machine-feedback-master/",
+        feedback.machine_feedback_question_master,
+        name="machine_feedback_question_master",
+    ),
+    path(
+        "machine-feedback-master/edit/<int:question_id>/",
+        feedback.machine_feedback_question_edit,
+        name="machine_feedback_question_edit",
+    ),
+    path(
+        "machine-feedback-master/delete/<int:question_id>/",
+        feedback.machine_feedback_question_delete,
+        name="machine_feedback_question_delete",
+    ),
+    path(
+        "machine-feedback/questions/<uuid:machine_id>/",
+        feedback.machine_feedback_questions_api,
+        name="machine_feedback_questions",
+    ),
+    path(
+        "machine-feedback/submit/<uuid:machine_id>/",
+        feedback.machine_feedback_submit_api,
+        name="machine_feedback_submit",
+    ),
+    path(
+        "machine-feedback/history/",
+        feedback.machine_feedback_history,
+        name="machine_feedback_history",
+    ),
+    path(
+        "machine-feedback/response/<uuid:response_id>/",
+        feedback.machine_feedback_response_detail_api,
+        name="machine_feedback_response_detail",
     ),
     path("select-plant/", plant_selection.select_plant, name="select_plant"),
     path(

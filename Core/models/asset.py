@@ -1,5 +1,6 @@
 """
 Models for asset management, including Asset, AssetDetail, MachineFile, MachineMaster,
+and machine feedback question/response records.
 """
 
 import uuid
@@ -207,3 +208,74 @@ class MachineServiceHistory(models.Model):
 
     def __str__(self):
         return f"{self.machine.machine_unique_id} - {self.notification}"
+
+
+class MachineFeedbackQuestionMaster(models.Model):
+    """Configurable feedback question per plant."""
+
+    QUESTION_TYPES = [
+        ("short_answer", "Short Answer"),
+        ("multi_select", "Multi Select"),
+        ("radio", "Radio"),
+        ("checkbox", "Checkbox"),
+        ("star_rating", "Star Rating"),
+        ("paragraph", "Paragraph"),
+    ]
+
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True, blank=True)
+    question_text = models.TextField()
+    question_type = models.CharField(max_length=30, choices=QUESTION_TYPES)
+    options = models.JSONField(default=list, blank=True)
+    display_order = models.PositiveIntegerField(default=0)
+    is_required = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["display_order", "id"]
+
+    def __str__(self):
+        return f"{self.question_text[:50]} ({self.question_type})"
+
+
+class MachineFeedbackResponse(models.Model):
+    """One feedback submission for a machine."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    machine = models.ForeignKey(
+        MachineMaster,
+        on_delete=models.CASCADE,
+        related_name="feedback_responses",
+    )
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True, blank=True)
+    submitted_by = models.CharField(max_length=100, blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-submitted_at"]
+
+    def __str__(self):
+        return f"Feedback {self.id} - {self.machine_id}"
+
+
+class MachineFeedbackAnswer(models.Model):
+    """Single answer within a feedback response."""
+
+    response = models.ForeignKey(
+        MachineFeedbackResponse,
+        on_delete=models.CASCADE,
+        related_name="answers",
+    )
+    question = models.ForeignKey(
+        MachineFeedbackQuestionMaster,
+        on_delete=models.CASCADE,
+        related_name="answers",
+    )
+    answer_value = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["question__display_order", "id"]
+
+    def __str__(self):
+        return f"Answer for Q{self.question_id}"
