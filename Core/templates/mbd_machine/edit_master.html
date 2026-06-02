@@ -61,6 +61,19 @@
                     <input type="text" name="machine_unique_id" value="{{ master.machine_unique_id }}" data-check-url="{% url 'check_machine_unique_id' %}">
                 </div>
             </div>
+            <div class="field-row">
+                <div class="field-label">Machine Type</div>
+                <div class="field-sep">:</div>
+
+                <div class="field-value">
+                    <select name="machine_type">
+                        <option value="">-- Select Type --</option>
+                        {% for mt in machine_types %}
+                        <option value="{{ mt.id }}" '{% if master.machine_type_id == mt.id %}' selected{% endif %}>{{ mt.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
 
             <div class="field-section">
 

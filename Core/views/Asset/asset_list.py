@@ -122,6 +122,7 @@ def machine_master_list(request):
                     "id": m.id,
                     "uin": uin_obj.value,
                     "machine_name": m.machine_name,
+                    "machine_type": m.machine_type,
                     "machine_unique_id": m.machine_unique_id,
                     "created_at": m.created_at,
                     "qr_url": m.qr_code.url if m.qr_code else "",

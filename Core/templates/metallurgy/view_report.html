@@ -18,7 +18,6 @@
 </div>
 
 <div class="container">
-
     <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
     <div class="row justify-content-center">
         <div class="col-md-10 ">
@@ -411,7 +410,6 @@
                 </div>
             </form>
 
-
             {% else %}
             <div id="reportContent" class="mb-5 metallurgy-report-view">
                 <div class="excel-wrapper pdf-page report-page-card" id="mainPage" data-report-no="{{ report.ticket.report_register_no }}">
@@ -691,7 +689,6 @@
                     </table>
                 </div>
             </div>
-
 
             {% endif %}
         </div>

@@ -44,6 +44,7 @@ from Core.views.Asset import (
     asset_list,
     feedback,
     master,
+    typemaster,
 )
 
 API_URLPATTERNS = [
@@ -491,6 +492,21 @@ urlpatterns = [
         "machine-feedback/response/<uuid:response_id>/",
         feedback.machine_feedback_response_detail_api,
         name="machine_feedback_response_detail",
+    ),
+    path(
+        "machine-type-master/",
+        typemaster.machine_type_master_view,
+        name="machine_type_master",
+    ),
+    path(
+        "machine-type-master/edit/<uuid:type_id>/",
+        typemaster.machine_type_master_edit,
+        name="machine_type_master_edit",
+    ),
+    path(
+        "machine-type-master/delete/<uuid:type_id>/",
+        typemaster.machine_type_master_delete,
+        name="machine_type_master_delete",
     ),
     path("select-plant/", plant_selection.select_plant, name="select_plant"),
     path(

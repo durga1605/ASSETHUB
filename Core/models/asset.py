@@ -111,6 +111,13 @@ class MachineMaster(models.Model):
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     machine_name = models.CharField(max_length=255, null=True)
     machine_unique_id = models.CharField(max_length=200, null=True)
+    machine_type = models.ForeignKey(
+        "MachineTypeMaster",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="machines",
+    )
     installation_date = models.DateField(null=True)
     assigned_to = models.CharField(max_length=255, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -257,6 +264,22 @@ class MachineFeedbackResponse(models.Model):
 
     def __str__(self):
         return f"Feedback {self.id} - {self.machine_id}"
+
+
+class MachineTypeMaster(models.Model):
+    """Master record for machine types."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    name = models.CharField(max_length=200)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name
 
 
 class MachineFeedbackAnswer(models.Model):

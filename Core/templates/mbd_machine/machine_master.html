@@ -23,7 +23,7 @@
                     <h5 class="mb-0">Machine Master Details</h5>
                     <div class="d-flex gap-2">
                         <a href="{% url 'machine_field_master' %}" class="btn btn-sm btn-light fw-bold">Add Field</a>
-                        <a href="{% url 'machine_feedback_question_master' %}" class="btn btn-sm btn-light fw-bold">Feedback Questions</a>
+                        <a href="{% url 'machine_type_master' %}" class="btn btn-sm btn-light fw-bold">Add Machine Type</a>
                     </div>
                 </div>
 
@@ -32,7 +32,17 @@
                         {% csrf_token %}
                         <div class="row mb-3">
                             <div class="col-md-3 align-self-center">
+                                <label class="form-label fw-bold">Machine Name</label>
                                 <input type="text" name="machine_name" class="form-control text-uppercase" placeholder="Enter Machine Name" required>
+                            </div>
+                            <div class="col-md-3 align-self-center">
+                                <label class="form-label fw-bold">Machine Type</label>
+                                <select name="machine_type" class="form-select">
+                                    <option value="">-- Select Type --</option>
+                                    {% for mt in machine_types %}
+                                    <option value="{{ mt.id }}">{{ mt.name }}</option>
+                                    {% endfor %}
+                                </select>
                             </div>
                             <div class="col-md-3 align-self-center">
                                 <select name="machine_unique_id" id="machine_select" class="slim-machine">
@@ -55,6 +65,8 @@
                                     {% endfor %}
                                 </select>
                             </div>
+                        </div>
+                        <div class="row mb-3">
                             <div class="col-md-3 align-self-center">
                                 <label class="form-label fw-bold">Installation Date</label>
                                 <input type="date" autocomplete="off" class="form-control" name="installation_date" required>

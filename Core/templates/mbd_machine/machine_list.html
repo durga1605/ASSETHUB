@@ -20,8 +20,9 @@
                                 <tr>
                                     <th>S.No</th>
                                     <th>Machine UIN No</th>
-                                    <th>Machine Type</th>
+                                    <th>Machine Description</th>
                                     <th>Machine ID</th>
+                                    <th>Machine Type</th>
                                     <th>Created Date</th>
                                     <th>Actions</th>
                                 </tr>
@@ -33,6 +34,7 @@
                                     <td>{{ row.uin }}</td>
                                     <td>{{ row.machine_name}}</td>
                                     <td>{{ row.machine_unique_id}}</td>
+                                    <td>{{ row.machine_type}}</td>
                                     <td>{{ row.created_at|date:"d-m-Y H:i" }}</td>
                                     <td class="machine-actions-cell">
                                         <div class="row justify-content-between">

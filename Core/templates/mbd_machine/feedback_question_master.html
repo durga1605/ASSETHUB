@@ -9,7 +9,7 @@
     <div id="feedbackMasterConfig" class="d-none" data-edit-url-base="{% url 'machine_feedback_question_edit' 0 %}" data-delete-url-base="{% url 'machine_feedback_question_delete' 0 %}"></div>
 
     <div class="row justify-content-center">
-        <div class="col-md-5">
+        <div class="col-md-8">
             <div class="card mt-5">
                 <div class="card-header rounded bgcolor text-white">
                     <h5 class="mb-0">Create Feedback Question</h5>
@@ -19,7 +19,7 @@
                         {% csrf_token %}
                         <div class="mb-3">
                             <label class="fw-bold">Question <span class="text-danger">*</span></label>
-                            <textarea name="question_text" class="form-control" rows="2" required></textarea>
+                            <textarea name="question_text" class="form-control" rows="1" required></textarea>
                         </div>
                         <div class="mb-3">
                             <label class="fw-bold">Type <span class="text-danger">*</span></label>
@@ -50,9 +50,7 @@
                     </form>
                 </div>
             </div>
-        </div>
 
-        <div class="col-md-7">
             <div class="card mt-5">
                 <div class="card-header rounded bgcolor text-white">
                     <h5 class="mb-0">Feedback Question List</h5>
@@ -96,4 +94,5 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/mbd_machine/feedback_question_master.js' %}"></script>
+
 {% endblock %}

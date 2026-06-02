@@ -43,6 +43,7 @@ def test_equipment(request):
 
     payload = {
         "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+        "Client": settings.SFQA_BAPI_CLIENT,
         "params": {"LV_PLANT": "2200", "LV_FLAG": "Q"},
     }
 
@@ -78,6 +79,7 @@ def get_equipment_details(request):
 
     payload = {
         "bapi": "ZBAPI_EQUIPMENT_DETAILS",
+        "Client": settings.SFQA_BAPI_CLIENT,
         "params": {"LV_PLANT": "2200", "LV_EQUI": "VM82", "LV_FLAG": "E"},
     }
 

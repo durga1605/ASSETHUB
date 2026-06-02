@@ -1,0 +1,79 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_guage.css' %}">
+
+<div class="container">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token}}">
+    <div class="row justify-content-center">
+        <!-- LEFT : CREATE -->
+        <div class="col-md-5">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white d-flex justify-content-between">
+                    <h5 class="mb-0">Create Machine Type</h5>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" id="typeForm">
+                        {% csrf_token %}
+
+                        <div class="form-group mb-3">
+                            <label class="fw-bolder">
+                                Machine Type Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="name" class="form-control" placeholder="ENTER MACHINE TYPE NAME" required>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2 mt-4">
+                            <button type="submit" class="btn addguage">Save</button>
+                            <button type="reset" class="btn btn-danger">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT : LIST -->
+        <div class="col-md-6">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white">
+                    <h5 class="mb-0">Machine Type List</h5>
+                </div>
+
+                <div class="card-body">
+                    <table id="typeTable" class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Machine Type Name</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for m in masters %}
+                            <tr data-id="{{ m.id }}">
+                                <td>{{ forloop.counter }}</td>
+                                <td class="type-name">{{ m.name }}</td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-primary edit-type">Edit</button>
+                                    <button class="btn btn-sm btn-danger delete-type">Delete</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/mbd_machine/add_type_master.js' %}"></script>
+
+{% endblock %}

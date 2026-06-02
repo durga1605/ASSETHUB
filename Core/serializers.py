@@ -76,6 +76,13 @@ class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
     details = MachineMasterDetailSerializer(many=True, read_only=True)
     service_history = MachineServiceHistorySerializer(many=True, read_only=True)
     service_requests = serializers.SerializerMethodField()
+    machine_type = serializers.SerializerMethodField()
+
+    def get_machine_type(self, obj):
+        """Return machine type name instead of UUID."""
+        if obj.machine_type:
+            return obj.machine_type.name
+        return None
 
     def get_service_requests(self, obj):
         """Return service requests and tasks mapped by machine_unique_id."""
@@ -91,6 +98,7 @@ class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
         fields = [
             "collection_id",
             "machine_name",
+            "machine_type",
             "machine_unique_id",
             "installation_date",
             "details",

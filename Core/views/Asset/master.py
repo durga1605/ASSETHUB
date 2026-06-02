@@ -25,6 +25,7 @@ from ...models.asset import (
     MachineDocument,
     MachineFieldMaster,
     MachineServiceHistory,
+    MachineTypeMaster,
 )
 
 RPT_USER_ERROR_MSG = (
@@ -139,6 +140,7 @@ def create_machine_master(request):
         ]
 
         fields = MachineFieldMaster.objects.filter(**plant_filter, is_active=True)
+        machine_types = MachineTypeMaster.objects.filter(**plant_filter, is_active=True)
         plant_options = Plant.objects.all().order_by("name")
         selected_plant_code = (
             selected_plant
@@ -201,6 +203,7 @@ def create_machine_master(request):
                 "sap_equipments": sap_equipments,
                 "plant_options": plant_options,
                 "selected_plant_code": selected_plant_code,
+                "machine_types": machine_types,
             }
             if flash_error and "error_message" not in extra:
                 ctx["error_message"] = flash_error
@@ -212,6 +215,7 @@ def create_machine_master(request):
             try:
                 assigned_plant = None
                 machine_name = request.POST.get("machine_name", "").strip().upper()
+                machine_type = request.POST.get("machine_type", "")
                 machine_select = request.POST.get("machine_unique_id")
                 machine_manual = request.POST.get("machine_manual")
 
@@ -283,6 +287,7 @@ def create_machine_master(request):
                     )
 
                 installation_date = request.POST.get("installation_date")
+                machine_type_id = request.POST.get("machine_type") or None
                 keys = request.POST.getlist("key[]")
                 values = request.POST.getlist("value[]")
 
@@ -293,6 +298,7 @@ def create_machine_master(request):
                         machine_unique_id=machine_id,
                         installation_date=installation_date,
                         collection_id=collection_id,
+                        machine_type_id=machine_type_id,
                     )
 
                     qr_data = f"MACHINE:{master.machine_unique_id}"
@@ -648,10 +654,12 @@ def machine_edit(request, machine_id):
                     "master": master,
                     "doc_types": doc_types,
                     "duplicate_error": True,
+                    "machine_types": MachineTypeMaster.objects.filter(is_active=True),
                 }
                 return render(request, "mbd_machine/edit_master.html", context)
 
             master.machine_name = request.POST.get("machine_name")
+            master.machine_type_id = request.POST.get("machine_type") or None
             master.machine_unique_id = new_machine_unique_id
             master.installation_date = request.POST.get("installation_date")
             master.save()
@@ -832,6 +840,7 @@ def machine_edit(request, machine_id):
         {
             "master": master,
             "doc_types": doc_types,
+            "machine_types": MachineTypeMaster.objects.filter(is_active=True),
         },
     )
 

@@ -35,6 +35,7 @@ from Core.models.asset import (
     MachineFeedbackAnswer,
     MachineFeedbackQuestionMaster,
     MachineFeedbackResponse,
+    MachineTypeMaster,
 )
 from Core.models.metallurgy import (
     MetallurgyReport,
@@ -373,12 +374,20 @@ class MachineMasterAdmin(admin.ModelAdmin):
     list_display = (
         "machine_name",
         "machine_unique_id",
+        "machine_type",
         "created_at",
         "qr_code",
         "collection_id",
         "plant",
     )
-    list_filter = ("machine_name", "plant")
+    list_filter = ("machine_name", "machine_type", "plant")
+
+
+class MachineTypeMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for MachineTypeMaster model."""
+
+    list_display = ("name", "plant", "created_at")
+    list_filter = ("plant", "name")
 
 
 class MachineDocumentAdmin(admin.ModelAdmin):
@@ -599,3 +608,4 @@ admin.site.register(VendorMaster, VendorMasterAdmin)
 admin.site.register(InhouseMaster, InhouseMasterAdmin)
 admin.site.register(MetallurgyUserMaster, MetallurgyUserMasterAdmin)
 admin.site.register(ServiceToolSpareMaster, ServiceToolSpareMasterAdmin)
+admin.site.register(MachineTypeMaster, MachineTypeMasterAdmin)

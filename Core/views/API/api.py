@@ -26,9 +26,11 @@ class GetCollectionIdByMachine(APIView):
         machine_unique_id = serializer.validated_data["machine_unique_id"]
 
         try:
-            master = MachineMaster.objects.prefetch_related(
-                "details", "service_history"  # 👈 add this
-            ).get(machine_unique_id=machine_unique_id)
+            master = (
+                MachineMaster.objects.select_related("machine_type")
+                .prefetch_related("details", "service_history")
+                .get(machine_unique_id=machine_unique_id)
+            )
 
         except MachineMaster.DoesNotExist:
             return Response(
