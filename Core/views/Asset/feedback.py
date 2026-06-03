@@ -3,20 +3,20 @@
 import json
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
-from Accounts.models import Employee, Plant
-from Core.models.asset import MachineMaster
-from Core.models.extra import AssetLogs
+from Accounts.models import Employee
 from Core.models.asset import (
     MachineFeedbackAnswer,
     MachineFeedbackQuestionMaster,
     MachineFeedbackResponse,
+    MachineMaster,
 )
+from Core.models.extra import AssetLogs
 from Core.utils.createLog import CreateLog
 from Core.views.Asset.asset_list import _resolve_plant_filter
 
@@ -180,7 +180,7 @@ def machine_feedback_question_delete(request, question_id):
 @require_GET
 def machine_feedback_questions_api(request, machine_id):
     """Return active feedback questions for a machine."""
-    employee, plant_filter, redirect_resp = _get_access_context(request)
+    _, plant_filter, redirect_resp = _get_access_context(request)
     if redirect_resp:
         return JsonResponse({"ok": False, "message": "Unauthorized"}, status=401)
 
@@ -220,7 +220,7 @@ def machine_feedback_questions_api(request, machine_id):
 @require_POST
 def machine_feedback_submit_api(request, machine_id):
     """Save feedback answers for a machine."""
-    employee, plant_filter, redirect_resp = _get_access_context(request)
+    _, plant_filter, redirect_resp = _get_access_context(request)
     if redirect_resp:
         return JsonResponse({"ok": False, "message": "Unauthorized"}, status=401)
 

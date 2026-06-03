@@ -2,19 +2,21 @@
 
 import base64
 import json
+import traceback
 from io import BytesIO
 from pathlib import Path
 
 import openpyxl
+from django.conf import settings
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from openpyxl import styles as openpyxl_styles
 from openpyxl.cell.cell import MergedCell
 from openpyxl.chart import LineChart, Reference
 from openpyxl.drawing.image import Image as XLImage
 from PIL import Image as PILImage
 
-from django.conf import settings
-from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
+from Core.utils.createLog import CreateLog
 
 from ...models.metallurgy import MetallurgyReport
 
@@ -333,7 +335,11 @@ def export_metallurgy_excel(request, report_register_no):
                 chart_anchor = _find_cell_by_fragment(ws, "HARDNESS TRAVERSE")
                 ws.add_chart(chart, chart_anchor.coordinate if chart_anchor else "H12")
             except Exception:
-                pass
+                CreateLog(
+                    request,
+                    "ERROR",
+                    f"Failed to add chart image: {traceback.format_exc()}",
+                )
 
         if not getattr(ws, "_images", []):
             lgb_logo = _resolve_logo_path("LGB_logo.png", "LGB_Logo.png")
@@ -345,7 +351,11 @@ def export_metallurgy_excel(request, report_register_no):
                     logo_img.height = 32
                     ws.add_image(logo_img, "A1")
                 except Exception:
-                    pass
+                    CreateLog(
+                        request,
+                        "ERROR",
+                        f"Failed to add logo image: {traceback.format_exc()}",
+                    )
             if rolon_logo:
                 try:
                     rolon_img = XLImage(str(rolon_logo))
@@ -353,7 +363,11 @@ def export_metallurgy_excel(request, report_register_no):
                     rolon_img.height = 32
                     ws.add_image(rolon_img, "J1")
                 except Exception:
-                    pass
+                    CreateLog(
+                        request,
+                        "ERROR",
+                        f"Failed to add logo image: {traceback.format_exc()}",
+                    )
 
         output = BytesIO()
         wb.save(output)
@@ -442,9 +456,18 @@ def export_metallurgy_excel(request, report_register_no):
         cell.fill = openpyxl_styles.PatternFill(start_color="F0F0F0", fill_type="solid")
     row += 1
 
-    spec_surface = f"{report.ticket.spec_surface_min or ''} - {report.ticket.spec_surface_max or ''} ({report.ticket.spec_surface_scale or ''})".strip()
-    spec_core = f"{report.ticket.spec_core_min or ''} - {report.ticket.spec_core_max or ''} ({report.ticket.spec_core_scale or ''})".strip()
-    spec_ecd = f"{report.ticket.spec_casedepth_min or ''} - {report.ticket.spec_casedepth_max or ''} ({report.ticket.spec_casedepth_scale or ''})".strip()
+    spec_surface = (
+        f"{report.ticket.spec_surface_min or ''} -"
+        f"{report.ticket.spec_surface_max or ''} ({report.ticket.spec_surface_scale or ''})".strip()
+    )
+    spec_core = (
+        f"{report.ticket.spec_core_min or ''} -"
+        f"{report.ticket.spec_core_max or ''} ({report.ticket.spec_core_scale or ''})".strip()
+    )
+    spec_ecd = (
+        f"{report.ticket.spec_casedepth_min or ''} -"
+        f"{report.ticket.spec_casedepth_max or ''} ({report.ticket.spec_casedepth_scale or ''})".strip()
+    )
 
     ws.append(
         [
@@ -553,7 +576,9 @@ def export_metallurgy_excel(request, report_register_no):
             excel_img = XLImage(chart_path)
             ws.add_image(excel_img, f"A{ws.max_row + 3}")
         except Exception:
-            pass
+            CreateLog(
+                request, "ERROR", f"Failed to add chart image: {traceback.format_exc()}"
+            )
 
     output = BytesIO()
     wb.save(output)

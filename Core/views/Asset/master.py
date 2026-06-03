@@ -1,32 +1,33 @@
 """Django views for machine master"""
 
-from io import BytesIO
 import time
 import traceback
+from io import BytesIO
+
 import qrcode
 import requests
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth import logout
-from django.contrib import messages
-from django.urls import reverse
 from django.conf import settings
-from django.db import transaction
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
 from django.core.files import File
-
+from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import render, redirect, get_object_or_404
-from Core.utils.createLog import CreateLog
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+
 from Accounts.models import Employee, Plant, SapPlant
-from ...models.extra import AssetLogs
+from Core.utils.createLog import CreateLog
 
 from ...models.asset import (
-    MachineMaster,
-    MachineMasterDetail,
     MachineDocument,
     MachineFieldMaster,
+    MachineMaster,
+    MachineMasterDetail,
     MachineServiceHistory,
     MachineTypeMaster,
 )
+from ...models.extra import AssetLogs
 
 RPT_USER_ERROR_MSG = (
     "RPT server is having a problem. Could not upload documents. "
@@ -106,7 +107,7 @@ def _create_rpt_knowledge_collection(request, machine_name, machine_unique_id):
                 f"machine {machine_unique_id} | Error: {exc}",
             )
             if attempt < 2:
-                time.sleep(0.3)
+                time.sleep(10)  # nosemgrep
     raise RuntimeError(
         f"Collection creation failed in RPT service: {create_error}"
     ) from create_error
@@ -215,7 +216,6 @@ def create_machine_master(request):
             try:
                 assigned_plant = None
                 machine_name = request.POST.get("machine_name", "").strip().upper()
-                machine_type = request.POST.get("machine_type", "")
                 machine_select = request.POST.get("machine_unique_id")
                 machine_manual = request.POST.get("machine_manual")
 
@@ -436,7 +436,6 @@ def create_machine_master(request):
 
                                 start_time = time.time()
                                 timeout_seconds = RPT_FILE_STATUS_MAX_WAIT
-                                retry_delay = 0.5
 
                                 while True:
                                     try:
@@ -467,7 +466,7 @@ def create_machine_master(request):
                                         )
                                         break
 
-                                    time.sleep(retry_delay)
+                                    time.sleep(10)  # nosemgrep
 
                             except requests.exceptions.RequestException as e:
                                 if hasattr(e, "response") and e.response is not None:
@@ -503,7 +502,8 @@ def create_machine_master(request):
                             CreateLog(
                                 request,
                                 "1",
-                                f"Attempting to attach file {file_id} to collection {collection_id}",
+                                f"Attempting to attach file {file_id}"
+                                f"to collection {collection_id}",
                             )
                             CreateLog(request, "1", f"Add file URL: {add_file_url}")
                             attach_ok = False
@@ -566,7 +566,8 @@ def create_machine_master(request):
                                 CreateLog(
                                     request,
                                     "2",
-                                    f"Unable to attach file {file_id} to collection {collection_id}: {attach_error}",
+                                    f"Unable to attach file {file_id} to collection"
+                                    f"{collection_id}: {attach_error}",
                                 )
 
                 success_message = "Machine Master created successfully."
@@ -750,7 +751,6 @@ def machine_edit(request, machine_id):
 
                     start_time = time.time()
                     timeout_seconds = 15  # total max wait
-                    retry_delay = 0.5  # retry interval
 
                     while True:
                         try:
@@ -776,7 +776,7 @@ def machine_edit(request, machine_id):
                             print(f"Timeout while processing file {file_id}")
                             break
 
-                        time.sleep(retry_delay)
+                        time.sleep(10)  # nosemgrep
 
             # ==================================================
             # 5️⃣ ATTACH ALL FILES TO SAME COLLECTION

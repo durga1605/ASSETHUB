@@ -1,7 +1,15 @@
+"""_summary_
+
+Returns:
+    _type_: _description_
+"""
+
 import uuid
 
 
 class RequestIDMiddleware:
+    """Middleware to add a unique request ID to each request and response."""
+
     def __init__(self, get_response):
         self.get_response = get_response
 

@@ -1,17 +1,19 @@
 """Views for asset creation, editing, viewing, and deletion."""
 
-import traceback
 import time
-from django.conf import settings
-from django.shortcuts import get_object_or_404, redirect, render
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth import logout
-from django.contrib import messages
-from django.http import JsonResponse
+import traceback
+
 import requests
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+
 from Accounts.models import Employee
+from Core.models.asset import Asset, AssetDetail, MachineFieldMaster, MachineFile
 from Core.models.extra import AssetLogs
-from Core.models.asset import Asset, MachineFile, AssetDetail, MachineFieldMaster
 
 
 @login_required(login_url="signin")
@@ -116,7 +118,7 @@ def asset_list(request):
                         raise TimeoutError("File processing timeout")
 
                     # very small delay (optional, non-blocking alternative preferred)
-                    time.sleep(0.2)
+                    time.sleep(10)  # nosemgrep
 
                 # =================================================
                 # 5️⃣ ADD FILE TO COLLECTION

@@ -5,11 +5,13 @@ and machine feedback question/response records.
 
 import uuid
 from io import BytesIO
+
 import qrcode
-from django.utils import timezone
+from django.core.files import File
 from django.db import models
 from django.urls import reverse
-from django.core.files import File
+from django.utils import timezone
+
 from Accounts.models import Plant
 
 
@@ -232,7 +234,7 @@ class MachineFeedbackQuestionMaster(models.Model):
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True, blank=True)
     question_text = models.TextField()
     question_type = models.CharField(max_length=30, choices=QUESTION_TYPES)
-    options = models.JSONField(default=list, blank=True)
+    options = models.JSONField(default=list, null=True)
     display_order = models.PositiveIntegerField(default=0)
     is_required = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
