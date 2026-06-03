@@ -2,7 +2,7 @@
 <link href="{% static 'assets/plugins/SlimSelect/slimselect.css' %}" rel="stylesheet" />
 
 <link rel="stylesheet" href="{% static 'internal/css/Roles/assign_role.css' %}">
-<input type="hidden" value="{{ csrf_token }}" id="csrfToken">
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
 
 <div class="row mb-3 justify-content-end">
     <div class="col-md-3">
@@ -45,7 +45,6 @@
             <div class="modal-header">
                 <h5 class="modal-title" id="changeRoleModalLabel">Change Employee Role</h5>
                 <button type="button" class="btn-close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -68,9 +67,7 @@
   {{ roles_json|safe }}
 </script>
 
-<script>
-    csrftoken = document.getElementById('csrfToken').value;
-</script>
+
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
 
 <script src="{% static 'assets/plugins/SlimSelect/slimselect.min.js' %}"></script>

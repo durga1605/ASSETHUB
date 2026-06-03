@@ -1,5 +1,7 @@
 let availableRoles = [];
-
+function getCSRFToken() {
+  return document.querySelector("[name=csrfmiddlewaretoken]").value;
+}
 $(document).ready(function () {
   // Parse roles JSON from <script type="application/json" id="availableRolesData">
   try {
@@ -15,7 +17,7 @@ $(document).ready(function () {
 
   // Initialize Bootstrap tooltips (Bootstrap 5)
   const tooltipTriggerList = [].slice.call(
-    document.querySelectorAll('[data-bs-toggle="tooltip"]')
+    document.querySelectorAll('[data-bs-toggle="tooltip"]'),
   );
   tooltipTriggerList.forEach((tooltipTriggerEl) => {
     new bootstrap.Tooltip(tooltipTriggerEl);
@@ -36,7 +38,7 @@ $(document).ready(function () {
     $.each(availableRoles, function (index, role) {
       const selected = role.role_id == currentRoleId ? "selected" : "";
       $roleSelect.append(
-        `<option value="${role.role_id}" ${selected}>${role.role_name}</option>`
+        `<option value="${role.role_id}" ${selected}>${role.role_name}</option>`,
       );
     });
 
@@ -51,7 +53,7 @@ $(document).ready(function () {
 
     // Show Bootstrap modal
     const modal = new bootstrap.Modal(
-      document.getElementById("changeRoleModal")
+      document.getElementById("changeRoleModal"),
     );
     modal.show();
   });
@@ -63,11 +65,11 @@ $(document).ready(function () {
     const formData = $(this).serialize();
 
     $.ajax({
-      url: "/assignrole/",
+      url: "/core/assignrole/",
       type: "POST",
       data: formData,
       headers: {
-        "X-CSRFToken": csrftoken,
+        "X-CSRFToken": getCSRFToken(),
       },
       success: function (response) {
         if (response.success) {

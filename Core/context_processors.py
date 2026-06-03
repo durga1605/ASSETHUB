@@ -2,8 +2,8 @@
 Context processors for providing user-specific data to templates,
 """
 
-from django.utils import timezone
 from django.core.exceptions import ObjectDoesNotExist
+from django.utils import timezone
 
 from Accounts.models import Employee
 from Core.models.extra import PlantMenuPermission
@@ -50,16 +50,19 @@ def plant_context(request):
 
 
 def allowed_menus(request):
-    """Adds the list of allowed menu codes for the  plant to the template context."""
+    """Adds the list of allowed menu codes for the plant to the template context."""
+
+    menus = []
 
     if request.user.is_authenticated:
-        emp = Employee.objects.get(employee_code=request.user)
+        try:
+            emp = Employee.objects.get(employee_code=request.user)
 
-        menus = PlantMenuPermission.objects.filter(plant=emp.plant).values_list(
-            "menu__code", flat=True
-        )
+            menus = PlantMenuPermission.objects.filter(plant=emp.plant).values_list(
+                "menu__code", flat=True
+            )
 
-    else:
-        menus = []
+        except Employee.DoesNotExist:
+            pass
 
     return {"allowed_menus": list(menus)}
