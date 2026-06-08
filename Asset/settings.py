@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+
 from decouple import config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -211,7 +212,7 @@ CRONJOBS = [
         ["send_emails_weeklycompleted_instcalib"],
     ),
     (
-        "0 5 5 * *",
+        "50 6 8 * *",
         "django.core.management.call_command",
         ["generate_monthly_schedule"],
     ),

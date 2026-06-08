@@ -736,3 +736,70 @@ def solve_metallurgy_ticket(request):
 def export_metallurgy_excel(request, report_register_no):
     """Delegate Excel export to dedicated module."""
     return _excel_export(request, report_register_no)
+
+
+@login_required(login_url="signin")
+def export_metallurgy_pdf(request, report_register_no):
+    """Render a print-ready HTML page matching the Excel template layout."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+
+    if user_role not in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
+        AssetLogs.log(request, "2", "Unauthorized access to export_metallurgy_pdf")
+        logout(request)
+        return redirect("signin")
+
+    report = get_object_or_404(
+        MetallurgyReport, ticket__report_register_no=report_register_no
+    )
+    ticket = _ticket_master_fallback(report.ticket)
+    obs_ctx = _build_observation_context(report)
+    obs_data = obs_ctx["obs_data"]
+
+    return render(
+        request,
+        "metallurgy/pdf_report.html",
+        {
+            "report": report,
+            "ticket": ticket,
+            "show_gbo_carbide": bool(
+                (ticket.spec_gbo and str(ticket.spec_gbo).strip())
+                or (ticket.spec_carbide and str(ticket.spec_carbide).strip())
+            ),
+            "depth_rows": obs_ctx["depth_rows"],
+            "pcd_columns": obs_ctx["pcd_columns"],
+            "carbide": obs_data.get("carbide", "-"),
+            "instrument_table": report.instruments_used or [],
+            "instrument_choices": [
+                "Rockwell Hardness Tester-Saroj-Twin",
+                "Digital Rockwell Hardness Tester",
+                "Microscope-Leica-DM2700M",
+                "Vickers Hardness Tester",
+                "Micro Vickers Hardness Tester-HT-106",
+                "Auto Micro Vickers Hardness Tester-HT-163",
+            ],
+            # flat S1-S5 / R1-R5 for template
+            "surface_values": [r["surface"] for r in obs_ctx["depth_rows"][:5]],
+            "core_values": [r["core"] for r in obs_ctx["depth_rows"][:5]],
+            # chart data as JSON for JS
+            "chart_depths": [r["depth"] for r in obs_ctx["depth_rows"]],
+            "chart_pcd_series": [
+                {
+                    "label": col["label"],
+                    "values": [
+                        next(
+                            (
+                                c["value"]
+                                for c in r["pcd_cells"]
+                                if str(c["id"]) == str(col["id"])
+                            ),
+                            "",
+                        )
+                        for r in obs_ctx["depth_rows"]
+                    ],
+                }
+                for col in obs_ctx["pcd_columns"]
+            ],
+            "chart_cutoff": report.cut_off_value if report.cut_off_value else 550,
+        },
+    )

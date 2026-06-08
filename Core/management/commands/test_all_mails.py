@@ -1,16 +1,18 @@
+from datetime import timedelta
+
+from dateutil.relativedelta import relativedelta
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 from django.utils import timezone
-from datetime import timedelta
+
 from Core.models import (
-    FMEAPart,
-    FMEAHistory,
-    Instrument,
     CalibrationRecord,
-    PlantMailConfig,
+    FMEAHistory,
+    FMEAPart,
+    Instrument,
     MenuMaster,
+    PlantMailConfig,
 )
-from dateutil.relativedelta import relativedelta
 
 
 class Command(BaseCommand):

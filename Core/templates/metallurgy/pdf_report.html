@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}{% load custom_filters %}
+
+<head>
+    <meta charset="utf-8">
+    <title>Metallurgy Report – {{ report.ticket.report_register_no }}</title>
+    <link rel="stylesheet" href="{% static 'internal/css/metallurgy/pdf_report.css' %}">
+</head>
+
+<body>
+
+    <div class="no-print toolbar">
+        <button id="btnDownload" class="btn-p">⬇ Download PDF</button>
+        <button id="btnClose" class="btn-c">✕ Close</button>
+    </div>
+
+    <div id="reportMeta" data-report-no="{{ report.ticket.report_register_no }}" class="no-print"></div>
+
+    {{ chart_depths|json_script:"chartDepths" }}
+    {{ chart_pcd_series|json_script:"chartSeries" }}
+    <script id="chartCutoff" type="application/json">{{ chart_cutoff }}</script>
+
+    <!-- SINGLE PAGE -->
+    <div class="page" id="page1">
+        <div class="ref-no">GD/HT/IR-01</div>
+
+        <!-- Header -->
+        <div class="hdr">
+            <div class="hdr-logo">
+                <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo">
+            </div>
+            <div class="hdr-title">
+                <span class="t1">L.G.BALAKRISHNAN &amp; BROS LTD</span>
+                <span class="t2">GEAR DIVISION, PA PALAYAM</span>
+                <span class="t3">METALLURGICAL REPORT</span>
+            </div>
+            <div class="hdr-rolon">
+                <img src="{% static 'assets/img/Logo_rolon.png' %}" alt="Rolon Logo">
+            </div>
+        </div>
+
+        <!-- Info grid – 15 fields, 5 rows × 3 cols -->
+        <table class="info">
+            <tr>
+                <td class="lbl info-col-lbl-sm">CUSTOMER :</td>
+                <td class="info-col-val-sm">{{ report.ticket.customer_name|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">HT BATCH NUMBER :</td>
+                <td>{{ report.ticket.batch_number|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">REPORT NUMBER :</td>
+                <td>{{ report.ticket.report_register_no }}</td>
+            </tr>
+            <tr>
+                <td class="lbl info-col-lbl-sm">PART NAME :</td>
+                <td class="info-col-val-sm">{{ report.ticket.part_name|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">PROCESS :</td>
+                <td>{{ report.ticket.process|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">HT DATE :</td>
+                <td>{{ report.ticket.date|default:"-" }}</td>
+            </tr>
+            <tr>
+                <td class="lbl info-col-lbl-sm">Part NUMBER :</td>
+                <td class="info-col-val-sm">{{ report.ticket.part_number|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">BATCH QTY :</td>
+                <td>{{ report.ticket.batch_qty|default:"-" }} ({{ report.ticket.batch_qty_scale|default:"" }})</td>
+                <td class="lbl info-col-lbl-md">IOM REF NO :</td>
+                <td>{{ report.ticket.reference_no|default:"-" }}</td>
+            </tr>
+            <tr>
+                <td class="lbl info-col-lbl-sm">MATERIAL :</td>
+                <td class="info-col-val-sm">{{ report.ticket.material_grade|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">SAMPLING QTY :</td>
+                <td>{{ report.ticket.sampling_qty|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">INSPECTED DATE :</td>
+                <td>{{ report.inspected_date|date:"d/m/Y"|default:"-" }}</td>
+            </tr>
+            <tr>
+                <td class="lbl info-col-lbl-sm">CUSTOMER PART NO :</td>
+                <td class="info-col-val-sm">{{ report.ticket.customer_part_no|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">SHIFT :</td>
+                <td>{{ report.ticket.shift|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">HT BATCH QUANTITY :</td>
+                <td>{{ report.ticket.batch_qty|default:"-" }} {{ report.ticket.batch_qty_scale|default:"" }}</td>
+            </tr>
+        </table>
+
+        <!-- Summary of Report -->
+        <div class="sh sh-mt">SUMMARY OF REPORT</div>
+        <table class="sum">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="sum-col-param">PARAMETER</th>
+                    <th rowspan="2" class="sum-col-hrd">
+                        SURFACE HARDNESS<br>({{ report.ticket.spec_surface_scale|default:"HRC" }})
+                    </th>
+                    <th rowspan="2" class="sum-col-hrd">
+                        CORE HARDNESS<br>({{ report.ticket.spec_core_scale|default:"HRC" }})
+                    </th>
+                    <th rowspan="2">
+                        EFFECTIVE CASE DEPTH<br>(mm @ {{ report.ticket.spec_casedepth_scale|default:"550 HV0.3" }})
+                    </th>
+                    <th colspan="2">MICROSTRUCTURE</th>
+                    {% if show_gbo_carbide %}
+                    <th rowspan="2">GBO µm</th>
+                    <th rowspan="2">CARBIDE</th>
+                    {% endif %}
+                </tr>
+                <tr>
+                    <th>CASE</th>
+                    <th>CORE</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="plbl">SPECIFICATION</td>
+                    <td>{{ report.ticket.spec_surface_min|default:"" }} ~ {{ report.ticket.spec_surface_max|default:"" }}</td>
+                    <td>{{ report.ticket.spec_core_min|default:"" }} ~ {{ report.ticket.spec_core_max|default:"" }}</td>
+                    <td>{% for col in pcd_columns %}{{ col.label }} : {{ col.spec_ecd }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+                    <td>{{ report.ticket.case_micro_spec|default:"-" }}</td>
+                    <td>{{ report.ticket.core_micro_spec|default:"-" }}</td>
+                    {% if show_gbo_carbide %}
+                    <td>{{ report.ticket.spec_gbo|default:"-" }}</td>
+                    <td>{{ report.ticket.spec_carbide|default:"-" }}</td>
+                    {% endif %}
+                </tr>
+                <tr>
+                    <td class="plbl">OBSERVATION</td>
+                    <td>{{ report.surface_hardness|default:"-" }}</td>
+                    <td>{{ report.core_hardness|default:"-" }}</td>
+                    <td>{% for col in pcd_columns %}{{ col.label }} : {{ col.ecd }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+                    <td>{{ report.case_micro|default:"-" }}</td>
+                    <td>{{ report.core_micro|default:"-" }}</td>
+                    {% if show_gbo_carbide %}
+                    <td>{{ report.gbo|default:"-" }}</td>
+                    <td>{{ carbide|default:"-" }}</td>
+                    {% endif %}
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Observations + Chart side by side -->
+        <div class="sh sh-mt">OBSERVATIONS</div>
+        <div class="obs-chart-row">
+            <!-- Left: obs table -->
+            <div class="obs-table-wrap">
+                <table class="obs">
+                    <thead>
+                        <tr>
+                            <th class="obs-col-dist">Distance (mm)</th>
+                            {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
+                            <th class="obs-col-side" colspan="2"></th>
+                            <th>S1</th>
+                            <th>S2</th>
+                            <th>S3</th>
+                            <th>S4</th>
+                            <th>S5</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in depth_rows %}
+                        <tr>
+                            <td>{{ row.depth }}</td>
+                            {% for cell in row.pcd_cells %}<td>{{ cell.value }}</td>{% endfor %}
+                            {% if forloop.counter == 1 %}
+                            <td class="lr" colspan="2">Surface Hardness</td>
+                            <td>{{ surface_values.0 }}</td>
+                            <td>{{ surface_values.1 }}</td>
+                            <td>{{ surface_values.2 }}</td>
+                            <td>{{ surface_values.3 }}</td>
+                            <td>{{ surface_values.4 }}</td>
+                            {% elif forloop.counter == 2 %}
+                            <td class="lr">Reading</td>
+                            <td></td>
+                            <td>R1</td>
+                            <td>R2</td>
+                            <td>R3</td>
+                            <td>R4</td>
+                            <td>R5</td>
+                            {% elif forloop.counter == 3 %}
+                            <td class="lr" colspan="2">Core Hardness</td>
+                            <td>{{ core_values.0 }}</td>
+                            <td>{{ core_values.1 }}</td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            {% else %}
+                            <td colspan="7"></td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                        <tr>
+                            <td class="lr" colspan="{{ pcd_columns|length|add:1 }}">Effective Case Depth (mm)</td>
+                            <td colspan="7">{% for col in pcd_columns %}{{ col.label }}: {{ col.ecd }}{% if not forloop.last %} | {% endif %}{% endfor %}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Right: chart -->
+            <div class="chart-wrap">
+                <div class="chart-title">HARDNESS TRAVERSE</div>
+                <canvas id="traverseChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Microstructure -->
+        <div class="sh sh-mt">MICROSTRUCTURE</div>
+        <div class="micro-wrap">
+            <div class="mc">
+                <div class="mc-lbl">Case 200x</div>
+                {% if report.micro_photo_case and report.micro_photo_case.name %}
+                <img src="{{ report.micro_photo_case.url }}" alt="Case Microstructure">
+                {% else %}
+                <div class="mc-ph">No Image</div>
+                {% endif %}
+                <div class="mc-val">{{ report.case_micro|default:"Fine Tempered Martensite" }}</div>
+            </div>
+            <div class="mc">
+                <div class="mc-lbl">Core 200x</div>
+                {% if report.micro_photo_core and report.micro_photo_core.name %}
+                <img src="{{ report.micro_photo_core.url }}" alt="Core Microstructure">
+                {% else %}
+                <div class="mc-ph">No Image</div>
+                {% endif %}
+                <div class="mc-val">{{ report.core_micro|default:"Low Carbon Martensite + Bainite" }}</div>
+            </div>
+            <div class="mc">
+                <div class="mc-lbl">GBO 500x</div>
+                {% if report.micro_other and report.micro_other.name %}
+                <img src="{{ report.micro_other.url }}" alt="GBO Microstructure">
+                {% else %}
+                <div class="mc-ph">No Image</div>
+                {% endif %}
+                <div class="mc-val">{{ report.gbo|default:"-" }}</div>
+            </div>
+            {% if report.micro_nmtp and report.micro_nmtp.name %}
+            <div class="mc">
+                <div class="mc-lbl">NMTP</div>
+                <img src="{{ report.micro_nmtp.url }}" alt="NMTP Microstructure">
+                <div class="mc-val"></div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Instruments -->
+        <div class="inst-hd">INSTRUMENT USED :</div>
+        <table class="inst-tbl">
+            <tr>
+                {% for inst in instrument_choices %}
+                <td>
+                    <input type="checkbox" {% if inst in instrument_table %}checked{% endif %} disabled>
+                    {{ inst }}
+                </td>
+                {% if forloop.counter|divisibleby:2 %}
+            </tr>
+            <tr>{% endif %}
+                {% endfor %}
+            </tr>
+        </table>
+
+        <!-- Disposition -->
+        <table class="disp-tbl">
+            <tr>
+                <td class="disp-lbl">DISPOSITION :</td>
+                <td class="disp-val">{{ report.disposition|default:"" }}</td>
+                <td class="rem-lbl">Remark :</td>
+                <td>{{ report.remarks|default:"" }}</td>
+            </tr>
+        </table>
+
+        <!-- Sign-off -->
+        <table class="sign-tbl">
+            <tr>
+                <td>
+                    <div>Checked by</div>
+                    <div class="sn">{{ report.checked_by|default:"" }}</div>
+                </td>
+                <td>
+                    <div>Verified by</div>
+                    <div class="sn">{{ report.verified_by|default:"" }}</div>
+                </td>
+                <td>
+                    <div>Approved by</div>
+                    <div class="sn">{{ report.approved_by|default:"" }}</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <script src="{% static 'internal/plugin/npm.chart.js' %}"></script>
+    <script src="{% static 'internal/js/pdf/html2canvas.min.js' %}"></script>
+    <script src="{% static 'internal/js/pdf/jspdf.umd.min.js' %}"></script>
+    <script src="{% static 'internal/js/metallurgy/pdf_report.js' %}"></script>
+</body>
+
+</html>

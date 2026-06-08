@@ -1,6 +1,7 @@
 """Django management command to send daily FMEA email reports."""
 
 from django.core.management.base import BaseCommand
+
 from ...trigger import send_daily_fmea_mails
 
 

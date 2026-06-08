@@ -1,5 +1,7 @@
-""""Django management command to send weekly completed calibration email reports."""
+""" "Django management command to send weekly completed calibration email reports."""
+
 from django.core.management.base import BaseCommand
+
 from Core.trigger import send_weekly_completed_calibration_mails
 
 

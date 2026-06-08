@@ -908,110 +908,14 @@ async function captureSectionAsJpegSlices(
 
 const pdfBtn = document.getElementById("pdfBtn");
 if (pdfBtn) {
-  pdfBtn.addEventListener("click", async function () {
-    const { jsPDF } = window.jspdf || {};
-    if (!jsPDF || typeof html2canvas === "undefined") {
-      Swal.fire("Error", "PDF libraries not loaded.", "error");
+  pdfBtn.addEventListener("click", function () {
+    const rn =
+      reportNo || document.getElementById("mainPage")?.dataset?.reportNo || "";
+    if (!rn) {
+      Swal.fire("Error", "Report number not found.", "error");
       return;
     }
-
-    const hideSelectors = [
-      ".pdf-hide",
-      ".add-col",
-      ".remove-col",
-      "#addDepthRowContainer",
-      "#verifyBtn",
-      "#approveBtn",
-      "#submitReport",
-      ".micro-input-file",
-      "input[type='file']",
-    ];
-    const hiddenElements = hideElementsForPdf(hideSelectors);
-
-    document
-      .querySelectorAll(".is-invalid")
-      .forEach((el) => el.classList.remove("is-invalid"));
-
-    document.querySelectorAll(".micro-photo-hidden").forEach((img) => {
-      if (isRenderableImageSrc(img.getAttribute("src"))) {
-        img.classList.remove("micro-photo-hidden");
-        img.style.display = "block";
-      }
-    });
-
-    let restoredImages = [];
-    let restoredCharts = [];
-    const restoreAll = () => {
-      restoreChartCanvases(restoredCharts);
-      restoreInlinedImages(restoredImages);
-      restoreHiddenElements(hiddenElements);
-      if (typeof checkSpecCompliance === "function") checkSpecCompliance();
-      if (typeof refreshMetallurgyCaseDepthChart === "function") {
-        refreshMetallurgyCaseDepthChart();
-      }
-    };
-
-    try {
-      Swal.fire({
-        title: "Generating PDF...",
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading(),
-      });
-
-      const pdf = new jsPDF("p", "mm", "a4");
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 6;
-      const targetIds = ["mainPage", "microPage"];
-      let firstPage = true;
-
-      for (let i = 0; i < targetIds.length; i += 1) {
-        const section = document.getElementById(targetIds[i]);
-        if (!section) continue;
-
-        restoredImages = restoredImages.concat(
-          await inlineImagesForPdf(section),
-        );
-        section.classList.add("pdf-capture-prep");
-        restoredCharts = restoredCharts.concat(
-          replaceChartsWithCompressedImages(section),
-        );
-        await new Promise((resolve) => setTimeout(resolve, 200));
-
-        const slices = await captureSectionAsJpegSlices(
-          section,
-          pageWidth,
-          pageHeight,
-          margin,
-        );
-
-        slices.forEach((slice) => {
-          if (!firstPage) {
-            pdf.addPage();
-          } else {
-            firstPage = false;
-          }
-          pdf.addImage(
-            slice.dataUrl,
-            "JPEG",
-            margin,
-            margin,
-            pageWidth - margin * 2,
-            slice.renderHeight,
-          );
-        });
-
-        section.classList.remove("pdf-capture-prep");
-      }
-
-      Swal.close();
-      pdf.save(`Metallurgy_Report_${reportNo}.pdf`);
-    } catch (err) {
-      console.error("PDF generation failed:", err);
-      Swal.fire("Error", "Unable to generate PDF.", "error");
-    } finally {
-      restoreAll();
-    }
+    window.open(`/core/report/${rn}/export-pdf/`, "_blank");
   });
 }
 

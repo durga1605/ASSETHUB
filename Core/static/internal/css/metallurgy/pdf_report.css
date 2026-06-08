@@ -1,0 +1,436 @@
+/* pdf_report.css – print template styles */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    font-family: Arial, sans-serif;
+    font-size: 8pt;
+    color: #000;
+    background: #fff;
+}
+
+@page {
+    size: A4 landscape;
+    margin: 10mm;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    .page-break {
+        page-break-before: always;
+    }
+
+    body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* toolbar */
+.toolbar {
+    text-align: center;
+    padding: 8px 0 10px;
+    background: #f5f5f5;
+    border-bottom: 1px solid #ccc;
+}
+
+.toolbar button {
+    padding: 5px 16px;
+    border: none;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    margin: 0 4px;
+}
+
+.btn-p {
+    background: #0d6efd;
+    color: #fff;
+}
+
+.btn-c {
+    background: #6c757d;
+    color: #fff;
+}
+
+/* page wrapper */
+.page {
+    width: 277mm;
+    min-height: 190mm;
+    margin: 0 auto;
+    padding: 0;
+}
+
+/* ref number */
+.ref-no {
+    text-align: right;
+    font-size: 7.5pt;
+    font-weight: bold;
+    margin-bottom: 1mm;
+}
+
+/* header block */
+.hdr {
+    display: table;
+    width: 100%;
+    border: 1px solid #000;
+    border-bottom: none;
+}
+
+.hdr-logo {
+    display: table-cell;
+    width: 22mm;
+    border-right: 1px solid #000;
+    text-align: center;
+    vertical-align: middle;
+    padding: 2mm;
+}
+
+.hdr-logo img {
+    max-width: 20mm;
+    max-height: 12mm;
+}
+
+.hdr-title {
+    display: table-cell;
+    text-align: center;
+    vertical-align: middle;
+    padding: 2mm;
+}
+
+.hdr-title .t1 {
+    font-size: 10pt;
+    font-weight: bold;
+    display: block;
+}
+
+.hdr-title .t2 {
+    font-size: 8.5pt;
+    font-weight: bold;
+    display: block;
+}
+
+.hdr-title .t3 {
+    font-size: 9pt;
+    font-weight: bold;
+    text-decoration: underline;
+    display: block;
+}
+
+.hdr-rolon {
+    display: table-cell;
+    width: 22mm;
+    border-left: 1px solid #000;
+    text-align: center;
+    vertical-align: middle;
+    padding: 2mm;
+}
+
+.hdr-rolon img {
+    max-width: 20mm;
+    max-height: 12mm;
+}
+
+/* info grid */
+.info {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #000;
+}
+
+.info td {
+    border: 1px solid #000;
+    padding: 1mm 2mm;
+    font-size: 7.5pt;
+    vertical-align: middle;
+}
+
+.lbl {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+/* section header */
+.sh {
+    background: #bfbfbf;
+    text-align: center;
+    font-weight: bold;
+    font-size: 8pt;
+    border: 1px solid #000;
+    border-top: none;
+    padding: 1.5mm;
+}
+
+.sh-top {
+    border-top: 1px solid #000;
+    margin-top: 0;
+}
+
+.sh-mt {
+    margin-top: 2mm;
+}
+
+/* summary table */
+.sum {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #000;
+    border-top: none;
+}
+
+.sum th,
+.sum td {
+    border: 1px solid #000;
+    padding: 1mm 1.5mm;
+    text-align: center;
+    font-size: 7.5pt;
+    vertical-align: middle;
+}
+
+.sum th {
+    background: #d9d9d9;
+    font-weight: bold;
+}
+
+.sum .plbl {
+    text-align: left;
+    font-weight: bold;
+    padding-left: 2mm;
+}
+
+/* obs table */
+.obs {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #000;
+    border-top: none;
+}
+
+.obs th,
+.obs td {
+    border: 1px solid #000;
+    padding: 1mm 1.5mm;
+    text-align: center;
+    font-size: 7pt;
+    vertical-align: middle;
+}
+
+.obs th {
+    background: #d9d9d9;
+    font-weight: bold;
+}
+
+.obs .lr {
+    background: #efefef;
+    font-weight: bold;
+    text-align: left;
+    padding-left: 2mm;
+}
+
+.obs .traverse-label {
+    text-align: center;
+    letter-spacing: 1px;
+}
+
+/* microstructure */
+.micro-wrap {
+    display: table;
+    width: 100%;
+    border: 1px solid #000;
+    border-top: none;
+}
+
+.mc {
+    display: table-cell;
+    border-right: 1px solid #000;
+    text-align: center;
+    padding: 2mm;
+    vertical-align: top;
+}
+
+.mc:last-child {
+    border-right: none;
+}
+
+.mc img {
+    max-width: 100%;
+    max-height: 85px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+}
+
+.mc-ph {
+    height: 85px;
+    border: 1px dashed #bbb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7pt;
+    color: #aaa;
+}
+
+.mc-lbl {
+    font-size: 7.5pt;
+    font-weight: bold;
+    margin-bottom: 1mm;
+}
+
+.mc-val {
+    font-size: 7pt;
+    margin-top: 1.5mm;
+    border-top: 1px solid #ddd;
+    padding-top: 1mm;
+}
+
+/* instruments */
+.inst-hd {
+    background: #bfbfbf;
+    font-weight: bold;
+    font-size: 8pt;
+    border: 1px solid #000;
+    border-top: none;
+    padding: 1.5mm;
+}
+
+.inst-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #000;
+    border-top: none;
+}
+
+.inst-tbl td {
+    border: 1px solid #000;
+    padding: 1mm 2mm;
+    font-size: 7.5pt;
+}
+
+/* disposition */
+.disp-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #000;
+    border-top: none;
+}
+
+.disp-tbl td {
+    border: 1px solid #000;
+    padding: 1.5mm 2mm;
+    font-size: 7.5pt;
+}
+
+.disp-lbl {
+    font-weight: bold;
+    width: 20%;
+}
+
+.disp-val {
+    width: 30%;
+}
+
+.rem-lbl {
+    font-weight: bold;
+    width: 15%;
+}
+
+/* sign-off */
+.sign-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #000;
+    margin-top: 4mm;
+}
+
+.sign-tbl td {
+    border: 1px solid #000;
+    text-align: center;
+    padding: 4mm 2mm;
+    font-size: 8pt;
+    width: 33.3%;
+}
+
+.sn {
+    font-weight: bold;
+    font-size: 9pt;
+}
+
+/* info table column widths */
+.info-col-lbl-sm {
+    width: 12%;
+}
+
+.info-col-val-sm {
+    width: 16%;
+}
+
+.info-col-lbl-md {
+    width: 13%;
+}
+
+/* summary table column widths */
+.sum-col-param {
+    width: 75px;
+}
+
+.sum-col-hrd {
+    width: 65px;
+}
+
+/* obs table column widths */
+.obs-col-dist {
+    width: 52px;
+}
+
+.obs-col-side {
+    width: 80px;
+}
+
+/* obs + chart side-by-side */
+.obs-chart-row {
+    display: flex;
+    gap: 0;
+    border: 1px solid #000;
+    border-top: none;
+}
+
+.obs-table-wrap {
+    flex: 0 0 60%;
+    border-right: 1px solid #000;
+    overflow: hidden;
+}
+
+.obs-table-wrap .obs {
+    border: none;
+}
+
+.chart-wrap {
+    flex: 1;
+    padding: 2mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.chart-title {
+    font-size: 7.5pt;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 2mm;
+}
+
+.chart-wrap canvas {
+    width: 100% !important;
+    height: 130px !important;
+}

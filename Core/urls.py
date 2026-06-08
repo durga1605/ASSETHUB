@@ -211,6 +211,11 @@ urlpatterns = [
         name="export_metallurgy_excel",
     ),
     path(
+        "report/<str:report_register_no>/export-pdf/",
+        report.export_metallurgy_pdf,
+        name="export_metallurgy_pdf",
+    ),
+    path(
         "solve-ticket/",
         report.solve_metallurgy_ticket,
         name="solve_metallurgy_ticket",

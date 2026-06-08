@@ -1,6 +1,7 @@
 """Django management command to generate the monthly schedule for calibration."""
 
 from datetime import date
+
 from django.core.management.base import BaseCommand
 
 from Core.utils.monthly_schedule import generate_monthly_schedule
