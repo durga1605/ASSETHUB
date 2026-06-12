@@ -2,49 +2,50 @@
 
 from django.contrib import admin
 
-from Core.models.checklist import ChecklistItem, ChecklistSubmission, ChecklistTemplate
-from Core.models.extra import (
-    PlantMenuPermission,
-    MenuMaster,
-    PlantMailConfig,
-    AssetLogs,
-)
-from Core.models.fmea import FMEAPart, FMEAHistory
-from Core.models.instruments import (
-    Instrument,
-    CalibrationRecord,
-    InstrumentMaster,
-    InstrumentRequest,
-    InstrumentIssue,
-    GaugeMaster,
-    LocationMaster,
-    UserNameMaster,
-    CalibrationMasterDetail,
-    CalibrationMasterFile,
-    CalibrationMonthCount,
-)
 from Core.models.asset import (
-    MachineMaster,
-    MachineMasterDetail,
-    MachineFieldMaster,
-    MachineFile,
     Asset,
     AssetDetail,
     MachineDocument,
-    MachineServiceHistory,
     MachineFeedbackAnswer,
     MachineFeedbackQuestionMaster,
     MachineFeedbackResponse,
+    MachineFieldMaster,
+    MachineFile,
+    MachineMaster,
+    MachineMasterDetail,
+    MachineServiceHistory,
+    MachineTypeDocument,
     MachineTypeMaster,
 )
+from Core.models.checklist import ChecklistItem, ChecklistSubmission, ChecklistTemplate
+from Core.models.extra import (
+    AssetLogs,
+    MenuMaster,
+    PlantMailConfig,
+    PlantMenuPermission,
+)
+from Core.models.fmea import FMEAHistory, FMEAPart
+from Core.models.instruments import (
+    CalibrationMasterDetail,
+    CalibrationMasterFile,
+    CalibrationMonthCount,
+    CalibrationRecord,
+    GaugeMaster,
+    Instrument,
+    InstrumentIssue,
+    InstrumentMaster,
+    InstrumentRequest,
+    LocationMaster,
+    UserNameMaster,
+)
 from Core.models.metallurgy import (
+    InhouseMaster,
     MetallurgyReport,
     MetallurgyTicket,
-    Specpartmaster,
-    ProcessMaster,
-    VendorMaster,
-    InhouseMaster,
     MetallurgyUserMaster,
+    ProcessMaster,
+    Specpartmaster,
+    VendorMaster,
 )
 from Core.models.service_request import (
     ServiceRequest,
@@ -386,8 +387,15 @@ class MachineMasterAdmin(admin.ModelAdmin):
 class MachineTypeMasterAdmin(admin.ModelAdmin):
     """Admin configuration for MachineTypeMaster model."""
 
-    list_display = ("name", "plant", "created_at")
+    list_display = ("name", "plant", "collection_id", "created_at")
     list_filter = ("plant", "name")
+
+
+class MachineTypeDocumentAdmin(admin.ModelAdmin):
+    """Admin configuration for MachineTypeDocument model."""
+
+    list_display = ("file_name", "file", "file_id", "uploaded_at")
+    list_filter = ("file",)
 
 
 class MachineDocumentAdmin(admin.ModelAdmin):
@@ -609,3 +617,4 @@ admin.site.register(InhouseMaster, InhouseMasterAdmin)
 admin.site.register(MetallurgyUserMaster, MetallurgyUserMasterAdmin)
 admin.site.register(ServiceToolSpareMaster, ServiceToolSpareMasterAdmin)
 admin.site.register(MachineTypeMaster, MachineTypeMasterAdmin)
+admin.site.register(MachineTypeDocument, MachineTypeDocumentAdmin)

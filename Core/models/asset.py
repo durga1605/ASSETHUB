@@ -117,7 +117,6 @@ class MachineMaster(models.Model):
         "MachineTypeMaster",
         on_delete=models.SET_NULL,
         null=True,
-        blank=True,
         related_name="machines",
     )
     installation_date = models.DateField(null=True)
@@ -275,6 +274,7 @@ class MachineTypeMaster(models.Model):
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     name = models.CharField(max_length=200)
     is_active = models.BooleanField(default=True)
+    collection_id = models.CharField(max_length=100, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -282,6 +282,24 @@ class MachineTypeMaster(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class MachineTypeDocument(models.Model):
+    """Model for uploading documents based on machine type."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    machine_type = models.ForeignKey(
+        MachineTypeMaster,
+        on_delete=models.CASCADE,
+        related_name="documents",
+    )
+    file = models.FileField(upload_to="machine_type_documents/")
+    uploaded_at = models.DateTimeField(auto_now_add=True, null=True)
+    file_name = models.CharField(max_length=255, null=True)
+    file_id = models.CharField(max_length=250, null=True)
+
+    def __str__(self):
+        return f"{self.machine_type.name} - {self.file_name}"
 
 
 class MachineFeedbackAnswer(models.Model):

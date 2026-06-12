@@ -1,9 +1,10 @@
 """API views for machine-related operations based on machine unique IDs."""
 
-from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework import status
-from ...models.asset import MachineMaster, MachineDocument
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from ...models.asset import MachineDocument, MachineMaster, MachineTypeDocument
 from ...serializers import (
     MachineFilesRequestSerializer,
     MachineMasterCollectionRequestSerializer,
@@ -47,11 +48,10 @@ class MachineUploadedFilesAPI(APIView):
     """
     POST API
     Input  : machine_unique_id
-    Output : uploaded files list grouped by doc_type
+    Output : uploaded files list + machine type files
     """
 
     def post(self, request):
-        """Handle POST request to fetch uploaded files for a machine based on machine unique ID."""
         serializer = MachineFilesRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -65,11 +65,12 @@ class MachineUploadedFilesAPI(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        docs = MachineDocument.objects.filter(master=master)
+        # Machine specific documents
+        machine_docs = MachineDocument.objects.filter(master=master)
 
-        files = []
-        for d in docs:
-            files.append(
+        machine_files = []
+        for d in machine_docs:
+            machine_files.append(
                 {
                     "doc_type": d.doc_type,
                     "file_id": d.file_id,
@@ -78,11 +79,33 @@ class MachineUploadedFilesAPI(APIView):
                 }
             )
 
+        # Machine type documents
+        machine_type_files = []
+
+        if master.machine_type:
+            type_docs = MachineTypeDocument.objects.filter(
+                machine_type=master.machine_type
+            )
+
+            for d in type_docs:
+                machine_type_files.append(
+                    {
+                        "file_id": d.file_id,
+                        "file_name": d.file_name,
+                        "file_path": d.file.url,
+                    }
+                )
+
         return Response(
             {
                 "machine_unique_id": machine_unique_id,
-                "total_files": docs.count(),
-                "files": files,
+                "machine_type": (
+                    master.machine_type.name if master.machine_type else None
+                ),
+                "machine_files": machine_files,
+                "machine_type_files": machine_type_files,
+                "total_machine_files": len(machine_files),
+                "total_machine_type_files": len(machine_type_files),
             },
             status=status.HTTP_200_OK,
         )

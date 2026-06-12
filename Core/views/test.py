@@ -1,8 +1,8 @@
 """Test Page"""
 
-from django.shortcuts import render
-from django.conf import settings
 import requests
+from django.conf import settings
+from django.shortcuts import render
 
 
 def test(request):

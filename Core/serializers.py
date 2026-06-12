@@ -2,6 +2,7 @@
 
 # pylint: disable=W0223
 from rest_framework import serializers
+
 from Core.models.asset import MachineMaster, MachineMasterDetail, MachineServiceHistory
 from Core.models.service_request import ServiceRequest, ServiceTask
 
@@ -70,43 +71,6 @@ class MachineServiceHistorySerializer(serializers.ModelSerializer):
         ]
 
 
-class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
-    """Serializer for machine master collection response."""
-
-    details = MachineMasterDetailSerializer(many=True, read_only=True)
-    service_history = MachineServiceHistorySerializer(many=True, read_only=True)
-    service_requests = serializers.SerializerMethodField()
-    machine_type = serializers.SerializerMethodField()
-
-    def get_machine_type(self, obj):
-        """Return machine type name instead of UUID."""
-        if obj.machine_type:
-            return obj.machine_type.name
-        return None
-
-    def get_service_requests(self, obj):
-        """Return service requests and tasks mapped by machine_unique_id."""
-        requests_qs = (
-            ServiceRequest.objects.filter(machine_id=obj.machine_unique_id)
-            .prefetch_related("tasks__tool_spare")
-            .order_by("-created_at")
-        )
-        return ServiceRequestApiSerializer(requests_qs, many=True).data
-
-    class Meta:
-        model = MachineMaster
-        fields = [
-            "collection_id",
-            "machine_name",
-            "machine_type",
-            "machine_unique_id",
-            "installation_date",
-            "details",
-            "service_history",
-            "service_requests",
-        ]
-
-
 class ServiceTaskApiSerializer(serializers.ModelSerializer):
     """Serializer for service task in machine response."""
 
@@ -149,4 +113,48 @@ class ServiceRequestApiSerializer(serializers.ModelSerializer):
             "in_progress_at",
             "completed_at",
             "tasks",
+        ]
+
+
+class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
+    details = MachineMasterDetailSerializer(many=True, read_only=True)
+    service_history = MachineServiceHistorySerializer(many=True, read_only=True)
+    service_requests = serializers.SerializerMethodField()
+    machine_type = serializers.SerializerMethodField()
+    machine_type_collection_id = serializers.SerializerMethodField()
+
+    def get_machine_type(self, obj):
+        if obj.machine_type:
+            return obj.machine_type.name
+        return None
+
+    def get_machine_type_collection_id(self, obj):
+        if obj.machine_type:
+            return obj.machine_type.collection_id
+        return None
+
+    def get_service_requests(self, obj):
+        requests_qs = (
+            ServiceRequest.objects.filter(machine_id=obj.machine_unique_id)
+            .prefetch_related("tasks__tool_spare")
+            .order_by("-created_at")
+        )
+
+        return ServiceRequestApiSerializer(
+            requests_qs,
+            many=True,
+        ).data
+
+    class Meta:
+        model = MachineMaster
+        fields = [
+            "collection_id",  # Machine Collection
+            "machine_type_collection_id",  # Machine Type Collection
+            "machine_name",
+            "machine_type",
+            "machine_unique_id",
+            "installation_date",
+            "details",
+            "service_history",
+            "service_requests",
         ]

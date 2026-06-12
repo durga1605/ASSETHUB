@@ -7,45 +7,31 @@ from django.urls import path
 from Core.views import (
     base,
     checklist,
-    service,
     create_user,
     fmea,
     machine_details,
+    plant_email,
     plant_selection,
     plantwise_menu,
+    service,
     test,
-    plant_email,
 )
-
 from Core.views.API import api
-
+from Core.views.Asset import asset_list, feedback, master, typemaster
 from Core.views.Instrument import (
+    calibrate,
     gauge,
+    history,
+    inst_dashboard,
+    instrument,
+    instrument_master,
+    issue_receive,
     location,
     records,
     username,
-    instrument_master,
-    instrument,
-    calibrate,
-    issue_receive,
-    history,
-    inst_dashboard,
     vendor,
 )
-
-from Core.views.metallurgy import (
-    met_lists,
-    report,
-    dashboard,
-    masters,
-)
-
-from Core.views.Asset import (
-    asset_list,
-    feedback,
-    master,
-    typemaster,
-)
+from Core.views.metallurgy import dashboard, masters, met_lists, report
 
 API_URLPATTERNS = [
     path(
@@ -512,6 +498,21 @@ urlpatterns = [
         "machine-type-master/delete/<uuid:type_id>/",
         typemaster.machine_type_master_delete,
         name="machine_type_master_delete",
+    ),
+    path(
+        "machine-type-document/view/<uuid:doc_id>/",
+        typemaster.view_machine_type_document,
+        name="view_machine_type_document",
+    ),
+    path(
+        "machine-type-documents/view/<uuid:type_id>/",
+        typemaster.machine_type_documents_view,
+        name="machine_type_documents_view",
+    ),
+    path(
+        "machine-type-documents/api/<uuid:type_id>/",
+        typemaster.machine_type_documents_api,
+        name="machine_type_documents_api",
     ),
     path("select-plant/", plant_selection.select_plant, name="select_plant"),
     path(
