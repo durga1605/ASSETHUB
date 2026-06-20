@@ -165,6 +165,7 @@ class MetallurgyReport(models.Model):
     case_micro = models.CharField(max_length=255, null=True)
     core_micro = models.CharField(max_length=255, null=True)
     gbo = models.CharField(max_length=50, null=True)
+    carbide_micro = models.CharField(max_length=50, null=True)
     # Verification flow
     checked_by = models.CharField(max_length=100, null=True)
     verified_by = models.CharField(max_length=100, null=True)

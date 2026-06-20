@@ -120,6 +120,7 @@ td {
     border: 1px solid #000;
     box-sizing: border-box;
     --depth-col-width: 132px;
+    --depth-pcd-width: 350px;
     --obs-header-height: 48px;
 }
 
@@ -130,7 +131,7 @@ td {
 
 .obs-grid-header {
     display: grid;
-    grid-template-columns: var(--depth-pcd-width, 260px) minmax(var(--hardness-section-width, 170px), 1fr) minmax(var(--hardness-section-width, 170px), 1fr);
+    grid-template-columns: minmax(var(--depth-pcd-width, 260px), auto) minmax(var(--hardness-section-width, 170px), 1fr) minmax(var(--hardness-section-width, 170px), 1fr);
     border-bottom: 1px solid #000;
     align-items: stretch;
     min-height: var(--obs-header-height);
@@ -138,7 +139,7 @@ td {
 
 .obs-grid-body {
     display: grid;
-    grid-template-columns: var(--depth-pcd-width, 260px) minmax(var(--hardness-section-width, 170px), 1fr) minmax(var(--hardness-section-width, 170px), 1fr);
+    grid-template-columns: minmax(var(--depth-pcd-width, 260px), auto) minmax(var(--hardness-section-width, 170px), 1fr) minmax(var(--hardness-section-width, 170px), 1fr);
     align-items: start;
 }
 
@@ -363,9 +364,10 @@ td {
 .observation-table .pcd-cell,
 .observation-grid .pcd-cell,
 #effectiveCaseRow .ecd-cell {
-    width: var(--pcd-col-width, 110px);
-    min-width: var(--pcd-col-width, 110px);
-    max-width: var(--pcd-col-width, 110px);
+    width: var(--pcd-col-width, 150px);
+    min-width: var(--pcd-col-width, 150px);
+    max-width: var(--pcd-col-width, 150px);
+    flex-shrink: 0;
 }
 
 .observation-table .hardness-input,
@@ -689,7 +691,7 @@ td {
 .pcd-header-wrapper {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
     width: 100%;
     position: relative;
 }
@@ -715,6 +717,15 @@ td {
     padding-left: 0;
     padding-right: 0;
     line-height: 1;
+}
+
+.remove-col,
+.remove-depth-row {
+    min-width: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+    padding: 0 !important;
+    font-size: 10px !important;
 }
 
 .pcd-col-header .remove-col {

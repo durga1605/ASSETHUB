@@ -518,13 +518,16 @@ function syncMicroToSummary() {
     'input[name="obs_core_micro"]',
   );
   const summaryGbo = document.querySelector('input[name="obs_gbo"]');
+  const summaryCarbide = document.querySelector('input[name="obs_carbide"]');
   const microCase = document.querySelector('input[name="case_micro"]');
   const microCore = document.querySelector('input[name="core_micro"]');
   const microGbo = document.querySelector('input[name="gbo_micro"]');
+  const microCarbide = document.querySelector('input[name="carbide_micro"]');
 
   if (summaryCaseMicro && microCase) summaryCaseMicro.value = microCase.value;
   if (summaryCoreMicro && microCore) summaryCoreMicro.value = microCore.value;
   if (summaryGbo && microGbo) summaryGbo.value = microGbo.value;
+  if (summaryCarbide && microCarbide) summaryCarbide.value = microCarbide.value;
 }
 
 function updateDispositionColor() {
@@ -634,7 +637,7 @@ document.addEventListener("DOMContentLoaded", function () {
     updateDispositionColor();
   }
 
-  ["case_micro", "core_micro", "gbo_micro"].forEach((name) => {
+  ["case_micro", "core_micro", "gbo_micro", "carbide_micro"].forEach((name) => {
     const microInput = document.querySelector(`input[name="${name}"]`);
     microInput?.addEventListener("input", syncMicroToSummary);
   });
@@ -676,6 +679,45 @@ document.addEventListener("keydown", function (e) {
 
   e.preventDefault();
 
+  // Handle PCD inputs: move to next row, same column
+  if (input.classList.contains("pcd-input")) {
+    const currentCell = input.closest(".pcd-cell");
+    const pcdId = currentCell?.dataset.pcdId;
+    const currentRow = input.closest(".depth-pcd-row");
+    if (pcdId && currentRow) {
+      const nextRow = currentRow.nextElementSibling;
+      if (nextRow && nextRow.classList.contains("depth-pcd-row")) {
+        const nextInput = nextRow.querySelector(
+          `.pcd-cell[data-pcd-id="${pcdId}"] input.pcd-input`,
+        );
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.select();
+          return;
+        }
+      }
+    }
+  }
+
+  // Handle Hardness inputs: move to next row, same column
+  if (input.classList.contains("hardness-input")) {
+    const currentRow = input.closest(".hardness-row-item");
+    if (currentRow) {
+      const nextRow = currentRow.nextElementSibling;
+      if (nextRow && nextRow.classList.contains("hardness-row-item")) {
+        const nextInput = nextRow.querySelector(
+          ".hardness-value-cell input.hardness-input",
+        );
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.select();
+          return;
+        }
+      }
+    }
+  }
+
+  // Fallback for other inputs in observation grid
   const stack =
     input.closest(".hardness-stack") ||
     input.closest("#depthPcdStack") ||
