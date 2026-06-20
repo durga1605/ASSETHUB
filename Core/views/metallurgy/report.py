@@ -3,31 +3,30 @@
 import json
 import re
 from pathlib import Path
-from openpyxl.cell.cell import MergedCell
+
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.http import require_http_methods
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.timezone import now
-from django.contrib.auth import logout
+from django.views.decorators.http import require_http_methods
+from openpyxl.cell.cell import MergedCell
+
 from Accounts.models import Employee
-from Core.utils.createLog import CreateLog
 from Core.trigger import (
     notify_metallurgy_report_approved,
     notify_metallurgy_report_pending,
 )
+from Core.utils.createLog import CreateLog
+
 from ...models.extra import AssetLogs
-from ...models.metallurgy import (
-    MetallurgyReport,
-    MetallurgyTicket,
-    Specpartmaster,
-)
+from ...models.metallurgy import MetallurgyReport, MetallurgyTicket, Specpartmaster
+from .excel_file import export_metallurgy_excel as _excel_export
 from .masters import approval_users_qs_for_ticket
 from .met_extras import build_filter_from_ticket
-from .excel_file import export_metallurgy_excel as _excel_export
 
 
 def _depth_slug(depth_val):
@@ -64,6 +63,19 @@ def _infer_pcd_ids_from_rows(depth_rows_raw):
             except ValueError:
                 return sorted([str(k) for k in pv.keys()])
     return []
+
+
+def _has_meaningful_row(row):
+    """Return True when a depth row has any visible observation values."""
+    if not row:
+        return False
+    depth = str(row.get("depth", "") or "").strip()
+    surface = str(row.get("surface", "") or "").strip()
+    core = str(row.get("core", "") or "").strip()
+    pcd_values = row.get("pcd_values") or {}
+    if any(str(val).strip() for val in pcd_values.values()):
+        return True
+    return bool(depth or surface or core)
 
 
 def _ticket_master_fallback(ticket):
@@ -302,14 +314,15 @@ def _build_observation_context(report):
             }
         )
 
+    visible_depth_rows = [row for row in depth_rows if _has_meaningful_row(row)]
     depth_labels = [row.get("depth") for row in depth_rows]
     pcd_values = [row.get("pcd_list", [""])[0] for row in depth_rows]
-    # One merged blank cell under Surface/Core for depths beyond row 5 (no inner horizontal rules).
-    hardness_blank_rowspan = max(len(depth_rows) - 5, 0)
+    hardness_blank_rowspan = max(len(visible_depth_rows) - 5, 0)
 
     return {
         "obs_data": obs_data,
         "depth_rows": depth_rows,
+        "visible_depth_rows": visible_depth_rows,
         "depth_labels": depth_labels,
         "pcd_values": pcd_values,
         "pcd_headers": pcd_headers,
@@ -418,6 +431,10 @@ def view_metallurgy_report(request, report_register_no):
                         "carbide",
                         request.POST.get("obs_carbide", "").strip(),
                     ),
+                )
+                merged_obs["hardness_rows"] = parsed_hidden.get(
+                    "hardness_rows",
+                    merged_obs.get("hardness_rows", {"surface": [], "core": []}),
                 )
                 report.observation_table = merged_obs
                 if summary_block.get("surface"):
@@ -767,6 +784,9 @@ def export_metallurgy_pdf(request, report_register_no):
                 or (ticket.spec_carbide and str(ticket.spec_carbide).strip())
             ),
             "depth_rows": obs_ctx["depth_rows"],
+            "visible_depth_rows": obs_ctx.get(
+                "visible_depth_rows", obs_ctx["depth_rows"]
+            ),
             "pcd_columns": obs_ctx["pcd_columns"],
             "carbide": obs_data.get("carbide", "-"),
             "instrument_table": report.instruments_used or [],

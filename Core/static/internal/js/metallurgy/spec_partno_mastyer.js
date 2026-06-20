@@ -16,6 +16,11 @@ $(document).ready(function () {
     $("#ecd_min").val($(this).data("ecd_min"));
     $("#ecd_max").val($(this).data("ecd_max"));
 
+    $("#surface_scale").val($(this).data("surface_scale"));
+    $("#core_scale").val($(this).data("core_scale"));
+    $("#ecd_scale").val($(this).data("ecd_scale"));
+    $("#cut_off").val($(this).data("cut_off"));
+
     $("#case_micro").val($(this).data("case_micro"));
     $("#core_micro").val($(this).data("core_micro"));
 

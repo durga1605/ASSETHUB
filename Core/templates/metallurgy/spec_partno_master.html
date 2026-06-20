@@ -16,7 +16,6 @@
                         </a>
                     </div>
                 </div>
-
                 <div class="card-body">
                     <form method="POST" enctype="multipart/form-data" id="partForm">
                         {% csrf_token %}
@@ -70,6 +69,35 @@
                             <div class="col-md-3">
                                 <label class="fw-bold">ECD Max</label>
                                 <input type="number" step="0.01" name="ecd_max" id="ecd_max" class="form-control" placeholder="Max" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <label class="fw-bold">Surface Scale</label>
+                                <select name="surface_scale" id="surface_scale" class="form-select">
+                                    <option value="">Select Scale</option>
+                                    <option value="HRC">HRC</option>
+                                    <option value="HC">HC</option>
+                                    <option value="HRA">HRA</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="fw-bold">Core Scale</label>
+                                <select name="core_scale" id="core_scale" class="form-select">
+                                    <option value="">Select Scale</option>
+                                    <option value="HRC">HRC</option>
+                                    <option value="HC">HC</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="fw-bold">ECD Scale</label>
+                                <select name="ecd_scale" id="ecd_scale" class="form-select">
+                                    <option value="mm">mm</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="fw-bold">Cut Off</label>
+                                <input type="text" name="cut_off" id="cut_off" class="form-control" placeholder="Cut Off" autocomplete="off">
                             </div>
                         </div>
                         <div class="row mb-3">
@@ -153,6 +181,9 @@
                                     <th>Surface</th>
                                     <th>Core</th>
                                     <th>ECD</th>
+                                    <th>S.Scale</th>
+                                    <th>C.Scale</th>
+                                    <th>E.Scale</th>
                                     <th>Case Micro</th>
                                     <th>Core Micro</th>
                                     <th>GBO</th>
@@ -173,6 +204,9 @@
                                     <td>{{ p.surface_min }} - {{ p.surface_max }}</td>
                                     <td>{{ p.core_min }} - {{ p.core_max }}</td>
                                     <td>{{ p.ecd_min }} - {{ p.ecd_max }}</td>
+                                    <td>{{ p.surface_scale }}</td>
+                                    <td>{{ p.core_scale }}</td>
+                                    <td>{{ p.ecd_scale }}</td>
                                     <td>{{ p.case_micro }}</td>
                                     <td>{{ p.core_micro }}</td>
                                     <td>{{ p.gbo }}</td>
@@ -188,7 +222,7 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-mat_grade="{{ p.mat_grade }}" data-image="{% if p.image %}{{ p.image.url }}{% endif %}">
+                                        <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-surface_scale="{{ p.surface_scale }}" data-core_scale="{{ p.core_scale }}" data-ecd_scale="{{ p.ecd_scale }}" data-cut_off="{{ p.cut_off }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-mat_grade="{{ p.mat_grade }}" data-image="{% if p.image %}{{ p.image.url }}{% endif %}">
                                             Edit
                                         </button>
 

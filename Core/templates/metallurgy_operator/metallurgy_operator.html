@@ -111,102 +111,159 @@
                     </table>
                     <br>
                     <div class="observation-table-wrap">
-                        <table class="observation-table" border="1" cellspacing="0" cellpadding="5">
-                            <tr class="header-dark">
-                                <td id="observationTitle" colspan="6">OBSERVATION</td>
-                            </tr>
-                            <tr class="header-light" id="pcd-header-row">
-                                <td class="depth-col-header">CASE DEPTH (mm)</td>
-                                <td class="pcd-col-header" data-pcd-id="1">
-                                    <div class="pcd-header-wrapper">
-                                        <input type="text" value="PCD 1" class="pcd-header-input dynamic-pcd-header">
-                                        <button type="button" class="btn btn-success btn-sm add-col">
-                                            +
-                                        </button>
+                        <div class="observation-grid observation-table">
+                            <div class="obs-grid-title header-dark" id="observationTitle">OBSERVATION</div>
+
+                            <div class="obs-grid-header header-light">
+                                <div class="obs-depth-pcd-header">
+                                    <div class="depth-col-header">CASE DEPTH (mm)</div>
+                                    <div class="pcd-headers-track" id="pcd-header-row">
+                                        <div class="pcd-col-header" data-pcd-id="1">
+                                            <div class="pcd-header-wrapper">
+                                                <input type="text" value="PCD 1" class="pcd-header-input dynamic-pcd-header">
+                                                <button type="button" class="btn btn-success btn-sm add-col">+</button>
+                                            </div>
+                                        </div>
                                     </div>
-                                </td>
-                                <td colspan="2" class="surface-header">
-                                    SURFACE HARDNESS
-                                </td>
-                                <td colspan="2" class="core-header">CORE HARDNESS</td>
-                            </tr>
+                                </div>
+                                <div class="obs-surface-header surface-header">SURFACE HARDNESS</div>
+                                <div class="obs-core-header core-header">CORE HARDNESS</div>
+                            </div>
 
-                            <tr>
-                                <td>0.05</td>
-                                <td class="pcd-cell" data-pcd-id="1"><input type="text" autocomplete="off" class="pcd-input" name="pcd_005_1" id="pcd_005_1"></td>
-                                <td class="surface-label-cell">S1</td>
-                                <td><input type="text" autocomplete="off" class="hardness-input" name="s1" id="s1"></td>
-                                <td>R1</td>
-                                <td><input type="text" autocomplete="off" class="hardness-input" name="r1" id="r1"></td>
-                            </tr>
+                            <div class="obs-grid-body">
+                                <div class="obs-section-column obs-depth-pcd-column">
+                                    <div class="depth-pcd-stack" id="depthPcdStack">
+                                        <div class="depth-pcd-row" data-depth="0.05">
+                                            <div class="depth-cell depth-cell-center">0.05</div>
+                                            <div class="pcd-cells-track">
+                                                <div class="pcd-cell" data-pcd-id="1">
+                                                    <input type="text" autocomplete="off" class="pcd-input" name="pcd_005_1" id="pcd_005_1">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="depth-pcd-row" data-depth="0.1">
+                                            <div class="depth-cell depth-cell-center">0.1</div>
+                                            <div class="pcd-cells-track">
+                                                <div class="pcd-cell" data-pcd-id="1">
+                                                    <input type="text" autocomplete="off" class="pcd-input" name="pcd_010_1" id="pcd_010_1">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="depth-pcd-row" data-depth="0.2">
+                                            <div class="depth-cell depth-cell-center">0.2</div>
+                                            <div class="pcd-cells-track">
+                                                <div class="pcd-cell" data-pcd-id="1">
+                                                    <input type="text" autocomplete="off" class="pcd-input" name="pcd_020_1" id="pcd_020_1">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="depth-pcd-row" data-depth="0.3">
+                                            <div class="depth-cell depth-cell-center">0.3</div>
+                                            <div class="pcd-cells-track">
+                                                <div class="pcd-cell" data-pcd-id="1">
+                                                    <input type="text" autocomplete="off" class="pcd-input" name="pcd_030_1" id="pcd_030_1">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="depth-pcd-row" data-depth="0.4">
+                                            <div class="depth-cell depth-cell-center">0.4</div>
+                                            <div class="pcd-cells-track">
+                                                <div class="pcd-cell" data-pcd-id="1">
+                                                    <input type="text" autocomplete="off" class="pcd-input" name="pcd_040_1" id="pcd_040_1">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="depth-pcd-add" id="addDepthRowContainer">
+                                        <button type="button" id="addDepthRow" class="btn btn-sm btn-success btn-smaller">+</button>
+                                    </div>
+                                    <div class="depth-pcd-ecd ecd-row" id="effectiveCaseRow">
+                                        <div class="ecd-label-cell">Effective Case Depth (mm)</div>
+                                        <div class="ecd-cells-track">
+                                            <div class="ecd-cell" data-pcd-id="1">
+                                                <input type="text" autocomplete="off" name="effective_case_depth_1" class="ecd-input" readonly>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 
-                            <tr>
-                                <td>0.1</td>
-                                <td class="pcd-cell" data-pcd-id="1"><input type="text" autocomplete="off" class="pcd-input" name="pcd_010_1" id="pcd_010_1"></td>
-                                <td class="surface-label-cell">S2</td>
-                                <td><input type="text" autocomplete="off" class="hardness-input" name="s2" id="s2"></td>
-                                <td>R2</td>
-                                <td><input type="text" autocomplete="off" class="hardness-input" name="r2" id="r2"></td>
-                            </tr>
+                                <div class="obs-section-column obs-surface-column">
+                                    <div class="hardness-stack" id="surfaceHardnessStack" data-hardness-type="surface">
+                                        <div class="hardness-row-item">
+                                            <div class="surface-label-cell">S1</div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="s1" id="s1">
+                                            </div>
+                                        </div>
+                                        <div class="hardness-row-item">
+                                            <div class="surface-label-cell">S2</div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="s2" id="s2">
+                                            </div>
+                                        </div>
+                                        <div class="hardness-row-item">
+                                            <div class="surface-label-cell">S3</div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="s3" id="s3">
+                                            </div>
+                                        </div>
+                                        <div class="hardness-row-item">
+                                            <div class="surface-label-cell">S4</div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="s4" id="s4">
+                                            </div>
+                                        </div>
+                                        <div class="hardness-row-item">
+                                            <div class="surface-label-cell">
+                                                S5
+                                                <button type="button" class="btn btn-sm btn-success add-hardness-btn add-surface-row" data-type="surface">+</button>
+                                            </div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="s5" id="s5">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 
-                            <tr>
-                                <td>0.2</td>
-                                <td class="pcd-cell" data-pcd-id="1"><input type="text" autocomplete="off" class="pcd-input" name="pcd_020_1" id="pcd_020_1"></td>
-                                <td class="surface-label-cell">S3</td>
-                                <td><input type="text" autocomplete="off" class="hardness-input" name="s3" id="s3"></td>
-                                <td>R3</td>
-                                <td><input type="text" autocomplete="off" class="hardness-input" name="r3" id="r3"></td>
-                            </tr>
-
-                            <tr>
-                                <td>0.3</td>
-                                <td class="pcd-cell" data-pcd-id="1"><input type="text" autocomplete="off" class="pcd-input" name="pcd_030_1" id="pcd_030_1"></td>
-                                <td class="surface-label-cell">S4</td>
-                                <td><input type=" text" autocomplete="off" class="hardness-input" name="s4" id="s4"></td>
-                                <td>R4</td>
-                                <td><input type="text" autocomplete="off" class="hardness-input" name="r4" id="r4"></td>
-                            </tr>
-
-                            <tr>
-                                <td>0.4</td>
-                                <td class="pcd-cell" data-pcd-id="1"><input type="text" autocomplete="off" class="pcd-input" name="pcd_040_1" id="pcd_040_1"></td>
-                                <td class="surface-label-cell">S5</td>
-                                <td><input type=" text" autocomplete="off" class="hardness-input" name="s5" id="s5"></td>
-                                <td>R5</td>
-                                <td><input type="text" autocomplete="off" class="hardness-input" name="r5" id="r5"></td>
-                            </tr>
-
-                            <tr>
-                                <td>0.5</td>
-                                <td class="pcd-cell" data-pcd-id="1"><input type="text" autocomplete="off" class="pcd-input" name="pcd_050_1" id="pcd_050_1"></td>
-                                <td colspan="4" class="fixed-hardness-spacer"></td>
-                            </tr>
-                            <tr>
-                                <td>0.6</td>
-                                <td class="pcd-cell" data-pcd-id="1"><input type="text" autocomplete="off" class="pcd-input" name="pcd_060_1" id="pcd_060_1"></td>
-                                <td colspan="4" class="fixed-hardness-spacer"></td>
-                            </tr>
-                            <tr>
-                                <td>0.7</td>
-                                <td class="pcd-cell" data-pcd-id="1"><input type="text" autocomplete="off" class="pcd-input" name="pcd_070_1" id="pcd_070_1"></td>
-                                <td colspan="4" class="fixed-hardness-spacer"></td>
-                            </tr>
-                            <tr id="addDepthRowContainer">
-                                <td colspan="2">
-                                    <button type="button" id="addDepthRow" class="btn btn-sm btn-success btn-smaller">+</button>
-                                </td>
-                                <td colspan="4" class="fixed-hardness-spacer"></td>
-                            </tr>
-
-                            <tr id="effectiveCaseRow" class="ecd-row">
-                                <td>Effective Case Depth (mm)</td>
-
-                                <td class="ecd-cell">
-                                    <input type="text" autocomplete="off" name="effective_case_depth_1" class="ecd-input" readonly>
-                                </td>
-                                <td colspan="4" class="fixed-hardness-spacer"></td>
-                            </tr>
-                        </table>
+                                <div class="obs-section-column obs-core-column">
+                                    <div class="hardness-stack" id="coreHardnessStack" data-hardness-type="core">
+                                        <div class="hardness-row-item">
+                                            <div class="core-label-cell">R1</div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="r1" id="r1">
+                                            </div>
+                                        </div>
+                                        <div class="hardness-row-item">
+                                            <div class="core-label-cell">R2</div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="r2" id="r2">
+                                            </div>
+                                        </div>
+                                        <div class="hardness-row-item">
+                                            <div class="core-label-cell">R3</div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="r3" id="r3">
+                                            </div>
+                                        </div>
+                                        <div class="hardness-row-item">
+                                            <div class="core-label-cell">R4</div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="r4" id="r4">
+                                            </div>
+                                        </div>
+                                        <div class="hardness-row-item">
+                                            <div class="core-label-cell">
+                                                R5
+                                                <button type="button" class="btn btn-sm btn-success add-hardness-btn add-core-row" data-type="core">+</button>
+                                            </div>
+                                            <div class="hardness-value-cell">
+                                                <input type="text" autocomplete="off" class="hardness-input" name="r5" id="r5">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div class="row mt-4 cutoff-section">
                         <div class="col-md-4">

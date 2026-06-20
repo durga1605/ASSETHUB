@@ -1,36 +1,36 @@
 """Views for metallurgy ticket management."""
 
-import traceback
 import json
+import traceback
 from datetime import datetime
-from django.db import IntegrityError
 
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth import logout
-from django.contrib import messages
 
 from Accounts.models import Employee
-from Core.utils.createLog import CreateLog
-from Core.trigger import get_menu_mail_recipients, notify_metallurgy_report_pending
 from Core.tasks import send_metallurgy_ticket_created_mail
-from ...views.metallurgy.met_extras import (
-    get_scope,
-    build_filter,
-    approval_users_qs_for_ticket,
-)
-from ...models.extra import AssetLogs
+from Core.trigger import get_menu_mail_recipients, notify_metallurgy_report_pending
+from Core.utils.createLog import CreateLog
 
+from ...models.extra import AssetLogs
 from ...models.metallurgy import (
-    MetallurgyTicket,
-    Specpartmaster,
-    ProcessMaster,
-    VendorMaster,
-    MetallurgyReport,
     InhouseMaster,
+    MetallurgyReport,
+    MetallurgyTicket,
     MetallurgyUserMaster,
+    ProcessMaster,
+    Specpartmaster,
+    VendorMaster,
+)
+from ...views.metallurgy.met_extras import (
+    approval_users_qs_for_ticket,
+    build_filter,
+    get_scope,
 )
 
 DIVISION_WISE_PLANT_CODE = "123"
@@ -159,6 +159,8 @@ def create_ticket(request):
                     spec_casedepth_min=spec_casedepth_min,
                     spec_casedepth_max=spec_casedepth_max,
                     spec_casedepth_scale=spec_ecd_scale,
+                    spec_ecd_scale=spec_ecd_scale,
+                    cut_off=request.POST.get("cut_off"),
                     case_micro_spec=microcase_spec,
                     core_micro_spec=microcore_spec,
                     spec_gbo=spec_gbo,
@@ -621,6 +623,10 @@ def part_master_page(request):
             part.core_max = request.POST.get("core_max") or None
             part.ecd_min = request.POST.get("ecd_min") or None
             part.ecd_max = request.POST.get("ecd_max") or None
+            part.surface_scale = request.POST.get("surface_scale")
+            part.core_scale = request.POST.get("core_scale")
+            part.ecd_scale = request.POST.get("ecd_scale")
+            part.cut_off = request.POST.get("cut_off")
             part.case_micro = request.POST.get("case_micro")
             part.core_micro = request.POST.get("core_micro")
             part.gbo = request.POST.get("gbo")

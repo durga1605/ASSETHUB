@@ -300,6 +300,7 @@ class InstrumentAdmin(admin.ModelAdmin):
         "plant",
         "division",
     )
+    list_search_fields = ("instrument_id", "name", "plant", "division")
 
 
 class CalibrationRecordAdmin(admin.ModelAdmin):

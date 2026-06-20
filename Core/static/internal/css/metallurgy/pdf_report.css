@@ -17,8 +17,8 @@ body {
 }
 
 @page {
-    size: A4 landscape;
-    margin: 10mm;
+    size: A4 portrait;
+    margin: 8mm;
 }
 
 @media print {
@@ -65,10 +65,10 @@ body {
 
 /* page wrapper */
 .page {
-    width: 277mm;
-    min-height: 190mm;
+    width: 210mm;
+    min-height: 297mm;
     margin: 0 auto;
-    padding: 0;
+    padding: 6mm;
 }
 
 /* ref number */
@@ -150,8 +150,8 @@ body {
 
 .info td {
     border: 1px solid #000;
-    padding: 1mm 2mm;
-    font-size: 7.5pt;
+    padding: 0.7mm 1.4mm;
+    font-size: 7.2pt;
     vertical-align: middle;
 }
 
@@ -219,9 +219,9 @@ body {
 .obs th,
 .obs td {
     border: 1px solid #000;
-    padding: 1mm 1.5mm;
+    padding: 0.6mm 0.8mm;
     text-align: center;
-    font-size: 7pt;
+    font-size: 6.8pt;
     vertical-align: middle;
 }
 
@@ -240,6 +240,22 @@ body {
 .obs .traverse-label {
     text-align: center;
     letter-spacing: 1px;
+}
+
+/* part drawing */
+.drawing-wrap {
+    border: 1px solid #000;
+    border-top: none;
+    text-align: center;
+    padding: 2mm;
+}
+
+.drawing-wrap img {
+    max-width: 100%;
+    max-height: 48mm;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
 }
 
 /* microstructure */
@@ -402,10 +418,11 @@ body {
     gap: 0;
     border: 1px solid #000;
     border-top: none;
+    align-items: flex-start;
 }
 
 .obs-table-wrap {
-    flex: 0 0 60%;
+    flex: 0 0 62%;
     border-right: 1px solid #000;
     overflow: hidden;
 }
@@ -432,5 +449,5 @@ body {
 
 .chart-wrap canvas {
     width: 100% !important;
-    height: 130px !important;
+    height: 140px !important;
 }

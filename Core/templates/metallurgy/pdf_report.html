@@ -43,44 +43,44 @@
         <!-- Info grid – 15 fields, 5 rows × 3 cols -->
         <table class="info">
             <tr>
-                <td class="lbl info-col-lbl-sm">CUSTOMER :</td>
-                <td class="info-col-val-sm">{{ report.ticket.customer_name|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">HT BATCH NUMBER :</td>
-                <td>{{ report.ticket.batch_number|default:"-" }}</td>
+                <td class="lbl info-col-lbl-sm">VENDOR :</td>
+                <td class="info-col-val-sm">{{ ticket.vendor_details|default:report.ticket.vendor_details|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">CUSTOMER :</td>
+                <td>{{ report.ticket.customer_name|default:"-" }}</td>
                 <td class="lbl info-col-lbl-md">REPORT NUMBER :</td>
                 <td>{{ report.ticket.report_register_no }}</td>
+            </tr>
+            <tr>
+                <td class="lbl info-col-lbl-sm">HT BATCH NUMBER :</td>
+                <td class="info-col-val-sm">{{ report.ticket.batch_number|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">PART NUMBER :</td>
+                <td>{{ report.ticket.part_number|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">HT DATE :</td>
+                <td>{{ report.ticket.date|default:"-" }}</td>
             </tr>
             <tr>
                 <td class="lbl info-col-lbl-sm">PART NAME :</td>
                 <td class="info-col-val-sm">{{ report.ticket.part_name|default:"-" }}</td>
                 <td class="lbl info-col-lbl-md">PROCESS :</td>
                 <td>{{ report.ticket.process|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">HT DATE :</td>
-                <td>{{ report.ticket.date|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">INSPECTED DATE :</td>
+                <td>{{ report.inspected_date|date:"d/m/Y"|default:"-" }}</td>
             </tr>
             <tr>
-                <td class="lbl info-col-lbl-sm">Part NUMBER :</td>
-                <td class="info-col-val-sm">{{ report.ticket.part_number|default:"-" }}</td>
+                <td class="lbl info-col-lbl-sm">MATERIAL :</td>
+                <td class="info-col-val-sm">{{ report.ticket.material_grade|default:"-" }}</td>
                 <td class="lbl info-col-lbl-md">BATCH QTY :</td>
                 <td>{{ report.ticket.batch_qty|default:"-" }} ({{ report.ticket.batch_qty_scale|default:"" }})</td>
                 <td class="lbl info-col-lbl-md">IOM REF NO :</td>
                 <td>{{ report.ticket.reference_no|default:"-" }}</td>
             </tr>
             <tr>
-                <td class="lbl info-col-lbl-sm">MATERIAL :</td>
-                <td class="info-col-val-sm">{{ report.ticket.material_grade|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">SAMPLING QTY :</td>
-                <td>{{ report.ticket.sampling_qty|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">INSPECTED DATE :</td>
-                <td>{{ report.inspected_date|date:"d/m/Y"|default:"-" }}</td>
-            </tr>
-            <tr>
                 <td class="lbl info-col-lbl-sm">CUSTOMER PART NO :</td>
                 <td class="info-col-val-sm">{{ report.ticket.customer_part_no|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">SAMPLING QTY :</td>
+                <td>{{ report.ticket.sampling_qty|default:"-" }}</td>
                 <td class="lbl info-col-lbl-md">SHIFT :</td>
                 <td>{{ report.ticket.shift|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">HT BATCH QUANTITY :</td>
-                <td>{{ report.ticket.batch_qty|default:"-" }} {{ report.ticket.batch_qty_scale|default:"" }}</td>
             </tr>
         </table>
 
@@ -141,66 +141,44 @@
         <!-- Observations + Chart side by side -->
         <div class="sh sh-mt">OBSERVATIONS</div>
         <div class="obs-chart-row">
-            <!-- Left: obs table -->
             <div class="obs-table-wrap">
                 <table class="obs">
                     <thead>
                         <tr>
                             <th class="obs-col-dist">Distance (mm)</th>
                             {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
-                            <th class="obs-col-side" colspan="2"></th>
-                            <th>S1</th>
-                            <th>S2</th>
-                            <th>S3</th>
-                            <th>S4</th>
-                            <th>S5</th>
+                            <th class="obs-col-side">Surface</th>
+                            <th class="obs-col-side">Core</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for row in depth_rows %}
+                        {% for row in visible_depth_rows %}
                         <tr>
                             <td>{{ row.depth }}</td>
                             {% for cell in row.pcd_cells %}<td>{{ cell.value }}</td>{% endfor %}
-                            {% if forloop.counter == 1 %}
-                            <td class="lr" colspan="2">Surface Hardness</td>
-                            <td>{{ surface_values.0 }}</td>
-                            <td>{{ surface_values.1 }}</td>
-                            <td>{{ surface_values.2 }}</td>
-                            <td>{{ surface_values.3 }}</td>
-                            <td>{{ surface_values.4 }}</td>
-                            {% elif forloop.counter == 2 %}
-                            <td class="lr">Reading</td>
-                            <td></td>
-                            <td>R1</td>
-                            <td>R2</td>
-                            <td>R3</td>
-                            <td>R4</td>
-                            <td>R5</td>
-                            {% elif forloop.counter == 3 %}
-                            <td class="lr" colspan="2">Core Hardness</td>
-                            <td>{{ core_values.0 }}</td>
-                            <td>{{ core_values.1 }}</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            {% else %}
-                            <td colspan="7"></td>
-                            {% endif %}
+                            <td>{{ row.surface|default:"-" }}</td>
+                            <td>{{ row.core|default:"-" }}</td>
                         </tr>
                         {% endfor %}
                         <tr>
                             <td class="lr" colspan="{{ pcd_columns|length|add:1 }}">Effective Case Depth (mm)</td>
-                            <td colspan="7">{% for col in pcd_columns %}{{ col.label }}: {{ col.ecd }}{% if not forloop.last %} | {% endif %}{% endfor %}</td>
+                            <td colspan="2">{% for col in pcd_columns %}{{ col.label }}: {{ col.ecd }}{% if not forloop.last %} | {% endif %}{% endfor %}</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <!-- Right: chart -->
             <div class="chart-wrap">
                 <div class="chart-title">HARDNESS TRAVERSE</div>
                 <canvas id="traverseChart"></canvas>
             </div>
         </div>
+
+        <div class="sh sh-mt">PART DRAWING</div>
+        {% if ticket.part_drawing and ticket.part_drawing.name %}
+        <div class="drawing-wrap">
+            <img src="{{ ticket.part_drawing.url }}" alt="Part Drawing">
+        </div>
+        {% endif %}
 
         <!-- Microstructure -->
         <div class="sh sh-mt">MICROSTRUCTURE</div>

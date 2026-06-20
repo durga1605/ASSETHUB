@@ -642,6 +642,50 @@ thead {
     overflow: visible;
 }
 
+.metallurgy-report-view .observation-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.metallurgy-report-view .observation-table td,
+.metallurgy-report-view .observation-table th {
+    text-align: center;
+    vertical-align: middle;
+    padding: 4px 6px;
+    box-sizing: border-box;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.metallurgy-report-view .observation-table .depth-col-header,
+.metallurgy-report-view .observation-table .pcd-col-header,
+.metallurgy-report-view .observation-table .surface-header,
+.metallurgy-report-view .observation-table .core-header,
+.metallurgy-report-view .observation-table .ecd-cell {
+    min-height: 38px;
+    vertical-align: middle;
+}
+
+.metallurgy-report-view .observation-table .depth-col-header {
+    width: 140px;
+    min-width: 140px;
+}
+
+.metallurgy-report-view .observation-table .surface-header,
+.metallurgy-report-view .observation-table .core-header {
+    width: 180px;
+    min-width: 180px;
+}
+
+.metallurgy-report-view .observation-table .pcd-col-header,
+.metallurgy-report-view .observation-table .pcd-cell,
+.metallurgy-report-view .observation-table .ecd-cell {
+    width: var(--pcd-col-width, 120px);
+    min-width: var(--pcd-col-width, 120px);
+    max-width: var(--pcd-col-width, 120px);
+}
+
 .metallurgy-report-view .observation-table td.hardness-blank-merge {
     border: none !important;
     border-left: 1px solid #000 !important;

@@ -1,4 +1,4 @@
-/* pdf_report.js – chart + A4 landscape PDF */
+/* pdf_report.js – chart + A4 portrait PDF */
 (function () {
   "use strict";
 
@@ -38,9 +38,9 @@
   }
 
   function fitToA4(canvas) {
-    const pageW = 2278;
-    const pageH = 1588;
-    const margin = 30;
+    const pageW = 2100;
+    const pageH = 2970;
+    const margin = 35;
     const maxW = pageW - margin * 2;
     const maxH = pageH - margin * 2;
     const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
@@ -151,13 +151,13 @@
         removeContainer: true,
       });
 
-      const canvas = downscale(rawCanvas, 3504);
+      const canvas = downscale(rawCanvas, 2200);
       const fitted = fitToA4(canvas);
 
       const imgData = fitted.toDataURL("image/jpeg", QUALITY);
 
-      const pdf = new jsPDF("l", "mm", "a4");
-      pdf.addImage(imgData, "JPEG", 0, 0, 297, 210);
+      const pdf = new jsPDF("p", "mm", "a4");
+      pdf.addImage(imgData, "JPEG", 0, 0, 210, 297);
 
       pdf.save("Metallurgy_Report_" + getReportNo() + ".pdf");
     } catch (err) {

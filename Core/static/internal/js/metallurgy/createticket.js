@@ -16,84 +16,123 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const selectedOption = partSelect.options[partSelect.selectedIndex];
     if (selectedOption && selectedOption.value) {
-      document.getElementById("part_name").value =
-        selectedOption.getAttribute("data-part_name") || "";
-      document.getElementById("spec_surface_min").value =
-        selectedOption.getAttribute("data-surface_min") || "";
-      document.getElementById("spec_surface_max").value =
-        selectedOption.getAttribute("data-surface_max") || "";
-      document.getElementById("spec_core_min").value =
-        selectedOption.getAttribute("data-core_min") || "";
-      document.getElementById("spec_core_max").value =
-        selectedOption.getAttribute("data-core_max") || "";
-      document.getElementById("spec_casedepth_min").value =
-        selectedOption.getAttribute("data-ecd_min") || "";
-      document.getElementById("spec_casedepth_max").value =
-        selectedOption.getAttribute("data-ecd_max") || "";
-      document.getElementById("microcase_spec").value =
-        selectedOption.getAttribute("data-case_micro") || "";
-      document.getElementById("microcore_spec").value =
-        selectedOption.getAttribute("data-core_micro") || "";
-      document.getElementById("spec_gbo").value =
-        selectedOption.getAttribute("data-gbo") || "";
-      document.getElementById("spec_carbide").value =
-        selectedOption.getAttribute("data-carbide") || "";
-      document.getElementById("customer_name").value =
-        selectedOption.dataset.customer_name || "";
-      document.getElementById("customer_part_no").value =
-        selectedOption.dataset.customer_part_no || "";
-      document.getElementById("material_grade").value =
-        selectedOption.dataset.material_grade || "";
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
 
-      // Handle part image
+      setVal("part_name", selectedOption.getAttribute("data-part_name") || "");
+      setVal(
+        "spec_surface_min",
+        selectedOption.getAttribute("data-surface_min") || "",
+      );
+      setVal(
+        "spec_surface_max",
+        selectedOption.getAttribute("data-surface_max") || "",
+      );
+      setVal(
+        "spec_core_min",
+        selectedOption.getAttribute("data-core_min") || "",
+      );
+      setVal(
+        "spec_core_max",
+        selectedOption.getAttribute("data-core_max") || "",
+      );
+      setVal(
+        "spec_casedepth_min",
+        selectedOption.getAttribute("data-ecd_min") || "",
+      );
+      setVal(
+        "spec_casedepth_max",
+        selectedOption.getAttribute("data-ecd_max") || "",
+      );
+      setVal(
+        "spec_surface_scale",
+        selectedOption.getAttribute("data-surface_scale") || "",
+      );
+      setVal(
+        "spec_core_scale",
+        selectedOption.getAttribute("data-core_scale") || "",
+      );
+      setVal(
+        "spec_ecd_scale",
+        selectedOption.getAttribute("data-ecd_scale") || "",
+      );
+      setVal("cut_off", selectedOption.getAttribute("data-cut_off") || "");
+      setVal(
+        "microcase_spec",
+        selectedOption.getAttribute("data-case_micro") || "",
+      );
+      setVal(
+        "microcore_spec",
+        selectedOption.getAttribute("data-core_micro") || "",
+      );
+      setVal("spec_gbo", selectedOption.getAttribute("data-gbo") || "");
+      setVal("spec_carbide", selectedOption.getAttribute("data-carbide") || "");
+      setVal(
+        "customer_name",
+        selectedOption.getAttribute("data-customer_name") || "",
+      );
+      setVal(
+        "customer_part_no",
+        selectedOption.getAttribute("data-customer_part_no") || "",
+      );
+      setVal(
+        "material_grade",
+        selectedOption.getAttribute("data-material_grade") || "",
+      );
+
       // Handle part image
       const imageUrl = selectedOption.getAttribute("data-image") || "";
-
       const imageContainer = document.getElementById("partImageContainer");
 
       if (imageContainer) {
         if (imageUrl) {
           imageContainer.innerHTML = `
-      <img src="${imageUrl}"
-           id="partImage"
-           class="img-fluid rounded border"
-           style="max-height:140px;width:100%;object-fit:contain;">
-    `;
+            <img src="${imageUrl}"
+                 id="partImage"
+                 class="img-fluid rounded border"
+                 style="max-height:140px;width:100%;object-fit:contain;">
+          `;
         } else {
           imageContainer.innerHTML = `
-      <div class="text-muted">
-        No part image available.
-      </div>
-    `;
+            <div class="text-muted">
+              No part image available.
+            </div>
+          `;
         }
       }
-
-      console.log(selectedOption.dataset);
     } else {
-      document.getElementById("part_name").value = "";
-      document.getElementById("spec_surface_min").value = "";
-      document.getElementById("spec_surface_max").value = "";
-      document.getElementById("spec_core_min").value = "";
-      document.getElementById("spec_core_max").value = "";
-      document.getElementById("spec_casedepth_min").value = "";
-      document.getElementById("spec_casedepth_max").value = "";
-      document.getElementById("microcase_spec").value = "";
-      document.getElementById("microcore_spec").value = "";
-      document.getElementById("spec_gbo").value = "";
-      document.getElementById("spec_carbide").value = "";
-      document.getElementById("customer_name").value = "";
-      document.getElementById("customer_part_no").value = "";
-      document.getElementById("material_grade").value = "";
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+      setVal("part_name", "");
+      setVal("spec_surface_min", "");
+      setVal("spec_surface_max", "");
+      setVal("spec_core_min", "");
+      setVal("spec_core_max", "");
+      setVal("spec_casedepth_min", "");
+      setVal("spec_casedepth_max", "");
+      setVal("spec_surface_scale", "");
+      setVal("spec_core_scale", "");
+      setVal("spec_ecd_scale", "");
+      setVal("cut_off", "");
+      setVal("microcase_spec", "");
+      setVal("microcore_spec", "");
+      setVal("spec_gbo", "");
+      setVal("spec_carbide", "");
+      setVal("customer_name", "");
+      setVal("customer_part_no", "");
+      setVal("material_grade", "");
 
-      // Hide image and show no image message when no part selected
       const imageContainer = document.getElementById("partImageContainer");
-
       if (imageContainer) {
         imageContainer.innerHTML = `
-    <div class="text-muted">
-      No part image available.
-    </div>
-  `;
+          <div class="text-muted">
+            No part image available.
+          </div>
+        `;
       }
     }
   }

@@ -1,9 +1,11 @@
 """Models for metallurgy ticketing system, including  master data."""
 
 import uuid
-from django.utils import timezone
+
 from django.db import models
-from Accounts.models import Plant, Division
+from django.utils import timezone
+
+from Accounts.models import Division, Plant
 
 
 def generate_report_no():
@@ -97,6 +99,7 @@ class MetallurgyTicket(models.Model):
     customer_part_no = models.CharField(max_length=255, null=True)
     inspection_stage = models.CharField(max_length=200, null=True)
     part_drawing = models.FileField(upload_to="part_drawings/", null=True)
+    cut_off = models.CharField(max_length=100, null=True)
 
     def __str__(self):
         """Return the report register number as string representation."""
@@ -202,6 +205,10 @@ class Specpartmaster(models.Model):
     customer_part_no = models.CharField(max_length=255, null=True)
     image = models.ImageField(upload_to="part_images/", null=True)
     mat_grade = models.CharField(max_length=100, null=True)
+    surface_scale = models.CharField(max_length=10, null=True)
+    core_scale = models.CharField(max_length=10, null=True)
+    ecd_scale = models.CharField(max_length=10, null=True)
+    cut_off = models.CharField(max_length=100, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
