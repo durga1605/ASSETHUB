@@ -30,10 +30,16 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="mb-3" id="optionsGroup">
+                        <div class="mb-3 is-hidden" id="optionsGroup">
                             <label class="fw-bold">Options</label>
-                            <textarea name="options" id="optionsInput" class="form-control" rows="4" placeholder="One option per line"></textarea>
-                            <small class="text-muted">Required for radio, checkbox, and multi select.</small>
+
+                            <div id="optionContainer"></div>
+
+                            <button type="button" id="addOptionBtn" class="btn btn-success btn-sm mt-2">
+                                + Add Option
+                            </button>
+
+                            <textarea name="options" id="optionsInput" hidden></textarea>
                         </div>
                         <div class="mb-3">
                             <label class="fw-bold">Display Order</label>

@@ -33,7 +33,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const typeEl = document.getElementById("questionType");
   if (typeEl) {
-    typeEl.addEventListener("change", toggleOptionsField);
+    typeEl.addEventListener("change", function () {
+      toggleOptionsField();
+
+      const needsOptions = ["multi_select", "radio", "checkbox"].includes(
+        this.value,
+      );
+
+      if (needsOptions && optionContainer.children.length === 0) {
+        addOption();
+      }
+
+      if (!needsOptions) {
+        optionContainer.innerHTML = "";
+        hiddenOptions.value = "";
+      }
+    });
+
     toggleOptionsField();
   }
 
@@ -171,4 +187,84 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   });
+  const optionContainer = document.getElementById("optionContainer");
+  const hiddenOptions = document.getElementById("optionsInput");
+
+  function updateHiddenOptions() {
+    const values = [];
+
+    optionContainer.querySelectorAll(".option-input").forEach((input) => {
+      if (input.value.trim()) {
+        values.push(input.value.trim());
+      }
+    });
+
+    hiddenOptions.value = values.join("\n");
+  }
+
+  function addOption(value = "") {
+    const count = optionContainer.querySelectorAll(".option-row").length + 1;
+
+    const row = document.createElement("div");
+    row.className = "option-row d-flex align-items-center gap-2 mb-2";
+
+    row.innerHTML = `
+        <span style="width:80px;">Option ${count}</span>
+
+        <input
+            type="text"
+            class="form-control option-input"
+            value="${value}"
+            placeholder="Enter Option ${count}">
+
+        <button
+            type="button"
+            class="btn btn-success btn-sm add-option">
+            +
+        </button>
+
+        <button
+            type="button"
+            class="btn btn-danger btn-sm remove-option">
+            ×
+        </button>
+    `;
+
+    optionContainer.appendChild(row);
+
+    row
+      .querySelector(".option-input")
+      .addEventListener("input", updateHiddenOptions);
+
+    row.querySelector(".add-option").addEventListener("click", function () {
+      addOption();
+    });
+
+    row.querySelector(".remove-option").addEventListener("click", function () {
+      row.remove();
+      renumberOptions();
+      updateHiddenOptions();
+    });
+
+    updateHiddenOptions();
+  }
+  const addBtn = document.getElementById("addOptionBtn");
+
+  if (addBtn) {
+    addBtn.addEventListener("click", function () {
+      addOption();
+    });
+  }
+  function renumberOptions() {
+    optionContainer.querySelectorAll(".option-row").forEach((row, index) => {
+      row.querySelector("span").textContent = `Option ${index + 1}`;
+
+      row.querySelector("input").placeholder = `Enter Option ${index + 1}`;
+    });
+  }
+  document
+    .getElementById("addOptionBtn")
+    .addEventListener("click", function () {
+      addOption();
+    });
 });

@@ -1,5 +1,6 @@
+"""Create a knowledge base collection for a machine type."""
+
 import time
-import uuid
 
 import requests
 from django.conf import settings
@@ -18,12 +19,25 @@ RPT_COLLECTION_TIMEOUT = (3, 6)
 
 
 def _get_plant_filter(employee, selected_plant):
+    """Return plant filter dict based on user role."""
     if employee.role.role_id == "2":
         return {"plant__code": selected_plant} if selected_plant else {}
     return {"plant": employee.plant}
 
 
 def _create_rpt_knowledge_collection(request, machine_type_name):
+    """Create a knowledge base collection for a machine type.
+
+    Args:
+        request (HttpRequest): The current request object.
+        machine_type_name (str): The name of the machine type.
+
+    Returns:
+        str: The ID of the created collection.
+
+    Raises:
+        RuntimeError: If the collection creation fails after retries.
+    """
     headers_json = {
         "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
         "Content-Type": "application/json",
@@ -60,7 +74,7 @@ def _create_rpt_knowledge_collection(request, machine_type_name):
             create_error = exc
 
             if attempt < 2:
-                time.sleep(2)
+                time.sleep(10)  # nosemgrep
 
     raise RuntimeError(f"Collection creation failed: {create_error}")
 
@@ -72,7 +86,7 @@ RPT_FILE_UPLOAD_TIMEOUT = 8
 
 
 def _upload_file_to_rpt(request, uploaded_file):
-
+    """upload to rpt"""
     headers = {"Authorization": f"Bearer {settings.RPT_API_TOKEN}"}
 
     response = requests.post(
@@ -110,7 +124,13 @@ def _attach_file_to_collection(
     collection_id,
     file_id,
 ):
+    """_summary_
+    Args:
+        request (_type_): _description_
+        collection_id (_type_): _description_
+        file_id (_type_): _description_
 
+    """
     headers = {
         "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
         "Content-Type": "application/json",
@@ -129,6 +149,7 @@ def _attach_file_to_collection(
 
 
 def _remove_file_from_rpt(request, collection_id, file_id):
+    """remove file from rpt"""
     headers = {
         "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
         "Content-Type": "application/json",
@@ -202,6 +223,7 @@ def delete_machine_type_document(request, doc_id):
 
 @login_required(login_url="signin")
 def machine_type_master_view(request):
+    """View and manage machine type master records."""
     employee = Employee.objects.get(employee_code=request.user)
 
     plant_filter = _get_plant_filter(
@@ -426,9 +448,7 @@ def machine_type_master_edit(request, type_id):
 @login_required(login_url="signin")
 @require_POST
 def machine_type_master_delete(request, type_id):
-
-    print("DELETE CALLED:", type_id)
-
+    """delete machine type master"""
     try:
         machine_type = MachineTypeMaster.objects.get(
             id=type_id,

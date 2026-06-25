@@ -117,6 +117,8 @@ class ServiceRequestApiSerializer(serializers.ModelSerializer):
 
 
 class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
+    """Serializer for machine master collection response."""
+
     details = MachineMasterDetailSerializer(many=True, read_only=True)
     service_history = MachineServiceHistorySerializer(many=True, read_only=True)
     service_requests = serializers.SerializerMethodField()
@@ -124,16 +126,19 @@ class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
     machine_type_collection_id = serializers.SerializerMethodField()
 
     def get_machine_type(self, obj):
+        """Get machine type name."""
         if obj.machine_type:
             return obj.machine_type.name
         return None
 
     def get_machine_type_collection_id(self, obj):
+        """Get machine type collection ID."""
         if obj.machine_type:
             return obj.machine_type.collection_id
         return None
 
     def get_service_requests(self, obj):
+        """Get service requests."""
         requests_qs = (
             ServiceRequest.objects.filter(machine_id=obj.machine_unique_id)
             .prefetch_related("tasks__tool_spare")
@@ -146,6 +151,8 @@ class MachineMasterCollectionResponseSerializer(serializers.ModelSerializer):
         ).data
 
     class Meta:
+        """Meta class for machine master collection response serializer."""
+
         model = MachineMaster
         fields = [
             "collection_id",  # Machine Collection

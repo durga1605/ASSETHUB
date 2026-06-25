@@ -24,7 +24,6 @@ from Core.views.Instrument import (
     history,
     inst_dashboard,
     instrument,
-    instrument_master,
     issue_receive,
     location,
     records,
@@ -33,7 +32,7 @@ from Core.views.Instrument import (
 )
 from Core.views.metallurgy import (
     dashboard,
-    instrument_master,
+    instrument_make_master,
     masters,
     met_lists,
     report,
@@ -337,12 +336,17 @@ urlpatterns = [
     ),
     path(
         "instrument-master/",
-        instrument_master.instrument_master_view,
+        instrument_make_master.instrument_master_view,
         name="metallurgy_instrument_master",
     ),
     path(
-        "instrument-master/delete/<uuid:pk>/",
-        instrument_master.delete_instrument,
+        "instrument-master/edit/<uuid:id>/",
+        instrument_make_master.instrument_master_view,
+        name="edit_metallurgy_instrument",
+    ),
+    path(
+        "instrument-master/delete/<uuid:id>/",
+        instrument_make_master.delete_instrument,
         name="delete_metallurgy_instrument",
     ),
     path(

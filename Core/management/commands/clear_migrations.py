@@ -1,3 +1,5 @@
+"""Command to clear migrations."""
+
 import glob
 import os
 
@@ -6,6 +8,8 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
+    """Command to clear migrations."""
+
     help = (
         "Delete all migration files in the project, excluding the virtual environment."
     )
