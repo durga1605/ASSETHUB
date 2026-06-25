@@ -1,4 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
+  showTicketCreatedAlert();
+
   flatpickr("#date", {
     dateFormat: "Y-m-d",
     allowInput: true,
@@ -143,14 +145,14 @@ document.addEventListener("DOMContentLoaded", function () {
     );
     const inhouseField = document.getElementById("inhouse_field");
     const vendorField = document.getElementById("vendor_field");
-    const vendorInput = document.getElementById("vendor");
+    const inhouseSelect = document.getElementById("inhouse_select");
     const vendorSelect = document.getElementById("vendor_select");
 
     if (
       !vendorType ||
       !inhouseField ||
       !vendorField ||
-      !vendorInput ||
+      !inhouseSelect ||
       !vendorSelect
     ) {
       return;
@@ -159,13 +161,29 @@ document.addEventListener("DOMContentLoaded", function () {
     if (vendorType.value === "vendor") {
       inhouseField.style.display = "none";
       vendorField.style.display = "block";
-      vendorInput.required = false;
+      inhouseSelect.required = false;
       vendorSelect.required = true;
     } else {
       inhouseField.style.display = "block";
       vendorField.style.display = "none";
-      vendorInput.required = true;
+      inhouseSelect.required = true;
       vendorSelect.required = false;
+    }
+  }
+
+  function syncReceivedFrom() {
+    const receivedFromInput = document.getElementById("received_from");
+    const vendorType = document.querySelector(
+      "input[name='vendor_type']:checked",
+    );
+    if (!receivedFromInput) return;
+
+    if (vendorType?.value === "vendor") {
+      receivedFromInput.value =
+        document.getElementById("vendor_select")?.value.trim() || "";
+    } else {
+      receivedFromInput.value =
+        document.getElementById("inhouse_select")?.value.trim() || "";
     }
   }
 
@@ -183,19 +201,11 @@ document.addEventListener("DOMContentLoaded", function () {
         alert("Please select a Inhouse Loc");
         return false;
       }
-      const vendor = document.getElementById("vendor");
-      if (vendor) {
-        vendor.value = inhouseSelect.value;
-      }
     } else {
       const vendorSelect = document.getElementById("vendor_select");
       if (!vendorSelect || !vendorSelect.value.trim()) {
         alert("Please select a Vendor");
         return false;
-      }
-      const vendor = document.getElementById("vendor");
-      if (vendor) {
-        vendor.value = vendorSelect.value;
       }
     }
     return true;
@@ -246,8 +256,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (vendorForm) {
     vendorForm.addEventListener("submit", function (e) {
+      syncReceivedFrom();
+
+      const inhouseSelect = document.getElementById("inhouse_select");
+      const vendorSelect = document.getElementById("vendor_select");
+      const vendorType = document.querySelector(
+        "input[name='vendor_type']:checked",
+      );
+
+      if (vendorType?.value === "inhouse") {
+        if (vendorSelect) vendorSelect.disabled = true;
+      } else if (inhouseSelect) {
+        inhouseSelect.disabled = true;
+      }
+
       if (!validateVendor() || !validateSpecs()) {
         e.preventDefault();
+        if (inhouseSelect) inhouseSelect.disabled = false;
+        if (vendorSelect) vendorSelect.disabled = false;
       }
     });
   }
@@ -280,4 +306,52 @@ document.addEventListener("DOMContentLoaded", function () {
   // On change
   inhouseRadio.addEventListener("change", toggleFields);
   vendorRadio.addEventListener("change", toggleFields);
+  const stageCheckbox = document.getElementById("enable_stage_inspection");
+  const stageInput = document.getElementById("inspec_stage");
+
+  if (stageCheckbox && stageInput) {
+    stageInput.disabled = true;
+    stageInput.required = false;
+
+    stageCheckbox.addEventListener("change", function () {
+      if (this.checked) {
+        stageInput.disabled = false;
+        stageInput.required = true;
+        stageInput.focus();
+      } else {
+        stageInput.disabled = true;
+        stageInput.required = false;
+        stageInput.value = "";
+      }
+    });
+  }
 });
+
+function showTicketCreatedAlert() {
+  const dataEl = document.getElementById("ticket-created-data");
+  if (!dataEl || typeof Swal === "undefined") return;
+
+  let data;
+  try {
+    data = JSON.parse(dataEl.textContent || "{}");
+  } catch {
+    return;
+  }
+
+  if (!data.reference_no) return;
+
+  Swal.fire({
+    icon: "success",
+    title: "Ticket Created Successfully",
+    html: `
+      <p class="mb-1">Reference No: <strong>${data.reference_no}</strong></p>
+      ${
+        data.report_register_no
+          ? `<p class="mb-0">Report No: <strong>${data.report_register_no}</strong></p>`
+          : ""
+      }
+    `,
+    confirmButtonText: "OK",
+    confirmButtonColor: "#3085d6",
+  });
+}

@@ -598,6 +598,7 @@ document.addEventListener("DOMContentLoaded", function () {
     .forEach(function (element) {
       element.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
+          if (this.closest(".observation-grid")) return;
           e.preventDefault();
           const formElements = Array.from(
             document.querySelectorAll("input, textarea, select, button"),

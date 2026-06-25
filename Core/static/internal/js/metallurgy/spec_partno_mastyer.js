@@ -26,6 +26,25 @@ $(document).ready(function () {
 
     $("#gbo").val($(this).data("gbo"));
     $("#carbide").val($(this).data("carbide"));
+
+    // Handle checkbox selection for edit mode
+    $("#check_gbo").prop(
+      "checked",
+      !!($(this).data("gbo") && $(this).data("gbo").trim() !== ""),
+    );
+    $("#check_carbide").prop(
+      "checked",
+      !!($(this).data("carbide") && $(this).data("carbide").trim() !== ""),
+    );
+
+    // Update hidden input for backend compatibility
+    let typeVal = "";
+    if ($("#check_gbo").is(":checked") && $("#check_carbide").is(":checked"))
+      typeVal = "both";
+    else if ($("#check_gbo").is(":checked")) typeVal = "gbo";
+    else if ($("#check_carbide").is(":checked")) typeVal = "carbide";
+    $("#gbo_carbide_type_hidden").val(typeVal);
+
     $("#customer_name").val($(this).data("customer_name"));
     $("#customer_part_no").val($(this).data("customer_part_no"));
     $("#material_grade").val($(this).data("material_grade"));
@@ -58,7 +77,27 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 function resetForm() {
   $("#part_id").val("");
+  $("#check_gbo, #check_carbide").prop("checked", false);
+  $("#gbo_carbide_type_hidden").val("");
+  $("#gbo, #carbide").prop("disabled", true);
 }
+
+// Checkbox selection updates hidden input and enables/disables inputs for backend compatibility
+$('input[name="is_gbo"], input[name="is_carbide"]').on("change", function () {
+  let typeVal = "";
+  let gbo = $("#check_gbo").is(":checked");
+  let carbide = $("#check_carbide").is(":checked");
+
+  // Enable/Disable inputs based on checkbox state
+  $("#gbo").prop("disabled", !gbo);
+  $("#carbide").prop("disabled", !carbide);
+
+  if (gbo && carbide) typeVal = "both";
+  else if (gbo) typeVal = "gbo";
+  else if (carbide) typeVal = "carbide";
+
+  $("#gbo_carbide_type_hidden").val(typeVal);
+});
 
 $("#saveBtn").click(function () {
   var partId = $("#part_id").val();

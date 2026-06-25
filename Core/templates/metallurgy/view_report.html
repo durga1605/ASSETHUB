@@ -128,7 +128,7 @@
                                 <td><input type="text" autocomplete="off" class="input-w-100" name="obs_core_micro" id="summary_core_micro" value="{{ report.core_micro|default:'' }}" readonly></td>
                                 {% if show_gbo_carbide %}
                                 <td><input type="text" autocomplete="off" class="input-w-100" name="obs_gbo" id="summary_gbo" value="{{ report.gbo|default:'' }}" readonly></td>
-                                <td><input type="text" autocomplete="off" class="input-w-100" name="obs_carbide" value="{{ carbide }}"></td>
+                                <td><input type="text" autocomplete="off" class="input-w-100" name="obs_carbide" id="summary_carbide" value="{{ carbide_value|default:'' }}"></td>
                                 {% endif %}
                             </tr>
                         </table>
@@ -274,6 +274,25 @@
                 <tr class="microphoto-row-style">
                     <td colspan="4">MICRO-PHOTOGRAPH </td>
                 </tr>
+                <tr class="magnification-row">
+
+                    <td>
+                        <input type="text" name="micro_case_magnification" class="form-control form-control-sm text-center" value="{{ report.micro_case_magnification }}">
+                    </td>
+
+                    <td>
+                        <input type="text" name="micro_core_magnification" class="form-control form-control-sm text-center" value="{{ report.micro_core_magnification }}">
+                    </td>
+
+                    <td>
+                        <input type="text" name="micro_gbo_magnification" class="form-control form-control-sm text-center" value="{{ report.micro_gbo_magnification }}">
+                    </td>
+
+                    <td>
+                        <input type="text" name="micro_carbide_magnification" class="form-control form-control-sm text-center" value="{{ report.micro_carbide_magnification }}">
+                    </td>
+
+                </tr>
                 <tr>
                     <td width="25%">
                         <div class="micro-section">
@@ -329,6 +348,9 @@
                     <td>
                         <input type="text" id="input_gbo" name="gbo_micro" value="{{ report.gbo|default:'' }}" class="form-control form-control-sm text-center">
                     </td>
+                    <td>
+                        <input type="text" id="input_carbide" name="carbide_micro" value="{{ carbide_value|default:'' }}" class="form-control form-control-sm text-center">
+                    </td>
                 </tr>
             </table>
             <!-- Image Preview Modal -->
@@ -359,20 +381,22 @@
                         <table class="instrument-table">
                             <tr>
                                 {% for instrument in instrument_choices %}
-                                {% if forloop.counter0|divisibleby:2 %}
+                                {% if forloop.counter0 and forloop.counter0|divisibleby:2 %}
                             </tr>
                             <tr>
                                 {% endif %}
+
                                 <td class="instrument-cell">
                                     <label>
-                                        <input type="checkbox" name="instruments_used" value="{{ instrument }}" {% if instrument in instrument_table %}checked{% endif %}>
-                                        {{ instrument }}
+                                        <input type="checkbox" name="instruments_used" value="{{ instrument.instrument_id }}" {% if instrument.instrument_id in instrument_table %}checked{% endif %}>
+                                        {{ instrument.instrument_id }} - {{ instrument.description }}
                                     </label>
                                 </td>
                                 {% endfor %}
-                                {% if instrument_choices|length is odd %}
-                                <td class="instrument-cell">
-                                    {% endif %}
+
+                                {% if instrument_choices|length|divisibleby:2 == False %}
+                                <td class="instrument-cell"></td>
+                                {% endif %}
                             </tr>
                         </table>
                     </td>
@@ -616,6 +640,25 @@
                 <tr class="microphoto-row-style">
                     <td colspan="4">MICRO-PHOTOGRAPH</td>
                 </tr>
+                <tr class="magnification-row">
+
+                    <td>
+                        <input type="text" name="micro_case_magnification" class="text-center" value="{{ report.micro_case_magnification }}">
+                    </td>
+
+                    <td>
+                        <input type="text" name="micro_core_magnification" class="text-center" value="{{ report.micro_core_magnification }}">
+                    </td>
+
+                    <td>
+                        <input type="text" name="micro_gbo_magnification" class="text-center" value="{{ report.micro_gbo_magnification }}">
+                    </td>
+
+                    <td>
+                        <input type="text" name="micro_carbide_magnification" class="text-center" value="{{ report.micro_carbide_magnification }}">
+                    </td>
+
+                </tr>
                 <tr>
                     <td width="25%">
                         {% if report.micro_photo_case %}
@@ -651,6 +694,7 @@
                     <td>{{ report.case_micro|default:"-" }}</td>
                     <td>{{ report.core_micro|default:"-" }}</td>
                     <td>{{ report.gbo|default:"-" }}</td>
+                    <td>{{ carbide|default:"-" }}</td>
                 </tr>
             </table>
             <br>
@@ -680,18 +724,20 @@
                         <table class="instrument-table">
                             <tr>
                                 {% for instrument in instrument_choices %}
-                                {% if forloop.counter0|divisibleby:2 %}
+                                {% if forloop.counter0 and forloop.counter0|divisibleby:2 %}
                             </tr>
                             <tr>
                                 {% endif %}
+
                                 <td class="instrument-cell">
-                                    <label class="instrument-label">
-                                        <input type="checkbox" name="instruments_used" value="{{ instrument }}" {% if instrument in instrument_table %}checked{% endif %} disabled>
-                                        {{ instrument }}
+                                    <label>
+                                        <input type="checkbox" name="instruments_used" value="{{ instrument.instrument_id }}" {% if instrument.instrument_id in instrument_table %}checked{% endif %}>
+                                        {{ instrument.instrument_id }} - {{ instrument.description }}
                                     </label>
                                 </td>
                                 {% endfor %}
-                                {% if instrument_choices|length is odd %}
+
+                                {% if instrument_choices|length|divisibleby:2 == False %}
                                 <td class="instrument-cell"></td>
                                 {% endif %}
                             </tr>

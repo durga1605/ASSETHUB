@@ -115,14 +115,31 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="mb-3">
+                                    <label class="fw-bold">GBO/Carbide Type</label>
+                                    <div class="d-flex gap-3 mt-1">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="is_gbo" id="check_gbo" value="gbo">
+                                            <label class="form-check-label" for="check_gbo">GBO</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="is_carbide" id="check_carbide" value="carbide">
+                                            <label class="form-check-label" for="check_carbide">Carbide</label>
+                                        </div>
+                                    </div>
+                                    <!-- Hidden input to maintain backend compatibility if needed -->
+                                    <input type="hidden" name="gbo_carbide_type" id="gbo_carbide_type_hidden" value="">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
                                     <label class="fw-bold">GBO</label>
-                                    <input type="text" name="gbo" id="gbo" class="form-control" placeholder="GBO" autocomplete="off">
+                                    <input type="text" name="gbo" id="gbo" class="form-control" placeholder="GBO" autocomplete="off" disabled>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="mb-3">
                                     <label class="fw-bold">Carbide</label>
-                                    <input type="text" name="carbide" id="carbide" class="form-control" placeholder="Carbide" autocomplete="off">
+                                    <input type="text" name="carbide" id="carbide" class="form-control" placeholder="Carbide" autocomplete="off" disabled>
                                 </div>
                             </div>
                             <div class="col-md-3">

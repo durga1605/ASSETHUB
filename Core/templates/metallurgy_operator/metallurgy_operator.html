@@ -297,6 +297,23 @@
                         <tr class="header-dark">
                             <td colspan="4">MICRO-PHOTOGRAPH</td>
                         </tr>
+                        <tr class="magnification-row">
+                            <td>
+                                <input type="text" name="micro_case_magnification" class="text-center" placeholder="Enter Magnification 100X">
+                            </td>
+
+                            <td>
+                                <input type="text" name="micro_core_magnification" class="text-center" placeholder="Enter Magnification 200X">
+                            </td>
+
+                            <td>
+                                <input type="text" name="micro_gbo_magnification" class="text-center" placeholder="Enter Magnification 300X">
+                            </td>
+
+                            <td>
+                                <input type="text" name="micro_carbide_magnification" class="text-center" placeholder="Enter Magnification 400X">
+                            </td>
+                        </tr>
                         <tr>
                             <td class="micro-upload-cell">
                                 <img id="preview_case" src="" class="micro-photo-img" alt="Case Micro">
@@ -352,6 +369,7 @@
                         <tr class="header-light">
                             <td colspan="2" class="fw-bolder"><strong> Instruments Used for Metallurgical Inspection</strong></td>
                         </tr>
+
                         <tr>
                             <td colspan="2">
                                 <table class="instrument-inner-table">
@@ -361,10 +379,12 @@
                                     </tr>
                                     <tr>
                                         {% endif %}
+
                                         <td>
                                             <label>
-                                                <input type="checkbox" name="instruments_used" value="{{ instrument }}" {% if instrument in report.instruments_used %}checked{% endif %}>
-                                                {{ instrument }}
+                                                <input type="checkbox" name="instruments_used" value="{{ instrument.instrument_id }}" {% if report and instrument.instrument_id in report.instruments_used %}checked{% endif %}>
+
+                                                {{ instrument.instrument_id }} - {{ instrument.description }}
                                             </label>
                                         </td>
                                         {% endfor %}

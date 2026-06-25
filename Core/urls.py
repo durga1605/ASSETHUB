@@ -31,7 +31,13 @@ from Core.views.Instrument import (
     username,
     vendor,
 )
-from Core.views.metallurgy import dashboard, masters, met_lists, report
+from Core.views.metallurgy import (
+    dashboard,
+    instrument_master,
+    masters,
+    met_lists,
+    report,
+)
 
 API_URLPATTERNS = [
     path(
@@ -331,18 +337,13 @@ urlpatterns = [
     ),
     path(
         "instrument-master/",
-        instrument_master.instrument_master,
-        name="instrument_master",
+        instrument_master.instrument_master_view,
+        name="metallurgy_instrument_master",
     ),
     path(
-        "instrument-master/edit/<int:pk>/",
-        instrument_master.edit_instrument_master,
-        name="edit_instrument_master",
-    ),
-    path(
-        "instrument-master/delete/<int:pk>/",
-        instrument_master.delete_instrument_master,
-        name="delete_instrument_master",
+        "instrument-master/delete/<uuid:pk>/",
+        instrument_master.delete_instrument,
+        name="delete_metallurgy_instrument",
     ),
     path(
         "calibration/master-report/",

@@ -26,6 +26,7 @@ from ...models.metallurgy import (
     ProcessMaster,
     Specpartmaster,
     VendorMaster,
+    MetallurgyInstrument,
 )
 from ...views.metallurgy.met_extras import (
     approval_users_qs_for_ticket,
@@ -67,12 +68,29 @@ def create_ticket(request):
                         },
                     )
                 shift = request.POST["shift"]
-                received_from = request.POST["received_from"]
+                received_from = (
+                    request.POST.get("received_from", "").strip()
+                    or request.POST.get("vendor", "").strip()
+                    or "GEAR INWARD"
+                )
                 part_number = request.POST["part_number"]
                 part_name = request.POST["part_name"]
                 sampling_qty = request.POST["sampling_qty"]
                 process = request.POST.get("process")
-                vendor = request.POST["vendor"]
+                vendor = request.POST.get("vendor", "").strip()
+                if not vendor:
+                    messages.error(request, "Please select Inhouse Loc or Vendor.")
+                    return render(
+                        request,
+                        "metallurgy/create_ticket.html",
+                        {
+                            "parts": Specpartmaster.objects.filter(**plant_filter),
+                            "processes": ProcessMaster.objects.filter(**plant_filter),
+                            "vendors": VendorMaster.objects.filter(**plant_filter),
+                            "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                            "now": timezone.now(),
+                        },
+                    )
                 batch_number = request.POST.get("batch_number")
                 batch_qty = request.POST.get("batch_qty")
                 batch_scale = request.POST.get("batch_qty_scale")
@@ -97,11 +115,11 @@ def create_ticket(request):
                 customer_name = request.POST.get("customer_name")
                 customer_part_no = request.POST.get("customer_part_no")
                 insepction_stage = request.POST.get("inspec_stage")
-
                 selected_part = Specpartmaster.objects.filter(
                     part_no=part_number,
                     **plant_filter,
                 ).first()
+
                 if selected_part:
                     if not spec_surface_min:
                         spec_surface_min = selected_part.surface_min
@@ -159,7 +177,6 @@ def create_ticket(request):
                     spec_casedepth_min=spec_casedepth_min,
                     spec_casedepth_max=spec_casedepth_max,
                     spec_casedepth_scale=spec_ecd_scale,
-                    spec_ecd_scale=spec_ecd_scale,
                     cut_off=request.POST.get("cut_off"),
                     case_micro_spec=microcase_spec,
                     core_micro_spec=microcore_spec,
@@ -207,6 +224,10 @@ def create_ticket(request):
                     "metallurgy/create_ticket.html",
                     {
                         "ticket": ticket,
+                        "ticket_success": {
+                            "reference_no": ticket.reference_no,
+                            "report_register_no": ticket.report_register_no,
+                        },
                         "parts": Specpartmaster.objects.filter(**plant_filter),
                         "processes": ProcessMaster.objects.filter(**plant_filter),
                         "vendors": VendorMaster.objects.filter(**plant_filter),
@@ -217,9 +238,7 @@ def create_ticket(request):
                 )
 
             except Exception:
-                AssetLogs.log(
-                    request, "2", f"Failed to create ticket: {traceback.format_exc()}"
-                )
+
                 CreateLog(
                     request, "2", f"Failed to create ticket: {traceback.format_exc()}"
                 )
@@ -476,6 +495,18 @@ def fill_metallurgy_form(request, report_register_no):
                     "verified_by": request.POST.get("verified_by", ""),
                     "approved_by": request.POST.get("approved_by", ""),
                     "instruments_used": request.POST.getlist("instruments_used"),
+                    "micro_case_magnification": request.POST.get(
+                        "micro_case_magnification", ""
+                    ),
+                    "micro_core_magnification": request.POST.get(
+                        "micro_core_magnification", ""
+                    ),
+                    "micro_gbo_magnification": request.POST.get(
+                        "micro_gbo_magnification", ""
+                    ),
+                    "micro_carbide_magnification": request.POST.get(
+                        "micro_carbide_magnification", ""
+                    ),
                     "submitted_by": (
                         request.user.username
                         if request.user.is_authenticated
@@ -531,7 +562,9 @@ def fill_metallurgy_form(request, report_register_no):
                     f"Error saving metallurgy form {traceback.format_exc()}",
                 )
                 return HttpResponseBadRequest("Error saving data")
-
+        instrument_choices = MetallurgyInstrument.objects.all().order_by(
+            "instrument_id"
+        )
         return render(
             request,
             "metallurgy_operator/metallurgy_operator.html",
@@ -543,14 +576,7 @@ def fill_metallurgy_form(request, report_register_no):
                 ),
                 "today": timezone.now(),
                 "approval_users": approval_users_qs_for_ticket(ticket),
-                "instrument_choices": [
-                    "Rockwell Hardness Tester-Saroj-Twin",
-                    "Digital Rockwell Hardness Tester",
-                    "Microscope-Leica-DM2700M",
-                    "Vickers Hardness Tester",
-                    "Micro Vickers Hardness Tester-HT-106",
-                    "Auto Micro Vickers Hardness Tester-HT-163",
-                ],
+                "instrument_choices": instrument_choices,
             },
         )
 

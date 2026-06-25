@@ -17,6 +17,11 @@ def generate_report_no():
     return f"OS-E-{str(last_no + 1).zfill(2)}"
 
 
+def generate_instrument_id():
+    """Generate a unique UUID for instrument ID."""
+    return str(uuid.uuid4())
+
+
 class MetallurgyTicket(models.Model):
     """Model representing a metallurgy ticket/report."""
 
@@ -170,7 +175,25 @@ class MetallurgyReport(models.Model):
     checked_by = models.CharField(max_length=100, null=True)
     verified_by = models.CharField(max_length=100, null=True)
     approved_by = models.CharField(max_length=100, null=True)
+    micro_case_magnification = models.CharField(
+        max_length=20,
+        null=True,
+    )
 
+    micro_core_magnification = models.CharField(
+        max_length=20,
+        null=True,
+    )
+
+    micro_gbo_magnification = models.CharField(
+        max_length=20,
+        null=True,
+    )
+
+    micro_carbide_magnification = models.CharField(
+        max_length=20,
+        null=True,
+    )
     # Submission info
     submitted_by = models.CharField(max_length=100)
     submitted_at = models.DateTimeField(auto_now_add=True)
@@ -336,5 +359,35 @@ class MetallurgyUserMaster(models.Model):
             models.UniqueConstraint(
                 fields=["plant", "division", "employee_no"],
                 name="unique_metallurgy_employee_per_plant",
+            )
+        ]
+
+
+class MetallurgyInstrument(models.Model):
+    """Model representing instrument details used in metallurgy."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_instruments",
+        null=True,
+    )
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+    instrument_id = models.CharField(
+        max_length=100, default=generate_instrument_id, unique=True
+    )
+    description = models.CharField(max_length=255)
+    make_model = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.instrument_id} - {self.description}"
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "division", "instrument_id"],
+                name="unique_metallurgy_instrument_per_plant",
             )
         ]

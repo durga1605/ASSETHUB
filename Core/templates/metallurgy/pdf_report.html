@@ -184,7 +184,9 @@
         <div class="sh sh-mt">MICROSTRUCTURE</div>
         <div class="micro-wrap">
             <div class="mc">
-                <div class="mc-lbl">Case 200x</div>
+                <div class="mc-lbl">
+                    Case {{ report.micro_case_magnification|default:"-" }}
+                </div>
                 {% if report.micro_photo_case and report.micro_photo_case.name %}
                 <img src="{{ report.micro_photo_case.url }}" alt="Case Microstructure">
                 {% else %}
@@ -193,7 +195,9 @@
                 <div class="mc-val">{{ report.case_micro|default:"Fine Tempered Martensite" }}</div>
             </div>
             <div class="mc">
-                <div class="mc-lbl">Core 200x</div>
+                <div class="mc-lbl">
+                    Core {{ report.micro_core_magnification|default:"-" }}
+                </div>
                 {% if report.micro_photo_core and report.micro_photo_core.name %}
                 <img src="{{ report.micro_photo_core.url }}" alt="Core Microstructure">
                 {% else %}
@@ -202,7 +206,9 @@
                 <div class="mc-val">{{ report.core_micro|default:"Low Carbon Martensite + Bainite" }}</div>
             </div>
             <div class="mc">
-                <div class="mc-lbl">GBO 500x</div>
+                <div class="mc-lbl">
+                    GBO {{ report.micro_gbo_magnification|default:"-" }}
+                </div>
                 {% if report.micro_other and report.micro_other.name %}
                 <img src="{{ report.micro_other.url }}" alt="GBO Microstructure">
                 {% else %}
@@ -212,9 +218,11 @@
             </div>
             {% if report.micro_nmtp and report.micro_nmtp.name %}
             <div class="mc">
-                <div class="mc-lbl">NMTP</div>
+                <div class="mc-lbl">
+                    Carbide {{ report.micro_carbide_magnification|default:"-" }}
+                </div>
                 <img src="{{ report.micro_nmtp.url }}" alt="NMTP Microstructure">
-                <div class="mc-val"></div>
+                <div class="mc-val">{{ carbide|default:"-" }}</div>
             </div>
             {% endif %}
         </div>
@@ -225,12 +233,15 @@
             <tr>
                 {% for inst in instrument_choices %}
                 <td>
-                    <input type="checkbox" {% if inst in instrument_table %}checked{% endif %} disabled>
-                    {{ inst }}
+                    <input type="checkbox" {% if inst.instrument_id in instrument_table %}checked{% endif %} disabled>
+
+                    {{ inst.instrument_id }} - {{ inst.description }}
                 </td>
-                {% if forloop.counter|divisibleby:2 %}
+
+                {% if forloop.counter|divisibleby:2 and not forloop.last %}
             </tr>
-            <tr>{% endif %}
+            <tr>
+                {% endif %}
                 {% endfor %}
             </tr>
         </table>

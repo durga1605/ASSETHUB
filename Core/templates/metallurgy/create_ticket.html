@@ -4,6 +4,7 @@
 {% block body %}
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
 
 <div class="container">
     <div class="row justify-content-center">
@@ -28,11 +29,15 @@
                         <a href="{% url 'metallurgy_user_master_page' %}" class="btn btn-sm btn-light fw-bold">
                             Add Approval Users
                         </a>
+                        <a href="{% url 'metallurgy_instrument_master' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Instrument Master
+                        </a>
                     </div>
                 </div>
                 <div class="card-body">
                     <form method="post" enctype="multipart/form-data" id="vendorForm">
                         {% csrf_token %}
+                        <input type="hidden" name="received_from" id="received_from" value="">
                         <div class="row g-3 mb-5">
                             <div class="col-md-3">
                                 <label for="date" class="form-label fw-bolder">Date <span class="form-required">*</span></label>
@@ -146,8 +151,16 @@
                                 <input type="text" autocomplete="off" class="form-control" name="customer_part_no" placeholder="Enter the Customer Part No" id="customer_part_no" readonly required>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label fw-bolder">Stage Of Inspection<span class="form-required">*</span></label>
-                                <input type="text" autocomplete="off" class="form-control" name="inspec_stage" placeholder="Enter the Inspection Stage" id="inspec_stage" required>
+                                <div class="d-flex align-items-center mb-2">
+                                    <input type="checkbox" class="form-check-input me-2" id="enable_stage_inspection">
+
+                                    <label for="enable_stage_inspection" class="form-label fw-bolder mb-0">
+                                        Stage Of Inspection
+                                        <span class="form-required">*</span>
+                                    </label>
+                                </div>
+
+                                <input type="text" autocomplete="off" class="form-control" name="inspec_stage" id="inspec_stage" placeholder="Enter the Inspection Stage" disabled>
                             </div>
                             <!-- <div class="col-md-3">
                                 <label class="form-label fw-bolder">Email ID<span class="form-required">*</span></label>
@@ -244,21 +257,6 @@
                         <div class="mt-4 mb-4 d-flex justify-content-center">
                             <button type="submit" class="btn">Submit</button>
                         </div>
-                        <div class="div">
-                            {% if ticket %}
-                            <div class="d-flex justify-content-center mt-4">
-                                <div class="alert alert-success text-center fw-bolder" role="alert">
-                                    ✅ Reference number generated successfully.
-                                    <div class="mt-2">
-                                        <strong>Reference No:</strong>
-                                        <span class="referenceclr">
-                                            {{ ticket.reference_no }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                            {% endif %}
-                        </div>
                     </form>
                 </div>
             </div>
@@ -266,7 +264,11 @@
     </div>
 </div>
 
+{% if ticket %}
+{{ ticket_success|json_script:"ticket-created-data" }}
+{% endif %}
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/createticket.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 {% endblock %}

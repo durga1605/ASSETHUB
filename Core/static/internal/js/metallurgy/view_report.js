@@ -1073,6 +1073,10 @@ window.addEventListener("DOMContentLoaded", function () {
         const summary = document.getElementById("summary_gbo");
         if (summary) summary.value = e.target.value;
       }
+      if (e.target && e.target.id === "input_carbide") {
+        const summary = document.getElementById("summary_carbide");
+        if (summary) summary.value = e.target.value;
+      }
     });
   }, 100);
 });

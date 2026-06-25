@@ -23,7 +23,12 @@ from Core.trigger import (
 from Core.utils.createLog import CreateLog
 
 from ...models.extra import AssetLogs
-from ...models.metallurgy import MetallurgyReport, MetallurgyTicket, Specpartmaster
+from ...models.metallurgy import (
+    MetallurgyReport,
+    MetallurgyTicket,
+    Specpartmaster,
+    MetallurgyInstrument,
+)
 from .excel_file import export_metallurgy_excel as _excel_export
 from .masters import approval_users_qs_for_ticket
 from .met_extras import build_filter_from_ticket
@@ -379,10 +384,28 @@ def view_metallurgy_report(request, report_register_no):
             report.gbo = (
                 request.POST.get("gbo_micro") or request.POST.get("gbo", "") or ""
             ).strip()
-
+            carbide_obs = (
+                request.POST.get("carbide_micro")
+                or request.POST.get("obs_carbide")
+                or ""
+            ).strip()
             report.disposition = request.POST.get("disposition", "In Progress").strip()
             report.remarks = request.POST.get("remarks", "").strip()
+            report.micro_case_magnification = request.POST.get(
+                "micro_case_magnification", ""
+            )
 
+            report.micro_core_magnification = request.POST.get(
+                "micro_core_magnification", ""
+            )
+
+            report.micro_gbo_magnification = request.POST.get(
+                "micro_gbo_magnification", ""
+            )
+
+            report.micro_carbide_magnification = request.POST.get(
+                "micro_carbide_magnification", ""
+            )
             cov = request.POST.get("cut_off_value")
             if cov not in (None, ""):
                 try:
@@ -425,12 +448,9 @@ def view_metallurgy_report(request, report_register_no):
                     "gbo",
                     merged_obs.get("gbo", report.gbo),
                 )
-                merged_obs["carbide"] = summary_block.get(
+                merged_obs["carbide"] = carbide_obs or summary_block.get(
                     "carbide",
-                    merged_obs.get(
-                        "carbide",
-                        request.POST.get("obs_carbide", "").strip(),
-                    ),
+                    merged_obs.get("carbide", ""),
                 )
                 merged_obs["hardness_rows"] = parsed_hidden.get(
                     "hardness_rows",
@@ -510,8 +530,19 @@ def view_metallurgy_report(request, report_register_no):
                     "case_micro": report.case_micro,
                     "core_micro": report.core_micro,
                     "gbo": report.gbo,
-                    "carbide": request.POST.get("obs_carbide", "").strip(),
+                    "carbide": carbide_obs,
                 }
+
+            ticket.case_micro_spec = request.POST.get("case_micro_spec", "").strip()
+            ticket.core_micro_spec = request.POST.get("core_micro_spec", "").strip()
+            ticket_update_fields = ["case_micro_spec", "core_micro_spec"]
+            if "spec_gbo" in request.POST:
+                ticket.spec_gbo = request.POST.get("spec_gbo", "").strip()
+                ticket_update_fields.append("spec_gbo")
+            if "spec_carbide" in request.POST:
+                ticket.spec_carbide = request.POST.get("spec_carbide", "").strip()
+                ticket_update_fields.append("spec_carbide")
+            ticket.save(update_fields=ticket_update_fields)
 
             report.instruments_used = request.POST.getlist("instruments_used")
             report.inspected_date = now()
@@ -562,7 +593,9 @@ def view_metallurgy_report(request, report_register_no):
         obs_data = obs_ctx["obs_data"]
 
         approval_users = approval_users_qs_for_ticket(ticket)
-
+        instrument_choices = MetallurgyInstrument.objects.all().order_by(
+            "instrument_id"
+        )
         return render(
             request,
             "metallurgy/view_report.html",
@@ -589,16 +622,10 @@ def view_metallurgy_report(request, report_register_no):
                 "core_micro": obs_data.get("core_micro", "-"),
                 "gbo": obs_data.get("gbo", "-"),
                 "carbide": obs_data.get("carbide", "-"),
+                "carbide_value": obs_data.get("carbide") or "",
                 "instrument_table": report.instruments_used or [],
                 "approval_users": approval_users,
-                "instrument_choices": [
-                    "Rockwell Hardness Tester-Saroj-Twin",
-                    "Digital Rockwell Hardness Tester",
-                    "Microscope-Leica-DM2700M",
-                    "Vickers Hardness Tester",
-                    "Micro Vickers Hardness Tester-HT-106",
-                    "Auto Micro Vickers Hardness Tester-HT-163",
-                ],
+                "instrument_choices": instrument_choices,
                 "user_role": user_role,
                 "metallurgy_ajax_urls": {
                     "verify": reverse(
@@ -769,6 +796,7 @@ def export_metallurgy_pdf(request, report_register_no):
     report = get_object_or_404(
         MetallurgyReport, ticket__report_register_no=report_register_no
     )
+    instrument_choices = MetallurgyInstrument.objects.all().order_by("instrument_id")
     ticket = _ticket_master_fallback(report.ticket)
     obs_ctx = _build_observation_context(report)
     obs_data = obs_ctx["obs_data"]
@@ -790,14 +818,7 @@ def export_metallurgy_pdf(request, report_register_no):
             "pcd_columns": obs_ctx["pcd_columns"],
             "carbide": obs_data.get("carbide", "-"),
             "instrument_table": report.instruments_used or [],
-            "instrument_choices": [
-                "Rockwell Hardness Tester-Saroj-Twin",
-                "Digital Rockwell Hardness Tester",
-                "Microscope-Leica-DM2700M",
-                "Vickers Hardness Tester",
-                "Micro Vickers Hardness Tester-HT-106",
-                "Auto Micro Vickers Hardness Tester-HT-163",
-            ],
+            "instrument_choices": instrument_choices,
             # flat S1-S5 / R1-R5 for template
             "surface_values": [r["surface"] for r in obs_ctx["depth_rows"][:5]],
             "core_values": [r["core"] for r in obs_ctx["depth_rows"][:5]],
