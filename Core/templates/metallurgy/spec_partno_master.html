@@ -11,6 +11,9 @@
                 <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Part Master</h5>
                     <div class="d-flex gap-2">
+                        <a href="{% url 'scale_master' %}" class="btn btn-sm btn-light fw-bold">
+                            Scale Master
+                        </a>
                         <a href="{% url 'create_ticket' %}" class="btn btn-sm btn-light fw-bold">
                             Back
                         </a>
@@ -76,23 +79,39 @@
                                 <label class="fw-bold">Surface Scale</label>
                                 <select name="surface_scale" id="surface_scale" class="form-select">
                                     <option value="">Select Scale</option>
-                                    <option value="HRC">HRC</option>
-                                    <option value="HC">HC</option>
-                                    <option value="HRA">HRA</option>
+
+                                    {% for scale in surface_scales %}
+                                    <option value="{{ scale.scale_name }}">
+                                        {{ scale.scale_name }}
+                                    </option>
+                                    {% endfor %}
+
                                 </select>
                             </div>
                             <div class="col-md-3">
                                 <label class="fw-bold">Core Scale</label>
                                 <select name="core_scale" id="core_scale" class="form-select">
                                     <option value="">Select Scale</option>
-                                    <option value="HRC">HRC</option>
-                                    <option value="HC">HC</option>
+
+                                    {% for scale in core_scales %}
+                                    <option value="{{ scale.scale_name }}">
+                                        {{ scale.scale_name }}
+                                    </option>
+                                    {% endfor %}
+
                                 </select>
                             </div>
                             <div class="col-md-3">
                                 <label class="fw-bold">ECD Scale</label>
                                 <select name="ecd_scale" id="ecd_scale" class="form-select">
-                                    <option value="mm">mm</option>
+                                    <option value="">Select Scale</option>
+
+                                    {% for scale in ecd_scales %}
+                                    <option value="{{ scale.scale_name }}">
+                                        {{ scale.scale_name }}
+                                    </option>
+                                    {% endfor %}
+
                                 </select>
                             </div>
                             <div class="col-md-3">

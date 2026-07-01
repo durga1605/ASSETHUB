@@ -40,10 +40,12 @@ from Core.models.instruments import (
 )
 from Core.models.metallurgy import (
     InhouseMaster,
+    MetallurgyInstrument,
     MetallurgyReport,
     MetallurgyTicket,
     MetallurgyUserMaster,
     ProcessMaster,
+    ScaleMaster,
     Specpartmaster,
     VendorMaster,
 )
@@ -280,6 +282,27 @@ class MetallurgyUserMasterAdmin(admin.ModelAdmin):
 
     list_display = ("employee_name", "plant", "division", "created_at")
     list_filter = ("employee_name", "plant", "division")
+
+
+class MetallurgyInstrumentAdmin(admin.ModelAdmin):
+    """Admin configuration for MetallurgyInstrument model."""
+
+    list_display = (
+        "instrument_id",
+        "description",
+        "make_model",
+        "created_at",
+        "plant",
+        "division",
+    )
+    list_filter = ("plant", "division")
+
+
+class ScaleMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for ScaleMaster model."""
+
+    list_display = ("scale_name", "scale_type", "plant", "division", "created_at")
+    list_filter = ("scale_name", "scale_type", "plant", "division")
 
 
 class InstrumentAdmin(admin.ModelAdmin):
@@ -619,3 +642,5 @@ admin.site.register(MetallurgyUserMaster, MetallurgyUserMasterAdmin)
 admin.site.register(ServiceToolSpareMaster, ServiceToolSpareMasterAdmin)
 admin.site.register(MachineTypeMaster, MachineTypeMasterAdmin)
 admin.site.register(MachineTypeDocument, MachineTypeDocumentAdmin)
+admin.site.register(ScaleMaster, ScaleMasterAdmin)
+admin.site.register(MetallurgyInstrument, MetallurgyInstrumentAdmin)

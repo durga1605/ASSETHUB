@@ -22,14 +22,13 @@ from Core.trigger import (
 )
 from Core.utils.createLog import CreateLog
 
-from ...models.extra import AssetLogs
+from ...models.extra import AssetLogs, PlantReportPrefix
 from ...models.metallurgy import (
+    MetallurgyInstrument,
     MetallurgyReport,
     MetallurgyTicket,
     Specpartmaster,
-    MetallurgyInstrument,
 )
-from .excel_file import export_metallurgy_excel as _excel_export
 from .masters import approval_users_qs_for_ticket
 from .met_extras import build_filter_from_ticket
 
@@ -593,9 +592,18 @@ def view_metallurgy_report(request, report_register_no):
         obs_data = obs_ctx["obs_data"]
 
         approval_users = approval_users_qs_for_ticket(ticket)
-        instrument_choices = MetallurgyInstrument.objects.all().order_by(
-            "instrument_id"
-        )
+        # ---------------- Instrument Filter ----------------
+        instrument_filter = {
+            "plant": ticket.plant,
+        }
+
+        # Division-wise plants
+        if ticket.division:
+            instrument_filter["division"] = ticket.division
+
+        instrument_choices = MetallurgyInstrument.objects.filter(
+            **instrument_filter
+        ).order_by("instrument_id")
         return render(
             request,
             "metallurgy/view_report.html",
@@ -625,7 +633,6 @@ def view_metallurgy_report(request, report_register_no):
                 "carbide_value": obs_data.get("carbide") or "",
                 "instrument_table": report.instruments_used or [],
                 "approval_users": approval_users,
-                "instrument_choices": instrument_choices,
                 "user_role": user_role,
                 "metallurgy_ajax_urls": {
                     "verify": reverse(
@@ -635,6 +642,7 @@ def view_metallurgy_report(request, report_register_no):
                         "approve_ticket", args=[ticket.report_register_no]
                     ),
                 },
+                "instrument_choices": instrument_choices,
             },
         )
 
@@ -776,12 +784,6 @@ def solve_metallurgy_ticket(request):
     return redirect("signin")
 
 
-@login_required
-def export_metallurgy_excel(request, report_register_no):
-    """Delegate Excel export to dedicated module."""
-    return _excel_export(request, report_register_no)
-
-
 @login_required(login_url="signin")
 def export_metallurgy_pdf(request, report_register_no):
     """Render a print-ready HTML page matching the Excel template layout."""
@@ -796,11 +798,47 @@ def export_metallurgy_pdf(request, report_register_no):
     report = get_object_or_404(
         MetallurgyReport, ticket__report_register_no=report_register_no
     )
-    instrument_choices = MetallurgyInstrument.objects.all().order_by("instrument_id")
+    ticket = report.ticket
+    # ---------------- Instrument Filter ----------------
+    instrument_filter = {
+        "plant": ticket.plant,
+    }
+
+    # Division-wise plants
+    if ticket.division:
+        instrument_filter["division"] = ticket.division
+
+    instrument_choices = MetallurgyInstrument.objects.filter(
+        **instrument_filter
+    ).order_by("instrument_id")
     ticket = _ticket_master_fallback(report.ticket)
     obs_ctx = _build_observation_context(report)
     obs_data = obs_ctx["obs_data"]
+    # ---------------- Report Prefix ----------------
 
+    plant = ticket.plant
+    division = ticket.division
+
+    prefix_obj = PlantReportPrefix.objects.filter(
+        plant=plant,
+        is_active=True,
+    ).first()
+
+    prefix = prefix_obj.prefix if prefix_obj else "HT"
+
+    year = ticket.date.strftime("%Y")
+    running_no = ticket.report_register_no.split("-")[-1]
+
+    report_prefix = f"{prefix}/IR{year}-{running_no}"
+
+    # ---------------- Plant Header ----------------
+
+    plant_name = plant.name if plant else "L.G.BALAKRISHNAN & BROS LTD"
+
+    if division:
+        plant_header = f"{plant_name} - {division.name}"
+    else:
+        plant_header = plant_name
     return render(
         request,
         "metallurgy/pdf_report.html",
@@ -818,7 +856,6 @@ def export_metallurgy_pdf(request, report_register_no):
             "pcd_columns": obs_ctx["pcd_columns"],
             "carbide": obs_data.get("carbide", "-"),
             "instrument_table": report.instruments_used or [],
-            "instrument_choices": instrument_choices,
             # flat S1-S5 / R1-R5 for template
             "surface_values": [r["surface"] for r in obs_ctx["depth_rows"][:5]],
             "core_values": [r["core"] for r in obs_ctx["depth_rows"][:5]],
@@ -842,5 +879,10 @@ def export_metallurgy_pdf(request, report_register_no):
                 for col in obs_ctx["pcd_columns"]
             ],
             "chart_cutoff": report.cut_off_value if report.cut_off_value else 550,
+            "plant_header": plant_header,
+            "division": division,
+            "plant_name": plant_name,
+            "report_prefix": report_prefix,
+            "instrument_choice": instrument_choices,
         },
     )

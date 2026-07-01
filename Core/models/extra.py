@@ -1,11 +1,11 @@
 """Models for extra functionalities such as logging, menu permissions, and email configurations."""
 
 import json
-from django.db import models
+
 from django.contrib.auth import get_user_model
+from django.db import models
 
-from Accounts.models import Plant, Division
-
+from Accounts.models import Division, Plant
 
 User = get_user_model()
 
@@ -194,3 +194,33 @@ class PlantMailConfig(models.Model):
         menu_name = self.menu.name if self.menu else "No Menu"
         division_name = self.division.code if self.division else "ALL"
         return f"{plant_name} - {menu_name} - {division_name}"
+
+
+class PlantReportPrefix(models.Model):
+    """Stores metallurgy report prefix for each plant."""
+
+    plant = models.OneToOneField(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="report_prefix",
+    )
+
+    prefix = models.CharField(
+        max_length=20,
+        unique=True,
+        help_text="Example: GD, FHTD, HTD",
+    )
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "plant_report_prefix"
+        ordering = ["plant__name"]
+        verbose_name = "Plant Report Prefix"
+        verbose_name_plural = "Plant Report Prefixes"
+
+    def __str__(self):
+        return f"{self.plant.name} - {self.prefix}"

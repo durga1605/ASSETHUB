@@ -16,6 +16,7 @@ from Core.utils.createLog import CreateLog
 from ...models.asset import MachineTypeDocument, MachineTypeMaster
 
 RPT_COLLECTION_TIMEOUT = (3, 6)
+RPT_FILE_STATUS_MAX_WAIT = 15
 
 
 def _get_plant_filter(employee, selected_plant):
@@ -26,18 +27,7 @@ def _get_plant_filter(employee, selected_plant):
 
 
 def _create_rpt_knowledge_collection(request, machine_type_name):
-    """Create a knowledge base collection for a machine type.
-
-    Args:
-        request (HttpRequest): The current request object.
-        machine_type_name (str): The name of the machine type.
-
-    Returns:
-        str: The ID of the created collection.
-
-    Raises:
-        RuntimeError: If the collection creation fails after retries.
-    """
+    """Create a knowledge base collection for a machine type."""
     headers_json = {
         "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
         "Content-Type": "application/json",
@@ -85,9 +75,36 @@ def _create_rpt_knowledge_collection(request, machine_type_name):
 RPT_FILE_UPLOAD_TIMEOUT = 8
 
 
+def _wait_for_rpt_file_processed(file_id):
+    """Poll RPT until file is processed or timeout."""
+    headers = {"Authorization": f"Bearer {settings.RPT_API_TOKEN}"}
+    status_url = f"{settings.RPT_API_BASE_URL}/api/v1/files/{file_id}"
+    start_time = time.time()
+
+    while True:
+        try:
+            status_resp = requests.get(
+                status_url, headers=headers, timeout=RPT_ATTACH_TIMEOUT
+            )
+            status_resp.raise_for_status()
+            status = status_resp.json().get("data", {}).get("status", "")
+            if status in ("processed", "completed"):
+                return True
+        except requests.RequestException:
+            pass
+
+        if time.time() - start_time > RPT_FILE_STATUS_MAX_WAIT:
+            return False
+
+        time.sleep(10)  # nosemgrep
+
+
 def _upload_file_to_rpt(request, uploaded_file):
     """upload to rpt"""
     headers = {"Authorization": f"Bearer {settings.RPT_API_TOKEN}"}
+
+    if hasattr(uploaded_file, "seek"):
+        uploaded_file.seek(0)
 
     response = requests.post(
         f"{settings.RPT_API_BASE_URL}/api/v1/files/",
@@ -105,7 +122,6 @@ def _upload_file_to_rpt(request, uploaded_file):
     response.raise_for_status()
 
     data = response.json()
-
     file_id = data.get("id")
 
     if not file_id:
@@ -119,33 +135,39 @@ def _upload_file_to_rpt(request, uploaded_file):
 RPT_ATTACH_TIMEOUT = 10
 
 
-def _attach_file_to_collection(
-    request,
-    collection_id,
-    file_id,
-):
-    """_summary_
-    Args:
-        request (_type_): _description_
-        collection_id (_type_): _description_
-        file_id (_type_): _description_
-
-    """
+def _attach_file_to_collection(request, collection_id, file_id):
     headers = {
         "Authorization": f"Bearer {settings.RPT_API_TOKEN}",
         "Content-Type": "application/json",
     }
 
-    response = requests.post(
-        (f"{settings.RPT_API_BASE_URL}" f"/api/v1/knowledge/{collection_id}/file/add"),
-        headers=headers,
-        json={"file_id": file_id},
-        timeout=RPT_ATTACH_TIMEOUT,
-    )
+    payload = {"file_id": file_id}
+    attach_error = None
 
-    response.raise_for_status()
+    for attempt in range(1, 3):
+        try:
+            response = requests.post(
+                f"{settings.RPT_API_BASE_URL}/api/v1/knowledge/{collection_id}/file/add",
+                headers=headers,
+                json=payload,
+                timeout=RPT_ATTACH_TIMEOUT,
+            )
 
-    return response.json()
+            if (
+                response.status_code == 400
+                and "content provided is empty" in response.text.lower()
+            ):
+                return {"skipped": True, "reason": "empty_content"}
+
+            response.raise_for_status()
+            return response.json()
+
+        except Exception as exc:
+            attach_error = exc
+            if attempt < 2:
+                time.sleep(attempt)
+
+    raise RuntimeError(f"Attach to collection failed: {attach_error}")
 
 
 def _remove_file_from_rpt(request, collection_id, file_id):
@@ -288,7 +310,6 @@ def machine_type_master_view(request):
                 request,
                 name,
             )
-            print("Collection ID:", collection_id)
             # Create Machine Type
             machine_type = MachineTypeMaster.objects.create(
                 plant=assigned_plant,
@@ -299,7 +320,10 @@ def machine_type_master_view(request):
             # Upload Files
             for doc in documents:
                 file_id = _upload_file_to_rpt(request, doc)
+                _wait_for_rpt_file_processed(file_id)
                 _attach_file_to_collection(request, collection_id, file_id)
+                if hasattr(doc, "seek"):
+                    doc.seek(0)
                 MachineTypeDocument.objects.create(
                     machine_type=machine_type,
                     file=doc,
@@ -402,12 +426,11 @@ def machine_type_master_edit(request, type_id):
         # Handle new uploads
         new_documents = request.FILES.getlist("document")
         for doc in new_documents:
-            print("Uploading:", doc.name)
-            print("Collection:", machine_type.collection_id)
             file_id = _upload_file_to_rpt(request, doc)
-            print("Returned File ID:", file_id)
-
+            _wait_for_rpt_file_processed(file_id)
             _attach_file_to_collection(request, machine_type.collection_id, file_id)
+            if hasattr(doc, "seek"):
+                doc.seek(0)
             MachineTypeDocument.objects.create(
                 machine_type=machine_type,
                 file=doc,

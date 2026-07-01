@@ -181,10 +181,15 @@
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">(Surface) Scale</label>
                                 <select name="spec_surface_scale" id="spec_surface_scale" class="form-select">
+
                                     <option value="">Select Scale</option>
-                                    <option value="HRC">HRC</option>
-                                    <option value="HC">HC</option>
-                                    <option value="HRA">HRA</option>
+
+                                    {% for scale in surface_scales %}
+                                    <option value="{{ scale.scale_name }}">
+                                        {{ scale.scale_name }}
+                                    </option>
+                                    {% endfor %}
+
                                 </select>
                             </div>
                             <div class="col-md-2">
@@ -198,9 +203,15 @@
                             <div class="col-md-2">
                                 <label class="form-label fw-bolder">(Core) Scale</label>
                                 <select name="spec_core_scale" id="spec_core_scale" class="form-select">
+
                                     <option value="">Select Scale</option>
-                                    <option value="HRC">HRC</option>
-                                    <option value="HC">HC</option>
+
+                                    {% for scale in core_scales %}
+                                    <option value="{{ scale.scale_name }}">
+                                        {{ scale.scale_name }}
+                                    </option>
+                                    {% endfor %}
+
                                 </select>
                             </div>
                             <div class="col-md-2">
@@ -214,7 +225,15 @@
                             <div class="col-md-1">
                                 <label class="form-label fw-bolder">(ECD) Scale</label>
                                 <select name="spec_ecd_scale" id="spec_ecd_scale" class="form-select">
-                                    <option value="mm">mm</option>
+
+                                    <option value="">Select Scale</option>
+
+                                    {% for scale in ecd_scales %}
+                                    <option value="{{ scale.scale_name }}">
+                                        {{ scale.scale_name }}
+                                    </option>
+                                    {% endfor %}
+
                                 </select>
                             </div>
                             <div class="col-md-2">

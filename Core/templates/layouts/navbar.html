@@ -285,6 +285,12 @@
                         <p class="sub-item fw-bolder">Assign Menu</p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="{% url 'report_prefix_master' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'report_prefix_master' %}active{% endif %}">
+                        <img src="{% static 'assets/img/nav/main-menu.png' %}" class="mr-3 nav-icon" alt="">
+                        <p class="sub-item fw-bolder">Report Prefix</p>
+                    </a>
+                </li>
                 {% endif %}
                 {% if user_role|in_list:'2,4b' %}
                 <li class="nav-item">

@@ -11,6 +11,7 @@ from Core.views import (
     fmea,
     machine_details,
     plant_email,
+    plant_report_prefix,
     plant_selection,
     plantwise_menu,
     service,
@@ -24,6 +25,7 @@ from Core.views.Instrument import (
     history,
     inst_dashboard,
     instrument,
+    instrument_master,
     issue_receive,
     location,
     records,
@@ -36,6 +38,7 @@ from Core.views.metallurgy import (
     masters,
     met_lists,
     report,
+    scale_master,
 )
 
 API_URLPATTERNS = [
@@ -197,11 +200,6 @@ urlpatterns = [
         name="inspector_dashboard",
     ),
     path(
-        "report/<str:report_register_no>/export-excel/",
-        report.export_metallurgy_excel,
-        name="export_metallurgy_excel",
-    ),
-    path(
         "report/<str:report_register_no>/export-pdf/",
         report.export_metallurgy_pdf,
         name="export_metallurgy_pdf",
@@ -215,6 +213,16 @@ urlpatterns = [
         "metallurgy/all-tickets/",
         met_lists.metallurgy_all_tickets,
         name="metallurgy_all_tickets",
+    ),
+    path(
+        "scale-master/",
+        scale_master.scale_master,
+        name="scale_master",
+    ),
+    path(
+        "scale-master/delete/<uuid:id>/",
+        scale_master.delete_scale_master,
+        name="delete_scale_master",
     ),
     path("part-master/", masters.part_master_page, name="part_master_page"),
     path(
@@ -335,17 +343,17 @@ urlpatterns = [
         "username/delete/<uuid:pk>/", username.delete_username, name="delete_username"
     ),
     path(
-        "instrument-master/",
+        "instrument-master-view/",
         instrument_make_master.instrument_master_view,
         name="metallurgy_instrument_master",
     ),
     path(
-        "instrument-master/edit/<uuid:id>/",
+        "instrument-master-view/edit/<uuid:id>/",
         instrument_make_master.instrument_master_view,
         name="edit_metallurgy_instrument",
     ),
     path(
-        "instrument-master/delete/<uuid:id>/",
+        "instrument-master-view/delete/<uuid:id>/",
         instrument_make_master.delete_instrument,
         name="delete_metallurgy_instrument",
     ),
@@ -391,6 +399,21 @@ urlpatterns = [
         "instrument-tracking-history/<uuid:instrument_id>/",
         history.instrument_tracking_history,
         name="instrument_tracking_history",
+    ),
+    path(
+        "instrument-master/",
+        instrument_master.instrument_master,
+        name="instrument_master",
+    ),
+    path(
+        "instrument-master/edit/<int:pk>/",
+        instrument_master.edit_instrument_master,
+        name="edit_instrument_master",
+    ),
+    path(
+        "instrument-master/delete/<int:pk>/",
+        instrument_master.delete_instrument_master,
+        name="delete_instrument_master",
     ),
     path("fmeadashboard/", fmea.dashboard, name="fmea_dashboard"),
     path("addpart/", fmea.add_part, name="fmea_add_part"),
@@ -544,5 +567,15 @@ urlpatterns = [
         "plant-mail-config/edit/<str:plant_code>/<str:menu_code>/<str:division_code>/",
         plant_email.edit_plant_mail_config,
         name="edit_plant_mail_config_by_division",
+    ),
+    path(
+        "report-prefix-master/",
+        plant_report_prefix.report_prefix_master,
+        name="report_prefix_master",
+    ),
+    path(
+        "report-prefix-master/delete/<int:id>/",
+        plant_report_prefix.delete_report_prefix,
+        name="delete_report_prefix",
     ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,161 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card mt-5">
+
+                <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Process Master</h5>
+                    <div class="d-flex gap-2">
+
+                        <a href="{% url 'create_ticket' %}" class="btn btn-sm btn-light fw-bold">
+                            Back
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" id="scaleForm">
+
+                        {% csrf_token %}
+
+                        <input type="hidden" id="scale_id" name="scale_id">
+
+                        <div class="row">
+
+                            <div class="col-md-6">
+
+                                <div class="mb-3">
+
+                                    <label class="fw-bold">
+                                        Scale Name
+                                    </label>
+
+                                    <input type="text" class="form-control" name="scale_name" id="scale_name" placeholder="Enter Scale Name" required>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <div class="mb-3">
+
+                                    <label class="fw-bold">
+                                        Scale Type
+                                    </label>
+
+                                    <select class="form-select" name="scale_type" id="scale_type" required>
+
+                                        <option value="">Select</option>
+
+                                        <option value="SURFACE">
+                                            Surface
+                                        </option>
+
+                                        <option value="CORE">
+                                            Core
+                                        </option>
+
+                                        <option value="ECD">
+                                            ECD
+                                        </option>
+
+                                    </select>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="text-center">
+
+                            <button type="button" class="btn addguage" id="saveBtn">
+                                Save
+                            </button>
+
+                            <button type="reset" class="btn btn-danger" id="cancelBtn">
+                                Cancel
+                            </button>
+
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5">
+            <div class="card mt-5">
+
+                <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Process List</h5>
+                </div>
+
+                <div class="card-body">
+                    <table class="table table-bordered table-striped" id="scaletable">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Scale Name</th>
+                                <th>Scale Type</th>
+                                <th>Action</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for s in scales %}
+
+                            <tr>
+
+                                <td>{{ s.scale_name }}</td>
+
+                                <td>{{ s.get_scale_type_display }}</td>
+
+                                <td>
+
+                                    <button class="btn btn-primary btn-sm edit-btn" data-id="{{ s.id }}" data-name="{{ s.scale_name }}" data-type="{{ s.scale_type }}">
+
+                                        Edit
+
+                                    </button>
+
+                                    <button class="btn btn-danger btn-sm delete-btn" data-id="{{ s.id }}">
+
+                                        Delete
+
+                                    </button>
+
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="scale-master-config">
+{
+    "deleteUrlTemplate": "{% url 'delete_scale_master' '00000000-0000-0000-0000-000000000001' %}"
+}
+</script>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/scale_master.js' %}"></script>
+{% endblock %}

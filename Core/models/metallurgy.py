@@ -86,16 +86,24 @@ class MetallurgyTicket(models.Model):
     spec_surface_min = models.CharField(max_length=100, null=True)
     spec_surface_max = models.CharField(max_length=100, null=True)
     spec_surface_scale = models.CharField(
-        max_length=3, choices=SURFACE_SCALE_CHOICES, default="HRC"
+        max_length=20,
+        null=True,
+        blank=True,
     )
     spec_core_min = models.CharField(max_length=100, null=True)
     spec_core_max = models.CharField(max_length=100, null=True)
     spec_core_scale = models.CharField(
-        max_length=3, choices=CORE_SCALE_CHOICES, default="HRC"
+        max_length=20,
+        null=True,
+        blank=True,
     )
     spec_casedepth_min = models.CharField(max_length=100, null=True)
     spec_casedepth_max = models.CharField(max_length=100, null=True)
-    spec_casedepth_scale = models.CharField(max_length=2, default="mm")
+    spec_casedepth_scale = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
     case_micro_spec = models.CharField(max_length=100, null=True)
     core_micro_spec = models.CharField(max_length=100, null=True)
     spec_gbo = models.CharField(max_length=100, null=True)
@@ -367,22 +375,36 @@ class MetallurgyInstrument(models.Model):
     """Model representing instrument details used in metallurgy."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
     plant = models.ForeignKey(
         Plant,
         on_delete=models.CASCADE,
         related_name="metallurgy_instruments",
         null=True,
     )
-    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
-    instrument_id = models.CharField(
-        max_length=100, default=generate_instrument_id, unique=True
-    )
-    description = models.CharField(max_length=255)
-    make_model = models.CharField(max_length=255)
-    created_at = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
-        return f"{self.instrument_id} - {self.description}"
+    division = models.ForeignKey(
+        Division,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+    )
+
+    instrument_id = models.CharField(
+        max_length=100,
+        default=generate_instrument_id,
+    )
+
+    description = models.CharField(max_length=255)
+
+    make_model = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        default="",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
@@ -391,3 +413,67 @@ class MetallurgyInstrument(models.Model):
                 name="unique_metallurgy_instrument_per_plant",
             )
         ]
+
+    def __str__(self):
+        return f"{self.instrument_id} - {self.description}"
+
+
+class ScaleMaster(models.Model):
+    """Model representing hardness/ECD scales used in metallurgy."""
+
+    SCALE_TYPES = (
+        ("SURFACE", "Surface"),
+        ("CORE", "Core"),
+        ("ECD", "ECD"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name="metallurgy_scales",
+        null=True,
+    )
+
+    division = models.ForeignKey(
+        Division,
+        on_delete=models.CASCADE,
+        null=True,
+    )
+
+    scale_name = models.CharField(
+        max_length=50,
+        null=True,
+    )
+
+    scale_type = models.CharField(
+        max_length=20,
+        choices=SCALE_TYPES,
+        null=True,
+    )
+
+    is_active = models.BooleanField(
+        default=True,
+        null=True,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "metallurgy_scale_master"
+        ordering = ["scale_type", "scale_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "plant",
+                    "division",
+                    "scale_name",
+                    "scale_type",
+                ],
+                name="unique_scale_per_plant_division",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.scale_name} ({self.scale_type})"

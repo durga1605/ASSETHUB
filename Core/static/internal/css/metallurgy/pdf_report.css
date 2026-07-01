@@ -16,6 +16,10 @@ body {
     background: #fff;
 }
 
+:root {
+    --rpt-border: 1px solid #000;
+}
+
 @page {
     size: A4 portrait;
     margin: 8mm;
@@ -79,18 +83,18 @@ body {
     margin-bottom: 1mm;
 }
 
-/* header block */
+/* header block – top + side edges owned by cells, not outer box */
 .hdr {
     display: table;
     width: 100%;
-    border: 1px solid #000;
-    border-bottom: none;
+    border-top: var(--rpt-border);
 }
 
 .hdr-logo {
     display: table-cell;
     width: 22mm;
-    border-right: 1px solid #000;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
     text-align: center;
     vertical-align: middle;
     padding: 2mm;
@@ -130,7 +134,8 @@ body {
 .hdr-rolon {
     display: table-cell;
     width: 22mm;
-    border-left: 1px solid #000;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
     text-align: center;
     vertical-align: middle;
     padding: 2mm;
@@ -141,18 +146,34 @@ body {
     max-height: 12mm;
 }
 
-/* info grid */
+/* info grid – single-edge borders (html2canvas-safe) */
 .info {
     width: 100%;
-    border-collapse: collapse;
-    border: 1px solid #000;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
 }
 
 .info td {
-    border: 1px solid #000;
+    border: none;
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     padding: 0.7mm 1.4mm;
     font-size: 7.2pt;
     vertical-align: middle;
+}
+
+.info tr:first-child td {
+    border-top: var(--rpt-border);
+}
+
+.info td:first-child {
+    border-left: none;
+}
+
+.info td:last-child {
+    border-right: none;
 }
 
 .lbl {
@@ -166,35 +187,52 @@ body {
     text-align: center;
     font-weight: bold;
     font-size: 8pt;
-    border: 1px solid #000;
-    border-top: none;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     padding: 1.5mm;
 }
 
 .sh-top {
-    border-top: 1px solid #000;
-    margin-top: 0;
+    border-top: var(--rpt-border);
 }
 
 .sh-mt {
-    margin-top: 2mm;
+    margin-top: 0;
 }
 
 /* summary table */
 .sum {
     width: 100%;
-    border-collapse: collapse;
-    border: 1px solid #000;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
+}
+
+.sh+.sum thead tr:first-child>* {
     border-top: none;
 }
 
 .sum th,
 .sum td {
-    border: 1px solid #000;
+    border: none;
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     padding: 1mm 1.5mm;
     text-align: center;
     font-size: 7.5pt;
     vertical-align: middle;
+}
+
+.sum th:first-child,
+.sum td:first-child {
+    border-left: none;
+}
+
+.sum th:last-child,
+.sum td:last-child {
+    border-right: none;
 }
 
 .sum th {
@@ -211,18 +249,30 @@ body {
 /* obs table */
 .obs {
     width: 100%;
-    border-collapse: collapse;
-    border: 1px solid #000;
-    border-top: none;
+    border-collapse: separate;
+    border-spacing: 0;
 }
 
 .obs th,
 .obs td {
-    border: 1px solid #000;
+    border: none;
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     padding: 0.6mm 0.8mm;
     text-align: center;
-    font-size: 6.8pt;
+    font-size: 7.5pt;
+    font-weight: 600;
     vertical-align: middle;
+}
+
+.obs th:first-child,
+.obs td:first-child {
+    border-left: none;
+}
+
+.obs th:last-child,
+.obs td:last-child {
+    border-right: none;
 }
 
 .obs th {
@@ -242,36 +292,44 @@ body {
     letter-spacing: 1px;
 }
 
-/* part drawing */
+/* part drawing – single owner for outer frame */
 .drawing-wrap {
-    border: 1px solid #000;
-    border-top: none;
+    width: 100%;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     text-align: center;
-    padding: 2mm;
+    padding: 3mm;
+    min-height: 230px;
 }
 
 .drawing-wrap img {
-    max-width: 100%;
-    max-height: 48mm;
+    width: auto;
+    max-width: 75%;
+    height: 220px;
     object-fit: contain;
     display: block;
     margin: 0 auto;
 }
 
-/* microstructure */
 .micro-wrap {
-    display: table;
+    display: flex;
     width: 100%;
-    border: 1px solid #000;
-    border-top: none;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
 }
 
 .mc {
-    display: table-cell;
-    border-right: 1px solid #000;
-    text-align: center;
+    flex: 1 1 0;
+    min-width: 0;
+    border-right: var(--rpt-border);
     padding: 2mm;
-    vertical-align: top;
+    text-align: center;
+}
+
+.mc:first-child {
+    border-left: none;
 }
 
 .mc:last-child {
@@ -279,15 +337,16 @@ body {
 }
 
 .mc img {
-    max-width: 100%;
-    max-height: 85px;
+    width: 100%;
+    height: 220px;
     object-fit: contain;
+    border: 1px solid #999;
     display: block;
     margin: 0 auto;
 }
 
 .mc-ph {
-    height: 85px;
+    height: 220px;
     border: 1px dashed #bbb;
     display: flex;
     align-items: center;
@@ -297,16 +356,17 @@ body {
 }
 
 .mc-lbl {
-    font-size: 7.5pt;
+    font-size: 8pt;
     font-weight: bold;
-    margin-bottom: 1mm;
+    margin-bottom: 3px;
 }
 
 .mc-val {
-    font-size: 7pt;
+    font-size: 8pt;
+    font-weight: 600;
     margin-top: 1.5mm;
     border-top: 1px solid #ddd;
-    padding-top: 1mm;
+    padding-top: 3px;
 }
 
 /* instruments */
@@ -314,36 +374,73 @@ body {
     background: #bfbfbf;
     font-weight: bold;
     font-size: 8pt;
-    border: 1px solid #000;
-    border-top: none;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     padding: 1.5mm;
 }
 
 .inst-tbl {
     width: 100%;
-    border-collapse: collapse;
-    border: 1px solid #000;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
+}
+
+.inst-hd+.inst-tbl tr:first-child>* {
+    border-top: none;
+}
+
+.inst-tbl+.disp-tbl tr:first-child>* {
     border-top: none;
 }
 
 .inst-tbl td {
-    border: 1px solid #000;
+    width: 50%;
+    border: none;
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     padding: 1mm 2mm;
     font-size: 7.5pt;
+}
+
+.inst-tbl td:first-child {
+    border-left: none;
+}
+
+.inst-tbl td:last-child {
+    border-right: none;
+}
+
+.inst-tbl td[colspan="2"] {
+    border-right: none;
 }
 
 /* disposition */
 .disp-tbl {
     width: 100%;
-    border-collapse: collapse;
-    border: 1px solid #000;
-    border-top: none;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
 }
 
 .disp-tbl td {
-    border: 1px solid #000;
+    border: none;
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     padding: 1.5mm 2mm;
     font-size: 7.5pt;
+}
+
+.disp-tbl td:first-child {
+    border-left: none;
+}
+
+.disp-tbl td:last-child {
+    border-right: none;
 }
 
 .disp-lbl {
@@ -363,17 +460,32 @@ body {
 /* sign-off */
 .sign-tbl {
     width: 100%;
-    border-collapse: collapse;
-    border: 1px solid #000;
-    margin-top: 4mm;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
+}
+
+.disp-tbl+.sign-tbl tr:first-child>* {
+    border-top: none;
 }
 
 .sign-tbl td {
-    border: 1px solid #000;
+    border: none;
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
     text-align: center;
     padding: 4mm 2mm;
     font-size: 8pt;
     width: 33.3%;
+}
+
+.sign-tbl td:first-child {
+    border-left: none;
+}
+
+.sign-tbl td:last-child {
+    border-right: none;
 }
 
 .sn {
@@ -415,20 +527,19 @@ body {
 /* obs + chart side-by-side */
 .obs-chart-row {
     display: flex;
+    width: 100%;
     gap: 0;
-    border: 1px solid #000;
+    align-items: stretch;
+    border-left: var(--rpt-border);
+}
+
+.sh+.obs-chart-row .obs thead tr:first-child>* {
     border-top: none;
-    align-items: flex-start;
 }
 
 .obs-table-wrap {
     flex: 0 0 62%;
-    border-right: 1px solid #000;
-    overflow: hidden;
-}
-
-.obs-table-wrap .obs {
-    border: none;
+    border-right: var(--rpt-border);
 }
 
 .chart-wrap {
@@ -438,11 +549,14 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
 }
 
 .chart-title {
-    font-size: 7.5pt;
-    font-weight: bold;
+    font-size: 10pt;
+    font-weight: 700;
+    color: #000;
     text-align: center;
     margin-bottom: 2mm;
 }

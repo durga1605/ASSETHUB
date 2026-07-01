@@ -1,14 +1,13 @@
 """Views for managing instrument master records, including adding, control and logging."""
 
-from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
-from Core.utils.createLog import CreateLog
-from Accounts.models import Division, Employee, Plant
-from ...models.extra import AssetLogs
-from ...models.instruments import (
-    InstrumentMaster,
-)
+from django.shortcuts import get_object_or_404, redirect, render
 
+from Accounts.models import Division, Employee, Plant
+from Core.utils.createLog import CreateLog
+
+from ...models.extra import AssetLogs
+from ...models.instruments import InstrumentMaster
 
 READ_ONLY_ROLES = ["1"]
 
@@ -72,7 +71,7 @@ def instrument_master(request):
             except Exception as e:
                 CreateLog(request, "ERROR", str(e))
 
-            return redirect("instrument_master")
+            return redirect("add_instrument")
 
         masters = InstrumentMaster.objects.filter(**instrument_filter).order_by("-id")
 

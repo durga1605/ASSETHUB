@@ -23,7 +23,9 @@
 
     <!-- SINGLE PAGE -->
     <div class="page" id="page1">
-        <div class="ref-no">GD/HT/IR-01</div>
+        <div class="ref-no">
+            {{ report_prefix }}
+        </div>
 
         <!-- Header -->
         <div class="hdr">
@@ -32,7 +34,12 @@
             </div>
             <div class="hdr-title">
                 <span class="t1">L.G.BALAKRISHNAN &amp; BROS LTD</span>
-                <span class="t2">GEAR DIVISION, PA PALAYAM</span>
+                <span class="t2">
+                    {{ plant_header }}
+                    {% if division %}
+                    - {{ division.name }}
+                    {% endif %}
+                </span>
                 <span class="t3">METALLURGICAL REPORT</span>
             </div>
             <div class="hdr-rolon">
@@ -182,63 +189,82 @@
 
         <!-- Microstructure -->
         <div class="sh sh-mt">MICROSTRUCTURE</div>
+
         <div class="micro-wrap">
+
+            {% if report.micro_photo_case %}
             <div class="mc">
                 <div class="mc-lbl">
-                    Case {{ report.micro_case_magnification|default:"-" }}
+                    Case {{ report.micro_case_magnification }}
                 </div>
-                {% if report.micro_photo_case and report.micro_photo_case.name %}
-                <img src="{{ report.micro_photo_case.url }}" alt="Case Microstructure">
-                {% else %}
-                <div class="mc-ph">No Image</div>
-                {% endif %}
-                <div class="mc-val">{{ report.case_micro|default:"Fine Tempered Martensite" }}</div>
-            </div>
-            <div class="mc">
-                <div class="mc-lbl">
-                    Core {{ report.micro_core_magnification|default:"-" }}
+
+                <img src="{{ report.micro_photo_case.url }}">
+
+                <div class="mc-val">
+                    {{ report.case_micro }}
                 </div>
-                {% if report.micro_photo_core and report.micro_photo_core.name %}
-                <img src="{{ report.micro_photo_core.url }}" alt="Core Microstructure">
-                {% else %}
-                <div class="mc-ph">No Image</div>
-                {% endif %}
-                <div class="mc-val">{{ report.core_micro|default:"Low Carbon Martensite + Bainite" }}</div>
-            </div>
-            <div class="mc">
-                <div class="mc-lbl">
-                    GBO {{ report.micro_gbo_magnification|default:"-" }}
-                </div>
-                {% if report.micro_other and report.micro_other.name %}
-                <img src="{{ report.micro_other.url }}" alt="GBO Microstructure">
-                {% else %}
-                <div class="mc-ph">No Image</div>
-                {% endif %}
-                <div class="mc-val">{{ report.gbo|default:"-" }}</div>
-            </div>
-            {% if report.micro_nmtp and report.micro_nmtp.name %}
-            <div class="mc">
-                <div class="mc-lbl">
-                    Carbide {{ report.micro_carbide_magnification|default:"-" }}
-                </div>
-                <img src="{{ report.micro_nmtp.url }}" alt="NMTP Microstructure">
-                <div class="mc-val">{{ carbide|default:"-" }}</div>
             </div>
             {% endif %}
+
+
+            {% if report.micro_photo_core %}
+            <div class="mc">
+                <div class="mc-lbl">
+                    Core {{ report.micro_core_magnification }}
+                </div>
+
+                <img src="{{ report.micro_photo_core.url }}">
+
+                <div class="mc-val">
+                    {{ report.core_micro }}
+                </div>
+            </div>
+            {% endif %}
+
+
+            {% if report.micro_other %}
+            <div class="mc">
+                <div class="mc-lbl">
+                    GBO {{ report.micro_gbo_magnification }}
+                </div>
+
+                <img src="{{ report.micro_other.url }}">
+
+                <div class="mc-val">
+                    {{ report.gbo }}
+                </div>
+            </div>
+            {% endif %}
+
+
+            {% if report.micro_nmtp %}
+            <div class="mc">
+                <div class="mc-lbl">
+                    Carbide {{ report.micro_carbide_magnification }}
+                </div>
+
+                <img src="{{ report.micro_nmtp.url }}">
+
+                <div class="mc-val">
+                    {{ carbide }}
+                </div>
+            </div>
+            {% endif %}
+
         </div>
 
         <!-- Instruments -->
         <div class="inst-hd">INSTRUMENT USED :</div>
         <table class="inst-tbl">
             <tr>
-                {% for inst in instrument_choices %}
-                <td>
+                {% for inst in instrument_choice %}
+                <td{% if forloop.last and not forloop.counter|divisibleby:2 %} colspan="2" {% endif %}>
                     <input type="checkbox" {% if inst.instrument_id in instrument_table %}checked{% endif %} disabled>
 
                     {{ inst.instrument_id }} - {{ inst.description }}
-                </td>
+                    </td>
 
-                {% if forloop.counter|divisibleby:2 and not forloop.last %}
+                    {% if forloop.counter|divisibleby:2 and not forloop.last %}
             </tr>
             <tr>
                 {% endif %}
@@ -251,7 +277,7 @@
             <tr>
                 <td class="disp-lbl">DISPOSITION :</td>
                 <td class="disp-val">{{ report.disposition|default:"" }}</td>
-                <td class="rem-lbl">Remark :</td>
+                <td class="rem-lbl">Remarks :</td>
                 <td>{{ report.remarks|default:"" }}</td>
             </tr>
         </table>

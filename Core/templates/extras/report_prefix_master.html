@@ -1,0 +1,157 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card mt-5">
+
+                <div class="card-header rounded bgcolor text-white d-flex justify-content-between align-items-center">
+
+                    <h5 class="mb-0">Plant Report Prefix Master</h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    <form method="POST" id="prefixForm">
+
+                        {% csrf_token %}
+
+                        <input type="hidden" id="prefix_id" name="prefix_id">
+
+                        <div class="mb-3">
+
+                            <label class="fw-bold">Plant</label>
+
+                            <select name="plant" id="plant" class="form-select" required>
+
+                                <option value="">Select Plant</option>
+
+                                {% for p in plants %}
+
+                                <option value="{{ p.code }}">
+                                    {{ p.name }} ({{ p.code }})
+                                </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="fw-bold">Report Prefix</label>
+
+                            <input type="text" name="prefix" id="prefix" class="form-control" placeholder="GD / FHTD" required>
+
+                        </div>
+
+                        <div class="text-center">
+
+                            <button type="button" class="btn addguage" id="saveBtn">
+
+                                Save
+
+                            </button>
+
+                            <button type="reset" class="btn btn-danger" id="cancelBtn">
+
+                                Cancel
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <div class="card mt-5">
+
+                <div class="card-header bgcolor text-white">
+
+                    <h5>Prefix List</h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    <table id="prefixtable" class="table table-bordered">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Plant</th>
+                                <th>Prefix</th>
+                                <th>Action</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for p in prefixes %}
+
+                            <tr>
+
+                                <td>{{ p.plant.name }}</td>
+
+                                <td>{{ p.prefix }}</td>
+
+                                <td>
+
+                                    <button class="btn btn-primary btn-sm edit-btn" data-id="{{ p.id }}" data-plant="{{ p.plant.code }}" data-prefix="{{ p.prefix }}">
+
+                                        Edit
+
+                                    </button>
+
+                                    <button class="btn btn-danger btn-sm delete-btn" data-id="{{ p.id }}">
+
+                                        Delete
+
+                                    </button>
+
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script type="application/json" id="prefix-config">
+{
+"deleteUrlTemplate":"{% url 'delete_report_prefix' 0 %}"
+}
+</script>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+
+<script src="{% static 'internal/js/extras/report_prefix_master.js' %}"></script>
+
+{% endblock %}

@@ -1,6 +1,20 @@
 let removedDocs = [];
+
 function getCSRFToken() {
   return document.querySelector("[name=csrfmiddlewaretoken]").value;
+}
+
+function showSavingLoader(title, text) {
+  Swal.fire({
+    title: title,
+    text: text,
+    allowOutsideClick: false,
+    allowEscapeKey: false,
+    showConfirmButton: false,
+    didOpen: () => {
+      Swal.showLoading();
+    },
+  });
 }
 
 $(document).ready(function () {
@@ -23,6 +37,13 @@ $(document).ready(function () {
       }
 
       const formData = new FormData(form);
+      const saveBtn = $(form).find('button[type="submit"]');
+
+      saveBtn.prop("disabled", true);
+      showSavingLoader(
+        "Saving Machine Type",
+        "Uploading documents. Please wait.",
+      );
 
       $.ajax({
         url: window.location.pathname,
@@ -32,6 +53,7 @@ $(document).ready(function () {
         contentType: false,
 
         success: function (res) {
+          saveBtn.prop("disabled", false);
           if (res.ok) {
             const count = $("#typeTable tbody tr").length + 1;
 
@@ -67,6 +89,7 @@ $(document).ready(function () {
         },
 
         error: function (xhr) {
+          saveBtn.prop("disabled", false);
           const msg = xhr.responseJSON?.message || "Error saving machine type.";
 
           Swal.fire("Error", msg, "error");
@@ -186,6 +209,11 @@ $(document).ready(function () {
       result.value.deleteDocIds.forEach((docId) => {
         formData.append("delete_doc_ids", docId);
       });
+
+      showSavingLoader(
+        "Updating Machine Type",
+        "Uploading documents. Please wait.",
+      );
 
       $.ajax({
         url: `/core/machine-type-master/edit/${id}/`,

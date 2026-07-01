@@ -75,8 +75,9 @@
       backgroundColor: colours[i % colours.length],
       fill: false,
       tension: 0.3,
-      pointRadius: 2.5,
-      borderWidth: 1.5,
+      borderWidth: 3,
+      pointRadius: 4,
+      pointHoverRadius: 5,
       spanGaps: true,
     }));
 
@@ -87,7 +88,7 @@
       }),
       borderColor: "#7f7f7f",
       borderDash: [4, 3],
-      borderWidth: 1,
+      borderWidth: 2,
       pointRadius: 0,
       fill: false,
     });
@@ -100,17 +101,41 @@
         responsive: true,
         maintainAspectRatio: false,
         backgroundColor: "#ffffff",
-        plugins: { legend: { labels: { font: { size: 8 }, boxWidth: 10 } } },
+        plugins: {
+          legend: {
+            labels: {
+              color: "#000",
+              font: {
+                size: 9,
+                weight: "bold",
+              },
+            },
+          },
+        },
         scales: {
           x: {
             title: { display: true, text: "Distance (mm)", font: { size: 8 } },
-            ticks: { font: { size: 7 } },
+            ticks: {
+              color: "#000",
+              font: {
+                size: 9,
+                weight: "bold",
+              },
+            },
+            border: {
+              color: "#000",
+              width: 2,
+            },
           },
           y: {
             title: { display: true, text: "HV", font: { size: 8 } },
             min: 0,
             max: 1000,
-            ticks: { font: { size: 7 }, stepSize: 200 },
+            ticks: { color: "#000", font: { size: 9 }, stepSize: 200 },
+            border: {
+              color: "#000",
+              width: 2,
+            },
           },
         },
       },

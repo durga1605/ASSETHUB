@@ -20,13 +20,14 @@ from Core.utils.createLog import CreateLog
 from ...models.extra import AssetLogs
 from ...models.metallurgy import (
     InhouseMaster,
+    MetallurgyInstrument,
     MetallurgyReport,
     MetallurgyTicket,
     MetallurgyUserMaster,
     ProcessMaster,
+    ScaleMaster,
     Specpartmaster,
     VendorMaster,
-    MetallurgyInstrument,
 )
 from ...views.metallurgy.met_extras import (
     approval_users_qs_for_ticket,
@@ -50,6 +51,23 @@ def create_ticket(request):
             messages.error(request, "Please select division.")
             return redirect("select_plant")
         plant_filter = build_filter(plant_obj, plant_code, division_obj)
+        surface_scales = ScaleMaster.objects.filter(
+            **plant_filter,
+            scale_type="SURFACE",
+            is_active=True,
+        ).order_by("scale_name")
+
+        core_scales = ScaleMaster.objects.filter(
+            **plant_filter,
+            scale_type="CORE",
+            is_active=True,
+        ).order_by("scale_name")
+
+        ecd_scales = ScaleMaster.objects.filter(
+            **plant_filter,
+            scale_type="ECD",
+            is_active=True,
+        ).order_by("scale_name")
         if request.method == "POST":
             try:
                 date = request.POST["date"]
@@ -64,6 +82,9 @@ def create_ticket(request):
                             "processes": ProcessMaster.objects.filter(**plant_filter),
                             "vendors": VendorMaster.objects.filter(**plant_filter),
                             "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                            "surface_scales": surface_scales,
+                            "core_scales": core_scales,
+                            "ecd_scales": ecd_scales,
                             "now": timezone.now(),
                         },
                     )
@@ -88,6 +109,9 @@ def create_ticket(request):
                             "processes": ProcessMaster.objects.filter(**plant_filter),
                             "vendors": VendorMaster.objects.filter(**plant_filter),
                             "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                            "surface_scales": surface_scales,
+                            "core_scales": core_scales,
+                            "ecd_scales": ecd_scales,
                             "now": timezone.now(),
                         },
                     )
@@ -233,6 +257,9 @@ def create_ticket(request):
                         "vendors": VendorMaster.objects.filter(**plant_filter),
                         "inhouse": InhouseMaster.objects.filter(**plant_filter),
                         "spec_part": spec_part,
+                        "surface_scales": surface_scales,
+                        "core_scales": core_scales,
+                        "ecd_scales": ecd_scales,
                         "now": timezone.now(),
                     },
                 )
@@ -251,6 +278,9 @@ def create_ticket(request):
                         "processes": ProcessMaster.objects.filter(**plant_filter),
                         "vendors": VendorMaster.objects.filter(**plant_filter),
                         "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                        "surface_scales": surface_scales,
+                        "core_scales": core_scales,
+                        "ecd_scales": ecd_scales,
                         "now": timezone.now(),
                     },
                 )
@@ -263,6 +293,9 @@ def create_ticket(request):
                 "processes": ProcessMaster.objects.filter(**plant_filter),
                 "vendors": VendorMaster.objects.filter(**plant_filter),
                 "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                "surface_scales": surface_scales,
+                "core_scales": core_scales,
+                "ecd_scales": ecd_scales,
                 "now": timezone.now(),
             },
         )
@@ -562,9 +595,19 @@ def fill_metallurgy_form(request, report_register_no):
                     f"Error saving metallurgy form {traceback.format_exc()}",
                 )
                 return HttpResponseBadRequest("Error saving data")
-        instrument_choices = MetallurgyInstrument.objects.all().order_by(
-            "instrument_id"
-        )
+        # Get current scope
+        plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
+
+        instrument_filter = {
+            "plant": plant_obj,
+        }
+
+        if plant_code == DIVISION_WISE_PLANT_CODE:
+            instrument_filter["division"] = division_obj
+
+        instrument_choices = MetallurgyInstrument.objects.filter(
+            **instrument_filter
+        ).order_by("instrument_id")
         return render(
             request,
             "metallurgy_operator/metallurgy_operator.html",
@@ -598,7 +641,23 @@ def part_master_page(request):
             messages.error(request, "Please select division.")
             return redirect("select_plant")
         master_filter = build_filter(plant_obj, plant_code, division_obj)
+        surface_scales = ScaleMaster.objects.filter(
+            **master_filter,
+            scale_type="SURFACE",
+            is_active=True,
+        ).order_by("scale_name")
 
+        core_scales = ScaleMaster.objects.filter(
+            **master_filter,
+            scale_type="CORE",
+            is_active=True,
+        ).order_by("scale_name")
+
+        ecd_scales = ScaleMaster.objects.filter(
+            **master_filter,
+            scale_type="ECD",
+            is_active=True,
+        ).order_by("scale_name")
         if request.method == "POST":
             part_id = request.POST.get("part_id")
             part_no = request.POST.get("part_no", "").strip()
@@ -680,7 +739,12 @@ def part_master_page(request):
         return render(
             request,
             "metallurgy/spec_partno_master.html",
-            {"parts": parts},
+            {
+                "parts": parts,
+                "surface_scales": surface_scales,
+                "core_scales": core_scales,
+                "ecd_scales": ecd_scales,
+            },
         )
 
     AssetLogs.log(request, "2", "Unauthorized access to part_master_page")
