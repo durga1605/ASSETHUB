@@ -55,6 +55,14 @@ from Core.models.service_request import (
     ServiceTaskImage,
     ServiceToolSpareMaster,
 )
+from Core.models.tray_calibration import (
+    TrayCalibration,
+    TrayCleanedByMaster,
+    TrayCleaningRecord,
+    TrayLocationMaster,
+    TrayStatusMaster,
+    TrayTypeMaster,
+)
 
 
 class AssetAdmin(admin.ModelAdmin):
@@ -644,3 +652,80 @@ admin.site.register(MachineTypeMaster, MachineTypeMasterAdmin)
 admin.site.register(MachineTypeDocument, MachineTypeDocumentAdmin)
 admin.site.register(ScaleMaster, ScaleMasterAdmin)
 admin.site.register(MetallurgyInstrument, MetallurgyInstrumentAdmin)
+
+
+class TrayTypeMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for TrayTypeMaster model."""
+
+    list_display = ("tray_type", "plant", "division", "is_active", "created_at")
+    list_filter = ("plant", "division", "is_active")
+
+
+class TrayLocationMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for TrayLocationMaster model."""
+
+    list_display = ("location_name", "plant", "division", "is_active", "created_at")
+    list_filter = ("plant", "division", "is_active")
+    search_fields = ("location_name",)
+
+
+class TrayCleanedByMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for TrayCleanedByMaster model."""
+
+    list_display = ("name", "plant", "division", "is_active", "created_at")
+    list_filter = ("plant", "division", "is_active")
+    search_fields = ("name",)
+
+
+class TrayStatusMasterAdmin(admin.ModelAdmin):
+    """Admin configuration for TrayStatusMaster model."""
+
+    list_display = ("status_name", "plant", "division", "is_active", "created_at")
+    list_filter = ("plant", "division", "is_active")
+
+
+class TrayCalibrationAdmin(admin.ModelAdmin):
+    """Admin configuration for TrayCalibration model."""
+
+    list_display = (
+        "tray_no",
+        "tray_type",
+        "tray_part_no",
+        "plant",
+        "division",
+        "purchase_date",
+        "last_cleaning_date",
+        "tray_calibration_frequency",
+        "tray_calibration_unit",
+        "next_cleaning_date",
+        "tray_issued_location",
+        "tray_weight_kg",
+    )
+    list_filter = ("plant", "division", "tray_type", "tray_calibration_unit")
+    search_fields = ("tray_no", "tray_part_no")
+
+
+class TrayCleaningRecordAdmin(admin.ModelAdmin):
+    """Admin configuration for TrayCleaningRecord model."""
+
+    list_display = (
+        "tray",
+        "calibration_date",
+        "cleaned_by",
+        "issued_location",
+        "status",
+        "is_approved",
+        "plant",
+        "division",
+        "created_at",
+    )
+    list_filter = ("plant", "division", "status", "is_approved", "calibration_date")
+    search_fields = ("tray__tray_no",)
+
+
+admin.site.register(TrayTypeMaster, TrayTypeMasterAdmin)
+admin.site.register(TrayLocationMaster, TrayLocationMasterAdmin)
+admin.site.register(TrayCleanedByMaster, TrayCleanedByMasterAdmin)
+admin.site.register(TrayStatusMaster, TrayStatusMasterAdmin)
+admin.site.register(TrayCalibration, TrayCalibrationAdmin)
+admin.site.register(TrayCleaningRecord, TrayCleaningRecordAdmin)

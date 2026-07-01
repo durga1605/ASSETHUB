@@ -1,0 +1,217 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+{% with page_title="Tray Calibration" %}
+
+<link rel="stylesheet" href="{% static 'internal/css/tray_calibration/tray_master_data.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Tray Master Data</h5>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'add_tray_calibration' %}" class="btn btn-sm btn-light fw-bold">
+                            Back
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Nav Pills -->
+                    <ul class="nav nav-pills mb-3 flex-wrap" id="trayMasterTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="tray-type-tab" data-bs-toggle="pill" data-bs-target="#trayTypePanel" type="button" role="tab">
+                                <i class="fas fa-tags me-1"></i>Tray Type
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tray-location-tab" data-bs-toggle="pill" data-bs-target="#trayLocationPanel" type="button" role="tab">
+                                <i class="fas fa-map-marker-alt me-1"></i>Location
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tray-cleaned-by-tab" data-bs-toggle="pill" data-bs-target="#trayCleanedByPanel" type="button" role="tab">
+                                <i class="fas fa-user me-1"></i>Calibrated By
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tray-status-tab" data-bs-toggle="pill" data-bs-target="#trayStatusPanel" type="button" role="tab">
+                                <i class="fas fa-flag me-1"></i>Status
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="trayMasterTabContent">
+
+                        <!-- ═══ Tray Type ═══ -->
+                        <div class="tab-pane fade show active" id="trayTypePanel" role="tabpanel">
+                            <div class="row justify-content-center">
+                                <div class="col-md-7">
+                                    <div class="card shadow-sm">
+                                        <div class="card-header tray-type rounded text-white d-flex justify-content-between align-items-center">
+                                            <h5 class="mb-0"><i class="fas fa-tags me-2"></i>Tray Type Master</h5>
+                                            <button class="btn btn-light btn-sm master-add" data-type="tray_type">
+                                                Add
+                                            </button>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-bordered table-hover align-middle" id="trayTypeTable">
+                                                <thead class="text-center">
+                                                    <tr>
+                                                        <th>S.No</th>
+                                                        <th>Tray Type</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Location ═══ -->
+                        <div class="tab-pane fade" id="trayLocationPanel" role="tabpanel">
+                            <div class="row justify-content-center">
+                                <div class="col-md-7">
+                                    <div class="card shadow-sm">
+                                        <div class="card-header rounded tray-location text-white d-flex justify-content-between align-items-center">
+                                            <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Tray Location Master</h5>
+                                            <button class="btn btn-light btn-sm master-add" data-type="tray_location">
+                                                Add
+                                            </button>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-bordered table-hover align-middle" id="trayLocationTable">
+                                                <thead class="text-center">
+                                                    <tr>
+                                                        <th>S.No</th>
+                                                        <th>Location Name</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Calibrated By ═══ -->
+                        <div class="tab-pane fade" id="trayCleanedByPanel" role="tabpanel">
+                            <div class="row justify-content-center">
+                                <div class="col-md-7">
+                                    <div class="card shadow-sm">
+                                        <div class="card-header rounded tray-calibrated-by text-white d-flex justify-content-between align-items-center">
+                                            <h5 class="mb-0"><i class="fas fa-user me-2"></i>Calibrated By Master</h5>
+                                            <button class="btn btn-light btn-sm master-add" data-type="tray_cleaned_by">
+                                                Add
+                                            </button>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-bordered table-hover align-middle" id="trayCleanedByTable">
+                                                <thead class="text-center">
+                                                    <tr>
+                                                        <th>S.No</th>
+                                                        <th>Name</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ Status ═══ -->
+                        <div class="tab-pane fade" id="trayStatusPanel" role="tabpanel">
+                            <div class="row justify-content-center">
+                                <div class="col-md-7">
+                                    <div class="card shadow-sm">
+                                        <div class="card-header rounded tray-status text-dark d-flex justify-content-between align-items-center">
+                                            <h5 class="mb-0"><i class="fas fa-flag me-2"></i>Status Master</h5>
+                                            <button class="btn btn-light btn-sm master-add" data-type="tray_status">
+                                                Add
+                                            </button>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-bordered table-hover align-middle" id="trayStatusTable">
+                                                <thead class="text-center">
+                                                    <tr>
+                                                        <th>S.No</th>
+                                                        <th>Status Name</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div><!-- /tab-content -->
+                </div>
+
+                <!-- ═══ Reusable Modal (Bootstrap 5) ═══ -->
+                <div class="modal fade" id="masterModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header header-primary" id="modalHeader">
+                                <h5 class="modal-title text-white" id="modalTitle"></h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <input type="hidden" id="editId">
+                                <div class="mb-3">
+                                    <label for="modalInput" class="form-label fw-bold" id="modalLabel"></label>
+                                    <input type="text" class="form-control" id="modalInput" placeholder="Enter value" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn save-btn" id="saveBtn">Save</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ URLs — application/json is CSP safe ═══ -->
+<script type="application/json" id="trayMasterUrls">
+{
+    "tray_type_list":         "{% url 'tray_type_list' %}",
+    "tray_type_create":       "{% url 'tray_type_create' %}",
+    "tray_type_update":       "{% url 'tray_type_update' %}",
+    "tray_type_delete":       "{% url 'tray_type_delete' %}",
+    "tray_location_list":     "{% url 'tray_location_list' %}",
+    "tray_location_create":   "{% url 'tray_location_create' %}",
+    "tray_location_update":   "{% url 'tray_location_update' %}",
+    "tray_location_delete":   "{% url 'tray_location_delete' %}",
+    "tray_cleaned_by_list":   "{% url 'tray_cleaned_by_list' %}",
+    "tray_cleaned_by_create": "{% url 'tray_cleaned_by_create' %}",
+    "tray_cleaned_by_update": "{% url 'tray_cleaned_by_update' %}",
+    "tray_cleaned_by_delete": "{% url 'tray_cleaned_by_delete' %}",
+    "tray_status_list":       "{% url 'tray_status_list' %}",
+    "tray_status_create":     "{% url 'tray_status_create' %}",
+    "tray_status_update":     "{% url 'tray_status_update' %}",
+    "tray_status_delete":     "{% url 'tray_status_delete' %}"
+}
+</script>
+
+{% endwith %}
+{% endblock body %}
+
+{% block page_scripts %}
+<script src="{% static 'internal/js/tray_calibration/tray_master_data.js' %}"></script>
+{% endblock %}

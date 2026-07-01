@@ -1,0 +1,7 @@
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+#trayTable th {
+    white-space: nowrap;
+}

@@ -1,0 +1,18 @@
+.addtool {
+    background-color: #bde268;
+}
+
+.Selectwidth {
+    max-width: 120px;
+}
+
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+#trayForm input[type="text"],
+#trayForm input[type="number"],
+#trayEditForm input[type="text"],
+#trayEditForm input[type="number"] {
+    text-transform: uppercase;
+}

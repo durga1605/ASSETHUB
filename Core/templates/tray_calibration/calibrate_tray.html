@@ -1,0 +1,195 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+{% with page_title="Tray Calibration" %}
+
+<link rel="stylesheet" href="{% static 'internal/css/tray_calibration/calibrate_tray.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">
+                        Calibrate Tray — <span class="fw-bold">{{ tray.tray_no }}</span>
+                        {% if tray.tray_type %}
+                        <small class="ms-2 opacity-75">{{ tray.tray_type.tray_type }}</small>
+                        {% endif %}
+                    </h5>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'tray_cleaning_history' tray.id %}" class="btn btn-sm btn-light fw-bold">
+                            <i class="fas fa-history me-1"></i>History
+                        </a>
+                        <a href="{% url 'tray_calibration_list' %}" class="btn btn-sm btn-light fw-bold">
+                            <i class="fas fa-arrow-left me-1"></i>Back
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+
+                    {% if messages %}
+                    <div class="mb-3">
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Tray Info Strip -->
+                    <div class="tray-info-strip mb-4 p-3 rounded">
+                        <div class="row g-2 text-center">
+                            <div class="col-6 col-md-3">
+                                <div class="info-label">Tray No</div>
+                                <div class="info-value">{{ tray.tray_no }}</div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="info-label">Part No</div>
+                                <div class="info-value">{{ tray.tray_part_no|default:"—" }}</div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="info-label">Last Cleaning</div>
+                                <div class="info-value">{{ tray.last_cleaning_date|date:"d-m-Y" }}</div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="info-label">Next Cleaning Due</div>
+                                <div class="info-value {% if tray.next_cleaning_date %}
+                                    {% now 'Y-m-d' as today_str %}
+                                    {% if tray.next_cleaning_date|date:'Y-m-d' < today_str %}text-danger fw-bold{% else %}text-success fw-bold{% endif %}
+                                {% endif %}">
+                                    {{ tray.next_cleaning_date|date:"d-m-Y"|default:"—" }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="POST" enctype="multipart/form-data" id="calibrateForm">
+                        {% csrf_token %}
+
+                        <div class="row g-3">
+
+                            <!-- Calibrated By -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Calibrated By <span class="required-star">*</span>
+                                    </label>
+                                    <select name="cleaned_by" class="form-select" required>
+                                        <option value="">-- Select Name --</option>
+                                        {% for person in cleaned_by_list %}
+                                        <option value="{{ person.id }}">{{ person.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Issued Location -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Issued Location <span class="required-star">*</span>
+                                    </label>
+                                    <select name="issued_location" class="form-select" required>
+                                        <option value="">-- Select Location --</option>
+                                        {% for loc in locations %}
+                                        <option value="{{ loc.id }}" '{% if tray.tray_issued_location and tray.tray_issued_location.id == loc.id %}' selected{% endif %}>
+                                            {{ loc.location_name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Calibration Date -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Calibration Date <span class="required-star">*</span>
+                                    </label>
+                                    <input type="date" name="calibration_date" id="calibration_date" class="form-control" required autocomplete="off">
+                                </div>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Status <span class="required-star">*</span>
+                                    </label>
+                                    <select name="status" class="form-select" required>
+                                        <option value="">-- Select Status --</option>
+                                        {% for st in statuses %}
+                                        <option value="{{ st.id }}">{{ st.status_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Comments -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Comments <span class="required-star">*</span>
+                                    </label>
+                                    <input type="text" name="comments" class="form-control" placeholder="Enter comments" required autocomplete="off">
+                                </div>
+                            </div>
+
+                            <!-- Certificate / Report -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Certificate / Report
+                                        <small class="text-muted fw-normal">(max 7 MB)</small>
+                                    </label>
+                                    <input type="file" name="certificate" class="form-control" id="certificateFile" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx">
+                                    <div class="form-text text-muted">
+                                        PDF, Image, Word, or Excel — optional
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-12 d-flex justify-content-center gap-2">
+                                <button type="submit" class="btn addtool">
+                                    <i class="fas fa-check me-1"></i>Submit Calibration
+                                </button>
+                                <a href="{% url 'tray_calibration_list' %}" class="btn btn-danger">
+                                    Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Data for JS (CSP safe — no script execution) -->
+<script type="application/json" id="calibrate-tray-data">
+{
+    "messages": [
+        {% for message in messages %}
+        {
+            "icon": "{% if message.tags == 'error' %}error{% else %}info{% endif %}",
+            "title": "Notice",
+            "text": "{{ message|escapejs }}"
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ]
+}
+</script>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/tray_calibration/calibrate_tray.js' %}"></script>
+
+{% endwith %}
+{% endblock body %}

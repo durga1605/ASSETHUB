@@ -178,6 +178,31 @@
                     </div>
                 </li>
                 {% endif %}
+                {% if "TRAYCALIBRATION" in allowed_menus %}
+                <li class="nav-item">
+                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#trayCalibMenu" aria-expanded="false" aria-controls="trayCalibMenu">
+                        <img src="{% static 'assets/img/nav/tray.png' %}" class="mr-3 nav-icon" alt="">
+                        <p class="fw-bolder">Tray Calibration</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="trayCalibMenu">
+                        <ul class="nav nav-collapse">
+                            {% if not user_role|in_list:"1" %}
+                            <li>
+                                <a href="{% url 'add_tray_calibration' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'add_tray_calibration' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Add Tray</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            <li>
+                                <a href="{% url 'tray_calibration_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'tray_calibration_list' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Tray List</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+                {% endif %}
                 {% if "METALLURGY" in allowed_menus %}
                 <li class="nav-item">
                     <a class="sidebar-link gap-3 " data-bs-toggle="collapse" data-bs-target="#metallurgyMenu" aria-expanded="false" aria-controls="metallurgyMenu">

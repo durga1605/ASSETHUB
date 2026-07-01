@@ -1,0 +1,146 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+{% with page_title="Tray Calibration" %}
+
+<link rel="stylesheet" href="{% static 'internal/css/tray_calibration/add_tray_calibration.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Add Tray Calibration</h5>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'tray_master_data' %}" class="btn btn-sm btn-light fw-bold">
+                            <i class="fas fa-cog me-1"></i>Tray Masters
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+
+                    {% if messages %}
+                    <div class="mb-3">
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" id="trayForm">
+                        {% csrf_token %}
+
+                        <div class="row g-3 align-items-end">
+
+                            <!-- Tray Type -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Type</label>
+                                    <select name="tray_type" class="form-select" required>
+                                        <option value="">-- Select Tray Type --</option>
+                                        {% for tt in tray_types %}
+                                        <option value="{{ tt.id }}">{{ tt.tray_type }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Tray No -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray No</label>
+                                    <input type="text" autocomplete="off" name="tray_no" id="tray_no" class="form-control" placeholder="Enter Tray No" required>
+                                </div>
+                            </div>
+
+                            <!-- Tray Part No -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Part No</label>
+                                    <input type="text" autocomplete="off" name="tray_part_no" class="form-control" placeholder="Enter Tray Part No">
+                                </div>
+                            </div>
+
+                            <!-- Purchase Date -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Purchase Date</label>
+                                    <input type="date" autocomplete="off" name="purchase_date" class="form-control" required>
+                                </div>
+                            </div>
+
+                            <!-- Last Cleaning Date -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Last Cleaning Date</label>
+                                    <input type="date" autocomplete="off" name="last_cleaning_date" class="form-control" required>
+                                </div>
+                            </div>
+
+                            <!-- Cleaning Frequency -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Calibration Frequency</label>
+                                    <div class="input-group">
+                                        <input type="number" name="frequency" id="frequency" class="form-control" placeholder="Value" required min="1">
+                                        <select name="cleaning_unit" id="cleaning_unit" class="form-select Selectwidth" required>
+                                            <option value="days">Days</option>
+                                            <option value="months" selected>Months</option>
+                                            <option value="years">Years</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tray Issued Location -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Issued Location</label>
+                                    <select name="tray_issued_location" class="form-select">
+                                        <option value="">-- Select Location --</option>
+                                        {% for loc in locations %}
+                                        <option value="{{ loc.id }}">{{ loc.location_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Tray Weight -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Weight (Kg)</label>
+                                    <input type="number" step="0.01" min="0" autocomplete="off" name="tray_weight_kg" class="form-control" placeholder="Enter Weight in Kg">
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-12 d-flex justify-content-center gap-2">
+                                <button type="submit" class="btn addtool">Add Tray</button>
+                                <button type="reset" class="btn btn-danger">Cancel</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+
+<script nonce="{{ csp_nonce }}">
+    var CHECK_TRAY_NO_URL = "{% url 'check_tray_no' %}";
+</script>
+
+<script src="{% static 'internal/js/tray_calibration/add_tray_calibration.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
+{% endwith %}
+{% endblock body %}

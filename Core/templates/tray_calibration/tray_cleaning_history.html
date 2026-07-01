@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+{% with page_title="Tray Calibration" %}
+
+<link rel="stylesheet" href="{% static 'internal/css/tray_calibration/tray_calibration_list.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">
+                        Calibration History — <span class="fw-bold">{{ tray.tray_no }}</span>
+                    </h5>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'tray_calibration_list' %}" class="btn btn-sm btn-light fw-bold">
+                            <i class="fas fa-arrow-left me-1"></i>Back
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover table-striped" id="historyTable">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Calibration Date</th>
+                                    <th>Calibrated By</th>
+                                    <th>Issued Location</th>
+                                    <th>Status</th>
+                                    <th>Comments</th>
+                                    <th>Certificate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for rec in records %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ rec.calibration_date|date:"d-m-Y" }}</td>
+                                    <td>{{ rec.cleaned_by.name|default:"—" }}</td>
+                                    <td>{{ rec.issued_location.location_name|default:"—" }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            {{ rec.status.status_name|default:"—" }}
+                                        </span>
+                                    </td>
+                                    <td>{{ rec.comments|default:"—" }}</td>
+                                    <td>
+                                        {% if rec.certificate %}
+                                        <a href="{{ rec.certificate.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-file-download me-1"></i>View
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">
+                                        No calibration records found.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/datatables/datatables.min.js' %}"></script>
+<script nonce="{{ csp_nonce }}">
+    $(document).ready(function () {
+        if (!$.fn.DataTable.isDataTable('#historyTable')) {
+            $('#historyTable').DataTable({ pageLength: 25, order: [[1, 'desc']] });
+        }
+    });
+</script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+
+{% endwith %}
+{% endblock body %}

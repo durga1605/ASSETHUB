@@ -1,0 +1,35 @@
+.addtool {
+    background-color: #bde268;
+}
+
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.required-star {
+    color: red;
+    margin-left: 2px;
+}
+
+#calibrateForm input[type="text"] {
+    text-transform: uppercase;
+}
+
+.tray-info-strip {
+    background: #f0f4ff;
+    border: 1px solid #d0d9f0;
+}
+
+.info-label {
+    font-size: 0.75rem;
+    color: #6c757d;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.info-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #001f3f;
+}

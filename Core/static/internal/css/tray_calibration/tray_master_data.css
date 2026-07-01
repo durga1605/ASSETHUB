@@ -1,0 +1,73 @@
+.nav-pills .nav-link.active {
+    background-color: #001f3f;
+    color: #fff;
+}
+
+.nav-pills .nav-link {
+    color: #001f3f;
+    font-weight: 600;
+}
+
+.action-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+}
+
+/* Modal header colour variants (replaces inline style — CSP compliant) */
+.modal-header.header-primary {
+    background-color: #0d6efd;
+    border-left: 4px solid #084298;
+}
+
+.modal-header.header-success {
+    background-color: #198754;
+    border-left: 4px solid #0f5132;
+}
+
+.modal-header.header-info {
+    background-color: #0dcaf0;
+    border-left: 4px solid #087990;
+}
+
+.modal-header.header-warning {
+    background-color: #ffc107;
+    border-left: 4px solid #997404;
+}
+
+.save-btn {
+    background-color: #bde268;
+}
+
+
+.Background {
+    background: linear-gradient(90deg, #001f3f, #003366);
+}
+
+.tray-type,
+#tray-type-tab {
+    background: linear-gradient(135deg, #4f46e5 0%, #1e3a8a 100%);
+    color: white;
+    border: none;
+}
+
+.tray-location,
+#tray-location-tab {
+    background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+    color: #fff;
+    border: none;
+}
+
+.tray-calibrated-by,
+#tray-cleaned-by-tab {
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+    color: #fff;
+    border: none;
+}
+
+.tray-status,
+#tray-status-tab {
+    background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+    color: #fff;
+    border: none;
+}
