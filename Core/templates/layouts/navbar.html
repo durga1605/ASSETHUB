@@ -25,7 +25,7 @@
                 </li>
                 {% if "MBD" in allowed_menus %}
                 <li class="nav-item">
-                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#mbdMenu" aria-expanded="false" aria-controls="mbdMenu">
+                    <a class="sidebar-link gap-3" href="#" role="button" data-bs-target="#mbdMenu" aria-expanded="false" aria-controls="mbdMenu">
                         <img src="{% static 'assets/img/nav/factory-machine.png' %}" class="mr-3 nav-icon" alt="">
                         <p class="fw-bolder">Asset</p>
                         <span class="caret"></span>
@@ -58,7 +58,7 @@
                 {% endif %}
                 {% if "CHECKLIST" in allowed_menus %}
                 <li class="nav-item">
-                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#checklistMenu" aria-expanded="false" aria-controls="checklistMenu">
+                    <a class="sidebar-link gap-3" href="#" role="button" data-bs-target="#checklistMenu" aria-expanded="false" aria-controls="checklistMenu">
                         <img src="{% static 'assets/img/nav/testing.png' %}" class="mr-3 gap-3 nav-icon" alt="">
                         <p class="fw-bolder">Checklist</p>
                         <span class="caret"></span>
@@ -86,7 +86,7 @@
                 {% endif %}
                 {% if "SERVICE" in allowed_menus %}
                 <li class="nav-item">
-                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#servicerequestMenu" aria-expanded="false" aria-controls="servicerequestMenu">
+                    <a class="sidebar-link gap-3" href="#" role="button" data-bs-target="#servicerequestMenu" aria-expanded="false" aria-controls="servicerequestMenu">
                         <img src="{% static 'assets/img/nav/customer-service.png' %}" class="mr-3 nav-icon" alt="">
                         <p class="fw-bolder">Service Request</p>
                         <span class="caret"></span>
@@ -109,7 +109,7 @@
                 {% endif %}
                 {% if "CALIBRATION" in allowed_menus %}
                 <li class="nav-item">
-                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#instcalibrationMenu" aria-expanded="false" aria-controls="instcalibrationMenu">
+                    <a class="sidebar-link gap-3" href="#" role="button" data-bs-target="#instcalibrationMenu" aria-expanded="false" aria-controls="instcalibrationMenu">
                         <img src="{% static 'assets/img/nav/compass.png' %}" class="mr-3 nav-icon" alt="">
                         <p class="fw-bolder">Instrument Calibration</p>
                         <span class="caret"></span>
@@ -180,7 +180,7 @@
                 {% endif %}
                 {% if "TRAYCALIBRATION" in allowed_menus %}
                 <li class="nav-item">
-                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#trayCalibMenu" aria-expanded="false" aria-controls="trayCalibMenu">
+                    <a class="sidebar-link gap-3" href="#" role="button" data-bs-target="#trayCalibMenu" aria-expanded="false" aria-controls="trayCalibMenu">
                         <img src="{% static 'assets/img/nav/tray.png' %}" class="mr-3 nav-icon" alt="">
                         <p class="fw-bolder">Tray Calibration</p>
                         <span class="caret"></span>
@@ -205,7 +205,7 @@
                 {% endif %}
                 {% if "METALLURGY" in allowed_menus %}
                 <li class="nav-item">
-                    <a class="sidebar-link gap-3 " data-bs-toggle="collapse" data-bs-target="#metallurgyMenu" aria-expanded="false" aria-controls="metallurgyMenu">
+                    <a class="sidebar-link gap-3" href="#" role="button" data-bs-target="#metallurgyMenu" aria-expanded="false" aria-controls="metallurgyMenu">
                         <img src="{% static 'assets/img/nav/metallurgy.png' %}" class="mr-3 nav-icon" alt="">
                         <p class="fw-bolder">Metallurgy</p>
                         <span class="caret"></span>
@@ -252,7 +252,7 @@
                 {% endif %}
                 {% if "PFMEA" in allowed_menus %}
                 <li class="nav-item">
-                    <a class="sidebar-link gap-3" data-bs-toggle="collapse" data-bs-target="#fmeamenu" aria-expanded="false" aria-controls="fmeamenu">
+                    <a class="sidebar-link gap-3" href="#" role="button" data-bs-target="#fmeamenu" aria-expanded="false" aria-controls="fmeamenu">
                         <img src="{% static 'assets/img/nav/fmea.png' %}" class="mr-3 nav-icon" alt="">
                         <p class="fw-bolder">PFMEA</p>
                         <span class="caret"></span>
@@ -336,6 +336,3 @@
     </div>
 </div>
 {% endif %}
-
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-<script src="{% static 'assets/plugins/bootstrap-bundle/bootstrap.bundle.min.js' %}"></script>
