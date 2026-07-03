@@ -1,26 +1,26 @@
 """Views related to user authentication in the Accounts app."""
 
 import traceback
-import requests
 
+import requests
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
-from django.contrib.auth import get_user_model
-from django.shortcuts import render, redirect
+from django.contrib.auth import get_user_model, login, logout
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+
 from Core.utils.createLog import CreateLog
 
-from .models import Employee, Role
 from .functions.masterCreation import (
-    create_plant,
-    create_section,
-    create_grade,
     create_department,
     create_designation,
     create_division,
+    create_grade,
+    create_plant,
+    create_section,
 )
+from .models import Employee, Role
 
 User = get_user_model()
 
@@ -215,7 +215,27 @@ def AuthSignIn(request):
                 login(request, user)
                 CreateLog(request, 0, "Logged On")
 
-                response = redirect(request.GET.get("next", "home"))
+                if AssetUser.role.role_id == "2":
+                    if next_url and url_has_allowed_host_and_scheme(
+                        url=next_url,
+                        allowed_hosts={request.get_host()},
+                        require_https=request.is_secure(),
+                    ):
+                        redirect_url = next_url
+                    else:
+                        redirect_url = "select_plant"
+                else:
+                    if next_url and url_has_allowed_host_and_scheme(
+                        url=next_url,
+                        allowed_hosts={request.get_host()},
+                        require_https=request.is_secure(),
+                    ):
+                        redirect_url = next_url
+                    else:
+                        redirect_url = "home"
+
+                response = redirect(redirect_url)
+
                 response.set_cookie(
                     "prev_AssetUser",
                     employee_code,
@@ -224,6 +244,7 @@ def AuthSignIn(request):
                     httponly=True,
                     samesite="Lax",
                 )
+
                 return response
 
             if auth_status.get("message") == "Access Denied":

@@ -30,6 +30,15 @@
                         <a href="{% url 'vendor_details_page' %}" class="btn btn-sm btn-light fw-bold">
                             Add Vendor
                         </a>
+                        <a href="{% url 'add_manufacturer' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Manufacturer
+                        </a>
+                        <a href="{% url 'add_calibration_supplier' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Calibration Supplier
+                        </a>
+                        <a href="{% url 'add_service_provider' %}" class="btn btn-sm btn-light fw-bold">
+                            Add Service Provider
+                        </a>
                     </div>
                 </div>
                 <div class="card-body">
@@ -106,7 +115,57 @@
                                     </select>
                                 </div>
                             </div>
-
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Manufacturer
+                                    </label>
+                                    <select name="manufacturer" class="form-select" required>
+                                        <option value="">
+                                            -- Select Manufacturer --
+                                        </option>
+                                        {% for item in manufacturers %}
+                                        <option value="{{ item.id }}">
+                                            {{ item.manufacturer_name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Calibration Supplier
+                                    </label>
+                                    <select name="calibration_supplier" class="form-select" required>
+                                        <option value="">
+                                            -- Select Calibration Supplier --
+                                        </option>
+                                        {% for item in calibration_suppliers %}
+                                        <option value="{{ item.id }}">
+                                            {{ item.calibration_supplier_name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Service Provider
+                                    </label>
+                                    <select name="service_provider" class="form-select" required>
+                                        <option value="">
+                                            -- Select Service Provider --
+                                        </option>
+                                        {% for item in service_providers %}
+                                        <option value="{{ item.id }}">
+                                            {{ item.service_provider_name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
                         </div>
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">

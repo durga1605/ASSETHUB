@@ -8,10 +8,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const table = new Tabulator("#instrumentTable", {
     data: instruments,
-    layout: "fitColumns",
+    layout: "fitData",
+
+    responsiveLayout: false,
+
+    movableColumns: true,
+
+    resizableColumns: true,
+
     pagination: "local",
+
     paginationSize: 10,
-    responsiveLayout: "collapse",
+
+    maxHeight: "500px",
+
+    columnMinWidth: 140,
 
     columns: [
       { title: "Instrument ID", field: "instrument_id" },
@@ -73,6 +84,9 @@ document.addEventListener("DOMContentLoaded", function () {
           return `<span class="badge bg-secondary">No Plan</span>`;
         },
       },
+      { title: "Manufacturer", field: "manufacturer" },
+      { title: "Calibration supplier", field: "calibration_supplier" },
+      { title: "Service rovider", field: "service_provider" },
 
       {
         title: "Actions",
@@ -80,7 +94,7 @@ document.addEventListener("DOMContentLoaded", function () {
         hozAlign: "center",
         formatter: (cell) => {
           let r = cell.getRow().getData();
-
+          ``;
           // Always allow History
           let historyBtn = `
           <a href="/core/instrument/${r.id}/history/"
@@ -104,6 +118,24 @@ document.addEventListener("DOMContentLoaded", function () {
       },
     ],
   });
+
+  // Shift + Mouse Wheel = Horizontal Scroll
+  const tableHolder = document.querySelector(
+    "#instrumentTable .tabulator-tableholder",
+  );
+
+  if (tableHolder) {
+    tableHolder.addEventListener(
+      "wheel",
+      function (e) {
+        if (e.shiftKey) {
+          e.preventDefault();
+          this.scrollLeft += e.deltaY;
+        }
+      },
+      { passive: false },
+    );
+  }
   populateLocationFilter();
 
   // ✅ Record count

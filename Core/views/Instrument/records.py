@@ -1,19 +1,17 @@
 """Views for displaying instrument record instruments,"""
 
-from datetime import timedelta, date
-from dateutil.relativedelta import relativedelta
+from datetime import date, timedelta
 
-from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
+from dateutil.relativedelta import relativedelta
 from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
 from django.db.models import OuterRef, Subquery
+from django.shortcuts import redirect, render
+
 from Accounts.models import Employee
+
 from ...models.extra import AssetLogs
-from ...models.instruments import (
-    Instrument,
-    CalibrationRecord,
-    GaugeMaster,
-)
+from ...models.instruments import CalibrationRecord, GaugeMaster, Instrument
 
 READ_ONLY_ROLES = ["1"]
 
@@ -144,6 +142,19 @@ def instrument_list(request):
                     "calibration_unit": inst.calibration_unit,
                     "status": status,
                     "location": inst.issued_location,
+                    "manufacturer": (
+                        str(inst.manufacturer) if inst.manufacturer else None
+                    ),
+                    "calibration_supplier": (
+                        inst.calibration_supplier.calibration_supplier_name
+                        if inst.calibration_supplier
+                        else None
+                    ),
+                    "service_provider": (
+                        inst.service_provider.service_provider_name
+                        if inst.service_provider
+                        else None
+                    ),
                     "procedure_file": (
                         gauge.procedure_file.url
                         if gauge and gauge.procedure_file

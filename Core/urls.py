@@ -20,15 +20,18 @@ from Core.views import (
 from Core.views.API import api
 from Core.views.Asset import asset_list, feedback, master, typemaster
 from Core.views.Instrument import (
-    calibrate,
+    calibration_supplier,
     gauge,
     history,
+    inst_calibrate,
     inst_dashboard,
     instrument,
     instrument_master,
     issue_receive,
     location,
+    manufacturer_details,
     records,
+    service_provider,
     username,
     vendor,
 )
@@ -40,32 +43,7 @@ from Core.views.metallurgy import (
     report,
     scale_master,
 )
-from Core.views.tray_calibration import (
-    add_tray_calibration,
-    calibrate_tray,
-    check_tray_no,
-    delete_tray_calibration,
-    edit_tray_calibration,
-    tray_calibration_list,
-    tray_cleaned_by_create,
-    tray_cleaned_by_delete,
-    tray_cleaned_by_list,
-    tray_cleaned_by_update,
-    tray_cleaning_history,
-    tray_location_create,
-    tray_location_delete,
-    tray_location_list,
-    tray_location_update,
-    tray_master_data,
-    tray_status_create,
-    tray_status_delete,
-    tray_status_list,
-    tray_status_update,
-    tray_type_create,
-    tray_type_delete,
-    tray_type_list,
-    tray_type_update,
-)
+from Core.views.tray_calibration import sub_masters, tray_calibrate, tray_master
 
 API_URLPATTERNS = [
     path(
@@ -300,7 +278,7 @@ urlpatterns = [
     # ),
     path(
         "instrument/<uuid:inst_id>/calibrate/",
-        calibrate.calibrate_instrument,
+        inst_calibrate.calibrate_instrument,
         name="calibrate_instrument",
     ),
     path(
@@ -327,7 +305,7 @@ urlpatterns = [
     path("calibrated-parts/", records.calibrated_parts, name="calibrated_parts"),
     path(
         "calibrated-parts/approve/<uuid:record_id>/",
-        calibrate.approve_calibration,
+        inst_calibrate.approve_calibration,
         name="approve_calibration",
     ),
     path("sto-list/", records.sto_list, name="sto_list"),
@@ -385,13 +363,58 @@ urlpatterns = [
     ),
     path(
         "calibration/master-report/",
-        calibrate.calibration_master_report,
+        inst_calibrate.calibration_master_report,
         name="calibration_master_report",
     ),
     path(
         "instrument-request/",
         issue_receive.instrument_request,
         name="instrument_request",
+    ),
+    path(
+        "manufacturer/",
+        manufacturer_details.add_manufacturer,
+        name="add_manufacturer",
+    ),
+    path(
+        "manufacturer/edit/<uuid:manufacturer_id>/",
+        manufacturer_details.edit_manufacturer,
+        name="edit_manufacturer",
+    ),
+    path(
+        "manufacturer/delete/<uuid:manufacturer_id>/",
+        manufacturer_details.delete_manufacturer,
+        name="delete_manufacturer",
+    ),
+    path(
+        "calibration-supplier/",
+        calibration_supplier.add_calibration_supplier,
+        name="add_calibration_supplier",
+    ),
+    path(
+        "calibration-supplier/edit/<uuid:calibration_supplier_id>/",
+        calibration_supplier.edit_calibration_supplier,
+        name="edit_calibration_supplier",
+    ),
+    path(
+        "calibration-supplier/delete/<uuid:calibration_supplier_id>/",
+        calibration_supplier.delete_calibration_supplier,
+        name="delete_calibration_supplier",
+    ),
+    path(
+        "service-provider/",
+        service_provider.add_service_provider,
+        name="add_service_provider",
+    ),
+    path(
+        "service-provider/edit/<uuid:service_provider_id>/",
+        service_provider.edit_service_provider,
+        name="edit_service_provider",
+    ),
+    path(
+        "service-provider/delete/<uuid:service_provider_id>/",
+        service_provider.delete_service_provider,
+        name="delete_service_provider",
     ),
     path("issue-instrument/", issue_receive.issue_instrument, name="issue_instrument"),
     path("process-issue/", issue_receive.process_issue, name="process_issue"),
@@ -606,122 +629,128 @@ urlpatterns = [
     ),
     path(
         "tray-calibration/add/",
-        add_tray_calibration,
+        tray_master.add_tray_calibration,
         name="add_tray_calibration",
     ),
     path(
         "tray-calibration/list/",
-        tray_calibration_list,
+        tray_master.tray_calibration_list,
         name="tray_calibration_list",
     ),
     path(
         "tray-calibration/edit/<uuid:tray_id>/",
-        edit_tray_calibration,
+        tray_master.edit_tray_calibration,
         name="edit_tray_calibration",
     ),
     path(
         "tray-calibration/delete/<uuid:tray_id>/",
-        delete_tray_calibration,
+        tray_master.delete_tray_calibration,
         name="delete_tray_calibration",
     ),
     path(
         "tray-calibration/check-tray-no/",
-        check_tray_no,
+        tray_master.check_tray_no,
         name="check_tray_no",
     ),
     # Tray Master Data page (nav-pills: Tray Type + Tray Location)
     path(
         "tray-calibration/masters/",
-        tray_master_data,
+        sub_masters.tray_master_data,
         name="tray_master_data",
     ),
     # Tray Type AJAX API
-    path("tray-calibration/api/tray-type/list/", tray_type_list, name="tray_type_list"),
+    path(
+        "tray-calibration/api/tray-type/list/",
+        sub_masters.tray_type_list,
+        name="tray_type_list",
+    ),
     path(
         "tray-calibration/api/tray-type/create/",
-        tray_type_create,
+        sub_masters.tray_type_create,
         name="tray_type_create",
     ),
     path(
         "tray-calibration/api/tray-type/update/",
-        tray_type_update,
+        sub_masters.tray_type_update,
         name="tray_type_update",
     ),
     path(
         "tray-calibration/api/tray-type/delete/",
-        tray_type_delete,
+        sub_masters.tray_type_delete,
         name="tray_type_delete",
     ),
     # Tray Location AJAX API
     path(
         "tray-calibration/api/tray-location/list/",
-        tray_location_list,
+        sub_masters.tray_location_list,
         name="tray_location_list",
     ),
     path(
         "tray-calibration/api/tray-location/create/",
-        tray_location_create,
+        sub_masters.tray_location_create,
         name="tray_location_create",
     ),
     path(
         "tray-calibration/api/tray-location/update/",
-        tray_location_update,
+        sub_masters.tray_location_update,
         name="tray_location_update",
     ),
     path(
         "tray-calibration/api/tray-location/delete/",
-        tray_location_delete,
+        sub_masters.tray_location_delete,
         name="tray_location_delete",
     ),
     # Tray Calibrate + History
     path(
         "tray-calibration/calibrate/<uuid:tray_id>/",
-        calibrate_tray,
+        tray_calibrate.calibrate_tray,
         name="calibrate_tray",
     ),
     path(
         "tray-calibration/history/<uuid:tray_id>/",
-        tray_cleaning_history,
+        tray_calibrate.tray_cleaning_history,
         name="tray_cleaning_history",
     ),
     # Tray Cleaned By AJAX API
     path(
         "tray-calibration/api/cleaned-by/list/",
-        tray_cleaned_by_list,
+        sub_masters.tray_cleaned_by_list,
         name="tray_cleaned_by_list",
     ),
     path(
         "tray-calibration/api/cleaned-by/create/",
-        tray_cleaned_by_create,
+        sub_masters.tray_cleaned_by_create,
         name="tray_cleaned_by_create",
     ),
     path(
         "tray-calibration/api/cleaned-by/update/",
-        tray_cleaned_by_update,
+        sub_masters.tray_cleaned_by_update,
         name="tray_cleaned_by_update",
     ),
     path(
         "tray-calibration/api/cleaned-by/delete/",
-        tray_cleaned_by_delete,
+        sub_masters.tray_cleaned_by_delete,
         name="tray_cleaned_by_delete",
     ),
     # Tray Status AJAX API
     path(
-        "tray-calibration/api/status/list/", tray_status_list, name="tray_status_list"
+        "tray-calibration/api/status/list/",
+        sub_masters.tray_status_list,
+        name="tray_status_list",
     ),
     path(
         "tray-calibration/api/status/create/",
-        tray_status_create,
+        sub_masters.tray_status_create,
         name="tray_status_create",
     ),
     path(
         "tray-calibration/api/status/update/",
-        tray_status_update,
+        sub_masters.tray_status_update,
         name="tray_status_update",
     ),
     path(
         "tray-calibration/api/status/delete/",
-        tray_status_delete,
+        sub_masters.tray_status_delete,
         name="tray_status_delete",
     ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -57,7 +57,9 @@
                             <input id="globalSearch" type="text" class="form-control form-control-sm" placeholder="Search anything...">
                         </div>
                     </div>
-                    <div id="instrumentTable"></div>
+                    <div class="table-wrapper">
+                        <div id="instrumentTable"></div>
+                    </div>
                     {{ instruments|json_script:"instrument-data" }}
                 </div>
             </div>

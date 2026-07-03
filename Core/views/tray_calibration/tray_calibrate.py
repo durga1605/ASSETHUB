@@ -1,10 +1,12 @@
 """Views for recording tray calibration events and viewing history."""
 
+from datetime import datetime
+
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
-from datetime import datetime
+
 from Accounts.models import Employee
 from Core.models.extra import AssetLogs
 from Core.models.tray_calibration import (
@@ -23,7 +25,6 @@ from .utils import (
     log_error,
     log_info,
 )
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Calibrate Tray

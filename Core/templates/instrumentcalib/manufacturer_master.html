@@ -1,0 +1,225 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+
+<link rel="stylesheet" href="{% static 'internal/css/instrumentcalib/add_location.css' %}">
+
+<div class="container">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-5">
+
+            <div class="card mt-5">
+
+                <div class="card-header Background text-white rounded d-flex justify-content-between align-items-center">
+
+                    <h5 class="mb-0">
+                        Manufacturer Master
+                    </h5>
+                    <a href="{% url 'add_instrument' %}" class="btn btn-sm btn-light fw-bold">
+                        Back
+                    </a>
+
+                </div>
+
+                <div class="card-body">
+
+                    <form method="POST">
+
+                        {% csrf_token %}
+
+                        <div id="manufacturerWrapper">
+
+                            <!-- First Row -->
+
+                            <div class="manufacturer-row border rounded p-3 mb-3">
+
+                                <div class="row">
+
+                                    <div class="col-md-5">
+
+                                        <label class="fw-bold">
+                                            Manufacturer Name
+                                            <span class="text-danger">*</span>
+                                        </label>
+
+                                        <input type="text" name="manufacturer_name[]" class="form-control" placeholder="ENTER MANUFACTURER NAME" autocomplete="off" required>
+
+                                    </div>
+
+                                    <div class="col-md-5">
+
+                                        <label class="fw-bold">
+
+                                            Remarks
+
+                                        </label>
+
+                                        <input type="text" name="manufacturer_remarks[]" class="form-control" placeholder="ENTER REMARKS">
+
+                                    </div>
+
+                                    <div class="col-md-2 d-flex align-items-end">
+
+                                        <button type="button" class="btn btn-sm add-manufacturer">
+
+                                            <i class="fas fa-plus"></i>
+
+                                        </button>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="text-center mt-3">
+
+                            <button type="submit" class="btn addloc">
+
+                                Save
+
+                            </button>
+
+                            <button type="reset" class="btn btn-danger">
+
+                                Cancel
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ===================== LIST ===================== -->
+
+        <div class="col-md-6">
+
+            <div class="card mt-5">
+
+                <div class="card-header Background text-white rounded">
+
+                    <h5 class="mb-0">
+
+                        Manufacturer List
+
+                    </h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    <table id="manufacturerTable" class="table table-bordered table-striped align-middle">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    S.No
+                                </th>
+
+                                <th>
+                                    Manufacturer Name
+                                </th>
+
+                                <th>
+                                    Remarks
+                                </th>
+
+                                <th>
+                                    Action
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for manufacturer in manufacturers %}
+
+                            <tr data-id="{{ manufacturer.id }}">
+
+                                <td>
+
+                                    {{ forloop.counter }}
+
+                                </td>
+
+                                <td class="manufacturer-name">
+
+                                    {{ manufacturer.manufacturer_name }}
+
+                                </td>
+
+                                <td class="manufacturer-remarks">
+
+                                    {{ manufacturer.manufacturer_remarks }}
+
+                                </td>
+
+                                <td class="text-center">
+
+                                    <button class="btn btn-sm btn-primary edit-manufacturer">
+
+                                        Edit
+
+                                    </button>
+
+                                    <button class="btn btn-sm btn-danger delete-manufacturer">
+
+                                        delete
+
+                                    </button>
+
+                                </td>
+
+                            </tr>
+
+                            {% empty %}
+
+                            <tr>
+
+                                <td colspan="4" class="text-center">
+
+                                    No Manufacturers Found
+
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'assets/js/plugin/datatables/datatables.min.js' %}"></script>
+<script src="{% static 'internal/js/instrumentcalib/manufacturer_master.js' %}"></script>
+
+{% endblock %}

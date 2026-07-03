@@ -1,18 +1,90 @@
 """Models for instrument management, including Instrument master data."""
 
-from datetime import timedelta, datetime
 import uuid
-
+from datetime import datetime, timedelta
 
 from dateutil.relativedelta import relativedelta
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import models
 from django.utils import timezone
-from django.contrib.auth import get_user_model
-from django.conf import settings
+
 from Accounts.models import Division, Plant
+
 from .extra import TimeStampedModel
 
 User = get_user_model()
+
+
+class ManufacturerDetails(TimeStampedModel):
+    """Model representing manufacturer master details."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+    manufacturer_name = models.CharField(max_length=255, unique=True)
+    manufacturer_remarks = models.TextField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.manufacturer_name.upper()
+
+    def save(self, *args, **kwargs):
+        if self.manufacturer_name:
+            self.manufacturer_name = self.manufacturer_name.upper()
+
+        if self.manufacturer_remarks:
+            self.manufacturer_remarks = self.manufacturer_remarks.upper()
+
+        super().save(*args, **kwargs)
+
+
+class ServiceProviderDetails(TimeStampedModel):
+    """Model representing service provider master details."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+    service_provider_name = models.CharField(max_length=255, unique=True)
+    service_provider_remarks = models.TextField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.service_provider_name.upper()
+
+    def save(self, *args, **kwargs):
+        if self.service_provider_name:
+            self.service_provider_name = self.service_provider_name.upper()
+
+        if self.service_provider_remarks:
+            self.service_provider_remarks = self.service_provider_remarks.upper()
+
+        super().save(*args, **kwargs)
+
+
+class CalibrationSupplierDetails(TimeStampedModel):
+    """Model representing calibration supplier master details."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+    calibration_supplier_name = models.CharField(max_length=255, unique=True)
+    calibration_supplier_remarks = models.TextField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.calibration_supplier_name.upper()
+
+    def save(self, *args, **kwargs):
+        if self.calibration_supplier_name:
+            self.calibration_supplier_name = self.calibration_supplier_name.upper()
+
+        if self.calibration_supplier_remarks:
+            self.calibration_supplier_remarks = (
+                self.calibration_supplier_remarks.upper()
+            )
+
+        super().save(*args, **kwargs)
 
 
 class Instrument(TimeStampedModel):
@@ -30,6 +102,26 @@ class Instrument(TimeStampedModel):
         max_length=100, null=True, help_text="Enter part number"
     )
     issued_location = models.CharField(max_length=200, null=True)
+    manufacturer = models.ForeignKey(
+        ManufacturerDetails,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
+
+    calibration_supplier = models.ForeignKey(
+        CalibrationSupplierDetails,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
+
+    service_provider = models.ForeignKey(
+        ServiceProviderDetails,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
     calibration_frequency = models.PositiveIntegerField(
         help_text="Enter frequency value"
     )

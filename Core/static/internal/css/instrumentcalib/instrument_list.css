@@ -5,3 +5,23 @@
 .flatpickr-calendar {
     z-index: 99999 !important;
 }
+
+/* Let Tabulator manage scrolling */
+#instrumentTable {
+    width: 100%;
+}
+
+.tabulator {
+    width: 100% !important;
+}
+
+/* Only this element should scroll */
+.tabulator-tableholder {
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+}
+
+/* Remove extra scrollbars */
+.tabulator-footer {
+    overflow-x: hidden !important;
+}

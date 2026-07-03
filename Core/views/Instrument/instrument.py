@@ -1,19 +1,24 @@
 """Views for managing instruments, including adding, control and logging."""
 
 from datetime import datetime
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib import messages
-from django.http import JsonResponse
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth import logout
 
-from Core.utils.createLog import CreateLog
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+
 from Accounts.models import Division, Employee, Plant
+from Core.utils.createLog import CreateLog
+
 from ...models.extra import AssetLogs
 from ...models.instruments import (
+    CalibrationSupplierDetails,
+    GaugeMaster,
     Instrument,
     LocationMaster,
-    GaugeMaster,
+    ManufacturerDetails,
+    ServiceProviderDetails,
 )
 
 READ_ONLY_ROLES = ["1"]
@@ -56,7 +61,17 @@ def add_instrument(request):
             "location_name"
         )
         gauges = GaugeMaster.objects.filter(**instrument_filter).order_by("gauge_name")
+        manufacturers = ManufacturerDetails.objects.filter(
+            **instrument_filter
+        ).order_by("manufacturer_name")
 
+        calibration_suppliers = CalibrationSupplierDetails.objects.filter(
+            **instrument_filter
+        ).order_by("calibration_supplier_name")
+
+        service_providers = ServiceProviderDetails.objects.filter(
+            **instrument_filter
+        ).order_by("service_provider_name")
         if request.method == "POST":
             inst_id = request.POST.get("instrument_id")
             inst_des = request.POST.get("instrument_description")
@@ -126,6 +141,21 @@ def add_instrument(request):
                     messages.error(request, "Please select a division.")
                     return redirect("select_plant")
                 division = Division.objects.get(code=selected_division)
+            manufacturer = get_object_or_404(
+                ManufacturerDetails,
+                id=request.POST.get("manufacturer"),
+            )
+
+            calibration_supplier = get_object_or_404(
+                CalibrationSupplierDetails,
+                id=request.POST.get("calibration_supplier"),
+            )
+
+            service_provider = get_object_or_404(
+                ServiceProviderDetails,
+                id=request.POST.get("service_provider"),
+            )
+
             Instrument.objects.create(
                 instrument_id=inst_id.upper(),
                 instrument_description=inst_des.upper(),
@@ -138,6 +168,9 @@ def add_instrument(request):
                 issued_location=request.POST.get("issued_location", "").upper(),
                 calibration_frequency=frequency,
                 calibration_unit=unit,
+                manufacturer=manufacturer,
+                calibration_supplier=calibration_supplier,
+                service_provider=service_provider,
             )
             # Log instrument creation
             try:
@@ -157,6 +190,9 @@ def add_instrument(request):
                 "page_title": "Instrument Calibration",
                 "locations": locations,
                 "gauges": gauges,
+                "manufacturers": manufacturers,
+                "calibration_suppliers": calibration_suppliers,
+                "service_providers": service_providers,
             },
         )
 
@@ -201,7 +237,17 @@ def edit_instrument(request, inst_id):
         locations = LocationMaster.objects.filter(**instrument_filter).order_by(
             "location_name"
         )
+        manufacturers = ManufacturerDetails.objects.filter(
+            **instrument_filter
+        ).order_by("manufacturer_name")
 
+        calibration_suppliers = CalibrationSupplierDetails.objects.filter(
+            **instrument_filter
+        ).order_by("calibration_supplier_name")
+
+        service_providers = ServiceProviderDetails.objects.filter(
+            **instrument_filter
+        ).order_by("service_provider_name")
         if request.method == "POST":
             new_inst_id = request.POST.get("instrument_id")
 
@@ -236,6 +282,20 @@ def edit_instrument(request, inst_id):
             instrument.calibration_frequency = request.POST.get("frequency")
             instrument.calibration_unit = request.POST.get("calibration_unit")
             instrument.issued_location = request.POST.get("issued_location")
+            instrument.manufacturer = get_object_or_404(
+                ManufacturerDetails,
+                id=request.POST.get("manufacturer"),
+            )
+
+            instrument.calibration_supplier = get_object_or_404(
+                CalibrationSupplierDetails,
+                id=request.POST.get("calibration_supplier"),
+            )
+
+            instrument.service_provider = get_object_or_404(
+                ServiceProviderDetails,
+                id=request.POST.get("service_provider"),
+            )
             instrument.save()
 
             # Log instrument update
@@ -257,6 +317,9 @@ def edit_instrument(request, inst_id):
                 "instrument": instrument,
                 "locations": locations,
                 "page_title": "Instrument Calibration",
+                "manufacturers": manufacturers,
+                "calibration_suppliers": calibration_suppliers,
+                "service_providers": service_providers,
             },
         )
 

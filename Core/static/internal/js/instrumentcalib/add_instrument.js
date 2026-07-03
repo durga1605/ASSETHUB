@@ -92,7 +92,39 @@ document.addEventListener("DOMContentLoaded", function () {
         cancelButtonText: "Cancel",
       }).then((result) => {
         if (result.isConfirmed) {
-          form.submit();
+          // Submit form using AJAX to show success message
+          const formData = new FormData(form);
+          fetch(form.action || window.location.href, {
+            method: "POST",
+            body: formData,
+            headers: {
+              "X-Requested-With": "XMLHttpRequest",
+            },
+          })
+            .then((response) => {
+              if (response.ok) {
+                Swal.fire({
+                  icon: "success",
+                  title: "Success!",
+                  text: "Instrument added successfully!",
+                  confirmButtonText: "OK",
+                }).then(() => {
+                  form.reset();
+                  window.location.reload();
+                });
+              } else {
+                throw new Error("Failed to add instrument");
+              }
+            })
+            .catch((error) => {
+              Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: "Failed to add instrument. Please try again.",
+                confirmButtonText: "OK",
+              });
+              console.error("Error:", error);
+            });
         }
       });
     });

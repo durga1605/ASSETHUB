@@ -30,12 +30,15 @@ from Core.models.instruments import (
     CalibrationMasterFile,
     CalibrationMonthCount,
     CalibrationRecord,
+    CalibrationSupplierDetails,
     GaugeMaster,
     Instrument,
     InstrumentIssue,
     InstrumentMaster,
     InstrumentRequest,
     LocationMaster,
+    ManufacturerDetails,
+    ServiceProviderDetails,
     UserNameMaster,
 )
 from Core.models.metallurgy import (
@@ -559,6 +562,39 @@ class InstrumentIssueAdmin(admin.ModelAdmin):
     list_filter = ("plant", "division", "instrument", "return_date")
 
 
+class ManufacturerDetailsAdmin(admin.ModelAdmin):
+    """Admin configuration for ManufacturerDetails model."""
+
+    list_display = ("manufacturer_name", "plant", "division", "is_active", "created_at")
+    list_filter = ("plant", "division", "is_active")
+
+
+class ServiceProviderAdmin(admin.ModelAdmin):
+    """Admin configuration for ServiceProviderDetails model."""
+
+    list_display = (
+        "service_provider_name",
+        "plant",
+        "division",
+        "is_active",
+        "created_at",
+    )
+    list_filter = ("plant", "division", "is_active")
+
+
+class CalibrationsupplierAdmin(admin.ModelAdmin):
+    """Admin configuration for CalibrationSupplierDetails model."""
+
+    list_display = (
+        "calibration_supplier_name",
+        "plant",
+        "division",
+        "is_active",
+        "created_at",
+    )
+    list_filter = ("plant", "division", "is_active")
+
+
 class MenumasterAdmin(admin.ModelAdmin):
     """Admin configuration for MenuMaster model."""
 
@@ -603,55 +639,6 @@ class CalibrationMonthCountAdmin(admin.ModelAdmin):
 
     list_display = ("month", "plant", "division", "scheduled_count")
     list_filter = ("month", "plant", "division")
-
-
-# Register your models here.
-admin.site.register(Asset, AssetAdmin)
-admin.site.register(ServiceRequest, ServiceRequestAdmin)
-admin.site.register(ServiceTask, ServiceTaskAdmin)
-admin.site.register(ServiceTaskImage, ServiceTaskImageAdmin)
-admin.site.register(AssetLogs, AssetLogsAdmin)
-admin.site.register(ChecklistSubmission, ChecklistSubmissionAdmin)
-admin.site.register(ChecklistItem, ChecklistItemAdmin)
-admin.site.register(ChecklistTemplate, ChecklistTemplateAdmin)
-admin.site.register(MetallurgyTicket, MetallurgyTicketAdmin)
-admin.site.register(MetallurgyReport, MetallurgyReportAdmin)
-admin.site.register(Instrument, InstrumentAdmin)
-admin.site.register(CalibrationRecord, CalibrationRecordAdmin)
-admin.site.register(FMEAPart, FMEApartAdmin)
-admin.site.register(FMEAHistory, FMEAHistoryAdmin)
-admin.site.register(CalibrationMasterDetail, CalibrationMasterDetailAdmin)
-admin.site.register(CalibrationMasterFile, CalibrationMasterFileAdmin)
-admin.site.register(MachineFile, MachineFileAdmin)
-admin.site.register(MachineMaster, MachineMasterAdmin)
-admin.site.register(MachineMasterDetail, MachineMasterDetailAdmin)
-admin.site.register(MachineFieldMaster, MachineFieldMasterAdmin)
-admin.site.register(MachineFeedbackQuestionMaster, MachineFeedbackQuestionMasterAdmin)
-admin.site.register(MachineFeedbackResponse, MachineFeedbackResponseAdmin)
-admin.site.register(MachineFeedbackAnswer, MachineFeedbackAnswerAdmin)
-admin.site.register(AssetDetail, AssetDetailAdmin)
-admin.site.register(MachineDocument, MachineDocumentAdmin)
-admin.site.register(GaugeMaster, GaugeMasterAdmin)
-admin.site.register(LocationMaster, LocationMasterAdmin)
-admin.site.register(UserNameMaster, UserNameMasterAdmin)
-admin.site.register(InstrumentMaster, InstrumentMasterAdmin)
-admin.site.register(MenuMaster, MenumasterAdmin)
-admin.site.register(PlantMenuPermission, PlantMenuPermissionAdmin)
-admin.site.register(PlantMailConfig, PlantMailConfigAdmin)
-admin.site.register(MachineServiceHistory, MachineServiceHistoryAdmin)
-admin.site.register(InstrumentRequest, InstrumentRequestAdmin)
-admin.site.register(InstrumentIssue, InstrumentIssueAdmin)
-admin.site.register(Specpartmaster, SpecpartmasterAdmin)
-admin.site.register(CalibrationMonthCount, CalibrationMonthCountAdmin)
-admin.site.register(ProcessMaster, ProcessMasterAdmin)
-admin.site.register(VendorMaster, VendorMasterAdmin)
-admin.site.register(InhouseMaster, InhouseMasterAdmin)
-admin.site.register(MetallurgyUserMaster, MetallurgyUserMasterAdmin)
-admin.site.register(ServiceToolSpareMaster, ServiceToolSpareMasterAdmin)
-admin.site.register(MachineTypeMaster, MachineTypeMasterAdmin)
-admin.site.register(MachineTypeDocument, MachineTypeDocumentAdmin)
-admin.site.register(ScaleMaster, ScaleMasterAdmin)
-admin.site.register(MetallurgyInstrument, MetallurgyInstrumentAdmin)
 
 
 class TrayTypeMasterAdmin(admin.ModelAdmin):
@@ -723,9 +710,59 @@ class TrayCleaningRecordAdmin(admin.ModelAdmin):
     search_fields = ("tray__tray_no",)
 
 
+# Register your models here.
+admin.site.register(Asset, AssetAdmin)
+admin.site.register(ServiceRequest, ServiceRequestAdmin)
+admin.site.register(ServiceTask, ServiceTaskAdmin)
+admin.site.register(ServiceTaskImage, ServiceTaskImageAdmin)
+admin.site.register(AssetLogs, AssetLogsAdmin)
+admin.site.register(ChecklistSubmission, ChecklistSubmissionAdmin)
+admin.site.register(ChecklistItem, ChecklistItemAdmin)
+admin.site.register(ChecklistTemplate, ChecklistTemplateAdmin)
+admin.site.register(MetallurgyTicket, MetallurgyTicketAdmin)
+admin.site.register(MetallurgyReport, MetallurgyReportAdmin)
+admin.site.register(Instrument, InstrumentAdmin)
+admin.site.register(CalibrationRecord, CalibrationRecordAdmin)
+admin.site.register(FMEAPart, FMEApartAdmin)
+admin.site.register(FMEAHistory, FMEAHistoryAdmin)
+admin.site.register(CalibrationMasterDetail, CalibrationMasterDetailAdmin)
+admin.site.register(CalibrationMasterFile, CalibrationMasterFileAdmin)
+admin.site.register(MachineFile, MachineFileAdmin)
+admin.site.register(MachineMaster, MachineMasterAdmin)
+admin.site.register(MachineMasterDetail, MachineMasterDetailAdmin)
+admin.site.register(MachineFieldMaster, MachineFieldMasterAdmin)
+admin.site.register(MachineFeedbackQuestionMaster, MachineFeedbackQuestionMasterAdmin)
+admin.site.register(MachineFeedbackResponse, MachineFeedbackResponseAdmin)
+admin.site.register(MachineFeedbackAnswer, MachineFeedbackAnswerAdmin)
+admin.site.register(AssetDetail, AssetDetailAdmin)
+admin.site.register(MachineDocument, MachineDocumentAdmin)
+admin.site.register(GaugeMaster, GaugeMasterAdmin)
+admin.site.register(LocationMaster, LocationMasterAdmin)
+admin.site.register(UserNameMaster, UserNameMasterAdmin)
+admin.site.register(InstrumentMaster, InstrumentMasterAdmin)
+admin.site.register(MenuMaster, MenumasterAdmin)
+admin.site.register(PlantMenuPermission, PlantMenuPermissionAdmin)
+admin.site.register(PlantMailConfig, PlantMailConfigAdmin)
+admin.site.register(MachineServiceHistory, MachineServiceHistoryAdmin)
+admin.site.register(InstrumentRequest, InstrumentRequestAdmin)
+admin.site.register(InstrumentIssue, InstrumentIssueAdmin)
+admin.site.register(Specpartmaster, SpecpartmasterAdmin)
+admin.site.register(CalibrationMonthCount, CalibrationMonthCountAdmin)
+admin.site.register(ProcessMaster, ProcessMasterAdmin)
+admin.site.register(VendorMaster, VendorMasterAdmin)
+admin.site.register(InhouseMaster, InhouseMasterAdmin)
+admin.site.register(MetallurgyUserMaster, MetallurgyUserMasterAdmin)
+admin.site.register(ServiceToolSpareMaster, ServiceToolSpareMasterAdmin)
+admin.site.register(MachineTypeMaster, MachineTypeMasterAdmin)
+admin.site.register(MachineTypeDocument, MachineTypeDocumentAdmin)
+admin.site.register(ScaleMaster, ScaleMasterAdmin)
+admin.site.register(MetallurgyInstrument, MetallurgyInstrumentAdmin)
 admin.site.register(TrayTypeMaster, TrayTypeMasterAdmin)
 admin.site.register(TrayLocationMaster, TrayLocationMasterAdmin)
 admin.site.register(TrayCleanedByMaster, TrayCleanedByMasterAdmin)
 admin.site.register(TrayStatusMaster, TrayStatusMasterAdmin)
 admin.site.register(TrayCalibration, TrayCalibrationAdmin)
 admin.site.register(TrayCleaningRecord, TrayCleaningRecordAdmin)
+admin.site.register(ManufacturerDetails, ManufacturerDetailsAdmin)
+admin.site.register(CalibrationSupplierDetails, CalibrationsupplierAdmin)
+admin.site.register(ServiceProviderDetails, ServiceProviderAdmin)
