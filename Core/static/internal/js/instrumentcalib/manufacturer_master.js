@@ -19,6 +19,21 @@ document.addEventListener("DOMContentLoaded", function () {
       row.innerHTML = `
 
                 <div class="row">
+                    <div class="col-md-5">
+
+                        <label class="fw-bold">
+                            Manufacturer ID
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            name="manufacturer_id[]"
+                            class="form-control"
+                            placeholder="ENTER MANUFACTURER ID"
+                            required>
+
+                    </div>
 
                     <div class="col-md-5">
 
@@ -55,7 +70,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                         <button
                             type="button"
-                            class="btn btn-danger remove-manufacturer w-100">
+                            class="btn btn-sm btn-danger remove-manufacturer">
 
                             <i class="fas fa-times"></i>
 
@@ -82,6 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.addEventListener("input", function (e) {
     if (
+      e.target.name === "manufacturer_id[]" ||
       e.target.name === "manufacturer_name[]" ||
       e.target.name === "manufacturer_remarks[]"
     ) {
@@ -132,6 +148,7 @@ $(document).on("click", ".edit-manufacturer", function () {
   const row = $(this).closest("tr");
 
   const id = row.data("id");
+  const oldId = row.find(".manufacturer-id").text().trim();
 
   const oldName = row.find(".manufacturer-name").text().trim();
 
@@ -141,7 +158,11 @@ $(document).on("click", ".edit-manufacturer", function () {
     title: "Edit Manufacturer",
 
     html: `
-
+            <input
+                id="swalManufacturerId"
+                class="swal2-input"
+                placeholder="Manufacturer ID"
+                value="${oldId}">
             <input
                 id="swalManufacturerName"
                 class="swal2-input"
@@ -164,6 +185,7 @@ $(document).on("click", ".edit-manufacturer", function () {
 
     preConfirm: () => {
       return {
+        manufacturer_id: $("#swalManufacturerId").val(),
         manufacturer_name: $("#swalManufacturerName").val(),
 
         manufacturer_remarks: $("#swalManufacturerRemarks").val(),
@@ -175,6 +197,7 @@ $(document).on("click", ".edit-manufacturer", function () {
         `/core/manufacturer/edit/${id}/`,
 
         {
+          manufacturer_id: result.value.manufacturer_id,
           manufacturer_name: result.value.manufacturer_name,
 
           manufacturer_remarks: result.value.manufacturer_remarks,
@@ -184,6 +207,9 @@ $(document).on("click", ".edit-manufacturer", function () {
       )
 
         .done(function () {
+          row
+            .find(".manufacturer-id")
+            .text(result.value.manufacturer_id.toUpperCase());
           row
             .find(".manufacturer-name")
             .text(result.value.manufacturer_name.toUpperCase());

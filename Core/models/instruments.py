@@ -22,7 +22,8 @@ class ManufacturerDetails(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
-    manufacturer_name = models.CharField(max_length=255, unique=True)
+    manufacturer_name = models.CharField(max_length=255, unique=True, null=True)
+    manufacturer_id = models.CharField(max_length=50, unique=True, null=True)
     manufacturer_remarks = models.TextField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
 
@@ -45,6 +46,9 @@ class ServiceProviderDetails(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+    service_provider_id = models.CharField(
+        max_length=50, unique=True, blank=True, null=True
+    )
     service_provider_name = models.CharField(max_length=255, unique=True)
     service_provider_remarks = models.TextField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
@@ -68,6 +72,9 @@ class CalibrationSupplierDetails(TimeStampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True)
     division = models.ForeignKey(Division, on_delete=models.CASCADE, null=True)
+    calibration_supplier_id = models.CharField(
+        max_length=50, unique=True, blank=True, null=True
+    )
     calibration_supplier_name = models.CharField(max_length=255, unique=True)
     calibration_supplier_remarks = models.TextField(blank=True, null=True)
     is_active = models.BooleanField(default=True)

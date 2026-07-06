@@ -33,7 +33,6 @@ from .utils import (
 
 @login_required(login_url="signin")
 def tray_calibration_list(request):
-    """List all tray calibration records for the current plant/division."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
 
@@ -48,18 +47,43 @@ def tray_calibration_list(request):
         return redirect("select_plant")
 
     tray_filter = apply_division_filter(plant_filter, plant_code, selected_division)
+
     trays = (
         TrayCalibration.objects.filter(**tray_filter)
-        .select_related("tray_type", "tray_issued_location", "plant", "division")
+        .select_related(
+            "tray_type",
+            "tray_issued_location",
+            "plant",
+            "division",
+        )
         .order_by("-created_at")
     )
+
+    tray_data = [
+        {
+            "id": str(t.id),
+            "tray_no": t.tray_no,
+            "tray_part_no": t.tray_part_no,
+            "purchase_date": t.purchase_date,
+            "last_cleaning_date": t.last_cleaning_date,
+            "tray_calibration_frequency": t.tray_calibration_frequency,
+            "tray_calibration_unit": t.tray_calibration_unit,
+            "next_cleaning_date": t.next_cleaning_date,
+            "tray_weight_kg": float(t.tray_weight_kg) if t.tray_weight_kg else None,
+            "tray_type_name": t.tray_type.tray_type if t.tray_type else "",
+            "location_name": (
+                t.tray_issued_location.location_name if t.tray_issued_location else ""
+            ),
+        }
+        for t in trays
+    ]
 
     return render(
         request,
         "tray_calibration/tray_calibration_list.html",
         {
             "page_title": "Tray Calibration",
-            "trays": trays,
+            "tray_data": tray_data,  # For JavaScript
             "user_role": user_role,
         },
     )

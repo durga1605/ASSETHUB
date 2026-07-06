@@ -42,6 +42,16 @@
                             <div class="supplier-row border rounded p-3 mb-3">
 
                                 <div class="row">
+                                    <div class="col-md-5">
+
+                                        <label class="fw-bold">
+                                            Supplier ID
+                                            <span class="text-danger">*</span>
+                                        </label>
+
+                                        <input type="text" name="calibration_supplier_id[]" class="form-control" placeholder="ENTER SUPPLIER ID" autocomplete="off" required>
+
+                                    </div>
 
                                     <div class="col-md-5">
 
@@ -129,7 +139,7 @@
                                 <th>
                                     S.No
                                 </th>
-
+                                <th>Supplier ID</th>
                                 <th>
                                     Supplier Name
                                 </th>
@@ -155,7 +165,9 @@
                                 <td>
                                     {{ forloop.counter }}
                                 </td>
-
+                                <td class="supplier-id">
+                                    {{ supplier.calibration_supplier_id }}
+                                </td>
                                 <td class="supplier-name">
                                     {{ supplier.calibration_supplier_name }}
                                 </td>

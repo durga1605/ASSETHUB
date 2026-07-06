@@ -41,7 +41,7 @@
                                     <select name="tray_type" class="form-select" required>
                                         <option value="">-- Select Tray Type --</option>
                                         {% for tt in tray_types %}
-                                        <option value="{{ tt.id }}" {% if tray.tray_type and tray.tray_type.id==tt.id %}selected{% endif %}>
+                                        <option value="{{ tt.id }}" '{% if tray.tray_type and tray.tray_type.id == tt.id %}' selected{% endif %}>
                                             {{ tt.tray_type }}
                                         </option>
                                         {% endfor %}
@@ -88,9 +88,9 @@
                                     <div class="input-group">
                                         <input type="number" name="frequency" id="frequency" class="form-control" value="{{ tray.tray_calibration_frequency }}" required min="1">
                                         <select name="cleaning_unit" id="cleaning_unit" class="form-select Selectwidth" required>
-                                            <option value="days" {% if tray.tray_calibration_unit=='days' %}selected{% endif %}>Days</option>
-                                            <option value="months" {% if tray.tray_calibration_unit=='months' %}selected{% endif %}>Months</option>
-                                            <option value="years" {% if tray.tray_calibration_unit=='years' %}selected{% endif %}>Years</option>
+                                            <option value="days" '{% if tray.tray_calibration_unit == 'days' %}' selected{% endif %}>Days</option>
+                                            <option value="months" '{% if tray.tray_calibration_unit == 'months' %}' selected{% endif %}>Months</option>
+                                            <option value="years" '{% if tray.tray_calibration_unit == 'years' %}' selected{% endif %}>Years</option>
                                         </select>
                                     </div>
                                 </div>
@@ -103,7 +103,7 @@
                                     <select name="tray_issued_location" class="form-select">
                                         <option value="">-- Select Location --</option>
                                         {% for loc in locations %}
-                                        <option value="{{ loc.id }}" {% if tray.tray_issued_location and tray.tray_issued_location.id==loc.id %}selected{% endif %}>
+                                        <option value="{{ loc.id }}" '{% if tray.tray_issued_location and tray.tray_issued_location.id == loc.id %}' selected{% endif %}>
                                             {{ loc.location_name }}
                                         </option>
                                         {% endfor %}

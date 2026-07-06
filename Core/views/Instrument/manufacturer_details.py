@@ -81,7 +81,7 @@ def add_manufacturer(request):
     # -----------------------------
 
     if request.method == "POST":
-
+        manufacturer_ids = request.POST.getlist("manufacturer_id[]")
         manufacturer_names = request.POST.getlist("manufacturer_name[]")
         manufacturer_remarks = request.POST.getlist("manufacturer_remarks[]")
 
@@ -100,7 +100,8 @@ def add_manufacturer(request):
 
         for index, name in enumerate(manufacturer_names):
 
-            name = name.strip().upper()
+            manufacturer_id = manufacturer_ids[index].strip().upper()
+            name = manufacturer_names[index].strip().upper()
 
             remarks = ""
 
@@ -109,32 +110,34 @@ def add_manufacturer(request):
 
             if not name:
                 continue
-
             duplicate = ManufacturerDetails.objects.filter(
-                manufacturer_name=name, **manufacturer_filter
+                manufacturer_id=manufacturer_id,
+                **manufacturer_filter,
             ).exists()
 
             if duplicate:
-
-                messages.error(request, f"Manufacturer '{name}' already exists.")
-
+                messages.error(
+                    request,
+                    f"Manufacturer ID '{manufacturer_id}' already exists.",
+                )
                 try:
 
                     CreateLog(
                         request,
                         "ERROR",
-                        f"Duplicate Manufacturer : {name}",
+                        f"Duplicate Manufacturer id: {manufacturer_id}",
                     )
 
-                except Exception as ex:
+                except Exception as traceback:
 
-                    CreateLog(request, "ERROR", str(ex))
+                    CreateLog(request, "ERROR", str(traceback))
 
                 return redirect("add_manufacturer")
 
             ManufacturerDetails.objects.create(
                 plant=plant,
                 division=division,
+                manufacturer_id=manufacturer_id,
                 manufacturer_name=name,
                 manufacturer_remarks=remarks,
             )
@@ -185,18 +188,36 @@ def edit_manufacturer(request, manufacturer_id):
         ManufacturerDetails,
         id=manufacturer_id,
     )
+    manufacturer_id_value = request.POST.get("manufacturer_id", "").strip().upper()
 
     manufacturer_name = request.POST.get("manufacturer_name", "").strip().upper()
 
     manufacturer_remarks = request.POST.get("manufacturer_remarks", "").strip().upper()
-
+    if not manufacturer_id_value:
+        return JsonResponse(
+            {"error": "Manufacturer ID is required."},
+            status=400,
+        )
     if not manufacturer_name:
 
         return JsonResponse(
             {"error": "Manufacturer name is required."},
             status=400,
         )
+    duplicate_id = (
+        ManufacturerDetails.objects.exclude(id=manufacturer_id)
+        .filter(
+            manufacturer_id=manufacturer_id_value,
+            plant=employee.plant,
+        )
+        .exists()
+    )
 
+    if duplicate_id:
+        return JsonResponse(
+            {"error": "Manufacturer ID already exists."},
+            status=400,
+        )
     duplicate = (
         ManufacturerDetails.objects.exclude(id=manufacturer_id)
         .filter(
@@ -212,9 +233,8 @@ def edit_manufacturer(request, manufacturer_id):
             {"error": "Manufacturer already exists."},
             status=400,
         )
-
+    manufacturer.manufacturer_id = manufacturer_id_value
     manufacturer.manufacturer_name = manufacturer_name
-
     manufacturer.manufacturer_remarks = manufacturer_remarks
 
     manufacturer.save()

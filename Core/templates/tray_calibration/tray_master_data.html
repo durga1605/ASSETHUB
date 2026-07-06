@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="{% static 'internal/css/tray_calibration/tray_master_data.css' %}">
 
 <div class="container">
+    <input type="hidden" value="{{ csrf_token }}" id="csrf_token" name="csrfmiddlewaretoken">
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card mt-5">

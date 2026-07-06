@@ -42,7 +42,16 @@
                             <div class="service-provider-row border rounded p-3 mb-3">
 
                                 <div class="row">
+                                    <div class="col-md-5">
 
+                                        <label class="fw-bold">
+                                            Service Provider ID
+                                            <span class="text-danger">*</span>
+                                        </label>
+
+                                        <input type="text" name="service_provider_id[]" class="form-control" placeholder="ENTER SERVICE PROVIDER ID" autocomplete="off" required>
+
+                                    </div>
                                     <div class="col-md-5">
 
                                         <label class="fw-bold">
@@ -126,10 +135,10 @@
 
                             <tr>
 
-                                <th width="60">
+                                <th>
                                     S.No
                                 </th>
-
+                                <th>Service Provider ID</th>
                                 <th>
                                     Service Provider Name
                                 </th>
@@ -138,7 +147,7 @@
                                     Remarks
                                 </th>
 
-                                <th width="170">
+                                <th>
                                     Action
                                 </th>
 
@@ -155,7 +164,9 @@
                                 <td>
                                     {{ forloop.counter }}
                                 </td>
-
+                                <td class="service-provider-id">
+                                    {{ provider.service_provider_id }}
+                                </td>
                                 <td class="service-provider-name">
                                     {{ provider.service_provider_name }}
                                 </td>

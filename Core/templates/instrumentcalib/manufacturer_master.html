@@ -38,6 +38,14 @@
                             <div class="manufacturer-row border rounded p-3 mb-3">
 
                                 <div class="row">
+                                    <div class="col-md-5">
+                                        <label class="fw-bold">
+                                            Manufacturer ID
+                                            <span class="text-danger">*</span>
+                                        </label>
+
+                                        <input type="text" name="manufacturer_id[]" class="form-control" placeholder="ENTER MANUFACTURER ID" autocomplete="off" required>
+                                    </div>
 
                                     <div class="col-md-5">
 
@@ -129,7 +137,7 @@
                                 <th>
                                     S.No
                                 </th>
-
+                                <th>Manufacturer ID</th>
                                 <th>
                                     Manufacturer Name
                                 </th>
@@ -157,7 +165,9 @@
                                     {{ forloop.counter }}
 
                                 </td>
-
+                                <td class="manufacturer-id">
+                                    {{ manufacturer.manufacturer_id }}
+                                </td>
                                 <td class="manufacturer-name">
 
                                     {{ manufacturer.manufacturer_name }}

@@ -28,7 +28,7 @@
                             <select class="form-control" id="reference_no" name="reference_no" required>
                                 <option value="">-- Select Reference --</option>
                                 {% for ticket in tickets %}
-                                <option value="{{ ticket.report_register_no }}">{{ ticket.reference_no }} - {{ ticket.part_name }}</option>
+                                <option value="{{ ticket.report_register_no }}">{{ ticket.reference_no }} - {{ ticket.part_name }} - {{ticket.ticket_created_at}}</option>
                                 {% endfor %}
                             </select>
                         </div>

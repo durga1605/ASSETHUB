@@ -188,6 +188,7 @@ class MetallurgyTicketAdmin(admin.ModelAdmin):
         "part_number",
         "process",
         "plant",
+        "ticket_created_at",
         "division",
         "status",
     )

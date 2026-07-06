@@ -5,10 +5,12 @@
 {% with page_title="Tray Calibration" %}
 
 <link rel="stylesheet" href="{% static 'internal/css/tray_calibration/tray_calibration_list.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.min.css' %}">
 
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-11">
+        <div class="col-md-10">
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">Tray Calibration List</h5>
@@ -26,62 +28,20 @@
                     </div>
                     {% endif %}
 
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-hover table-striped" id="trayTable">
-                            <thead>
-                                <tr>
-                                    <th>S.No</th>
-                                    <th>Tray No</th>
-                                    <th>Tray Type</th>
-                                    <th>Tray Part No</th>
-                                    <th>Purchase Date</th>
-                                    <th>Last Cleaning</th>
-                                    <th>Frequency</th>
-                                    <th>Next Cleaning</th>
-                                    <th>Issued Location</th>
-                                    <th>Weight (Kg)</th>
-                                    {% if not user_role == "1" %}
-                                    <th>Actions</th>
-                                    {% endif %}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for tray in trays %}
-                                <tr>
-                                    <td>{{ forloop.counter }}</td>
-                                    <td>{{ tray.tray_no }}</td>
-                                    <td>{{ tray.tray_type.tray_type|default:"-" }}</td>
-                                    <td>{{ tray.tray_part_no|default:"-" }}</td>
-                                    <td>{{ tray.purchase_date|date:"d-m-Y" }}</td>
-                                    <td>{{ tray.last_cleaning_date|date:"d-m-Y" }}</td>
-                                    <td>{{ tray.tray_calibration_frequency }} {{ tray.tray_calibration_unit|capfirst }}</td>
-                                    <td>
-                                        {% if tray.next_cleaning_date %}
-                                        {% now "Y-m-d" as today_str %}
-                                        <span class="badge {% if tray.next_cleaning_date|date:'Y-m-d' < today_str %}bg-danger{% else %}bg-success{% endif %}">
-                                            {{ tray.next_cleaning_date|date:"d-m-Y" }}
-                                        </span>
-                                        {% else %}-{% endif %}
-                                    </td>
-                                    <td>{{ tray.tray_issued_location.location_name|default:"-" }}</td>
-                                    <td>{{ tray.tray_weight_kg|default:"-" }}</td>
-                                    {% if not user_role == "1" %}
-                                    <td>
-                                        <a href="{% url 'calibrate_tray' tray.id %}" class="btn btn-sm btn-success">Calibrate</a>
-                                        <a href="{% url 'tray_cleaning_history' tray.id %}" class="btn btn-sm btn-info">History</a>
-                                        <a href="{% url 'edit_tray_calibration' tray.id %}" class="btn btn-sm btn-warning">Edit</a>
-                                        <button type="button" class="btn btn-sm btn-danger btn-delete" data-id="{{ tray.id }}" data-name="{{ tray.tray_no }}">Delete</button>
-                                    </td>
-                                    {% endif %}
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="11" class="text-center text-muted">No tray calibration records found.</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <input id="globalSearch" type="text" class="form-control form-control-sm" placeholder="Search anything...">
+                        </div>
+                        <div class="d-flex justify-content-end align-items-end gap-2">
+                            <button id="download-xlsx" class="btn bg-success-gradient btn-sm text-white fw-bolder">XLSX</button>
+                            <button id="download-pdf" class="btn bg-danger-gradient btn-sm text-white fw-bolder">PDF</button>
+                        </div>
                     </div>
+
+                    <div class="table-wrapper">
+                        <div id="trayTable"></div>
+                    </div>
+                    {{ tray_data|json_script:"tray-data" }}
                 </div>
             </div>
         </div>
@@ -96,8 +56,13 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-<script src="{% static 'internal/js/tray_calibration/tray_calibration_list.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/tray_calibration/tray_calibration_list.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/js/tabulator.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/js/tabulator.min.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
 
 {% endwith %}
 {% endblock body %}

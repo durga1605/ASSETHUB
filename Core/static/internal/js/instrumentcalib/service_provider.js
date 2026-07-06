@@ -19,7 +19,21 @@ document.addEventListener("DOMContentLoaded", function () {
       row.innerHTML = `
 
                 <div class="row">
+                    <div class="col-md-3">
 
+                        <label class="fw-bold">
+                            Service Provider ID
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            name="service_provider_id[]"
+                            class="form-control"
+                            placeholder="ENTER SERVICE PROVIDER ID"
+                            required>
+
+                    </div>
                     <div class="col-md-5">
 
                         <label class="fw-bold">
@@ -82,6 +96,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.addEventListener("input", function (e) {
     if (
+      e.target.name === "service_provider_id[]" ||
       e.target.name === "service_provider_name[]" ||
       e.target.name === "service_provider_remarks[]"
     ) {
@@ -127,15 +142,19 @@ $(document).on("click", ".edit-service-provider", function () {
   const row = $(this).closest("tr");
 
   const id = row.data("id");
-
+  const oldId = row.find(".service-provider-id").text().trim();
   const oldName = row.find(".service-provider-name").text().trim();
-
   const oldRemarks = row.find(".service-provider-remarks").text().trim();
 
   Swal.fire({
     title: "Edit Service Provider",
 
     html: `
+            <input
+              id="serviceProviderId"
+              class="swal2-input"
+              placeholder="Service Provider ID"
+              value="${oldId}">
 
             <input
                 id="serviceProviderName"
@@ -158,10 +177,14 @@ $(document).on("click", ".edit-service-provider", function () {
     focusConfirm: false,
 
     preConfirm: () => {
+      const providerId = $("#serviceProviderId").val().trim();
       const providerName = $("#serviceProviderName").val().trim();
 
       const providerRemarks = $("#serviceProviderRemarks").val().trim();
-
+      if (!providerId) {
+        Swal.showValidationMessage("Service Provider ID is required.");
+        return false;
+      }
       if (!providerName) {
         Swal.showValidationMessage("Service Provider Name is required.");
 
@@ -169,6 +192,7 @@ $(document).on("click", ".edit-service-provider", function () {
       }
 
       return {
+        service_provider_id: providerId,
         service_provider_name: providerName,
 
         service_provider_remarks: providerRemarks,
@@ -181,6 +205,7 @@ $(document).on("click", ".edit-service-provider", function () {
       `/core/service-provider/edit/${id}/`,
 
       {
+        service_provider_id: result.value.service_provider_id,
         service_provider_name: result.value.service_provider_name,
 
         service_provider_remarks: result.value.service_provider_remarks,
@@ -190,6 +215,9 @@ $(document).on("click", ".edit-service-provider", function () {
     )
 
       .done(function () {
+        row
+          .find(".service-provider-id")
+          .text(result.value.service_provider_id.toUpperCase());
         row
           .find(".service-provider-name")
           .text(result.value.service_provider_name.toUpperCase());

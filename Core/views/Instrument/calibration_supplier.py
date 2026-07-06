@@ -86,9 +86,8 @@ def add_calibration_supplier(request):
     # ---------------------------------
 
     if request.method == "POST":
-
+        supplier_ids = request.POST.getlist("calibration_supplier_id[]")
         supplier_names = request.POST.getlist("calibration_supplier_name[]")
-
         supplier_remarks = request.POST.getlist("calibration_supplier_remarks[]")
 
         if not supplier_names:
@@ -109,45 +108,44 @@ def add_calibration_supplier(request):
 
         for index, name in enumerate(supplier_names):
 
-            name = name.strip().upper()
+            supplier_id = supplier_ids[index].strip().upper()
+            name = supplier_names[index].strip().upper()
 
             remarks = ""
-
             if index < len(supplier_remarks):
                 remarks = supplier_remarks[index].strip().upper()
 
-            if not name:
+            if not supplier_id or not name:
                 continue
 
             duplicate = CalibrationSupplierDetails.objects.filter(
-                calibration_supplier_name=name,
+                calibration_supplier_id=supplier_id,
                 **supplier_filter,
             ).exists()
 
             if duplicate:
-
                 messages.error(
                     request,
-                    f"Calibration Supplier '{name}' already exists.",
+                    f"Supplier ID '{supplier_id}' already exists.",
                 )
-
                 try:
 
                     CreateLog(
                         request,
                         "ERROR",
-                        f"Duplicate Calibration Supplier : {name}",
+                        f"Duplicate Calibration Supplier : {supplier_id}",
                     )
 
-                except Exception as ex:
+                except Exception as traceback:
 
-                    CreateLog(request, "ERROR", str(ex))
+                    CreateLog(request, "ERROR", str(traceback))
 
                 return redirect("add_calibration_supplier")
 
             CalibrationSupplierDetails.objects.create(
                 plant=plant,
                 division=division,
+                calibration_supplier_id=supplier_id,
                 calibration_supplier_name=name,
                 calibration_supplier_remarks=remarks,
             )
@@ -202,6 +200,7 @@ def edit_calibration_supplier(request, calibration_supplier_id):
         CalibrationSupplierDetails,
         id=calibration_supplier_id,
     )
+    supplier_id = request.POST.get("calibration_supplier_id", "").strip().upper()
 
     supplier_name = (
         request.POST.get(
@@ -220,7 +219,11 @@ def edit_calibration_supplier(request, calibration_supplier_id):
         .strip()
         .upper()
     )
-
+    if not supplier_id:
+        return JsonResponse(
+            {"error": "Supplier ID is required."},
+            status=400,
+        )
     if not supplier_name:
 
         return JsonResponse(
@@ -228,22 +231,21 @@ def edit_calibration_supplier(request, calibration_supplier_id):
             status=400,
         )
 
-    duplicate = (
+    duplicate_id = (
         CalibrationSupplierDetails.objects.exclude(id=calibration_supplier_id)
         .filter(
-            calibration_supplier_name=supplier_name,
+            calibration_supplier_id=supplier_id,
             plant=employee.plant,
         )
         .exists()
     )
 
-    if duplicate:
-
+    if duplicate_id:
         return JsonResponse(
-            {"error": "Calibration Supplier already exists."},
+            {"error": "Supplier ID already exists."},
             status=400,
         )
-
+    supplier.calibration_supplier_id = supplier_id
     supplier.calibration_supplier_name = supplier_name
     supplier.calibration_supplier_remarks = supplier_remarks
 

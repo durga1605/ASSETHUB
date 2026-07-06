@@ -296,41 +296,49 @@
                     </div>
                 </li>
                 {% endif %}
+                {% if "SETTINGS" in allowed_menus %}
+                <li class="nav-item">
+                    <a class="sidebar-link gap-3" href="#" role="button" data-bs-target="#settingsmenu" aria-expanded="false" aria-controls="settingsmenu">
+                        <img src="{% static 'assets/img/nav/settings.png' %}" class="mr-3 nav-icon" alt="">
+                        <p class="fw-bolder">Settings</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="settingsmenu">
+                        <ul class="nav nav-collapse">
+                            {% if user_role|in_list:'2' %}
+                            <li>
+                                <a href="{% url 'createuser' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'createuser' %}active{% endif %}">
+                                    <p class="sub-item fw-bolder">Role Management</p>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'plant_menu_config' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'plant_menu_config' %}active{% endif %}">
+                                    <p class="sub-item fw-bolder">Assign Menu</p>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'report_prefix_master' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'report_prefix_master' %}active{% endif %}">
+                                    <p class="sub-item fw-bolder">Report Prefix</p>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if user_role|in_list:'2,4b' %}
+                            <li>
+                                <a href="{% url 'select_plant' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'select_plant' %}active{% endif %}">
+                                    <p class="sub-item fw-bolder">Select Plant</p>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'plant_mail_config_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'plant_mail_config_list' %}active{% endif %}">
+                                    <p class="sub-item fw-bolder">Add Email</p>
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </li>
+                {% endif %}
 
-                {% if user_role|in_list:'2' %}
-                <li class="nav-item">
-                    <a href="{% url 'createuser' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'createuser' %}active{% endif %}">
-                        <img src="{% static 'assets/img/permission-management.png' %}" class="mr-3 nav-icon" alt="">
-                        <p class="sub-item fw-bolder">Role Management</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{% url 'plant_menu_config' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'plant_menu_config' %}active{% endif %}">
-                        <img src="{% static 'assets/img/nav/main-menu.png' %}" class="mr-3 nav-icon" alt="">
-                        <p class="sub-item fw-bolder">Assign Menu</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{% url 'report_prefix_master' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'report_prefix_master' %}active{% endif %}">
-                        <img src="{% static 'assets/img/nav/main-menu.png' %}" class="mr-3 nav-icon" alt="">
-                        <p class="sub-item fw-bolder">Report Prefix</p>
-                    </a>
-                </li>
-                {% endif %}
-                {% if user_role|in_list:'2,4b' %}
-                <li class="nav-item">
-                    <a href="{% url 'select_plant' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'select_plant' %}active{% endif %}">
-                        <img src="{% static 'assets/img/nav/palnt-select.png' %}" class="mr-3 nav-icon" alt="">
-                        <p class="sub-item fw-bolder">Select Plant</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{% url 'plant_mail_config_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'plant_mail_config_list' %}active{% endif %}">
-                        <img src="{% static 'assets/img/nav/email.png' %}" class="mr-3 nav-icon" alt="">
-                        <p class="sub-item fw-bolder">Add Email</p>
-                    </a>
-                </li>
-                {% endif %}
             </ul>
         </div>
     </div>

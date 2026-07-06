@@ -4,7 +4,8 @@
   /* ─── URLs injected from template via data-urls attribute ─── */
   var urlsEl = document.getElementById("trayMasterUrls");
   var URLS = urlsEl ? JSON.parse(urlsEl.textContent) : {};
-
+  var csrfTokenEl = document.getElementById("csrf_token");
+  var csrftoken = csrfTokenEl ? csrfTokenEl.value : getCookie("csrftoken");
   var CONFIG = {
     tray_type: {
       listUrl: URLS.tray_type_list,
@@ -94,9 +95,6 @@
     var $table = jQ(cfg.tableId);
     var tbody = $table.find("tbody");
 
-    if (jQ.fn.DataTable && jQ.fn.DataTable.isDataTable(cfg.tableId)) {
-      $table.DataTable().destroy();
-    }
     tbody.html(
       '<tr><td colspan="3" class="text-center">' +
         '<div class="spinner-border spinner-border-sm"></div> Loading...</td></tr>',
@@ -107,7 +105,6 @@
       type: "GET",
       dataType: "json",
       success: function (data) {
-        console.log("Response:", data);
         tbody.empty();
         if (!Array.isArray(data) || data.length === 0) {
           tbody.append(
@@ -143,27 +140,14 @@
             );
           });
         }
-        if (jQ.fn.DataTable) {
-          $table.DataTable({
-            responsive: true,
-            autoWidth: false,
-            destroy: true,
-          });
-
-          if ($table.is(":visible")) {
-            $table.DataTable().columns.adjust().responsive.recalc();
-          }
-        }
+        // No DataTables; keep the table simple and stable.
       },
       error: function (xhr) {
-        console.error(xhr.responseText);
         tbody.html(
           '<tr><td colspan="3" class="text-danger text-center">Error loading data.</td></tr>',
         );
       },
     });
-    console.log("Loading:", type);
-    console.log("URL:", cfg.listUrl);
   }
   /* ─── Set modal header colour via CSS class (no inline style → CSP safe) ─── */
   function setModalColor(colorClass) {
@@ -248,7 +232,7 @@
       type: "POST",
       contentType: "application/json",
       dataType: "json",
-      headers: { "X-CSRFToken": getCookie("csrftoken") },
+      headers: { "X-CSRFToken": csrftoken },
       data: JSON.stringify(payload),
       beforeSend: function () {
         jQ("#saveBtn").prop("disabled", true).text("Saving...");
@@ -308,7 +292,7 @@
       type: "POST",
       contentType: "application/json",
       dataType: "json",
-      headers: { "X-CSRFToken": getCookie("csrftoken") },
+      headers: { "X-CSRFToken": csrftoken },
       data: JSON.stringify({ id: id }),
       success: function () {
         loadTable(type);

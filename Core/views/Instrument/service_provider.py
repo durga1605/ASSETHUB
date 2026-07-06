@@ -86,7 +86,7 @@ def add_service_provider(request):
     # ------------------------------------
 
     if request.method == "POST":
-
+        service_provider_ids = request.POST.getlist("service_provider_id[]")
         service_provider_names = request.POST.getlist("service_provider_name[]")
 
         service_provider_remarks = request.POST.getlist("service_provider_remarks[]")
@@ -108,27 +108,27 @@ def add_service_provider(request):
             division = Division.objects.get(code=selected_division)
 
         for index, name in enumerate(service_provider_names):
+            provider_id = service_provider_ids[index].strip().upper()
 
-            name = name.strip().upper()
+            name = service_provider_names[index].strip().upper()
 
             remarks = ""
 
             if index < len(service_provider_remarks):
                 remarks = service_provider_remarks[index].strip().upper()
 
-            if not name:
+            if not provider_id or not name:
                 continue
 
             duplicate = ServiceProviderDetails.objects.filter(
-                service_provider_name=name,
+                service_provider_id=provider_id,
                 **service_provider_filter,
             ).exists()
 
             if duplicate:
-
                 messages.error(
                     request,
-                    f"Service Provider '{name}' already exists.",
+                    f"Service Provider ID '{provider_id}' already exists.",
                 )
 
                 try:
@@ -136,7 +136,7 @@ def add_service_provider(request):
                     CreateLog(
                         request,
                         "ERROR",
-                        f"Duplicate Service Provider : {name}",
+                        f"Duplicate Service Provider id : {provider_id}",
                     )
 
                 except Exception as ex:
@@ -148,6 +148,7 @@ def add_service_provider(request):
             ServiceProviderDetails.objects.create(
                 plant=plant,
                 division=division,
+                service_provider_id=provider_id,
                 service_provider_name=name,
                 service_provider_remarks=remarks,
             )
@@ -196,7 +197,7 @@ def edit_service_provider(request, service_provider_id):
         )
 
     employee = Employee.objects.get(employee_code=request.user)
-
+    service_provider_code = request.POST.get("service_provider_id", "").strip().upper()
     service_provider = get_object_or_404(
         ServiceProviderDetails,
         id=service_provider_id,
@@ -219,7 +220,11 @@ def edit_service_provider(request, service_provider_id):
         .strip()
         .upper()
     )
-
+    if not service_provider_code:
+        return JsonResponse(
+            {"error": "Service Provider ID is required."},
+            status=400,
+        )
     if not service_provider_name:
 
         return JsonResponse(
@@ -228,23 +233,20 @@ def edit_service_provider(request, service_provider_id):
         )
 
     duplicate = (
-        ServiceProviderDetails.objects.exclude(
-            id=service_provider_id,
-        )
+        ServiceProviderDetails.objects.exclude(id=service_provider_id)
         .filter(
-            service_provider_name=service_provider_name,
+            service_provider_id=service_provider_code,
             plant=employee.plant,
         )
         .exists()
     )
 
     if duplicate:
-
         return JsonResponse(
-            {"error": "Service Provider already exists."},
+            {"error": "Service Provider ID already exists."},
             status=400,
         )
-
+    service_provider.service_provider_id = service_provider_code
     service_provider.service_provider_name = service_provider_name
     service_provider.service_provider_remarks = service_provider_remarks
 
