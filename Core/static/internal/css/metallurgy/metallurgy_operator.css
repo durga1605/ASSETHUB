@@ -766,3 +766,31 @@ td {
     border: 0;
     background: transparent;
 }
+
+
+.report-chart-image-row {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+}
+
+.report-chart-col,
+.report-image-col {
+    flex: 1;
+}
+
+.chart-container-small {
+    width: 100%;
+    height: 320px;
+    position: relative;
+}
+
+.chart-container-small canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.drawing-container {
+    width: 100%;
+    height: 320px;
+}

@@ -1,0 +1,8 @@
+{% for row in obs_rows %}
+<tr>
+    <td>{{ row.depth }}</td>
+    {% for cell in row.pcd_cells %}<td>{{ cell.value }}</td>{% endfor %}
+    <td>{{ row.surface|default:"-" }}</td>
+    <td>{{ row.core|default:"-" }}</td>
+</tr>
+{% endfor %}

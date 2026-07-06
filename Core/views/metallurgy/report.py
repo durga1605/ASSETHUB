@@ -323,10 +323,22 @@ def _build_observation_context(report):
     pcd_values = [row.get("pcd_list", [""])[0] for row in depth_rows]
     hardness_blank_rowspan = max(len(visible_depth_rows) - 5, 0)
 
+    obs_split_threshold = 10
+    obs_table_split = len(visible_depth_rows) > obs_split_threshold
+    if obs_table_split:
+        obs_depth_left = visible_depth_rows[:obs_split_threshold]
+        obs_depth_right = visible_depth_rows[obs_split_threshold:]
+    else:
+        obs_depth_left = visible_depth_rows
+        obs_depth_right = []
+
     return {
         "obs_data": obs_data,
         "depth_rows": depth_rows,
         "visible_depth_rows": visible_depth_rows,
+        "obs_table_split": obs_table_split,
+        "obs_depth_left": obs_depth_left,
+        "obs_depth_right": obs_depth_right,
         "depth_labels": depth_labels,
         "pcd_values": pcd_values,
         "pcd_headers": pcd_headers,
@@ -853,6 +865,11 @@ def export_metallurgy_pdf(request, report_register_no):
             "visible_depth_rows": obs_ctx.get(
                 "visible_depth_rows", obs_ctx["depth_rows"]
             ),
+            "obs_table_split": obs_ctx.get("obs_table_split", False),
+            "obs_depth_left": obs_ctx.get(
+                "obs_depth_left", obs_ctx.get("visible_depth_rows", [])
+            ),
+            "obs_depth_right": obs_ctx.get("obs_depth_right", []),
             "pcd_columns": obs_ctx["pcd_columns"],
             "carbide": obs_data.get("carbide", "-"),
             "instrument_table": report.instruments_used or [],

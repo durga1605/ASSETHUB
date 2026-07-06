@@ -21,13 +21,11 @@
     {{ chart_pcd_series|json_script:"chartSeries" }}
     <script id="chartCutoff" type="application/json">{{ chart_cutoff }}</script>
 
-    <!-- SINGLE PAGE -->
     <div class="page" id="page1">
         <div class="ref-no">
             {{ report_prefix }}
         </div>
 
-        <!-- Header -->
         <div class="hdr">
             <div class="hdr-logo">
                 <img src="{% static 'assets/img/LGB_Logo.png' %}" alt="LGB Logo">
@@ -145,46 +143,112 @@
             </tbody>
         </table>
 
-        <!-- Observations + Chart side by side -->
+        <!-- Observations -->
         <div class="sh sh-mt">OBSERVATIONS</div>
-        <div class="obs-chart-row">
-            <div class="obs-table-wrap">
-                <table class="obs">
-                    <thead>
-                        <tr>
-                            <th class="obs-col-dist">Distance (mm)</th>
-                            {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
-                            <th class="obs-col-side">Surface</th>
-                            <th class="obs-col-side">Core</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in visible_depth_rows %}
-                        <tr>
-                            <td>{{ row.depth }}</td>
-                            {% for cell in row.pcd_cells %}<td>{{ cell.value }}</td>{% endfor %}
-                            <td>{{ row.surface|default:"-" }}</td>
-                            <td>{{ row.core|default:"-" }}</td>
-                        </tr>
-                        {% endfor %}
-                        <tr>
-                            <td class="lr" colspan="{{ pcd_columns|length|add:1 }}">Effective Case Depth (mm)</td>
-                            <td colspan="2">{% for col in pcd_columns %}{{ col.label }}: {{ col.ecd }}{% if not forloop.last %} | {% endif %}{% endfor %}</td>
-                        </tr>
-                    </tbody>
-                </table>
+        <div class="obs-only-wrap">
+            {% if obs_table_split %}
+            <div class="obs-split-wrap">
+                <div class="obs-split-panel">
+                    <table class="obs">
+                        <thead>
+                            <tr>
+                                <th class="obs-col-dist">Distance (mm)</th>
+                                {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
+                                <th class="obs-col-side">Surface</th>
+                                <th class="obs-col-side">Core</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% include "metallurgy/_pdf_obs_table_rows.html" with obs_rows=obs_depth_left %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="obs-split-panel">
+                    <table class="obs">
+                        <thead>
+                            <tr>
+                                <th class="obs-col-dist">Distance (mm)</th>
+                                {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
+                                <th class="obs-col-side">Surface</th>
+                                <th class="obs-col-side">Core</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% include "metallurgy/_pdf_obs_table_rows.html" with obs_rows=obs_depth_right %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <div class="chart-wrap">
-                <div class="chart-title">HARDNESS TRAVERSE</div>
-                <canvas id="traverseChart"></canvas>
-            </div>
+            <table class="obs obs-ecd-tbl">
+                <tbody>
+                    <tr>
+                        <td class="lr obs-col-dist">Effective Case Depth (mm)</td>
+                        {% for col in pcd_columns %}<td>{{ col.ecd|default:"-" }}</td>{% endfor %}
+                        <td class="obs-col-side">{{ report.surface_hardness|default:"-" }}</td>
+                        <td class="obs-col-side">{{ report.core_hardness|default:"-" }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            {% else %}
+            <table class="obs">
+                <thead>
+                    <tr>
+                        <th class="obs-col-dist">Distance (mm)</th>
+                        {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
+                        <th class="obs-col-side">Surface</th>
+                        <th class="obs-col-side">Core</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% include "metallurgy/_pdf_obs_table_rows.html" with obs_rows=visible_depth_rows %}
+                    <tr>
+                        <td class="lr">Effective Case Depth (mm)</td>
+                        {% for col in pcd_columns %}<td>{{ col.ecd|default:"-" }}</td>{% endfor %}
+                        <td>{{ report.surface_hardness|default:"-" }}</td>
+                        <td>{{ report.core_hardness|default:"-" }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            {% endif %}
         </div>
 
-        <div class="sh sh-mt">PART DRAWING</div>
+        <!-- Part Drawing + Hardness Traverse (single row) -->
         {% if ticket.part_drawing and ticket.part_drawing.name %}
-        <div class="drawing-wrap">
-            <img src="{{ ticket.part_drawing.url }}" alt="Part Drawing">
-        </div>
+        <table class="draw-chart-tbl has-drawing">
+            <colgroup>
+                <col class="draw-chart-col">
+                <col class="draw-chart-col">
+            </colgroup>
+            <tr>
+                <th class="draw-chart-hd">PART DRAWING</th>
+                <th class="draw-chart-hd">HARDNESS TRAVERSE</th>
+            </tr>
+            <tr>
+                <td class="draw-chart-cell">
+                    <div class="draw-chart-inner">
+                        <img src="{{ ticket.part_drawing.url }}" alt="Part Drawing">
+                    </div>
+                </td>
+                <td class="draw-chart-cell draw-chart-cell-wide">
+                    <div class="chart-box">
+                        <canvas id="traverseChart"></canvas>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        {% else %}
+        <table class="draw-chart-tbl chart-only">
+            <tr>
+                <th class="draw-chart-hd">HARDNESS TRAVERSE</th>
+            </tr>
+            <tr>
+                <td class="draw-chart-cell draw-chart-cell-full">
+                    <div class="chart-box chart-box-full">
+                        <canvas id="traverseChart"></canvas>
+                    </div>
+                </td>
+            </tr>
+        </table>
         {% endif %}
 
         <!-- Microstructure -->
@@ -302,9 +366,10 @@
     </div>
 
     <script src="{% static 'internal/plugin/npm.chart.js' %}"></script>
+    <script src="{% static 'internal/plugin/chartjs-plugin-datalabels@2.js' %}"></script>
     <script src="{% static 'internal/js/pdf/html2canvas.min.js' %}"></script>
     <script src="{% static 'internal/js/pdf/jspdf.umd.min.js' %}"></script>
-    <script src="{% static 'internal/js/metallurgy/pdf_report.js' %}"></script>
+    <script src="{% static 'internal/js/metallurgy/pdf_report.js' %}?v=7"></script>
 </body>
 
 </html>

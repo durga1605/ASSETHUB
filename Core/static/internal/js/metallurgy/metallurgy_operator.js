@@ -1235,25 +1235,52 @@ function generateGraph() {
   if (chartInstance) {
     chartInstance.destroy();
   }
-
+  Chart.register(ChartDataLabels);
   chartInstance = new Chart(ctx, {
     type: "line",
     data: { labels, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      backgroundColor: "#ffffff",
-      plugins: { legend: { display: true } },
-      scales: {
-        x: {
-          title: { display: true, text: "Case Depth (mm)" },
-          ticks: {
-            autoSkip: false,
-            maxRotation: 0,
-            minRotation: 0,
+
+      plugins: {
+        legend: {
+          display: true,
+        },
+
+        datalabels: {
+          display: true,
+          color: "#000000b9",
+          anchor: "end",
+          align: "top",
+          offset: 8,
+          clamp: true,
+          font: {
+            size: 10,
+            weight: "bold",
+          },
+          formatter: function (value, context) {
+            if (context.dataset.label === "Cut Off Value") return "";
+            return value;
           },
         },
-        y: { title: { display: true, text: "Value" }, min: yMin, max: yMax },
+      },
+
+      scales: {
+        x: {
+          title: {
+            display: true,
+            text: "Case Depth (mm)",
+          },
+        },
+        y: {
+          title: {
+            display: true,
+            text: "Value",
+          },
+          min: yMin,
+          max: yMax,
+        },
       },
     },
   });

@@ -74,16 +74,17 @@
                         <tr class="header-light">
                             <td>Surface Hardness</td>
                             <td>Core Hardness</td>
-                            <td>Effective Case Depth{{ticket.spec_casedepth_scale}}</td>
+                            <td>Effective Case Depth</td>
                         </tr>
                         <tr>
                             <td class="label-bold">SPECIFICATION</td>
-                            <td><input type="text" autocomplete="off" class="input-w-65" name="spec_surface_scale" value="{{ticket.spec_surface_min}}-{{ticket.spec_surface_max}}"> ({{ticket.spec_surface_scale}})</td>
-                            <td><input type="text" autocomplete="off" class="input-w-65" name="spec_core_scale" value="{{ticket.spec_core_min}}-{{ticket.spec_core_max}}">({{ticket.spec_core_scale}}) </td>
+                            <td><input type="text" autocomplete="off" class="input-w-65" name="spec_surface_scale" value="{% if ticket.spec_surface_min %}{{ ticket.spec_surface_min }}{% endif %}{% if ticket.spec_surface_max %}-{{ ticket.spec_surface_max }}{% endif %}"> ({{ticket.spec_surface_scale}})</td>
+                            <td><input type="text" autocomplete="off" class="input-w-65" name="spec_core_scale" value="{% if ticket.spec_core_min %}{{ ticket.spec_core_min }}{% endif %}{% if ticket.spec_core_max %}-{{ ticket.spec_core_max }}{% endif %}">({{ticket.spec_core_scale}}) </td>
                             <td id="summary_spec_ecd_cell">
                                 <div id="summarySpecEcdContainer"></div>
-                                <input type="hidden" autocomplete="off" class="input-w-70" name="spec_casedepth_scale" id="spec_casedepth_scale_master" value="{{ticket.spec_casedepth_min}}-{{ticket.spec_casedepth_max}}">
+                                <input type="hidden" autocomplete="off" class="input-w-70" name="spec_casedepth_scale" id="spec_casedepth_scale_master" value="{% if ticket.spec_casedepth_min %}{{ ticket.spec_casedepth_min }}{% endif %}{% if ticket.spec_casedepth_max %}-{{ ticket.spec_casedepth_max }}{% endif %}">
                                 <input type="hidden" name="spec_casedepth_scale_unit" value="{{ticket.spec_casedepth_scale}}">
+                                ({{ticket.spec_casedepth_scale}})
                             </td>
                             <td><input type="text" autocomplete="off" class="input-w-100" name="case_micro_spec" value="{{ticket.case_micro_spec}}"> </td>
                             <td><input type="text" autocomplete="off" class="input-w-100" name="core_micro_spec" value="{{ticket.core_micro_spec}}"> </td>
@@ -92,7 +93,6 @@
                             <td><input type="text" autocomplete="off" class="input-w-100" name="spec_carbide" value="{{ticket.spec_carbide}}"></td>
                             {% endif %}
                         </tr>
-
                         <tr>
                             <td class="label-bold">OBSERVATION</td>
                             <td id="obs_surface_cell"><input type="text" autocomplete="off" class="input-w-100" name="obs_surface" id="obs_surface" readonly required></td>
@@ -273,22 +273,30 @@
                     </div>
                     <input type="hidden" name="observation_table" id="observation_table_json">
                     <div class="chart-section mt-4">
-                        <div id="dynamicChartsWrapper" class="row g-3">
+                        <div class="report-chart-image-row">
 
-                            <div class="col-md-4 chart-box" data-chart="1">
-                                <div class="chart-container-small">
-                                    <canvas id="caseDepthChart_1"></canvas>
+                            <div class="report-chart-col">
+                                <div id="dynamicChartsWrapper" class="row">
+                                    <div class="col-12 chart-box" data-chart="1">
+                                        <div class="chart-container-small">
+                                            <canvas id="caseDepthChart_1"></canvas>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                        </div>
-                        <div class="drawing-container">
-                            <h6 class="fw-bold">Part Drawing</h6>
-                            {% if ticket.part_drawing %}
-                            <img id="partDrawingImage" src="{{ ticket.part_drawing.url }}" class="part-drawing-img" alt="Part Drawing">
-                            {% else %}
-                            <p class="text-muted part-drawing-empty">No drawing uploaded.</p>
-                            {% endif %}
+                            <div class="report-image-col">
+                                <div class="drawing-container">
+                                    <h6 class="fw-bold">Part Drawing</h6>
+
+                                    {% if ticket.part_drawing %}
+                                    <img id="partDrawingImage" src="{{ ticket.part_drawing.url }}" class="part-drawing-img">
+                                    {% else %}
+                                    <p>No drawing uploaded.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+
                         </div>
                     </div>
                     <br>
@@ -440,6 +448,7 @@
 </div>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/plugin/npm.chart.js' %}"></script>
+<script src="{% static 'internal/plugin/chartjs-plugin-datalabels@2.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/metallurgy_operator.js' %}"></script>
 {% endblock body %}

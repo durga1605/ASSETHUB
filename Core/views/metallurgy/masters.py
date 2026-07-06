@@ -173,7 +173,33 @@ def create_ticket(request):
                         material_grade = selected_part.mat_grade
                     if selected_part.image:
                         part_drawing = selected_part.image
+                print("Plant PK:", plant_obj.pk)
+                print("Plant Code:", plant_code)
+                print("Division PK:", division_obj.pk if division_obj else None)
+                data = {
+                    "date": date,
+                    "shift": shift,
+                    "received_from": received_from,
+                    "part_number": part_number,
+                    "part_name": part_name,
+                    "sampling_qty": sampling_qty,
+                    "process": process,
+                    "vendor_details": vendor,
+                    "batch_number": batch_number,
+                    "batch_qty": batch_qty,
+                    "batch_qty_scale": batch_scale,
+                    "material_grade": material_grade,
+                    "customer_email": customer_email,
+                    "report_register_no": report_register_no,
+                    "reference_no": reference_no,
+                    "spec_surface_scale": spec_surface_scale,
+                    "spec_core_scale": spec_core_scale,
+                    "spec_casedepth_scale": spec_ecd_scale,
+                    "status": "created",
+                }
 
+                for k, v in data.items():
+                    print(f"{k}: {v} ({len(str(v)) if v else 0})")
                 ticket = MetallurgyTicket.objects.create(
                     plant=plant_obj,
                     division=division_obj,
