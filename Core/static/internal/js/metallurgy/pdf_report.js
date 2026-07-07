@@ -24,7 +24,24 @@
     }
   }
 
+  function getA4Fit(sourceCanvas) {
+    const scale = Math.min(
+      A4_W_PX / sourceCanvas.width,
+      A4_H_PX / sourceCanvas.height,
+    );
+    const drawW = Math.round(sourceCanvas.width * scale);
+    const drawH = Math.round(sourceCanvas.height * scale);
+    return {
+      scale: scale,
+      drawW: drawW,
+      drawH: drawH,
+      offsetX: Math.round((A4_W_PX - drawW) / 2),
+      offsetY: Math.round((A4_H_PX - drawH) / 2),
+    };
+  }
+
   function drawToA4(sourceCanvas) {
+    const fit = getA4Fit(sourceCanvas);
     const out = document.createElement("canvas");
     out.width = A4_W_PX;
     out.height = A4_H_PX;
@@ -33,17 +50,13 @@
     ctx.fillRect(0, 0, A4_W_PX, A4_H_PX);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-
-    const scale = Math.min(
-      A4_W_PX / sourceCanvas.width,
-      A4_H_PX / sourceCanvas.height,
+    ctx.drawImage(
+      sourceCanvas,
+      fit.offsetX,
+      fit.offsetY,
+      fit.drawW,
+      fit.drawH,
     );
-    const drawW = Math.round(sourceCanvas.width * scale);
-    const drawH = Math.round(sourceCanvas.height * scale);
-    const x = Math.round((A4_W_PX - drawW) / 2);
-    const y = 0;
-
-    ctx.drawImage(sourceCanvas, x, y, drawW, drawH);
     return out;
   }
 
@@ -92,30 +105,231 @@
     };
   }
 
-  let traverseChartInst = null;
-  let traverseCanvasEl = null;
-  let chartDisplayW = 0;
-  let chartDisplayH = 0;
-
-  /* ── Hardness Traverse chart rendering (balanced for half-page cell) ── */
   const CHART_DPI_SCALE = 4;
-  const CHART_LINE_WIDTH = 4;
-  const CHART_CUTOFF_WIDTH = 4;
-  const CHART_AXIS_BORDER_WIDTH = 3;
-  const CHART_GRID_WIDTH = 1.5;
-  const CHART_TICK_WIDTH = 2;
-  const CHART_TICK_LENGTH = 6;
-  const CHART_TICK_SIZE = 10;
-  const CHART_TITLE_SIZE = 10;
-  const CHART_LEGEND_SIZE = 10;
-  const CHART_LABEL_SIZE = 9;
-  const CHART_POINT_RADIUS = 5;
-  const CHART_AXIS_FONT = "Arial Black, Arial, Helvetica, sans-serif";
+  const CHART_LINE_WIDTH = 2.4;
+  const CHART_CUTOFF_WIDTH = 1.5;
+  const CHART_AXIS_BORDER_WIDTH = 1.5;
+  const CHART_GRID_WIDTH = 1;
+  const CHART_TICK_WIDTH = 1.2;
+  const CHART_TICK_LENGTH = 4;
+  const CHART_TICK_SIZE = 8;
+  const CHART_TITLE_SIZE = 9;
+  const CHART_LEGEND_SIZE = 9;
+  const CHART_LABEL_SIZE = 8;
+  const CHART_POINT_RADIUS = 3;
+  const CHART_POINT_BORDER_WIDTH = 1.5;
+  const CHART_AXIS_FONT = "Arial, Helvetica, sans-serif";
   const CHART_DATA_COLOR = "#0040c0";
   const CHART_CUTOFF_COLOR = "#555555";
   const CHART_AXIS_COLOR = "#000000";
   const CHART_GRID_COLOR = "#888888";
-  let chartPngDataUrl = null;
+
+  function chartLabelKey(datasetIndex, dataIndex) {
+    return datasetIndex + ":" + dataIndex;
+  }
+
+  function estimateLabelWidth(text, fontSize) {
+    return String(text).length * fontSize * 0.62 + 6;
+  }
+
+  function estimateLabelHeight(fontSize) {
+    return fontSize + 5;
+  }
+
+  function labelRect(pointX, pointY, text, fontSize, placement) {
+    const w = estimateLabelWidth(text, fontSize);
+    const h = estimateLabelHeight(fontSize);
+    const off = placement.offset;
+    let cx = pointX;
+    let cy = pointY;
+
+    if (placement.align === "top") {
+      cy = pointY - off - CHART_POINT_RADIUS - h * 0.45;
+    } else if (placement.align === "bottom") {
+      cy = pointY + off + CHART_POINT_RADIUS + h * 0.45;
+    } else if (placement.align === "left") {
+      cx = pointX - off - CHART_POINT_RADIUS - w * 0.45;
+    } else if (placement.align === "right") {
+      cx = pointX + off + CHART_POINT_RADIUS + w * 0.45;
+    }
+
+    if (placement.anchor === "end") {
+      cx -= w * 0.12;
+    } else if (placement.anchor === "start") {
+      cx += w * 0.12;
+    }
+
+    return {
+      left: cx - w / 2,
+      right: cx + w / 2,
+      top: cy - h / 2,
+      bottom: cy + h / 2,
+    };
+  }
+
+  function rectsOverlap(a, b, gap) {
+    const pad = gap || 2;
+    return !(
+      a.right + pad < b.left ||
+      a.left - pad > b.right ||
+      a.bottom + pad < b.top ||
+      a.top - pad > b.bottom
+    );
+  }
+
+  function buildPlacementCandidates(index, total) {
+    const stagger = index % 2 === 0 ? "top" : "bottom";
+    const alt = stagger === "top" ? "bottom" : "top";
+    const offsets = [5, 12, 20, 28];
+
+    const placements = [];
+    [stagger, alt].forEach(function (align) {
+      offsets.forEach(function (offset) {
+        placements.push({ align: align, anchor: "center", offset: offset });
+      });
+    });
+
+    offsets.forEach(function (offset) {
+      placements.push({ align: stagger, anchor: "end", offset: offset });
+      placements.push({ align: stagger, anchor: "start", offset: offset });
+      placements.push({ align: alt, anchor: "end", offset: offset });
+      placements.push({ align: alt, anchor: "start", offset: offset });
+    });
+
+    return placements;
+  }
+
+  function resolveLabelCollisions(chart, seriesCount, fontSize) {
+    const layout = {};
+    if (!chart || !chart.chartArea) {
+      return layout;
+    }
+
+    const area = chart.chartArea;
+    const minX = area.left + 4;
+    const maxX = area.right - 4;
+    const minY = area.top + 2;
+    const maxY = area.bottom - 6;
+    const candidates = [];
+
+    for (let ds = 0; ds < seriesCount; ds += 1) {
+      const meta = chart.getDatasetMeta(ds);
+      if (!meta || meta.hidden) {
+        continue;
+      }
+      meta.data.forEach(function (element, idx) {
+        const value = chart.data.datasets[ds].data[idx];
+        if (value == null || isNaN(value)) {
+          return;
+        }
+        candidates.push({
+          ds: ds,
+          idx: idx,
+          x: element.x,
+          y: element.y,
+          text: String(Math.round(value)),
+        });
+      });
+    }
+
+    candidates.sort(function (a, b) {
+      if (Math.abs(a.x - b.x) > 1) {
+        return a.x - b.x;
+      }
+      return a.y - b.y;
+    });
+
+    const placed = [];
+
+    candidates.forEach(function (item, order) {
+      const key = chartLabelKey(item.ds, item.idx);
+      const options = buildPlacementCandidates(order, candidates.length);
+      let chosen = null;
+
+      for (let i = 0; i < options.length; i += 1) {
+        const rect = labelRect(item.x, item.y, item.text, fontSize, options[i]);
+        if (
+          rect.top < minY ||
+          rect.bottom > maxY ||
+          rect.left < minX ||
+          rect.right > maxX
+        ) {
+          continue;
+        }
+
+        let hit = false;
+        for (let p = 0; p < placed.length; p += 1) {
+          if (rectsOverlap(rect, placed[p].rect, 3)) {
+            hit = true;
+            break;
+          }
+        }
+        if (!hit) {
+          chosen = { placement: options[i], rect: rect };
+          break;
+        }
+      }
+
+      if (chosen) {
+        layout[key] = {
+          visible: true,
+          align: chosen.placement.align,
+          anchor: chosen.placement.anchor,
+          offset: chosen.placement.offset,
+        };
+        placed.push({ key: key, rect: chosen.rect });
+      } else {
+        layout[key] = { visible: false };
+      }
+    });
+
+    return layout;
+  }
+
+  function createDataLabelOptions(seriesCount, labelLayout) {
+    return {
+      display: function (ctx) {
+        if (ctx.datasetIndex >= seriesCount) {
+          return false;
+        }
+        if (ctx.dataset.data[ctx.dataIndex] == null) {
+          return false;
+        }
+        const entry =
+          labelLayout[chartLabelKey(ctx.datasetIndex, ctx.dataIndex)];
+        return !entry || entry.visible !== false;
+      },
+      align: function (ctx) {
+        const entry =
+          labelLayout[chartLabelKey(ctx.datasetIndex, ctx.dataIndex)];
+        return (entry && entry.align) || "top";
+      },
+      anchor: function (ctx) {
+        const entry =
+          labelLayout[chartLabelKey(ctx.datasetIndex, ctx.dataIndex)];
+        return (entry && entry.anchor) || "center";
+      },
+      offset: function (ctx) {
+        const entry =
+          labelLayout[chartLabelKey(ctx.datasetIndex, ctx.dataIndex)];
+        return (entry && entry.offset) || 5;
+      },
+      clamp: true,
+      clip: true,
+      color: CHART_AXIS_COLOR,
+      font: {
+        size: CHART_LABEL_SIZE,
+        weight: 500,
+        family: CHART_AXIS_FONT,
+      },
+      formatter: function (value) {
+        if (value == null || isNaN(value)) {
+          return "";
+        }
+        return Math.round(value);
+      },
+    };
+  }
 
   function measureChartBox(box) {
     if (!box) {
@@ -156,38 +370,56 @@
     return { min: min, max: max, stepSize: stepSize };
   }
 
-  function embedChartImage() {
-    const canvas = traverseCanvasEl || $("traverseChart");
-    if (!canvas || !traverseChartInst) {
-      return;
+  function embedChartImage(canvas, chartInst, displayW, displayH) {
+    if (!canvas || !chartInst) {
+      return null;
     }
-    traverseChartInst.update("none");
-    traverseChartInst.resize(chartDisplayW, chartDisplayH);
-    traverseChartInst.update("none");
+    chartInst.update("none");
+    chartInst.resize(displayW, displayH);
+    chartInst.update("none");
 
-    const old = $("traverseChartImg");
-    if (old) {
-      old.remove();
+    const existingImg = canvas.parentElement.querySelector(
+      "img.traverse-chart-img",
+    );
+    if (existingImg) {
+      existingImg.remove();
     }
-    traverseCanvasEl = canvas;
 
-    /* Export native-resolution PNG straight from the canvas buffer. */
-    chartPngDataUrl = canvas.toDataURL("image/png");
+    const pngSrc = canvas.toDataURL("image/png");
 
     const img = document.createElement("img");
-    img.id = "traverseChartImg";
+    img.className = "traverse-chart-img";
     img.alt = "Hardness Traverse";
-    img.src = chartPngDataUrl;
-    img.setAttribute("width", String(chartDisplayW));
-    img.setAttribute("height", String(chartDisplayH));
+    img.src = pngSrc;
+    img._traverseCanvas = canvas;
+    img.setAttribute("width", String(displayW));
+    img.setAttribute("height", String(displayH));
     img.style.setProperty("display", "block", "important");
     img.style.setProperty("margin", "0 auto", "important");
-    img.style.setProperty("width", chartDisplayW + "px", "important");
-    img.style.setProperty("height", chartDisplayH + "px", "important");
+    img.style.setProperty("width", displayW + "px", "important");
+    img.style.setProperty("height", displayH + "px", "important");
     img.style.setProperty("max-width", "100%", "important");
     img.style.setProperty("max-height", "100%", "important");
     img.style.setProperty("object-fit", "contain", "important");
     canvas.parentElement.replaceChild(img, canvas);
+
+    return { img: img, pngSrc: pngSrc };
+  }
+
+  function restoreChartCanvasFromImg(img) {
+    if (!img || !img._traverseCanvas) {
+      return;
+    }
+    const box = img.parentElement;
+    if (box) {
+      box.replaceChild(img._traverseCanvas, img);
+    }
+  }
+
+  function restoreAllChartCanvases() {
+    document
+      .querySelectorAll("img.traverse-chart-img")
+      .forEach(restoreChartCanvasFromImg);
   }
 
   function getChartOverlayRect(pageEl, chartEl) {
@@ -201,30 +433,29 @@
     };
   }
 
-  function compositeChartOnPage(pageCanvas, sourceCanvas, pageEl, overlayRect) {
-    if (!chartPngDataUrl || !overlayRect.w || !overlayRect.h) {
+  function compositeChartOnPage(
+    pageCanvas,
+    sourceCanvas,
+    pageEl,
+    overlayRect,
+    pngSrc,
+  ) {
+    if (!pngSrc || !overlayRect.w || !overlayRect.h) {
       return pageCanvas;
     }
 
-    const scale = Math.min(
-      A4_W_PX / sourceCanvas.width,
-      A4_H_PX / sourceCanvas.height,
-    );
-    const offsetX = Math.round((A4_W_PX - sourceCanvas.width * scale) / 2);
-    const offsetY = 0;
+    const fit = getA4Fit(sourceCanvas);
     const pageW = pageEl.getBoundingClientRect().width;
     const pageH = pageEl.getBoundingClientRect().height;
 
     const dx = Math.round(
-      offsetX + (overlayRect.x / pageW) * sourceCanvas.width * scale,
+      fit.offsetX + (overlayRect.x / pageW) * fit.drawW,
     );
     const dy = Math.round(
-      offsetY + (overlayRect.y / pageH) * sourceCanvas.height * scale,
+      fit.offsetY + (overlayRect.y / pageH) * fit.drawH,
     );
-    const dw = Math.round((overlayRect.w / pageW) * sourceCanvas.width * scale);
-    const dh = Math.round(
-      (overlayRect.h / pageH) * sourceCanvas.height * scale,
-    );
+    const dw = Math.round((overlayRect.w / pageW) * fit.drawW);
+    const dh = Math.round((overlayRect.h / pageH) * fit.drawH);
 
     return new Promise(function (resolve) {
       const hiRes = new Image();
@@ -240,28 +471,27 @@
       hiRes.onerror = function () {
         resolve(pageCanvas);
       };
-      hiRes.src = chartPngDataUrl;
+      hiRes.src = pngSrc;
     });
   }
 
-  function restoreChartCanvas() {
-    const img = $("traverseChartImg");
-    const box = img && img.parentElement;
-    if (img && traverseCanvasEl && box) {
-      box.replaceChild(traverseCanvasEl, img);
-    }
+  function getTraverseCanvases() {
+    return Array.prototype.slice.call(
+      document.querySelectorAll(".chart-box canvas"),
+    );
   }
 
-  function buildChart() {
-    const canvas = traverseCanvasEl || $("traverseChart");
-    if (!canvas || typeof Chart === "undefined") return;
-
-    if (traverseChartInst) {
-      traverseChartInst.destroy();
-      traverseChartInst = null;
+  function buildChart(canvas) {
+    if (!canvas || typeof Chart === "undefined") {
+      return null;
     }
 
-    traverseCanvasEl = canvas;
+    const existing = canvas._traverseChartInst;
+    if (existing) {
+      existing.destroy();
+      canvas._traverseChartInst = null;
+    }
+
     if (window.ChartDataLabels) {
       Chart.register(ChartDataLabels);
     }
@@ -272,6 +502,7 @@
     const colours = ["#1565d8", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd"];
     const seriesCount = series.length;
     const yScale = computeYScale(series, cutoff);
+    const labelLayout = {};
 
     const datasets = series.map((s, i) => {
       const colour = i === 0 ? CHART_DATA_COLOR : colours[i % colours.length];
@@ -284,8 +515,8 @@
         tension: 0.35,
         borderWidth: CHART_LINE_WIDTH,
         pointRadius: CHART_POINT_RADIUS,
-        pointHoverRadius: CHART_POINT_RADIUS + 2,
-        pointBorderWidth: 3,
+        pointHoverRadius: CHART_POINT_RADIUS + 1,
+        pointBorderWidth: CHART_POINT_BORDER_WIDTH,
         pointBorderColor: colour,
         pointBackgroundColor: colour,
         pointStyle: "circle",
@@ -309,18 +540,18 @@
 
     const box = canvas.parentElement;
     const dims = measureChartBox(box);
-    chartDisplayW = dims.w;
-    chartDisplayH = dims.h;
+    const displayW = dims.w;
+    const displayH = dims.h;
 
-    canvas.style.setProperty("width", chartDisplayW + "px", "important");
-    canvas.style.setProperty("height", chartDisplayH + "px", "important");
-    canvas.width = chartDisplayW;
-    canvas.height = chartDisplayH;
+    canvas.style.setProperty("width", displayW + "px", "important");
+    canvas.style.setProperty("height", displayH + "px", "important");
+    canvas.width = displayW;
+    canvas.height = displayH;
 
     const scaleFont = function (size) {
       return {
         size: size,
-        weight: "bold",
+        weight: 500,
         family: CHART_AXIS_FONT,
       };
     };
@@ -345,7 +576,9 @@
       drawTicks: true,
     };
 
-    traverseChartInst = new Chart(canvas, {
+    const topPad = 26 + Math.min(seriesCount * 4, 12);
+
+    const chartInst = new Chart(canvas, {
       type: "line",
       data: { labels: depths, datasets: datasets },
       options: {
@@ -354,27 +587,9 @@
         maintainAspectRatio: false,
         devicePixelRatio: CHART_DPI_SCALE,
         backgroundColor: "#ffffff",
-        layout: { padding: { top: 28, right: 8, bottom: 6, left: 8 } },
+        layout: { padding: { top: topPad, right: 4, bottom: 4, left: 6 } },
         plugins: {
-          datalabels: {
-            display: function (ctx) {
-              return (
-                ctx.datasetIndex < seriesCount &&
-                ctx.dataset.data[ctx.dataIndex] != null
-              );
-            },
-            align: "top",
-            anchor: "end",
-            offset: 3,
-            clamp: true,
-            clip: false,
-            color: CHART_AXIS_COLOR,
-            font: scaleFont(CHART_LABEL_SIZE),
-            formatter: function (value) {
-              if (value == null || isNaN(value)) return "";
-              return Math.round(value);
-            },
-          },
+          datalabels: createDataLabelOptions(seriesCount, labelLayout),
           legend: {
             position: "top",
             align: "center",
@@ -422,7 +637,29 @@
       },
     });
 
-    traverseChartInst.resize(chartDisplayW, chartDisplayH);
+    chartInst.resize(displayW, displayH);
+    chartInst.update("none");
+
+    const resolved = resolveLabelCollisions(
+      chartInst,
+      seriesCount,
+      CHART_LABEL_SIZE,
+    );
+    Object.assign(labelLayout, resolved);
+
+    chartInst.update("none");
+
+    canvas._traverseChartInst = chartInst;
+    canvas._traverseDisplayW = displayW;
+    canvas._traverseDisplayH = displayH;
+
+    return chartInst;
+  }
+
+  function buildAllCharts() {
+    return getTraverseCanvases().map(function (canvas) {
+      return buildChart(canvas);
+    });
   }
 
   function setLoading(state) {
@@ -448,24 +685,42 @@
     if (toolbar) toolbar.style.visibility = "hidden";
     setLoading(true);
 
-    restoreChartCanvas();
+    restoreAllChartCanvases();
     await new Promise(function (resolve) {
       requestAnimationFrame(function () {
         requestAnimationFrame(resolve);
       });
     });
-    buildChart();
+    buildAllCharts();
 
     try {
       await new Promise(function (resolve) {
         setTimeout(resolve, 500);
       });
 
-      embedChartImage();
+      const chartExports = [];
+      getTraverseCanvases().forEach(function (canvas) {
+        const chartInst = canvas._traverseChartInst;
+        if (!chartInst) {
+          return;
+        }
+        const exported = embedChartImage(
+          canvas,
+          chartInst,
+          canvas._traverseDisplayW,
+          canvas._traverseDisplayH,
+        );
+        if (exported) {
+          chartExports.push(exported);
+        }
+      });
 
-      const chartImg = $("traverseChartImg");
-      const chartOverlayRect =
-        chartImg && page ? getChartOverlayRect(page, chartImg) : null;
+      const chartOverlays = chartExports.map(function (exp) {
+        return {
+          rect: getChartOverlayRect(page, exp.img),
+          pngSrc: exp.pngSrc,
+        };
+      });
 
       await new Promise(function (resolve) {
         setTimeout(resolve, 300);
@@ -486,14 +741,19 @@
       });
 
       const pageCanvas = drawToA4(rawCanvas);
-      const finalCanvas = chartOverlayRect
-        ? await compositeChartOnPage(
-            pageCanvas,
+      let finalCanvas = pageCanvas;
+      for (let i = 0; i < chartOverlays.length; i += 1) {
+        const overlay = chartOverlays[i];
+        if (overlay.rect && overlay.rect.w) {
+          finalCanvas = await compositeChartOnPage(
+            finalCanvas,
             rawCanvas,
             page,
-            chartOverlayRect,
-          )
-        : pageCanvas;
+            overlay.rect,
+            overlay.pngSrc,
+          );
+        }
+      }
       const encoded = encodeCanvas(finalCanvas);
 
       const pdf = new jsPDF({
@@ -510,7 +770,7 @@
       );
       alert("PDF generation failed.");
     } finally {
-      restoreChartCanvas();
+      restoreAllChartCanvases();
       if (toolbar) toolbar.style.visibility = "";
       setLoading(false);
     }
@@ -519,7 +779,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
-        buildChart();
+        buildAllCharts();
         setTimeout(downloadPdf, 900);
       });
     });

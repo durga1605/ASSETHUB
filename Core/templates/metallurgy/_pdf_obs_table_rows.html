@@ -1,8 +1,18 @@
 {% for row in obs_rows %}
 <tr>
-    <td>{{ row.depth }}</td>
-    {% for cell in row.pcd_cells %}<td>{{ cell.value }}</td>{% endfor %}
-    <td>{{ row.surface|default:"-" }}</td>
-    <td>{{ row.core|default:"-" }}</td>
+    <td class="obs-col-dist">{{ row.depth|default:"-" }}</td>
+    {% for cell in row.pcd_cells %}<td class="obs-col-pcd">{{ cell.value|default:"-" }}</td>{% endfor %}
+    {% if forloop.counter <= 5 %} <td class="obs-col-key">S{{ forloop.counter }}</td>
+        <td class="obs-col-value">{{ row.surface|default:"" }}</td>
+        <td class="obs-col-key">R{{ forloop.counter }}</td>
+        <td class="obs-col-value">{{ row.core|default:"" }}</td>
+        {% elif hardness_blank_rowspan > 0 and forloop.counter == 6 %}
+        <td colspan="4" rowspan="{{ hardness_blank_rowspan }}" class="hardness-blank-merge"></td>
+        {% elif hardness_blank_rowspan <= 0 %} <td class="obs-col-key">
+            </td>
+            <td class="obs-col-value"></td>
+            <td class="obs-col-key"></td>
+            <td class="obs-col-value"></td>
+            {% endif %}
 </tr>
 {% endfor %}

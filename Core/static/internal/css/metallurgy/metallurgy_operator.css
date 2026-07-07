@@ -260,6 +260,8 @@ td {
     min-height: 100%;
     height: auto;
     box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
 }
 
 .observation-grid .pcd-cell,
@@ -734,7 +736,17 @@ td {
     right: 2px;
 }
 
+.pcd-col-header .add-col {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+}
+
 .pcd-col-header .dynamic-pcd-header {
+    padding-right: 24px;
+}
+
+.pcd-col-header .pcd-header-input {
     padding-right: 24px;
 }
 
@@ -793,4 +805,17 @@ td {
 .drawing-container {
     width: 100%;
     height: 320px;
+}
+
+.depth-value-input {
+    width: 60px;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-weight: bold;
+}
+
+.depth-value-input:focus {
+    border: 1px solid #0d6efd;
+    background: #fff;
 }

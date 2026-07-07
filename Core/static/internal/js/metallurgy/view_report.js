@@ -940,7 +940,6 @@ if (printBtn) {
         </head>
         <body>
           <div class="pdf-page">${document.getElementById("mainPage")?.outerHTML || ""}</div>
-          <div class="pdf-page">${document.getElementById("microPage")?.outerHTML || ""}</div>
         </body>
       </html>
     `);

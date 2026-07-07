@@ -1,44 +1,100 @@
-<h3 style="margin:0 0 8px 0;font-family:Arial,sans-serif;">Metallurgy Ticket Created</h3>
+<!DOCTYPE html>
+<html>
 
-<p style="margin:0 0 12px 0;font-family:Arial,sans-serif;font-size:14px;">
-    A new metallurgy ticket was created. Details are below.
-</p>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:Arial,sans-serif;">
 
-<table border="1" cellpadding="8" cellspacing="0" width="100%" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px;">
-    <tr style="background:#f2f2f2;">
-        <th align="left" width="35%">Field</th>
-        <th align="left">Value</th>
-    </tr>
-    <tr>
-        <td><strong>Ticket No</strong></td>
-        <td>{{ ticket.report_register_no }}</td>
-    </tr>
-    <tr>
-        <td><strong>Reference No (IOM)</strong></td>
-        <td>{{ ticket.reference_no|default:"-" }}</td>
-    </tr>
-    <tr>
-        <td><strong>Plant</strong></td>
-        <td>{{ plant.name }} ({{ plant.code }})</td>
-    </tr>
-    <tr>
-        <td><strong>Division</strong></td>
-        <td>{% if division %}{{ division.name }} ({{ division.code }}){% else %}-{% endif %}</td>
-    </tr>
-    <tr>
-        <td><strong>Part No</strong></td>
-        <td>{{ ticket.part_number }}</td>
-    </tr>
-    <tr>
-        <td><strong>Part Name</strong></td>
-        <td>{{ ticket.part_name|default:"-" }}</td>
-    </tr>
-    <tr>
-        <td><strong>Process</strong></td>
-        <td>{{ ticket.process|default:"-" }}</td>
-    </tr>
-    <tr>
-        <td><strong>Created By</strong></td>
-        <td>{{ created_by|default:"-" }}</td>
-    </tr>
-</table>
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:20px 0;">
+        <tr>
+            <td align="center">
+
+                <table width="750" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e5e5e5;">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="background:#1565C0;padding:20px 25px;color:#fff;">
+                            <div style="font-size:12px;letter-spacing:1px;">Assethub</div>
+
+                            <div style="font-size:30px;font-weight:bold;margin-top:5px;">
+                                Metallurgy Ticket Created
+                            </div>
+
+                            <div style="margin-top:10px;font-size:13px;">
+                                {{ plant.name }} ({{ plant.code }}) - {{ ticket.created_at|date:"d-m-Y" }}
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding:25px;font-size:14px;color:#333;line-height:24px;">
+
+                            A new metallurgy ticket has been created successfully.
+
+                            <br><br>
+
+                            <table width="100%" cellpadding="10" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
+
+                                <tr style="background:#FFF6D8;">
+                                    <th align="left">Field</th>
+                                    <th align="left">Value</th>
+                                </tr>
+
+                                <tr>
+                                    <td><b>Ticket No</b></td>
+                                    <td>{{ ticket.report_register_no }}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><b>Reference No (IOM)</b></td>
+                                    <td>{{ ticket.reference_no|default:"-" }}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><b>Division</b></td>
+                                    <td>{% if division %}{{ division.name }} ({{ division.code }}){% else %}-{% endif %}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><b>Part No</b></td>
+                                    <td>{{ ticket.part_number }}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><b>Part Name</b></td>
+                                    <td>{{ ticket.part_name|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Charge No</strong></td>
+                                    <td>{{ ticket.batch_number|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><b>Process</b></td>
+                                    <td>{{ ticket.process|default:"-" }}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><b>Created By</b></td>
+                                    <td>{{ created_by|default:"-" }}</td>
+                                </tr>
+
+                            </table>
+
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background:#f7f7f7;padding:15px 25px;font-size:12px;color:#777;">
+                            This is an automated notification from Asset. Please do not reply.
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+
+</html>

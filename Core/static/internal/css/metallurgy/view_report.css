@@ -40,16 +40,6 @@ td {
         page-break-inside: avoid;
     }
 
-    /* First page stays full A4 height */
-    #mainPage {
-        min-height: 277mm;
-    }
-
-    /* Second page shrinks to actual content */
-    #microPage {
-        min-height: auto !important;
-    }
-
     .page-break {
         page-break-before: always;
         break-before: page;
@@ -398,16 +388,6 @@ thead {
         page-break-inside: avoid;
     }
 
-    /* First page full height */
-    #mainPage {
-        min-height: 277mm;
-    }
-
-    /* Second page auto height */
-    #microPage {
-        min-height: auto !important;
-    }
-
     /* Page break */
     .page-break {
         page-break-before: always;
@@ -642,14 +622,14 @@ thead {
     overflow: visible;
 }
 
-.metallurgy-report-view .observation-table {
+.metallurgy-report-view table.observation-table {
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
 }
 
-.metallurgy-report-view .observation-table td,
-.metallurgy-report-view .observation-table th {
+.metallurgy-report-view table.observation-table td,
+.metallurgy-report-view table.observation-table th {
     text-align: center;
     vertical-align: middle;
     padding: 4px 6px;
@@ -658,35 +638,35 @@ thead {
     white-space: nowrap;
 }
 
-.metallurgy-report-view .observation-table .depth-col-header,
-.metallurgy-report-view .observation-table .pcd-col-header,
-.metallurgy-report-view .observation-table .surface-header,
-.metallurgy-report-view .observation-table .core-header,
-.metallurgy-report-view .observation-table .ecd-cell {
+.metallurgy-report-view table.observation-table .depth-col-header,
+.metallurgy-report-view table.observation-table .pcd-col-header,
+.metallurgy-report-view table.observation-table .surface-header,
+.metallurgy-report-view table.observation-table .core-header,
+.metallurgy-report-view table.observation-table .ecd-cell {
     min-height: 38px;
     vertical-align: middle;
 }
 
-.metallurgy-report-view .observation-table .depth-col-header {
+.metallurgy-report-view table.observation-table .depth-col-header {
     width: 140px;
     min-width: 140px;
 }
 
-.metallurgy-report-view .observation-table .surface-header,
-.metallurgy-report-view .observation-table .core-header {
+.metallurgy-report-view table.observation-table .surface-header,
+.metallurgy-report-view table.observation-table .core-header {
     width: 180px;
     min-width: 180px;
 }
 
-.metallurgy-report-view .observation-table .pcd-col-header,
-.metallurgy-report-view .observation-table .pcd-cell,
-.metallurgy-report-view .observation-table .ecd-cell {
+.metallurgy-report-view table.observation-table .pcd-col-header,
+.metallurgy-report-view table.observation-table .pcd-cell,
+.metallurgy-report-view table.observation-table .ecd-cell {
     width: var(--pcd-col-width, 120px);
     min-width: var(--pcd-col-width, 120px);
     max-width: var(--pcd-col-width, 120px);
 }
 
-.metallurgy-report-view .observation-table td.hardness-blank-merge {
+.metallurgy-report-view table.observation-table td.hardness-blank-merge {
     border: none !important;
     border-left: 1px solid #000 !important;
     border-right: 1px solid #000 !important;
@@ -697,15 +677,17 @@ thead {
     padding: 8px !important;
 }
 
-.metallurgy-report-view #microPage.metallurgy-micro-card {
-    width: 90%;
-    max-width: 100%;
-    margin-left: auto;
-    margin-right: auto;
+.metallurgy-report-view #mainPage .metallurgy-micro-section {
+    width: 100%;
+    margin-top: 1.25rem;
+    padding-top: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
     box-sizing: border-box;
 }
 
-.metallurgy-report-view #microPage .metallurgy-micro-main-table {
+.metallurgy-report-view #mainPage .metallurgy-micro-section .metallurgy-micro-main-table {
     width: 100%;
     table-layout: fixed;
 }

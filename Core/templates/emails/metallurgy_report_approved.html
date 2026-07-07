@@ -1,36 +1,139 @@
-<h3 style="margin:0 0 8px 0;font-family:Arial,sans-serif;">Metallurgy Report Approved</h3>
+<!DOCTYPE html>
+<html>
 
-<p style="margin:0 0 12px 0;font-family:Arial,sans-serif;font-size:14px;">
-    A metallurgy inspection report has been approved.
-</p>
+<head>
+    <meta charset="UTF-8">
+    <title>Metallurgy Report Approved</title>
+</head>
 
-<table border="1" cellpadding="8" cellspacing="0" width="100%" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px;">
-    <tr style="background:#f2f2f2;">
-        <th align="left" width="35%">Field</th>
-        <th align="left">Value</th>
-    </tr>
-    <tr>
-        <td><strong>Ticket No</strong></td>
-        <td>{{ ticket.report_register_no }}</td>
-    </tr>
-    <tr>
-        <td><strong>Reference No (IOM)</strong></td>
-        <td>{{ ticket.reference_no|default:"-" }}</td>
-    </tr>
-    <tr>
-        <td><strong>Plant</strong></td>
-        <td>{{ plant.name }} ({{ plant.code }})</td>
-    </tr>
-    <tr>
-        <td><strong>Division</strong></td>
-        <td>{% if division %}{{ division.name }} ({{ division.code }}){% else %}-{% endif %}</td>
-    </tr>
-    <tr>
-        <td><strong>Part No</strong></td>
-        <td>{{ ticket.part_number }}</td>
-    </tr>
-    <tr>
-        <td><strong>Approved By</strong></td>
-        <td>{{ approved_by|default:"-" }}</td>
-    </tr>
-</table>
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;">
+
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f4;padding:20px 0;">
+        <tr>
+            <td align="center">
+
+                <table width="750" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border:1px solid #dddddd;">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="background:#2E7D32;padding:20px 25px;color:#ffffff;">
+                            <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;">
+                                PRISM
+                            </div>
+
+                            <div style="font-size:34px;font-weight:bold;margin-top:5px;">
+                                Metallurgy Report Approved
+                            </div>
+
+                            <div style="margin-top:10px;font-size:13px;">
+                                {{ plant.name }} ({{ plant.code }}) -
+                                {% now "d-m-Y" %}
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Body -->
+                    <tr>
+                        <td style="padding:25px;">
+
+                            <p style="margin:0;font-size:15px;color:#333333;line-height:24px;">
+                                The metallurgy inspection report has been reviewed and approved successfully.
+                                Details of the approved report are provided below.
+                            </p>
+
+                            <br>
+
+                            <table width="100%" cellpadding="10" cellspacing="0" border="1" style="border-collapse:collapse;border:1px solid #dddddd;font-size:13px;">
+
+                                <tr style="background:#FFF2CC;">
+                                    <th align="left">Field</th>
+                                    <th align="left">Value</th>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Ticket No</strong></td>
+                                    <td>{{ ticket.report_register_no }}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Reference No (IOM)</strong></td>
+                                    <td>{{ ticket.reference_no|default:"-" }}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Plant</strong></td>
+                                    <td>{{ plant.name }} ({{ plant.code }})</td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Division</strong></td>
+                                    <td>
+                                        {% if division %}
+                                        {{ division.name }} ({{ division.code }})
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Part No</strong></td>
+                                    <td>{{ ticket.part_number }}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Part Name</strong></td>
+                                    <td>{{ ticket.part_name|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Charge No</strong></td>
+                                    <td>{{ ticket.batch_number|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Process</strong></td>
+                                    <td>{{ ticket.process|default:"-" }}</td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Disposition</strong></td>
+                                    <td>
+                                        {% if report %}
+                                        {{ report.disposition|default:"-" }}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Approved By</strong></td>
+                                    <td>{{ approved_by|default:"-" }}</td>
+                                </tr>
+
+                            </table>
+
+                            <br>
+
+                            <p style="margin:0;font-size:14px;color:#333333;">
+                                This report has been approved and is now available for further processing.
+                            </p>
+
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background:#f7f7f7;padding:15px 25px;font-size:12px;color:#777777;border-top:1px solid #dddddd;">
+                            This is an automated notification from <strong>PRISM</strong>. Please do not reply to this email.
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+
+</html>

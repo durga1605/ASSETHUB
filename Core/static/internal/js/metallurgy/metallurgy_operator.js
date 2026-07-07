@@ -327,9 +327,7 @@ function addDepthRow() {
 
   depthRows.forEach((row) => {
     const depth = parseFloat(
-      row.dataset.depth ||
-        row.querySelector(".depth-cell")?.textContent?.trim() ||
-        "",
+      row.querySelector(".depth-value-input")?.value || row.dataset.depth || "",
     );
     if (!isNaN(depth)) lastDepth = depth;
   });
@@ -362,8 +360,18 @@ function addDepthRow() {
   newRow.classList.add("depth-pcd-row", "dynamic-pcd-depth-row");
   newRow.dataset.depth = newDepth;
   newRow.innerHTML = `
-    <div class="depth-cell depth-cell-center">${newDepth}</div>
-    <div class="pcd-cells-track">${pcdCells}</div>
+  <div class="depth-cell depth-cell-center">
+      <input
+          type="text"
+          class="depth-value-input"
+          value="${newDepth}">
+  </div>
+
+  <div class="pcd-cells-track">
+
+  ${pcdCells}
+
+  </div>
   `;
 
   stack.appendChild(newRow);
@@ -896,10 +904,9 @@ function buildObservationPayload() {
 
   const depthRows = [];
   getDepthPcdRows().forEach((row, index) => {
-    const depth =
-      row.dataset.depth ||
-      row.querySelector(".depth-cell")?.textContent?.trim() ||
-      "";
+    const depth = parseFloat(
+      row.querySelector(".depth-value-input")?.value || row.dataset.depth || "",
+    );
     if (!depth || isNaN(parseFloat(depth))) return;
 
     const pcdValues = {};
@@ -1051,8 +1058,8 @@ document.addEventListener("click", function (e) {
 
     getDepthPcdRows().forEach((row) => {
       const depth =
+        row.querySelector(".depth-value-input")?.value ||
         row.dataset.depth ||
-        row.querySelector(".depth-cell")?.textContent?.trim() ||
         "";
       const depthKey = depth.replace(".", "_");
       const track = row.querySelector(".pcd-cells-track");
@@ -1157,8 +1164,8 @@ function generateGraph() {
   const allDepths = depthRows
     .map((row) =>
       parseFloat(
-        row.dataset.depth ||
-          row.querySelector(".depth-cell")?.textContent?.trim() ||
+        row.querySelector(".depth-value-input")?.value ||
+          row.dataset.depth ||
           "",
       ),
     )
@@ -1178,8 +1185,8 @@ function generateGraph() {
     const valuesByDepth = {};
     depthRows.forEach((row) => {
       const depth = parseFloat(
-        row.dataset.depth ||
-          row.querySelector(".depth-cell")?.textContent?.trim() ||
+        row.querySelector(".depth-value-input")?.value ||
+          row.dataset.depth ||
           "",
       );
       if (isNaN(depth)) return;
@@ -1285,7 +1292,17 @@ function generateGraph() {
     },
   });
 }
+document.addEventListener("input", function (e) {
+  if (!e.target.classList.contains("depth-value-input")) return;
 
+  const row = e.target.closest(".depth-pcd-row");
+
+  row.dataset.depth = e.target.value;
+
+  generateGraph();
+
+  updateEffectiveCaseDepth();
+});
 // =====================================================
 // DYNAMIC ECD CALCULATION
 // =====================================================
@@ -1310,8 +1327,8 @@ function updateEffectiveCaseDepth() {
 
     tableRows.forEach((row) => {
       const depthText =
+        row.querySelector(".depth-value-input")?.value ||
         row.dataset.depth ||
-        row.querySelector(".depth-cell")?.textContent?.trim() ||
         "";
 
       if (!depthText) return;

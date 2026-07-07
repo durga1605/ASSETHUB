@@ -13,16 +13,19 @@ body {
     font-family: Arial, sans-serif;
     font-size: 8pt;
     color: #000;
-    background: #fff;
+    background: #ececec;
+    margin: 0;
+    padding: 0;
+    width: 100%;
 }
 
 :root {
-    --rpt-border: 1px solid #000;
+    --rpt-border: 1px solid #444;
 }
 
 @page {
     size: A4 portrait;
-    margin: 8mm;
+    margin: 0;
 }
 
 @media print {
@@ -37,6 +40,14 @@ body {
     body {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+        background: #fff;
+    }
+
+    .page {
+        width: 210mm;
+        height: 297mm;
+        margin: 0;
+        box-shadow: none;
     }
 }
 
@@ -67,19 +78,25 @@ body {
     color: #fff;
 }
 
-/* page wrapper */
+/* page wrapper – exact A4 with intentional side margins */
 .page {
     width: 210mm;
+    height: 297mm;
     min-height: 297mm;
+    max-height: 297mm;
     margin: 0 auto;
-    padding: 6mm;
+    padding: 4mm 8mm 5mm;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.12);
 }
 
 /* ref number */
 .ref-no {
     text-align: right;
     font-size: 7.5pt;
-    font-weight: bold;
+    font-weight: 600;
     margin-bottom: 1mm;
 }
 
@@ -114,19 +131,19 @@ body {
 
 .hdr-title .t1 {
     font-size: 10pt;
-    font-weight: bold;
+    font-weight: 600;
     display: block;
 }
 
 .hdr-title .t2 {
     font-size: 8.5pt;
-    font-weight: bold;
+    font-weight: 600;
     display: block;
 }
 
 .hdr-title .t3 {
     font-size: 9pt;
-    font-weight: bold;
+    font-weight: 600;
     text-decoration: underline;
     display: block;
 }
@@ -177,7 +194,7 @@ body {
 }
 
 .lbl {
-    font-weight: bold;
+    font-weight: 600;
     white-space: nowrap;
 }
 
@@ -185,7 +202,7 @@ body {
 .sh {
     background: #bfbfbf;
     text-align: center;
-    font-weight: bold;
+    font-weight: 600;
     font-size: 8pt;
     border-left: var(--rpt-border);
     border-right: var(--rpt-border);
@@ -223,6 +240,7 @@ body {
     text-align: center;
     font-size: 7.5pt;
     vertical-align: middle;
+    white-space: pre-line;
 }
 
 .sum th:first-child,
@@ -237,54 +255,91 @@ body {
 
 .sum th {
     background: #d9d9d9;
-    font-weight: bold;
+    font-weight: 600;
 }
 
 .sum .plbl {
     text-align: left;
-    font-weight: bold;
+    font-weight: 600;
     padding-left: 2mm;
 }
 
 /* obs table */
 .obs {
     width: 100%;
-    border-collapse: separate;
+    border-collapse: collapse;
     border-spacing: 0;
+    table-layout: fixed;
 }
 
 .obs th,
 .obs td {
-    border: none;
-    border-right: var(--rpt-border);
-    border-bottom: var(--rpt-border);
-    padding: 0.6mm 0.8mm;
+    border: var(--rpt-border);
+    padding: 0.35mm 0.6mm;
     text-align: center;
-    font-size: 7.5pt;
-    font-weight: 600;
+    font-size: 7pt;
+    font-weight: normal;
+    line-height: 1.05;
     vertical-align: middle;
+    min-height: 4.8mm;
+    height: 4.8mm;
 }
 
 .obs th:first-child,
 .obs td:first-child {
-    border-left: none;
+    border-left: var(--rpt-border);
 }
 
 .obs th:last-child,
 .obs td:last-child {
-    border-right: none;
+    border-right: var(--rpt-border);
+}
+
+.obs thead th,
+.obs tbody td {
+    white-space: nowrap;
 }
 
 .obs th {
-    background: #d9d9d9;
-    font-weight: bold;
+    background: #e4e4e4;
+    font-weight: 600;
+}
+
+.obs-group {
+    background: #d7d7d7;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 7.4pt;
+}
+
+.obs-col-key,
+.obs-col-value {
+    padding: 0.7mm 0.7mm;
+}
+
+.obs-col-key {
+    width: 12mm;
+    min-width: 12mm;
+}
+
+.obs-col-value {
+    width: 16mm;
+    min-width: 16mm;
 }
 
 .obs .lr {
     background: #efefef;
-    font-weight: bold;
+    font-weight: 600;
     text-align: left;
     padding-left: 2mm;
+}
+
+.obs .hardness-blank-merge {
+    background: #fff;
+    border-left: var(--rpt-border);
+    border-right: var(--rpt-border);
+    vertical-align: top;
+    padding: 0;
 }
 
 .obs .traverse-label {
@@ -298,24 +353,21 @@ body {
     border-left: var(--rpt-border);
     border-right: var(--rpt-border);
     border-bottom: var(--rpt-border);
-}
-
-.sh+.obs-only-wrap .obs thead tr:first-child>* {
-    border-top: none;
+    overflow: hidden;
 }
 
 .obs-split-wrap {
-    display: table;
+    display: flex;
     width: 100%;
-    table-layout: fixed;
-    border-collapse: collapse;
+    gap: 0;
+    justify-content: space-between;
 }
 
 .obs-split-panel {
-    display: table-cell;
-    width: 50%;
+    flex: 1 1 0;
+    min-width: 0;
     vertical-align: top;
-    border-right: var(--rpt-border);
+    padding: 0;
 }
 
 .obs-split-panel:last-child {
@@ -324,6 +376,8 @@ body {
 
 .obs-split-panel .obs {
     width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
 }
 
 .obs-split-panel+.obs-split-panel .obs th:first-child,
@@ -333,11 +387,30 @@ body {
 
 .obs-ecd-tbl {
     width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
     border-top: var(--rpt-border);
 }
 
 .obs-ecd-tbl td {
-    font-weight: bold;
+    border-right: var(--rpt-border);
+    border-bottom: var(--rpt-border);
+    padding: 1mm 1.2mm;
+    text-align: center;
+    font-size: 7.4pt;
+    font-weight: normal;
+}
+
+.obs-ecd-tbl td:first-child {
+    border-left: var(--rpt-border);
+    text-align: left;
+    padding-left: 2mm;
+    background: #f3f3f3;
+    font-weight: 600;
+}
+
+.obs-ecd-tbl td:last-child {
+    border-right: none;
 }
 
 /* part drawing + chart – single table row (html2canvas-safe) */
@@ -359,7 +432,7 @@ body {
 }
 
 .draw-chart-cell-wide {
-    height: 280px;
+    height: 46mm;
     overflow: hidden;
 }
 
@@ -370,7 +443,7 @@ body {
 
 .draw-chart-cell-full {
     width: 100%;
-    height: 280px;
+    height: 46mm;
     overflow: hidden;
 }
 
@@ -382,7 +455,7 @@ body {
 .draw-chart-hd {
     background: #bfbfbf;
     text-align: center;
-    font-weight: bold;
+    font-weight: 600;
     font-size: 8pt;
     border: var(--rpt-border);
     border-left: none;
@@ -404,7 +477,7 @@ body {
     text-align: center;
     vertical-align: middle;
     padding: 0;
-    height: 280px;
+    height: 46mm;
     overflow: hidden;
 }
 
@@ -414,12 +487,12 @@ body {
 
 .draw-chart-inner {
     width: 100%;
-    height: 280px;
+    height: 46mm;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2mm;
+    padding: 0.5mm;
     box-sizing: border-box;
 }
 
@@ -436,7 +509,7 @@ body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    padding: 2mm;
+    padding: 0.5mm;
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -444,7 +517,8 @@ body {
 }
 
 .chart-box canvas,
-.chart-box img#traverseChartImg {
+.chart-box img#traverseChartImg,
+.chart-box img.traverse-chart-img {
     display: block !important;
     width: 100% !important;
     height: 100% !important;
@@ -475,7 +549,7 @@ body {
     flex: 1 1 0;
     min-width: 0;
     border-right: var(--rpt-border);
-    padding: 2mm;
+    padding: 1.2mm;
     text-align: center;
 }
 
@@ -489,7 +563,7 @@ body {
 
 .mc img {
     width: 100%;
-    height: 220px;
+    height: 34mm;
     object-fit: contain;
     border: 1px solid #999;
     display: block;
@@ -497,7 +571,7 @@ body {
 }
 
 .mc-ph {
-    height: 220px;
+    height: 34mm;
     border: 1px dashed #bbb;
     display: flex;
     align-items: center;
@@ -508,13 +582,13 @@ body {
 
 .mc-lbl {
     font-size: 8pt;
-    font-weight: bold;
+    font-weight: 600;
     margin-bottom: 3px;
 }
 
 .mc-val {
     font-size: 8pt;
-    font-weight: 600;
+    font-weight: normal;
     margin-top: 1.5mm;
     border-top: 1px solid #ddd;
     padding-top: 3px;
@@ -523,7 +597,7 @@ body {
 /* instruments */
 .inst-hd {
     background: #bfbfbf;
-    font-weight: bold;
+    font-weight: 600;
     font-size: 8pt;
     border-left: var(--rpt-border);
     border-right: var(--rpt-border);
@@ -595,7 +669,7 @@ body {
 }
 
 .disp-lbl {
-    font-weight: bold;
+    font-weight: 600;
     width: 20%;
 }
 
@@ -604,7 +678,7 @@ body {
 }
 
 .rem-lbl {
-    font-weight: bold;
+    font-weight: 600;
     width: 15%;
 }
 
@@ -626,8 +700,8 @@ body {
     border-right: var(--rpt-border);
     border-bottom: var(--rpt-border);
     text-align: center;
-    padding: 4mm 2mm;
-    font-size: 8pt;
+    padding: 2.5mm 2mm;
+    font-size: 7.5pt;
     width: 33.3%;
 }
 
@@ -640,7 +714,7 @@ body {
 }
 
 .sn {
-    font-weight: bold;
+    font-weight: 600;
     font-size: 9pt;
 }
 
@@ -668,9 +742,16 @@ body {
 
 /* obs table column widths */
 .obs-col-dist {
-    width: 52px;
+    width: 18mm;
+    min-width: 18mm;
+}
+
+.obs-col-pcd {
+    width: 20mm;
+    min-width: 20mm;
 }
 
 .obs-col-side {
-    width: 80px;
+    width: 18mm;
+    min-width: 18mm;
 }

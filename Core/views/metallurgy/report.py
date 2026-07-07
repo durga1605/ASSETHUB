@@ -76,6 +76,12 @@ def _has_meaningful_row(row):
     depth = str(row.get("depth", "") or "").strip()
     surface = str(row.get("surface", "") or "").strip()
     core = str(row.get("core", "") or "").strip()
+    for cell in row.get("pcd_cells") or []:
+        if str(cell.get("value", "") or "").strip():
+            return True
+    for val in row.get("pcd_list") or []:
+        if str(val or "").strip():
+            return True
     pcd_values = row.get("pcd_values") or {}
     if any(str(val).strip() for val in pcd_values.values()):
         return True
@@ -870,6 +876,7 @@ def export_metallurgy_pdf(request, report_register_no):
                 "obs_depth_left", obs_ctx.get("visible_depth_rows", [])
             ),
             "obs_depth_right": obs_ctx.get("obs_depth_right", []),
+            "hardness_blank_rowspan": obs_ctx.get("hardness_blank_rowspan", 0),
             "pcd_columns": obs_ctx["pcd_columns"],
             "carbide": obs_data.get("carbide", "-"),
             "instrument_table": report.instruments_used or [],

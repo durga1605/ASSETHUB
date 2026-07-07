@@ -146,70 +146,33 @@
         <!-- Observations -->
         <div class="sh sh-mt">OBSERVATIONS</div>
         <div class="obs-only-wrap">
-            {% if obs_table_split %}
-            <div class="obs-split-wrap">
-                <div class="obs-split-panel">
-                    <table class="obs">
-                        <thead>
-                            <tr>
-                                <th class="obs-col-dist">Distance (mm)</th>
-                                {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
-                                <th class="obs-col-side">Surface</th>
-                                <th class="obs-col-side">Core</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% include "metallurgy/_pdf_obs_table_rows.html" with obs_rows=obs_depth_left %}
-                        </tbody>
-                    </table>
-                </div>
-                <div class="obs-split-panel">
-                    <table class="obs">
-                        <thead>
-                            <tr>
-                                <th class="obs-col-dist">Distance (mm)</th>
-                                {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
-                                <th class="obs-col-side">Surface</th>
-                                <th class="obs-col-side">Core</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% include "metallurgy/_pdf_obs_table_rows.html" with obs_rows=obs_depth_right %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <table class="obs obs-ecd-tbl">
-                <tbody>
-                    <tr>
-                        <td class="lr obs-col-dist">Effective Case Depth (mm)</td>
-                        {% for col in pcd_columns %}<td>{{ col.ecd|default:"-" }}</td>{% endfor %}
-                        <td class="obs-col-side">{{ report.surface_hardness|default:"-" }}</td>
-                        <td class="obs-col-side">{{ report.core_hardness|default:"-" }}</td>
-                    </tr>
-                </tbody>
-            </table>
-            {% else %}
             <table class="obs">
                 <thead>
                     <tr>
-                        <th class="obs-col-dist">Distance (mm)</th>
-                        {% for col in pcd_columns %}<th>{{ col.label }}</th>{% endfor %}
-                        <th class="obs-col-side">Surface</th>
-                        <th class="obs-col-side">Core</th>
+                        <th class="obs-col-dist" rowspan="2">Distance (mm)</th>
+                        {% for col in pcd_columns %}<th class="obs-col-pcd" rowspan="2">{{ col.label }}</th>{% endfor %}
+                        <th class="obs-group" colspan="2">SURFACE HARDNESS</th>
+                        <th class="obs-group" colspan="2">CORE HARDNESS</th>
+                    </tr>
+                    <tr>
+                        <th class="obs-col-key">S#</th>
+                        <th class="obs-col-value">Value</th>
+                        <th class="obs-col-key">R#</th>
+                        <th class="obs-col-value">Value</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% include "metallurgy/_pdf_obs_table_rows.html" with obs_rows=visible_depth_rows %}
+                    {% include "metallurgy/_pdf_obs_table_rows.html" with obs_rows=visible_depth_rows hardness_blank_rowspan=hardness_blank_rowspan %}
                     <tr>
                         <td class="lr">Effective Case Depth (mm)</td>
-                        {% for col in pcd_columns %}<td>{{ col.ecd|default:"-" }}</td>{% endfor %}
-                        <td>{{ report.surface_hardness|default:"-" }}</td>
-                        <td>{{ report.core_hardness|default:"-" }}</td>
+                        {% for col in pcd_columns %}<td class="obs-col-pcd">{{ col.ecd|default:"-" }}</td>{% endfor %}
+                        <td class="obs-col-key"></td>
+                        <td class="obs-col-value">{{ report.surface_hardness|default:"-" }}</td>
+                        <td class="obs-col-key"></td>
+                        <td class="obs-col-value">{{ report.core_hardness|default:"-" }}</td>
                     </tr>
                 </tbody>
             </table>
-            {% endif %}
         </div>
 
         <!-- Part Drawing + Hardness Traverse (single row) -->
@@ -369,7 +332,7 @@
     <script src="{% static 'internal/plugin/chartjs-plugin-datalabels@2.js' %}"></script>
     <script src="{% static 'internal/js/pdf/html2canvas.min.js' %}"></script>
     <script src="{% static 'internal/js/pdf/jspdf.umd.min.js' %}"></script>
-    <script src="{% static 'internal/js/metallurgy/pdf_report.js' %}?v=7"></script>
+    <script src="{% static 'internal/js/metallurgy/pdf_report.js' %}?v=9"></script>
 </body>
 
 </html>
