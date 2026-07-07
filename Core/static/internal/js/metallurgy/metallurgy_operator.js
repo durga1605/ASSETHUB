@@ -210,17 +210,24 @@ function syncHardnessButtons() {
 }
 
 function getNextHardnessIndex(type) {
-  const labelClass =
-    type === "surface" ? "surface-label-cell" : "core-label-cell";
   const stack = getHardnessStack(type);
   if (!stack) return 1;
 
-  const indexes = Array.from(stack.querySelectorAll(`.${labelClass}`)).map(
-    (cell) => {
-      const match = cell.textContent.match(/\d+/);
-      return match ? parseInt(match[0], 10) : 0;
-    },
+  const valuePrefix = type === "surface" ? "s" : "r";
+  const labelPrefix = type === "surface" ? "surface_label_" : "core_label_";
+
+  const inputs = Array.from(
+    stack.querySelectorAll(
+      `input[name^="${labelPrefix}"], input[name^="${valuePrefix}"]`,
+    ),
   );
+
+  const indexes = inputs.map((input) => {
+    const match = input.name.match(
+      new RegExp(`(?:${labelPrefix}|${valuePrefix})(\\d+)$`),
+    );
+    return match ? parseInt(match[1], 10) : 0;
+  });
   return Math.max(0, ...indexes) + 1;
 }
 
@@ -228,7 +235,16 @@ function createHardnessRowItem(type, opts = {}) {
   const isSurface = type === "surface";
   const labelChar = isSurface ? "S" : "R";
   const labelClass = isSurface ? "surface-label-cell" : "core-label-cell";
-  const idx = opts.index ?? getNextHardnessIndex(type);
+  let idx = opts.index;
+  if (idx === undefined || idx === null) {
+    if (opts.name) {
+      const match = String(opts.name).match(/^(?:s|r)(\d+)$/i);
+      idx = match ? parseInt(match[1], 10) : getNextHardnessIndex(type);
+    } else {
+      idx = getNextHardnessIndex(type);
+    }
+  }
+
   const inputName = opts.name || `${labelChar.toLowerCase()}${idx}`;
   const newLabel = opts.label || `${labelChar}${idx}`;
   const inputValue = opts.value ?? "";
@@ -239,7 +255,10 @@ function createHardnessRowItem(type, opts = {}) {
   item.innerHTML = `
     <div class="${labelClass}">
       <div class="section-label-with-remove">
-        <span>${newLabel}</span>
+        <input type="text"
+       class="hardness-label-input"
+       name="${type}_label_${idx}"
+       value="${newLabel}">
         <button type="button"
                 class="btn btn-sm btn-danger btn-smaller remove-hardness-row"
                 title="Remove row">x</button>
@@ -306,12 +325,24 @@ function restoreObservationHardnessRows() {
 
     entries.forEach((entry) => {
       const depthSet = depthNames[type];
-      if (depthSet.has(entry.name)) return;
-      if (document.getElementById(entry.name)) return;
+      const idx = entry.name.slice(1);
+      const labelInput = document.querySelector(
+        `input[name="${type}_label_${idx}"]`,
+      );
+      const valueInput = document.getElementById(entry.name);
 
+      if (labelInput && entry.label) {
+        labelInput.value = entry.label;
+      }
+      if (valueInput) {
+        valueInput.value = entry.value || "";
+        return;
+      }
+
+      if (depthSet.has(entry.name)) return;
       addHardnessRow(type, {
         name: entry.name,
-        label: (type === "surface" ? "S" : "R") + entry.name.slice(1),
+        label: entry.label || (type === "surface" ? "S" : "R") + idx,
         value: entry.value || "",
       });
     });
@@ -896,8 +927,14 @@ function buildObservationPayload() {
     .forEach((input) => {
       if (!/^(s|r)\d+$/.test(input.name)) return;
       const key = input.name.startsWith("s") ? "surface" : "core";
+      const idx = input.name.slice(1);
+      const labelInput = document.querySelector(
+        `input[name="${key}_label_${idx}"]`,
+      );
       extraHardnessRows[key].push({
         name: input.name,
+        label:
+          labelInput?.value?.trim() || `${key === "surface" ? "S" : "R"}${idx}`,
         value: input.value?.trim() || "",
       });
     });

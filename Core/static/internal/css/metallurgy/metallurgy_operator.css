@@ -819,3 +819,17 @@ td {
     border: 1px solid #0d6efd;
     background: #fff;
 }
+
+.hardness-label-input {
+    width: 45px;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-weight: 600;
+    outline: none;
+}
+
+.hardness-label-input:focus {
+    border: 1px solid #0d6efd;
+    background: #fff;
+}

@@ -198,12 +198,12 @@
                                             {% for row in depth_rows %}
                                             {% if forloop.counter <= 5 %} <div class="hardness-row-item">
                                                 <div class="surface-label-cell">
-                                                    {% if forloop.counter == 5 %}
-                                                    S{{ forloop.counter }}
-                                                    <button type="button" class="btn btn-sm btn-success add-hardness-btn add-surface-row" data-type="surface">+</button>
-                                                    {% else %}
-                                                    S{{ forloop.counter }}
-                                                    {% endif %}
+                                                    <div class="section-label-with-remove">
+                                                        <input type="text" autocomplete="off" class="text-center hardness-label-input" name="surface_label_{{ forloop.counter }}" id="surface_label_{{ forloop.counter }}" value="{{ row.surface_label }}">
+                                                        {% if forloop.counter == 5 %}
+                                                        <button type="button" class="btn btn-sm btn-success add-hardness-btn add-surface-row" data-type="surface">+</button>
+                                                        {% endif %}
+                                                    </div>
                                                 </div>
                                                 <div class="hardness-value-cell">
                                                     <input type="text" autocomplete="off" class="hardness-input" name="s{{ forloop.counter }}" id="s{{ forloop.counter }}" value="{{ row.surface }}">
@@ -219,12 +219,12 @@
                                         {% for row in depth_rows %}
                                         {% if forloop.counter <= 5 %} <div class="hardness-row-item">
                                             <div class="core-label-cell">
-                                                {% if forloop.counter == 5 %}
-                                                R{{ forloop.counter }}
-                                                <button type="button" class="btn btn-sm btn-success add-hardness-btn add-core-row" data-type="core">+</button>
-                                                {% else %}
-                                                R{{ forloop.counter }}
-                                                {% endif %}
+                                                <div class="section-label-with-remove">
+                                                    <input type="text" autocomplete="off" class="text-center hardness-label-input" name="core_label_{{ forloop.counter }}" id="core_label_{{ forloop.counter }}" value="{{ row.core_label }}">
+                                                    {% if forloop.counter == 5 %}
+                                                    <button type="button" class="btn btn-sm btn-success add-hardness-btn add-core-row" data-type="core">+</button>
+                                                    {% endif %}
+                                                </div>
                                             </div>
                                             <div class="hardness-value-cell">
                                                 <input type="text" autocomplete="off" class="hardness-input" name="r{{ forloop.counter }}" id="r{{ forloop.counter }}" value="{{ row.core }}">

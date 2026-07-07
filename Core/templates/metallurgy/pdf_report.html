@@ -164,7 +164,7 @@
                 <tbody>
                     {% include "metallurgy/_pdf_obs_table_rows.html" with obs_rows=visible_depth_rows hardness_blank_rowspan=hardness_blank_rowspan %}
                     <tr>
-                        <td class="lr">Effective Case Depth (mm)</td>
+                        <td class="lr obs-ecd-label">Effective Case<br>Depth (mm)</td>
                         {% for col in pcd_columns %}<td class="obs-col-pcd">{{ col.ecd|default:"-" }}</td>{% endfor %}
                         <td class="obs-col-key"></td>
                         <td class="obs-col-value">{{ report.surface_hardness|default:"-" }}</td>
@@ -281,11 +281,11 @@
         </div>
 
         <!-- Instruments -->
-        <div class="inst-hd">INSTRUMENT USED :</div>
+        <div class="inst-hd">INSTRUMENTS USED FOR METALLURGICAL INSPECTION</div>
         <table class="inst-tbl">
             <tr>
                 {% for inst in instrument_choice %}
-                <td{% if forloop.last and not forloop.counter|divisibleby:2 %} colspan="2" {% endif %}>
+                <td{% if forloop.last and not forloop.counter|divisibleby:3 %} colspan="3" {% endif %}>
                     <input type="checkbox" {% if inst.instrument_id in instrument_table %}checked{% endif %} disabled>
 
                     {{ inst.instrument_id }} - {{ inst.description }}
@@ -332,7 +332,7 @@
     <script src="{% static 'internal/plugin/chartjs-plugin-datalabels@2.js' %}"></script>
     <script src="{% static 'internal/js/pdf/html2canvas.min.js' %}"></script>
     <script src="{% static 'internal/js/pdf/jspdf.umd.min.js' %}"></script>
-    <script src="{% static 'internal/js/metallurgy/pdf_report.js' %}?v=9"></script>
+    <script src="{% static 'internal/js/metallurgy/pdf_report.js' %}?v=15"></script>
 </body>
 
 </html>

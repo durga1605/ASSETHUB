@@ -300,7 +300,25 @@ def _build_observation_context(report):
         )
 
     depth_rows = []
-    for row in depth_rows_raw:
+
+    hardness_rows = obs_data.get("hardness_rows") or {}
+    surface_label_map = {}
+    core_label_map = {}
+    if isinstance(hardness_rows, dict):
+        for entry in hardness_rows.get("surface", []) or []:
+            if isinstance(entry, dict):
+                name = str(entry.get("name", "") or "")
+                label = str(entry.get("label", "") or "").strip()
+                if name.startswith("s") and label:
+                    surface_label_map[name] = label
+        for entry in hardness_rows.get("core", []) or []:
+            if isinstance(entry, dict):
+                name = str(entry.get("name", "") or "")
+                label = str(entry.get("label", "") or "").strip()
+                if name.startswith("r") and label:
+                    core_label_map[name] = label
+
+    for idx, row in enumerate(depth_rows_raw):
         row_pcd_values = row.get("pcd_values", {})
         if not row_pcd_values:
             row_pcd_values = {pcd_ids[0]: row.get("pcd", "")}
@@ -313,6 +331,7 @@ def _build_observation_context(report):
             }
             for pid in pcd_ids
         ]
+        index_label = idx + 1
         depth_rows.append(
             {
                 "depth": row.get("depth", ""),
@@ -321,6 +340,10 @@ def _build_observation_context(report):
                 "pcd_cells": pcd_cells,
                 "surface": row.get("surface", ""),
                 "core": row.get("core", ""),
+                "surface_label": surface_label_map.get(
+                    f"s{index_label}", f"S{index_label}"
+                ),
+                "core_label": core_label_map.get(f"r{index_label}", f"R{index_label}"),
             }
         )
 

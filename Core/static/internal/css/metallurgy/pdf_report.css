@@ -45,9 +45,10 @@ body {
 
     .page {
         width: 210mm;
-        height: 297mm;
+        min-height: 297mm;
         margin: 0;
         box-shadow: none;
+        overflow: visible;
     }
 }
 
@@ -78,26 +79,145 @@ body {
     color: #fff;
 }
 
-/* page wrapper – exact A4 with intentional side margins */
+/* page wrapper – single A4 sheet (content scaled to fit at PDF export) */
 .page {
     width: 210mm;
-    height: 297mm;
     min-height: 297mm;
-    max-height: 297mm;
     margin: 0 auto;
-    padding: 4mm 8mm 5mm;
+    padding: 3mm 8mm 4mm;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible;
     background: #fff;
     box-shadow: 0 0 6px rgba(0, 0, 0, 0.12);
 }
 
-/* ref number */
+/* tighter layout applied only while capturing PDF */
+.page.pdf-capture {
+    padding: 5mm 8mm 3mm;
+}
+
+.page.pdf-capture .ref-no {
+    margin-bottom: 0.8mm;
+    padding-top: 0.5mm;
+    min-height: 4mm;
+    font-size: 7pt;
+    line-height: 1.2;
+}
+
+.page.pdf-capture .hdr-logo,
+.page.pdf-capture .hdr-rolon {
+    padding: 1mm;
+}
+
+.page.pdf-capture .hdr-logo img,
+.page.pdf-capture .hdr-rolon img {
+    max-height: 10mm;
+}
+
+.page.pdf-capture .hdr-title .t1 {
+    font-size: 9pt;
+}
+
+.page.pdf-capture .hdr-title .t2 {
+    font-size: 7.5pt;
+}
+
+.page.pdf-capture .hdr-title .t3 {
+    font-size: 8pt;
+}
+
+.page.pdf-capture .info td {
+    padding: 0.45mm 1mm;
+    font-size: 6.8pt;
+}
+
+.page.pdf-capture .sh {
+    padding: 0.8mm;
+    font-size: 7.5pt;
+}
+
+.page.pdf-capture .sum th,
+.page.pdf-capture .sum td {
+    padding: 0.6mm 1mm;
+    font-size: 7pt;
+}
+
+.page.pdf-capture .obs th,
+.page.pdf-capture .obs td {
+    min-height: 3.8mm;
+    height: 3.8mm;
+    padding: 0.25mm 0.5mm;
+    font-size: 6.6pt;
+}
+
+.page.pdf-capture .draw-chart-cell,
+.page.pdf-capture .draw-chart-inner,
+.page.pdf-capture .draw-chart-cell-wide,
+.page.pdf-capture .draw-chart-cell-full {
+    height: 30mm;
+}
+
+.page.pdf-capture .draw-chart-hd {
+    padding: 0.8mm;
+    font-size: 7.5pt;
+}
+
+.page.pdf-capture .micro-wrap {
+    min-height: 48mm;
+}
+
+.page.pdf-capture .mc {
+    padding: 2mm 1.5mm;
+    min-height: 48mm;
+}
+
+.page.pdf-capture .mc img,
+.page.pdf-capture .mc-ph {
+    height: 36mm;
+    min-height: 36mm;
+}
+
+.page.pdf-capture .mc-lbl,
+.page.pdf-capture .mc-val {
+    font-size: 7.5pt;
+    margin-top: 1mm;
+    margin-bottom: 0;
+    padding-top: 1mm;
+}
+
+.page.pdf-capture .inst-hd {
+    padding: 0.8mm 1mm;
+    font-size: 7pt;
+}
+
+.page.pdf-capture .inst-tbl td {
+    padding: 0.5mm 1mm;
+    font-size: 6.6pt;
+}
+
+.page.pdf-capture .disp-tbl td {
+    padding: 0.7mm 1mm;
+    font-size: 6.6pt;
+}
+
+.page.pdf-capture .sign-tbl td {
+    padding: 1.2mm 1mm;
+    font-size: 6.8pt;
+}
+
+.page.pdf-capture .sn {
+    font-size: 8pt;
+}
+
+/* ref number – keep inside printable top margin */
 .ref-no {
     text-align: right;
     font-size: 7.5pt;
     font-weight: 600;
-    margin-bottom: 1mm;
+    margin: 0 0 1mm;
+    padding-top: 0.5mm;
+    min-height: 4mm;
+    line-height: 1.2;
 }
 
 /* header block – top + side edges owned by cells, not outer box */
@@ -331,7 +451,18 @@ body {
     background: #efefef;
     font-weight: 600;
     text-align: left;
-    padding-left: 2mm;
+    padding: 0.5mm 1.2mm;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.1;
+    font-size: 6.8pt;
+}
+
+.obs td.lr.obs-ecd-label,
+.obs th.obs-col-dist {
+    width: 28mm;
+    min-width: 28mm;
+    max-width: 28mm;
 }
 
 .obs .hardness-blank-merge {
@@ -432,7 +563,7 @@ body {
 }
 
 .draw-chart-cell-wide {
-    height: 46mm;
+    height: 36mm;
     overflow: hidden;
 }
 
@@ -443,7 +574,7 @@ body {
 
 .draw-chart-cell-full {
     width: 100%;
-    height: 46mm;
+    height: 36mm;
     overflow: hidden;
 }
 
@@ -477,7 +608,7 @@ body {
     text-align: center;
     vertical-align: middle;
     padding: 0;
-    height: 46mm;
+    height: 36mm;
     overflow: hidden;
 }
 
@@ -487,7 +618,7 @@ body {
 
 .draw-chart-inner {
     width: 100%;
-    height: 46mm;
+    height: 36mm;
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -540,6 +671,8 @@ body {
 .micro-wrap {
     display: flex;
     width: 100%;
+    min-height: 48mm;
+    align-items: stretch;
     border-left: var(--rpt-border);
     border-right: var(--rpt-border);
     border-bottom: var(--rpt-border);
@@ -548,9 +681,14 @@ body {
 .mc {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 48mm;
     border-right: var(--rpt-border);
-    padding: 1.2mm;
+    padding: 2mm 1.5mm;
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    box-sizing: border-box;
 }
 
 .mc:first-child {
@@ -563,7 +701,9 @@ body {
 
 .mc img {
     width: 100%;
-    height: 34mm;
+    height: 36mm;
+    min-height: 36mm;
+    flex: 0 0 36mm;
     object-fit: contain;
     border: 1px solid #999;
     display: block;
@@ -571,7 +711,9 @@ body {
 }
 
 .mc-ph {
-    height: 34mm;
+    height: 36mm;
+    min-height: 36mm;
+    flex: 0 0 36mm;
     border: 1px dashed #bbb;
     display: flex;
     align-items: center;
@@ -581,28 +723,30 @@ body {
 }
 
 .mc-lbl {
-    font-size: 8pt;
+    font-size: 7.5pt;
     font-weight: 600;
-    margin-bottom: 3px;
+    margin-bottom: 1mm;
+    line-height: 1.15;
 }
 
 .mc-val {
-    font-size: 8pt;
+    font-size: 7.5pt;
     font-weight: normal;
-    margin-top: 1.5mm;
+    margin-top: auto;
     border-top: 1px solid #ddd;
-    padding-top: 3px;
+    padding-top: 1mm;
+    line-height: 1.15;
 }
 
 /* instruments */
 .inst-hd {
     background: #bfbfbf;
     font-weight: 600;
-    font-size: 8pt;
+    font-size: 7.5pt;
     border-left: var(--rpt-border);
     border-right: var(--rpt-border);
     border-bottom: var(--rpt-border);
-    padding: 1.5mm;
+    padding: 1.2mm 1.5mm;
 }
 
 .inst-tbl {
@@ -627,8 +771,9 @@ body {
     border: none;
     border-right: var(--rpt-border);
     border-bottom: var(--rpt-border);
-    padding: 1mm 2mm;
-    font-size: 7.5pt;
+    padding: 0.8mm 1.5mm;
+    font-size: 7pt;
+    line-height: 1.15;
 }
 
 .inst-tbl td:first-child {
@@ -656,8 +801,10 @@ body {
     border: none;
     border-right: var(--rpt-border);
     border-bottom: var(--rpt-border);
-    padding: 1.5mm 2mm;
-    font-size: 7.5pt;
+    padding: 1mm 1.5mm;
+    font-size: 7pt;
+    line-height: 1.15;
+    vertical-align: middle;
 }
 
 .disp-tbl td:first-child {
@@ -700,9 +847,10 @@ body {
     border-right: var(--rpt-border);
     border-bottom: var(--rpt-border);
     text-align: center;
-    padding: 2.5mm 2mm;
-    font-size: 7.5pt;
+    padding: 2mm 1.5mm;
+    font-size: 7pt;
     width: 33.3%;
+    vertical-align: top;
 }
 
 .sign-tbl td:first-child {
@@ -742,13 +890,14 @@ body {
 
 /* obs table column widths */
 .obs-col-dist {
-    width: 18mm;
-    min-width: 18mm;
+    width: 28mm;
+    min-width: 28mm;
+    max-width: 28mm;
 }
 
 .obs-col-pcd {
-    width: 20mm;
-    min-width: 20mm;
+    width: 18mm;
+    min-width: 18mm;
 }
 
 .obs-col-side {
