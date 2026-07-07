@@ -31,7 +31,7 @@
                     </div>
                     {% endif %}
 
-                    <form method="POST" id="trayForm">
+                    <form method="POST" id="trayForm" enctype="multipart/form-data">
                         {% csrf_token %}
 
                         <div class="row g-3 align-items-end">
@@ -114,6 +114,22 @@
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Tray Weight (Kg)</label>
                                     <input type="number" step="0.01" min="0" autocomplete="off" name="tray_weight_kg" class="form-control" placeholder="Enter Weight in Kg">
+                                </div>
+                            </div>
+
+                            <!-- Tray Dimension -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Dimension</label>
+                                    <input type="text" autocomplete="off" name="tray_dimension" class="form-control" placeholder="e.g. 10x20x5">
+                                </div>
+                            </div>
+
+                            <!-- Tray Photo -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Photo</label>
+                                    <input type="file" name="tray_photo" class="form-control" accept="image/*">
                                 </div>
                             </div>
 

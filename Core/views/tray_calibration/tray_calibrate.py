@@ -116,6 +116,10 @@ def calibrate_tray(request, tray_id):
             request.POST.get("calibration_date"),
             "%Y-%m-%d",
         ).date()
+
+        weight_after = request.POST.get("weight_after_calibration", "").strip()
+        weight_after_val = float(weight_after) if weight_after else None
+
         record = TrayCleaningRecord.objects.create(
             plant=plant,
             division=division,
@@ -126,7 +130,14 @@ def calibrate_tray(request, tray_id):
             status=status_obj,
             comments=comments.upper() if comments else None,
             certificate=certificate,
+            weight_before_calibration=tray.tray_weight_kg,
+            weight_after_calibration=weight_after_val,
         )
+
+        # Update tray's current weight to the new weight
+        if weight_after_val is not None:
+            tray.tray_weight_kg = weight_after_val
+            tray.save(update_fields=["tray_weight_kg"])
 
         log_info(
             request,
@@ -155,6 +166,68 @@ def calibrate_tray(request, tray_id):
 # ─────────────────────────────────────────────────────────────────────────────
 # Cleaning History
 # ─────────────────────────────────────────────────────────────────────────────
+
+
+@login_required(login_url="signin")
+def pending_tray_approvals(request):
+    """View to display all tray calibration records that are pending approval."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+
+    if user_role not in ALLOWED_ROLES:
+        AssetLogs.log(request, "2", "Unauthorized access to pending_tray_approvals")
+        log_error(request, "Unauthorized access to pending_tray_approvals")
+        logout(request)
+        return redirect("signin")
+
+    _, plant_filter, plant_code, selected_division = get_plant_division_filter(request)
+    if plant_code is None:
+        return redirect("select_plant")
+
+    calibration_filter = apply_division_filter(
+        plant_filter, plant_code, selected_division
+    )
+    if plant_code == "123" and selected_division:
+        calibration_filter["division__code"] = selected_division
+
+    records = (
+        TrayCleaningRecord.objects.filter(**calibration_filter, is_approved=False)
+        .select_related("tray", "cleaned_by", "issued_location", "status")
+        .order_by("-calibration_date", "-id")
+    )
+
+    return render(
+        request,
+        "tray_calibration/pending_approvals.html",
+        {
+            "records": records,
+            "page_title": "Pending Tray Approvals",
+        },
+    )
+
+
+@login_required(login_url="signin")
+def approve_tray_calibration(request, record_id):
+    """Approve a tray calibration record."""
+    if request.method == "POST":
+        record = get_object_or_404(TrayCleaningRecord, id=record_id)
+
+        employee = Employee.objects.get(employee_code=request.user)
+        if employee.role.role_id not in ALLOWED_ROLES:
+            messages.error(request, "Unauthorized access.")
+            return redirect("signin")
+
+        record.is_approved = True
+        record.approved_by = request.user.username
+        record.approved_at = datetime.now()
+        record.save()
+
+        messages.success(
+            request,
+            f"Calibration for tray {record.tray.tray_no} approved successfully!",
+        )
+
+    return redirect("pending_tray_approvals")
 
 
 @login_required(login_url="signin")

@@ -43,7 +43,12 @@ from Core.views.metallurgy import (
     report,
     scale_master,
 )
-from Core.views.tray_calibration import sub_masters, tray_calibrate, tray_master
+from Core.views.tray_calibration import (
+    completed_calibrations,
+    sub_masters,
+    tray_calibrate,
+    tray_master,
+)
 
 API_URLPATTERNS = [
     path(
@@ -710,6 +715,21 @@ urlpatterns = [
         "tray-calibration/history/<uuid:tray_id>/",
         tray_calibrate.tray_cleaning_history,
         name="tray_cleaning_history",
+    ),
+    path(
+        "tray-calibration/completed/",
+        completed_calibrations.completed_tray_calibrations,
+        name="completed_tray_calibrations",
+    ),
+    path(
+        "tray-calibration/pending-approvals/",
+        tray_calibrate.pending_tray_approvals,
+        name="pending_tray_approvals",
+    ),
+    path(
+        "tray-calibration/approve/<uuid:record_id>/",
+        tray_calibrate.approve_tray_calibration,
+        name="approve_tray_calibration",
     ),
     # Tray Cleaned By AJAX API
     path(

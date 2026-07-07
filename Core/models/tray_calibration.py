@@ -245,6 +245,20 @@ class TrayCalibration(TimeStampedModel):
         verbose_name="Tray Weight (Kg)",
         help_text="Weight of the tray in kilograms",
     )
+    tray_dimension = models.CharField(
+        max_length=100,
+        null=True,
+        blank=True,
+        verbose_name="Tray Dimension",
+        help_text="Enter tray dimensions (e.g. 10x20x5)",
+    )
+    tray_photo = models.ImageField(
+        upload_to="tray_calibration/photos/",
+        null=True,
+        blank=True,
+        verbose_name="Tray Photo",
+        help_text="Upload tray photo",
+    )
 
     class Meta:
         verbose_name = "Tray Calibration"
@@ -345,6 +359,20 @@ class TrayCleaningRecord(TimeStampedModel):
         blank=True,
         verbose_name="Certificate / Report",
         help_text="Upload certificate or report (max 7 MB)",
+    )
+    weight_before_calibration = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Weight Before Calibration (Kg)",
+    )
+    weight_after_calibration = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Weight After Calibration (Kg)",
     )
     is_approved = models.BooleanField(default=False)
     approved_by = models.CharField(max_length=200, null=True, blank=True)

@@ -1,0 +1,129 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/tray_calibration/tray_calibration_list.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded Background text-white">
+                    <h5 class="mb-0">Completed Tray Calibrations</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+
+                        <div class="col-md-2">
+                            <label class="fw-bold">From Date</label>
+                            <input type="date" id="start_date" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="fw-bold">To Date</label>
+                            <input type="date" id="end_date" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="fw-bold">Tray Type</label>
+                            <select id="tray_type_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                {% for type in tray_types %}
+                                <option value="{{ type }}">{{ type }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="fw-bold">Status</label>
+                            <select id="status_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                <option value="PASS">PASS</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2 d-flex align-items-end gap-2">
+                            <button id="applyFilter" class="btn btn-primary btn-sm w-50">Filter</button>
+                            <button id="clearFilter" class="btn btn-secondary btn-sm w-50">Clear</button>
+                        </div>
+
+                        <div class="col-md-2 d-flex align-items-end">
+                            <h6 id="recordCount">Total Records : {{ records|length }}</h6>
+                        </div>
+
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="completed_tray_table" class="table table-bordered table-striped align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Tray No</th>
+                                    <th>Tray Type</th>
+                                    <th>Part No</th>
+                                    <th>Calibration Date</th>
+                                    <th>Next Due</th>
+                                    <th>Status</th>
+                                    <th>Approval Status</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="completed_tray_table_body">
+                                {% for tray in trays %}
+                                <tr {% if not tray.latest_record %}class="table-secondary" {% endif %}>
+                                    <td class="fw-bold">{{ tray.tray_no }}</td>
+                                    <td>{{ tray.tray_type.tray_type }}</td>
+                                    <td>{{ tray.tray_part_no|default:"-" }}</td>
+                                    <td>{{ tray.latest_record.calibration_date|date:"d/m/Y"|default:"-" }}</td>
+                                    <td>{{ tray.next_cleaning_date|date:"d/m/Y"|default:"-" }}</td>
+
+                                    <td>
+                                        {% if tray.latest_record %}
+                                        {% if tray.latest_record.status.status_name == "PASS" %}
+                                        <span class="badge bg-success">PASS</span>
+                                        {% else %}
+                                        <span class="badge bg-warning text-dark">{{ tray.latest_record.status.status_name }}</span>
+                                        {% endif %}
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if tray.latest_record.is_approved %}
+                                        <span class="badge bg-success" title="Approved by {{ tray.latest_record.approved_by }} on {{ tray.latest_record.approved_at|date:'d/m/Y H:i' }}">
+                                            Approved
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-warning text-dark">
+                                            Pending
+                                        </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="text-center">
+                                        <a href="{% url 'tray_cleaning_history' tray.id %}" class="btn btn-primary btn-sm">
+                                            View All
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted">
+                                        No trays found
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+
+{% endblock %}

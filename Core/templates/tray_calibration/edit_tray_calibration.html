@@ -29,7 +29,7 @@
                     </div>
                     {% endif %}
 
-                    <form method="POST" id="trayEditForm">
+                    <form method="POST" id="trayEditForm" enctype="multipart/form-data">
                         {% csrf_token %}
 
                         <div class="row g-3 align-items-end">
@@ -88,9 +88,9 @@
                                     <div class="input-group">
                                         <input type="number" name="frequency" id="frequency" class="form-control" value="{{ tray.tray_calibration_frequency }}" required min="1">
                                         <select name="cleaning_unit" id="cleaning_unit" class="form-select Selectwidth" required>
-                                            <option value="days" '{% if tray.tray_calibration_unit == 'days' %}' selected{% endif %}>Days</option>
-                                            <option value="months" '{% if tray.tray_calibration_unit == 'months' %}' selected{% endif %}>Months</option>
-                                            <option value="years" '{% if tray.tray_calibration_unit == 'years' %}' selected{% endif %}>Years</option>
+                                            <option value="days" '{% if tray.tray_calibration_unit == ' days' %}' selected{% endif %}>Days</option>
+                                            <option value="months" '{% if tray.tray_calibration_unit == ' months' %}' selected{% endif %}>Months</option>
+                                            <option value="years" '{% if tray.tray_calibration_unit == ' years' %}' selected{% endif %}>Years</option>
                                         </select>
                                     </div>
                                 </div>
@@ -116,6 +116,22 @@
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Tray Weight (Kg)</label>
                                     <input type="number" step="0.01" min="0" name="tray_weight_kg" class="form-control" value="{{ tray.tray_weight_kg|default:'' }}">
+                                </div>
+                            </div>
+
+                            <!-- Tray Dimension -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Dimension</label>
+                                    <input type="text" autocomplete="off" name="tray_dimension" class="form-control" value="{{ tray.tray_dimension|default:'' }}" placeholder="e.g. 10x20x5">
+                                </div>
+                            </div>
+
+                            <!-- Tray Photo -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Tray Photo</label>
+                                    <input type="file" name="tray_photo" class="form-control" accept="image/*">
                                 </div>
                             </div>
 

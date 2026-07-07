@@ -59,24 +59,44 @@ def tray_calibration_list(request):
         .order_by("-created_at")
     )
 
-    tray_data = [
-        {
-            "id": str(t.id),
-            "tray_no": t.tray_no,
-            "tray_part_no": t.tray_part_no,
-            "purchase_date": t.purchase_date,
-            "last_cleaning_date": t.last_cleaning_date,
-            "tray_calibration_frequency": t.tray_calibration_frequency,
-            "tray_calibration_unit": t.tray_calibration_unit,
-            "next_cleaning_date": t.next_cleaning_date,
-            "tray_weight_kg": float(t.tray_weight_kg) if t.tray_weight_kg else None,
-            "tray_type_name": t.tray_type.tray_type if t.tray_type else "",
-            "location_name": (
-                t.tray_issued_location.location_name if t.tray_issued_location else ""
-            ),
-        }
-        for t in trays
-    ]
+    from datetime import date, timedelta
+
+    today = date.today()
+    due_soon_limit = today + timedelta(days=10)
+
+    tray_data = []
+    for t in trays:
+        # Calculate status based on next_cleaning_date
+        next_date = t.next_cleaning_date
+        if not next_date:
+            status = "NO PLAN"
+        elif next_date < today:
+            status = "OVERDUE"
+        elif today <= next_date <= due_soon_limit:
+            status = "DUE SOON"
+        else:
+            status = "SCHEDULED"
+
+        tray_data.append(
+            {
+                "id": str(t.id),
+                "tray_no": t.tray_no,
+                "tray_part_no": t.tray_part_no,
+                "purchase_date": t.purchase_date,
+                "last_cleaning_date": t.last_cleaning_date,
+                "tray_calibration_frequency": t.tray_calibration_frequency,
+                "tray_calibration_unit": t.tray_calibration_unit,
+                "next_cleaning_date": t.next_cleaning_date,
+                "tray_weight_kg": float(t.tray_weight_kg) if t.tray_weight_kg else None,
+                "tray_type_name": t.tray_type.tray_type if t.tray_type else "",
+                "location_name": (
+                    t.tray_issued_location.location_name
+                    if t.tray_issued_location
+                    else ""
+                ),
+                "status": status,
+            }
+        )
 
     return render(
         request,
@@ -128,7 +148,8 @@ def add_tray_calibration(request):
         unit = request.POST.get("cleaning_unit")
         location_id = request.POST.get("tray_issued_location")
         tray_weight_kg = request.POST.get("tray_weight_kg", "").strip()
-
+        tray_dimension = request.POST.get("tray_dimension", "").strip() or None
+        tray_photo = request.FILES.get("tray_photo")
         # ── Frequency validation ──────────────────────────────────────────
         try:
             frequency = int(frequency_raw)
@@ -200,6 +221,8 @@ def add_tray_calibration(request):
             tray_calibration_unit=unit,
             tray_issued_location=location_obj,
             tray_weight_kg=tray_weight_kg if tray_weight_kg else None,
+            tray_dimension=tray_dimension if tray_dimension else None,
+            tray_photo=tray_photo,
         )
         log_info(
             request,
@@ -288,6 +311,9 @@ def edit_tray_calibration(request, tray_id):
         )
         weight = request.POST.get("tray_weight_kg", "").strip()
         tray.tray_weight_kg = weight if weight else None
+        tray.tray_dimension = request.POST.get("tray_dimension", "").strip() or None
+        if "tray_photo" in request.FILES:
+            tray.tray_photo = request.FILES["tray_photo"]
         tray.save()
 
         log_info(

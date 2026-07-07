@@ -69,6 +69,23 @@ document.addEventListener("DOMContentLoaded", function () {
         formatter: (c) => c.getValue() || "-",
       },
       {
+        title: "Status",
+        field: "status",
+        formatter: (cell) => {
+          const val = cell.getValue();
+          if (val === "OVERDUE")
+            return `<span class="badge bg-danger">${val}</span>`;
+          if (val === "DUE SOON")
+            return `<span class="badge bg-warning text-dark">${val}</span>`;
+          if (val === "SCHEDULED")
+            return `<span class="badge bg-success">${val}</span>`;
+          if (val === "NO PLAN")
+            return `<span class="badge bg-secondary">${val}</span>`;
+          return val || "-";
+        },
+        hozAlign: "center",
+      },
+      {
         title: "Actions",
         width: 260,
         hozAlign: "center",
@@ -79,12 +96,6 @@ document.addEventListener("DOMContentLoaded", function () {
         <a href="/core/tray-calibration/edit/${r.id}/" class="btn btn-sm btn-warning">Edit</a>
         <a href="/core/tray-calibration/calibrate/${r.id}/" class="btn btn-sm btn-black">Calibrate</a>
         <a href="/core/tray-calibration/history/${r.id}/" class="btn btn-sm btn-info">History</a>
-        <button type="button"
-                class="btn btn-sm btn-danger btn-delete"
-                data-id="${r.id}"
-                data-name="${r.tray_no}">
-            Delete
-        </button>
     `;
         },
       },
@@ -113,6 +124,43 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
+  // Filter Logic
+  $("#applyFilter").on("click", function () {
+    const startDate = $("#start_date").val();
+    const endDate = $("#end_date").val();
+    const status = $("#status_filter").val();
+    const location = $("#location_filter").val();
+
+    table.setFilter(function (data) {
+      let match = true;
+
+      if (startDate) {
+        if (!data.next_cleaning_date || data.next_cleaning_date < startDate)
+          match = false;
+      }
+      if (endDate) {
+        if (!data.next_cleaning_date || data.next_cleaning_date > endDate)
+          match = false;
+      }
+      if (status && data.status !== status) match = false;
+      if (location && data.location !== location) match = false;
+
+      return match;
+    });
+    updateCount();
+  });
+
+  $("#clearFilter").on("click", function () {
+    $("#start_date, #end_date, #status_filter, #location_filter").val("");
+    table.clearFilter();
+    updateCount();
+  });
+
+  function updateCount() {
+    const count = table.getData().length;
+    $("#recordCount").text(`Total Records : ${count}`);
+  }
+
   // Global Search
   document
     .getElementById("globalSearch")
@@ -120,6 +168,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const value = this.value.toLowerCase();
       if (!value) {
         table.clearFilter();
+        updateCount();
         return;
       }
       table.setFilter(function (row) {
@@ -127,6 +176,7 @@ document.addEventListener("DOMContentLoaded", function () {
           String(v).toLowerCase().includes(value),
         );
       });
+      updateCount();
     });
 
   // Download XLSX

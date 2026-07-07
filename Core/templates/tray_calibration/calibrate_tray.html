@@ -113,6 +113,24 @@
                                 </div>
                             </div>
 
+                            <!-- Current Weight -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Current Weight (Kg)</label>
+                                    <input type="text" class="form-control" value="{{ tray.tray_weight_kg|default:'0.00' }}" readonly>
+                                </div>
+                            </div>
+
+                            <!-- Weight After Calibration -->
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Weight After Calibration (Kg) <span class="required-star">*</span>
+                                    </label>
+                                    <input type="number" step="0.01" min="0" name="weight_after_calibration" class="form-control" placeholder="Enter new weight" required autocomplete="off">
+                                </div>
+                            </div>
+
                             <!-- Status -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
