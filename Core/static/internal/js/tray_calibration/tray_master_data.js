@@ -227,55 +227,69 @@
       payload.id = isEdit;
     }
 
-    jQ.ajax({
-      url: isEdit ? cfg.updateUrl : cfg.createUrl,
-      type: "POST",
-      contentType: "application/json",
-      dataType: "json",
-      headers: { "X-CSRFToken": csrftoken },
-      data: JSON.stringify(payload),
-      beforeSend: function () {
-        jQ("#saveBtn").prop("disabled", true).text("Saving...");
-      },
-      success: function () {
-        jQ("#saveBtn").prop("disabled", false).text("Save");
-        getModal().hide();
-        loadTable(currentType);
-        Swal.fire({
-          icon: "success",
-          title: "Success!",
-          text: isEdit ? "Record updated." : "Record created.",
-          timer: 2200,
-          showConfirmButton: false,
+    Swal.fire({
+      title: isEdit ? "Update Record?" : "Create Record?",
+      text: `Are you sure you want to ${isEdit ? "update" : "create"} this ${cfg.title.toLowerCase()}?`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes, proceed!",
+      cancelButtonText: "Cancel",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        jQ.ajax({
+          url: isEdit ? cfg.updateUrl : cfg.createUrl,
+          type: "POST",
+          contentType: "application/json",
+          dataType: "json",
+          headers: { "X-CSRFToken": csrftoken },
+          data: JSON.stringify(payload),
+          beforeSend: function () {
+            jQ("#saveBtn").prop("disabled", true).text("Saving...");
+          },
+          success: function () {
+            jQ("#saveBtn").prop("disabled", false).text("Save");
+            getModal().hide();
+            loadTable(currentType);
+            Swal.fire({
+              icon: "success",
+              title: "Success!",
+              text: isEdit ? "Record updated." : "Record created.",
+              timer: 2000,
+              showConfirmButton: false,
+            });
+          },
+          error: function (xhr) {
+            jQ("#saveBtn").prop("disabled", false).text("Save");
+            var msg = "Operation failed. Please try again.";
+            try {
+              var err = JSON.parse(xhr.responseText);
+              msg = err.detail || msg;
+            } catch (e) {}
+            Swal.fire({
+              icon: "error",
+              title: "Oops!",
+              text: msg,
+              timer: 2500,
+              showConfirmButton: false,
+            });
+          },
         });
-      },
-      error: function (xhr) {
-        jQ("#saveBtn").prop("disabled", false).text("Save");
-        var msg = "Operation failed. Please try again.";
-        try {
-          var err = JSON.parse(xhr.responseText);
-          msg = err.detail || msg;
-        } catch (e) {}
-        Swal.fire({
-          icon: "error",
-          title: "Oops!",
-          text: msg,
-          timer: 2500,
-          showConfirmButton: false,
-        });
-      },
+      }
     });
   }
 
   /* ─── Delete ─── */
   function confirmDelete(type, id) {
+    var cfg = CONFIG[type];
     Swal.fire({
       title: "Are you sure?",
-      text: "This action cannot be undone!",
+      text: `You are about to delete this ${cfg.title.toLowerCase()}. This action cannot be undone!`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     }).then(function (result) {
@@ -294,6 +308,9 @@
       dataType: "json",
       headers: { "X-CSRFToken": csrftoken },
       data: JSON.stringify({ id: id }),
+      beforeSend: function () {
+        // Optional: show loading state
+      },
       success: function () {
         loadTable(type);
         Swal.fire({

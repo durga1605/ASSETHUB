@@ -1,0 +1,43 @@
+<h3>
+    Overdue Tray Calibrations
+    <span style="color:#dc3545;">({{ overdue|length }} Records)</span>
+</h3>
+
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+    <thead>
+        <tr>
+            <th>Tray No</th>
+            <th>Part No</th>
+            <th>Last Calibration</th>
+            <th>Planned Calibration</th>
+            <th>Location</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for i in overdue %}
+        <tr>
+            <td>{{ i.tray_no }}</td>
+            <td>{{ i.tray_part_no }}</td>
+            <td>{{ i.last_cleaning_date|date:"d-M-Y" }}</td>
+            <td>{{ i.next_cleaning_date|date:"d-M-Y" }}</td>
+            <td>{{ i.issued_location }}</td>
+            <td>
+                <span style="color:#ffffff;background:#dc3545;
+                             padding:2px 6px;border-radius:4px;font-size:11px;">
+                    {{ i.days_until }} Days Overdue
+                </span>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6" align="center">No overdue calibrations.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p style="margin-top:15px;">
+    Regards,<br>
+    Calibration System
+</p>

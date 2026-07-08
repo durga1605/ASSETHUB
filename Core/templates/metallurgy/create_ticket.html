@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{% static 'assets/js/plugin/flatpickr/material_orange.css' %}">
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
 <link rel="stylesheet" href="{% static 'assets/plugins/Sweetalert/sweetalert2.css' %}">
-
+<link rel="stylesheet" href="{% static 'assets/plugins/SlimSelect/slimselect.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -65,7 +65,7 @@
                             </div> -->
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder"> Part Number <span class="form-required">*</span></label>
-                                <select name="part_number" id="part_number" class="form-select" required>
+                                <select name="part_number" id="part_number" required>
                                     <option value="">Select Part Number</option>
                                     {% for p in parts %}
                                     <option value="{{ p.part_no }}" data-part_name="{{ p.part_name|default:'' }}" data-surface_min="{{ p.surface_min|default:'' }}" data-surface_max="{{ p.surface_max|default:'' }}" data-core_min="{{ p.core_min|default:'' }}" data-core_max="{{ p.core_max|default:'' }}" data-ecd_min="{{ p.ecd_min|default:'' }}" data-ecd_max="{{ p.ecd_max|default:'' }}" data-surface_scale="{{ p.surface_scale|default:'' }}" data-core_scale="{{ p.core_scale|default:'' }}" data-ecd_scale="{{ p.ecd_scale|default:'' }}" data-cut_off="{{ p.cut_off|default:'' }}" data-case_micro="{{ p.case_micro|default:'' }}" data-core_micro="{{ p.core_micro|default:'' }}" data-gbo="{{ p.gbo|default:'' }}" data-carbide="{{ p.carbide|default:'' }}" data-customer_name="{{ p.customer_name|default:'' }}" data-customer_part_no="{{ p.customer_part_no|default:'' }}" data-material_grade="{{ p.mat_grade|default:'' }}" data-image="{% if p.image and p.image.name %}{{ p.image.url }}{% endif %}">
@@ -286,6 +286,7 @@
 {% if ticket %}
 {{ ticket_success|json_script:"ticket-created-data" }}
 {% endif %}
+<script src="{% static 'assets/plugins/SlimSelect/slimselect.min.js' %}"></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/createticket.js' %}"></script>

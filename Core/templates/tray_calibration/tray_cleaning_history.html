@@ -35,7 +35,6 @@
                                     <th>Location</th>
                                     <th>Comments</th>
                                     <th>Certificate</th>
-                                    <th class="text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -59,18 +58,7 @@
                                         <span class="text-muted">—</span>
                                         {% endif %}
                                     </td>
-                                    <td class="text-center">
-                                        {% if not rec.is_approved %}
-                                        <form action="{% url 'approve_tray_calibration' rec.id %}" method="POST" class="d-inline">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Approve this calibration?')">
-                                                Approve
-                                            </button>
-                                        </form>
-                                        {% else %}
-                                        <span class="badge bg-success">Approved</span>
-                                        {% endif %}
-                                    </td>
+
                                 </tr>
                                 {% empty %}
                                 <tr>

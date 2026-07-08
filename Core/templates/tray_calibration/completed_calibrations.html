@@ -49,7 +49,7 @@
                         </div>
 
                         <div class="col-md-2 d-flex align-items-end">
-                            <h6 id="recordCount">Total Records : {{ records|length }}</h6>
+                            <h6 id="recordCount">Total Records : {{ trays|length }}</h6>
                         </div>
 
                     </div>
@@ -102,7 +102,7 @@
                                     </td>
 
                                     <td class="text-center">
-                                        <a href="{% url 'tray_cleaning_history' tray.id %}" class="btn btn-primary btn-sm">
+                                        <a href="{% url 'tray_records_view' tray.id %}" class="btn btn-primary btn-sm">
                                             View All
                                         </a>
                                     </td>
@@ -125,5 +125,5 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-
+<script src="{% static 'internal/js/tray_calibration/completed_calibrations.js' %}"></script>
 {% endblock %}

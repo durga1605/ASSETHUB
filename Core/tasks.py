@@ -311,3 +311,78 @@ def send_metallurgy_report_approved_mail(to_emails, cc_emails, bcc_emails, conte
     _send_mail_one_by_one(
         to_emails, cc_emails, bcc_emails, subject, html, "Metallurgy approved mail"
     )
+
+
+def send_tray_overdue_mail(to, cc, bcc, context):
+    """Sends an email notification about overdue tray calibrations."""
+    subject = "Overdue Tray Calibrations"
+    html_body = render_to_string("emails/traycalib_overdue.html", context)
+    payload = {
+        "to": to,
+        "cc": cc,
+        "bcc": bcc,
+        "subject": subject,
+        "body": html_body,
+        "display_name": "Asset Hub",
+    }
+    headers = {
+        "Authorization": f"Secret {settings.MAIL_TOKEN}",
+        "Content-Type": "application/json",
+    }
+    try:
+        res = requests.post(
+            settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
+        )
+        print("Tray overdue mail:", res.status_code, res.text, context["plant"])
+    except Exception as e:
+        print("Tray overdue mail error:", str(e), context["plant"])
+
+
+def send_tray_due_soon_mail(to, cc, bcc, context):
+    """Sends an email notification about upcoming tray calibrations."""
+    subject = "Tray Calibrations Due Soon"
+    html_body = render_to_string("emails/traycalib_duesoon.html", context)
+    payload = {
+        "to": to,
+        "cc": cc,
+        "bcc": bcc,
+        "subject": subject,
+        "body": html_body,
+        "display_name": "Asset Hub",
+    }
+    headers = {
+        "Authorization": f"Secret {settings.MAIL_TOKEN}",
+        "Content-Type": "application/json",
+    }
+    try:
+        res = requests.post(
+            settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
+        )
+        print("Tray due soon mail:", res.status_code, res.text, context["plant"])
+    except Exception as e:
+        print("Tray due soon mail error:", str(e), context["plant"])
+
+
+def send_tray_completed_mail(to, cc, bcc, context):
+    """Sends an email notification about completed tray calibrations."""
+    subject = "Weekly Completed Tray Calibrations"
+    html_body = render_to_string("emails/traycalib_completed.html", context)
+    payload = {
+        "to": to,
+        "cc": cc,
+        "bcc": bcc,
+        "subject": subject,
+        "body": html_body,
+        "display_name": "Asset Hub",
+    }
+    headers = {
+        "Authorization": f"Secret {settings.MAIL_TOKEN}",
+        "Content-Type": "application/json",
+    }
+    try:
+        res = requests.post(
+            settings.MAIL_API_URL, headers=headers, json=payload, timeout=10
+        )
+        print("Tray completed mail:", res.status_code, res.text)
+    except Exception as e:
+        print("Tray completed mail error:", str(e))

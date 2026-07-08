@@ -10,7 +10,21 @@ document.addEventListener("DOMContentLoaded", function () {
   const partSelect = document.getElementById("part_number");
   const vendorForm = document.getElementById("vendorForm");
   const vendorRadios = document.querySelectorAll("input[name='vendor_type']");
+  const partSlim = new SlimSelect({
+    select: "#part_number",
+    settings: {
+      placeholderText: "Search Part Number",
+      searchPlaceholder: "Type Part Number...",
+      searchText: "No Part Number Found",
+      searchHighlight: true,
+    },
 
+    events: {
+      afterChange: function () {
+        fillPartDetails();
+      },
+    },
+  });
   function fillPartDetails() {
     if (!partSelect) {
       return;
@@ -240,10 +254,6 @@ document.addEventListener("DOMContentLoaded", function () {
       return false;
     }
     return true;
-  }
-
-  if (partSelect) {
-    partSelect.addEventListener("change", fillPartDetails);
   }
 
   if (vendorRadios.length) {

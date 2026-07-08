@@ -1,0 +1,36 @@
+<h3>
+    Weekly Completed Tray Calibrations
+    <span style="color:#28a745;">({{ completed|length }} Records)</span>
+</h3>
+
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+    <thead style="background-color: #f2f2f2;">
+        <tr>
+            <th>Tray No</th>
+            <th>Part No</th>
+            <th>Calibration Date</th>
+            <th>Status</th>
+            <th>Approved By</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for i in completed %}
+        <tr>
+            <td>{{ i.tray.tray_no }}</td>
+            <td>{{ i.tray.tray_part_no }}</td>
+            <td>{{ i.calibration_date|date:"d-M-Y" }}</td>
+            <td>{{ i.status.status_name }}</td>
+            <td>{{ i.approved_by }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5" align="center">No completed calibrations this week.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p style="margin-top:15px;">
+    Regards,<br>
+    Calibration System
+</p>

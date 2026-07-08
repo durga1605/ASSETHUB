@@ -199,6 +199,11 @@
                                     <span class="sub-item fw-bolder">Tray List</span>
                                 </a>
                             </li>
+                            <li>
+                                <a href="{% url 'completed_tray_calibrations' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'completed_tray_calibrations' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Completed List</span>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </li>

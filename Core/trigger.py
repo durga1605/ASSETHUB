@@ -1,26 +1,28 @@
 """This module defines scheduled tasks that run daily or  email notifications about pending"""
 
 from datetime import timedelta
+
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
-from Accounts.models import Plant, Division
-from Core.models.extra import PlantMailConfig, MenuMaster
-from Core.models.instruments import Instrument, CalibrationRecord
-from Core.models.fmea import (
-    FMEAPart,
-    FMEAHistory,
-)
 
+from Accounts.models import Division, Plant
+from Core.models.extra import MenuMaster, PlantMailConfig
+from Core.models.fmea import FMEAHistory, FMEAPart
+from Core.models.instruments import CalibrationRecord, Instrument
+from Core.models.tray_calibration import TrayCalibration, TrayCleaningRecord
 
 from .tasks import (
-    send_completed_reviews_mail,
-    send_pending_reviews_mail,
-    send_upcoming_reviews_mail,
-    send_overdue_instruments_mail,
-    send_due_soon_instruments_mail,
     send_completed_calibrations_mail,
-    send_metallurgy_report_pending_approval_mail,
+    send_completed_reviews_mail,
+    send_due_soon_instruments_mail,
     send_metallurgy_report_approved_mail,
+    send_metallurgy_report_pending_approval_mail,
+    send_overdue_instruments_mail,
+    send_pending_reviews_mail,
+    send_tray_completed_mail,
+    send_tray_due_soon_mail,
+    send_tray_overdue_mail,
+    send_upcoming_reviews_mail,
 )
 
 DIVISION_WISE_PLANT_CODE = "123"
@@ -314,28 +316,81 @@ def send_daily_calibration_mails():
         )
 
 
-def send_weekly_completed_calibration_mails():
-    """Sends weekly email notifications about completed instrument calibrations for each plant."""
+def send_daily_tray_calibration_mails():
+    """Sends daily email notifications about tray calibrations for each plant."""
     today = timezone.now().date()
+    due_soon_limit = today + timedelta(days=10)
 
-    last_monday = today - timedelta(days=today.weekday() + 7)
-    last_sunday = last_monday + timedelta(days=6)
-
-    calib_menu = MenuMaster.objects.get(code="CALIBRATION")
+    tray_menu = MenuMaster.objects.get(code="TRAYCALIBRATION")
 
     configs = PlantMailConfig.objects.filter(
-        is_active=True, menu=calib_menu, division__isnull=True
+        is_active=True, menu=tray_menu, division__isnull=True
     ).select_related("plant")
 
     for config in configs:
         plant = config.plant
 
-        completed = CalibrationRecord.objects.filter(
-            status="PASS",
-            instrument__plant=plant,
-            date__range=(last_monday, last_sunday),
-        ).select_related("instrument")
+        overdue = []
+        due_soon = []
 
+        trays = TrayCalibration.objects.filter(plant=plant)
+
+        for tray in trays:
+            if not tray.next_cleaning_date:
+                continue
+
+            planned = tray.next_cleaning_date
+            days_until = (planned - today).days
+
+            if planned < today:
+                tray.days_until = days_until
+                tray.status = "Overdue"
+                overdue.append(tray)
+
+            elif today <= planned <= due_soon_limit:
+                tray.days_until = days_until
+                tray.status = "Due Soon"
+                due_soon.append(tray)
+
+        overdue = sorted(overdue, key=lambda i: i.days_until)
+        due_soon = sorted(due_soon, key=lambda i: i.days_until)
+
+        if overdue:
+            send_tray_overdue_mail(
+                config.get_to_list(),
+                config.get_cc_list(),
+                config.get_bcc_list(),
+                {"overdue": overdue, "count": len(overdue), "plant": plant},
+            )
+        if due_soon:
+            send_tray_due_soon_mail(
+                config.get_to_list(),
+                config.get_cc_list(),
+                config.get_bcc_list(),
+                {"due_soon": due_soon, "count": len(due_soon), "plant": plant},
+            )
+
+
+def send_weekly_completed_tray_calibration_mails():
+    """Sends weekly email notifications about completed tray calibrations for each plant."""
+    today = timezone.now().date()
+    last_monday = today - timedelta(days=today.weekday() + 7)
+    last_sunday = last_monday + timedelta(days=6)
+
+    tray_menu = MenuMaster.objects.get(code="TRAYCALIBRATION")
+
+    configs = PlantMailConfig.objects.filter(
+        is_active=True, menu=tray_menu, division__isnull=True
+    ).select_related("plant")
+    for config in configs:
+        plant = config.plant
+        # We look for completed records in TrayCleaningRecord
+        # Assuming 'PASS' is the status name in TrayStatusMaster for successful cleaning
+        completed = TrayCleaningRecord.objects.filter(
+            tray__plant=plant,
+            calibration_date__range=(last_monday, last_sunday),
+            status__status_name="PASS",
+        ).select_related("tray")
         if not completed.exists():
             continue
 
@@ -348,8 +403,7 @@ def send_weekly_completed_calibration_mails():
             "end_str": last_sunday.strftime("%d %b %Y"),
             "plant": plant,
         }
-
-        send_completed_calibrations_mail(
+        send_tray_completed_mail(
             config.get_to_list(),
             config.get_cc_list(),
             config.get_bcc_list(),

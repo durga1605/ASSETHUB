@@ -211,6 +211,12 @@ CRONJOBS = [
         "django.core.management.call_command",
         ["send_emails_weeklycompleted_instcalib"],
     ),
+    ("0 6 * * *", "django.core.management.call_command", ["send_emails_traycalib"]),
+    (
+        "* 6 * * 1",
+        "django.core.management.call_command",
+        ["send_emails_weeklycompleted_traycalib"],
+    ),
     (
         "0 5 5 * *",
         "django.core.management.call_command",

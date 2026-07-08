@@ -14,26 +14,17 @@ from django.utils import timezone
 
 from Accounts.models import Employee
 from Core.tasks import send_metallurgy_ticket_created_mail
-from Core.trigger import get_menu_mail_recipients, notify_metallurgy_report_pending
+from Core.trigger import (get_menu_mail_recipients,
+                          notify_metallurgy_report_pending)
 from Core.utils.createLog import CreateLog
 
 from ...models.extra import AssetLogs
-from ...models.metallurgy import (
-    InhouseMaster,
-    MetallurgyInstrument,
-    MetallurgyReport,
-    MetallurgyTicket,
-    MetallurgyUserMaster,
-    ProcessMaster,
-    ScaleMaster,
-    Specpartmaster,
-    VendorMaster,
-)
-from ...views.metallurgy.met_extras import (
-    approval_users_qs_for_ticket,
-    build_filter,
-    get_scope,
-)
+from ...models.metallurgy import (InhouseMaster, MetallurgyInstrument,
+                                  MetallurgyReport, MetallurgyTicket,
+                                  MetallurgyUserMaster, ProcessMaster,
+                                  ScaleMaster, Specpartmaster, VendorMaster)
+from ...views.metallurgy.met_extras import (approval_users_qs_for_ticket,
+                                            build_filter, get_scope)
 
 DIVISION_WISE_PLANT_CODE = "123"
 

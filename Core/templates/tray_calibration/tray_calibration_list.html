@@ -14,11 +14,6 @@
             <div class="card mt-5">
                 <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
                     <h5 class="mb-0">Tray Calibration List</h5>
-                    <div class="d-flex gap-2">
-                        <a href="{% url 'completed_tray_calibrations' %}" class="btn btn-sm btn-light fw-bold">
-                            <i class="fas fa-check-circle me-1"></i>Completed
-                        </a>
-                    </div>
                 </div>
                 <div class="card-body">
 
@@ -43,6 +38,15 @@
                             <input type="date" id="end_date" class="form-control form-control-sm">
                         </div>
                         <div class="col-md-2">
+                            <label class="fw-bold">Tray Type</label>
+                            <select id="tray_type_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                {% for type in tray_types %}
+                                <option value="{{ type }}">{{ type }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
                             <label class="fw-bold">Status</label>
                             <select id="status_filter" class="form-select form-select-sm">
                                 <option value="">All</option>
@@ -55,6 +59,9 @@
                             <label class="fw-bold">Location</label>
                             <select id="location_filter" class="form-select form-select-sm">
                                 <option value="">All</option>
+                                {% for loc in locations %}
+                                <option value="{{ loc }}">{{ loc }}</option>
+                                {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-2 d-flex align-items-end gap-2">

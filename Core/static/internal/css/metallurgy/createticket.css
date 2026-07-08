@@ -41,3 +41,7 @@
     color: #2b2b2b;
     font-weight: 600;
 }
+
+#part_number {
+    background-image: none !important;
+}

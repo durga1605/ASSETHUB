@@ -31,29 +31,30 @@
                     {% csrf_token %}
                     <table class="info-table">
                         <tr>
+                            <td><strong>Customer Name</strong>:{{ticket.customer_name}}</td>
+                            <td><strong>HT Batch No</strong>: {{ ticket.batch_number }}</td>
                             <td><strong>Vendor</strong>: {{ ticket.vendor_details }}</td>
-                            <td><strong>Batch No</strong>: {{ ticket.batch_number }}</td>
-                            <td><strong>Report No</strong>: {{ ticket.report_register_no }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Customer Part No</strong>:{{ticket.customer_part_no}}</td>
+                            <td><strong>Process</strong>: {{ ticket.process }}</td>
+                            <td><strong>IOM Ref No</strong>: {{ ticket.reference_no }}</td>
                         </tr>
                         <tr>
                             <td><strong>Part Number</strong>: {{ ticket.part_number }}</td>
-                            <td><strong>Batch Qty</strong>: {{ ticket.batch_qty }} ({{ticket.batch_qty_scale}})</td>
-                            <td><strong>HT Date</strong>: {{ ticket.date }}</td>
+                            <td><strong>HT Batch Qty</strong>: {{ ticket.batch_qty }} ({{ticket.batch_qty_scale}})</td>
+                            <td><strong>Inspected Date</strong>: {{ today|date:"Y-m-d" }}</td>
                         </tr>
                         <tr>
                             <td><strong>Part Name</strong>: {{ ticket.part_name }}</td>
                             <td><strong>Sampling Qty</strong>: {{ ticket.sampling_qty }}</td>
-                            <td><strong>IOM Ref No</strong>: {{ ticket.reference_no }}</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Process</strong>: {{ ticket.process }}</td>
-                            <td><strong>Inspected Date</strong>: {{ today|date:"Y-m-d" }}</td>
-                            <td><strong>Inspection Stage</strong>: {{ ticket.inspection_stage }}</td>
+                            <td><strong>HT Date</strong>: {{ ticket.date }}</td>
+
                         </tr>
                         <tr>
                             <td><strong>Material Grade</strong>: {{ ticket.material_grade }}</td>
-                            <td><strong>Customer Name</strong>:{{ticket.customer_name}}</td>
-                            <td><strong>Customer Part No</strong>:{{ticket.customer_part_no}}</td>
+                            <td><strong>Inspection Stage</strong>: {{ ticket.inspection_stage }}</td>
+                            <td><strong>Report No</strong>: {{ ticket.report_register_no }}</td>
                         </tr>
                     </table>
                     <br>

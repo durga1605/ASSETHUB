@@ -9,12 +9,10 @@
 </head>
 
 <body>
-
     <div class="no-print toolbar">
         <button id="btnDownload" class="btn-p">⬇ Download PDF</button>
         <button id="btnClose" class="btn-c">✕ Close</button>
     </div>
-
     <div id="reportMeta" data-report-no="{{ report.ticket.report_register_no }}" class="no-print"></div>
 
     {{ chart_depths|json_script:"chartDepths" }}
@@ -34,9 +32,6 @@
                 <span class="t1">L.G.BALAKRISHNAN &amp; BROS LTD</span>
                 <span class="t2">
                     {{ plant_header }}
-                    {% if division %}
-                    - {{ division.name }}
-                    {% endif %}
                 </span>
                 <span class="t3">METALLURGICAL REPORT</span>
             </div>
@@ -48,44 +43,47 @@
         <!-- Info grid – 15 fields, 5 rows × 3 cols -->
         <table class="info">
             <tr>
-                <td class="lbl info-col-lbl-sm">VENDOR :</td>
-                <td class="info-col-val-sm">{{ ticket.vendor_details|default:report.ticket.vendor_details|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">CUSTOMER :</td>
+                <td class="lbl info-col-lbl-md">CUSTOMER NAME:</td>
                 <td>{{ report.ticket.customer_name|default:"-" }}</td>
+                <td class="lbl info-col-lbl-sm">HT BATCH NUMBER :</td>
+                <td class="info-col-val-sm">{{ report.ticket.batch_number|default:"-" }}</td>
+
                 <td class="lbl info-col-lbl-md">REPORT NUMBER :</td>
                 <td>{{ report.ticket.report_register_no }}</td>
             </tr>
             <tr>
-                <td class="lbl info-col-lbl-sm">HT BATCH NUMBER :</td>
-                <td class="info-col-val-sm">{{ report.ticket.batch_number|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">PART NUMBER :</td>
-                <td>{{ report.ticket.part_number|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">HT DATE :</td>
-                <td>{{ report.ticket.date|default:"-" }}</td>
+                <td class="lbl info-col-lbl-sm">CUSTOMER PART NO :</td>
+                <td class="info-col-val-sm">{{ report.ticket.customer_part_no|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">PROCESS :</td>
+                <td>{{ report.ticket.process|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">IOM REF NO :</td>
+                <td>{{ report.ticket.reference_no|default:"-" }}</td>
+
             </tr>
             <tr>
                 <td class="lbl info-col-lbl-sm">PART NAME :</td>
                 <td class="info-col-val-sm">{{ report.ticket.part_name|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">PROCESS :</td>
-                <td>{{ report.ticket.process|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">HT BATCH QTY :</td>
+                <td>{{ report.ticket.batch_qty|default:"-" }} ({{ report.ticket.batch_qty_scale|default:"" }})</td>
                 <td class="lbl info-col-lbl-md">INSPECTED DATE :</td>
                 <td>{{ report.inspected_date|date:"d/m/Y"|default:"-" }}</td>
             </tr>
             <tr>
-                <td class="lbl info-col-lbl-sm">MATERIAL :</td>
-                <td class="info-col-val-sm">{{ report.ticket.material_grade|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">BATCH QTY :</td>
-                <td>{{ report.ticket.batch_qty|default:"-" }} ({{ report.ticket.batch_qty_scale|default:"" }})</td>
-                <td class="lbl info-col-lbl-md">IOM REF NO :</td>
-                <td>{{ report.ticket.reference_no|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">PART NUMBER :</td>
+                <td>{{ report.ticket.part_number|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">INSPECTION QTY :</td>
+                <td>{{ report.ticket.sampling_qty|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">INSPECTION STAGE :</td>
+                <td>{{ report.ticket.inspection_stage|default:"-" }}</td>
+
             </tr>
             <tr>
-                <td class="lbl info-col-lbl-sm">CUSTOMER PART NO :</td>
-                <td class="info-col-val-sm">{{ report.ticket.customer_part_no|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">SAMPLING QTY :</td>
-                <td>{{ report.ticket.sampling_qty|default:"-" }}</td>
-                <td class="lbl info-col-lbl-md">SHIFT :</td>
-                <td>{{ report.ticket.shift|default:"-" }}</td>
+                <td class="lbl info-col-lbl-sm">MATERIAL :</td>
+                <td class="info-col-val-sm">{{ report.ticket.material_grade|default:"-" }}</td>
+                <td class="lbl info-col-lbl-md">HT PROCESS DATE :</td>
+                <td>{{ report.ticket.date|default:"-" }}</td>
+                <td class="lbl info-col-lbl-sm">VENDOR :</td>
+                <td class="info-col-val-sm">{{ ticket.vendor_details|default:report.ticket.vendor_details|default:"-" }}</td>
             </tr>
         </table>
 
@@ -155,9 +153,9 @@
                         <th class="obs-group" colspan="2">CORE HARDNESS</th>
                     </tr>
                     <tr>
-                        <th class="obs-col-key">S#</th>
+                        <th class="obs-col-key">Samples</th>
                         <th class="obs-col-value">Value</th>
-                        <th class="obs-col-key">R#</th>
+                        <th class="obs-col-key">Readings</th>
                         <th class="obs-col-value">Value</th>
                     </tr>
                 </thead>
@@ -166,10 +164,10 @@
                     <tr>
                         <td class="lr obs-ecd-label">Effective Case<br>Depth (mm)</td>
                         {% for col in pcd_columns %}<td class="obs-col-pcd">{{ col.ecd|default:"-" }}</td>{% endfor %}
-                        <td class="obs-col-key"></td>
+                        <!-- <td class="obs-col-key"></td>
                         <td class="obs-col-value">{{ report.surface_hardness|default:"-" }}</td>
                         <td class="obs-col-key"></td>
-                        <td class="obs-col-value">{{ report.core_hardness|default:"-" }}</td>
+                        <td class="obs-col-value">{{ report.core_hardness|default:"-" }}</td> -->
                     </tr>
                 </tbody>
             </table>

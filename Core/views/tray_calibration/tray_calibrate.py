@@ -8,7 +8,6 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from Accounts.models import Employee
-from Core.models.extra import AssetLogs
 from Core.models.tray_calibration import (
     TrayCalibration,
     TrayCleanedByMaster,
@@ -16,14 +15,13 @@ from Core.models.tray_calibration import (
     TrayLocationMaster,
     TrayStatusMaster,
 )
+from Core.utils.createLog import CreateLog
 
 from .utils import (
     ALLOWED_ROLES,
     apply_division_filter,
     get_plant_division_filter,
     get_plant_division_objects,
-    log_error,
-    log_info,
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -38,8 +36,7 @@ def calibrate_tray(request, tray_id):
     user_role = employee.role.role_id
 
     if user_role not in ALLOWED_ROLES:
-        AssetLogs.log(request, "2", "Unauthorized access to calibrate_tray")
-        log_error(request, "Unauthorized access to calibrate_tray")
+        CreateLog(request, "ERROR", "Unauthorized access to calibrate_tray")
         logout(request)
         return redirect("signin")
 
@@ -72,10 +69,10 @@ def calibrate_tray(request, tray_id):
         if TrayCleaningRecord.objects.filter(
             tray=tray, calibration_date=calibration_date
         ).exists():
-            log_error(
+            CreateLog(
                 request,
-                f"Tray calibrate: duplicate record "
-                f"Tray={tray.tray_no} on date={calibration_date}",
+                "ERROR",
+                f"Tray calibrate: duplicate record Tray={tray.tray_no} on date={calibration_date}",
             )
             messages.error(
                 request,
@@ -85,10 +82,10 @@ def calibrate_tray(request, tray_id):
 
         # ── File size guard (7 MB) ────────────────────────────────────────
         if certificate and certificate.size > 7 * 1024 * 1024:
-            log_error(
+            CreateLog(
                 request,
-                f"Tray calibrate: certificate > 7MB for Tray={tray.tray_no}, "
-                f"file={certificate.name}, size={certificate.size}",
+                "ERROR",
+                f"Tray calibrate: certificate > 7MB for Tray={tray.tray_no}, file={certificate.name}, size={certificate.size}",
             )
             messages.error(request, "Certificate / Report file must not exceed 7 MB.")
             return redirect("calibrate_tray", tray_id=tray.id)
@@ -139,13 +136,10 @@ def calibrate_tray(request, tray_id):
             tray.tray_weight_kg = weight_after_val
             tray.save(update_fields=["tray_weight_kg"])
 
-        log_info(
+        CreateLog(
             request,
-            f"Tray Calibration RECORDED: Tray={tray.tray_no}, "
-            f"Date={calibration_date}, "
-            f"Status={status_obj.status_name if status_obj else 'N/A'}, "
-            f"CalibBy={cleaned_by_obj.name if cleaned_by_obj else 'N/A'}, "
-            f"RecordId={record.id}",
+            "INFO",
+            f"Tray Calibration RECORDED: Tray={tray.tray_no}, Date={calibration_date}, Status={status_obj.status_name if status_obj else 'N/A'}, CalibBy={cleaned_by_obj.name if cleaned_by_obj else 'N/A'}, RecordId={record.id}",
         )
         messages.success(request, "Tray calibration recorded successfully!")
         return redirect("tray_cleaning_history", tray_id=tray.id)
@@ -175,8 +169,7 @@ def pending_tray_approvals(request):
     user_role = employee.role.role_id
 
     if user_role not in ALLOWED_ROLES:
-        AssetLogs.log(request, "2", "Unauthorized access to pending_tray_approvals")
-        log_error(request, "Unauthorized access to pending_tray_approvals")
+        CreateLog(request, "ERROR", "Unauthorized access to pending_tray_approvals")
         logout(request)
         return redirect("signin")
 
@@ -237,8 +230,7 @@ def tray_cleaning_history(request, tray_id):
     user_role = employee.role.role_id
 
     if user_role not in ALLOWED_ROLES:
-        AssetLogs.log(request, "2", "Unauthorized access to tray_cleaning_history")
-        log_error(request, "Unauthorized access to tray_cleaning_history")
+        CreateLog(request, "ERROR", "Unauthorized access to tray_cleaning_history")
         logout(request)
         return redirect("signin")
 
@@ -258,3 +250,62 @@ def tray_cleaning_history(request, tray_id):
             "page_title": "Tray Calibration",
         },
     )
+
+
+@login_required(login_url="signin")
+def tray_records_view(request, tray_id):
+    """View all calibration records for a specific tray with approval option."""
+    employee = Employee.objects.get(employee_code=request.user)
+    user_role = employee.role.role_id
+
+    if user_role not in ALLOWED_ROLES:
+        CreateLog(request, "ERROR", "Unauthorized access to tray_records_view")
+        logout(request)
+        return redirect("signin")
+
+    tray = get_object_or_404(TrayCalibration, id=tray_id)
+    records = (
+        TrayCleaningRecord.objects.filter(tray=tray)
+        .select_related("cleaned_by", "issued_location", "status")
+        .order_by("-calibration_date")
+    )
+
+    return render(
+        request,
+        "tray_calibration/tray_records.html",
+        {
+            "tray": tray,
+            "records": records,
+            "page_title": f"Records for {tray.tray_no}",
+        },
+    )
+
+
+@login_required(login_url="signin")
+def approve_tray_calibration_record(request, record_id):
+    """Approve a specific tray calibration record."""
+    if request.method == "POST":
+        record = get_object_or_404(TrayCleaningRecord, id=record_id)
+
+        employee = Employee.objects.get(employee_code=request.user)
+        if employee.role.role_id not in ALLOWED_ROLES:
+            messages.error(request, "Unauthorized access.")
+            return redirect("signin")
+
+        record.is_approved = True
+        record.approved_by = f"{request.user.username} ({employee.employee_name})"
+        record.approved_at = datetime.now()
+        record.save()
+
+        CreateLog(
+            request,
+            "INFO",
+            f"Tray Calibration APPROVED: record_id={record.id}, tray={record.tray.tray_no}",
+        )
+
+        messages.success(
+            request,
+            f"Calibration for tray {record.tray.tray_no} approved successfully!",
+        )
+
+    return redirect("tray_records_view", tray_id=record.tray.id)

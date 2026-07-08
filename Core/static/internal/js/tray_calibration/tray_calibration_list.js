@@ -11,6 +11,9 @@ document.addEventListener("DOMContentLoaded", function () {
     paginationSize: 25,
     maxHeight: "500px",
     columnMinWidth: 140,
+    tableBuilt: function () {
+      setTimeout(() => updateCount(), 100);
+    },
     columns: [
       { title: "Tray No", field: "tray_no" },
       {
@@ -130,6 +133,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const endDate = $("#end_date").val();
     const status = $("#status_filter").val();
     const location = $("#location_filter").val();
+    const trayType = $("#tray_type_filter").val();
 
     table.setFilter(function (data) {
       let match = true;
@@ -143,7 +147,8 @@ document.addEventListener("DOMContentLoaded", function () {
           match = false;
       }
       if (status && data.status !== status) match = false;
-      if (location && data.location !== location) match = false;
+      if (location && data.location_name !== location) match = false;
+      if (trayType && data.tray_type_name !== trayType) match = false;
 
       return match;
     });
@@ -151,13 +156,15 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   $("#clearFilter").on("click", function () {
-    $("#start_date, #end_date, #status_filter, #location_filter").val("");
+    $(
+      "#start_date, #end_date, #status_filter, #location_filter, #tray_type_filter",
+    ).val("");
     table.clearFilter();
     updateCount();
   });
 
   function updateCount() {
-    const count = table.getData().length;
+    const count = table.getDataCount("active");
     $("#recordCount").text(`Total Records : ${count}`);
   }
 
@@ -186,6 +193,8 @@ document.addEventListener("DOMContentLoaded", function () {
       table.download("xlsx", "Tray_Calibration_List.xlsx", {
         sheetName: "Trays",
       });
+
+      updateCount();
     });
 
   // Download PDF

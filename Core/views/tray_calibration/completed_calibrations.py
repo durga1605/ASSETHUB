@@ -1,5 +1,7 @@
 """Views for displaying completed tray calibration records."""
 
+import unicodedata
+
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -55,17 +57,38 @@ def completed_tray_calibrations(request):
                 "-calibration_date", "-id"
             ).first()
 
-        # For the filter dropdowns in the template
-        tray_types = (
-            TrayCalibration.objects.filter(**tray_filter)
-            .values_list("tray_type__tray_type", flat=True)
-            .distinct()
+        # For the dropdown filters in the template
+        def normalize_str(s):
+            if not s:
+                return ""
+            # Normalize unicode characters
+            s = unicodedata.normalize("NFKC", str(s))
+            # Replace all whitespace (including non-breaking spaces) with standard space
+            s = " ".join(s.split())
+            return s.strip()
+
+        tray_types = sorted(
+            list(
+                set(
+                    normalize_str(t)
+                    for t in TrayCalibration.objects.filter(**tray_filter).values_list(
+                        "tray_type__tray_type", flat=True
+                    )
+                    if t
+                )
+            )
         )
 
-        locations = (
-            TrayCalibration.objects.filter(**tray_filter)
-            .values_list("tray_issued_location__location_name", flat=True)
-            .distinct()
+        locations = sorted(
+            list(
+                set(
+                    normalize_str(l)
+                    for l in TrayCalibration.objects.filter(**tray_filter).values_list(
+                        "tray_issued_location__location_name", flat=True
+                    )
+                    if l
+                )
+            )
         )
 
         return render(

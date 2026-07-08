@@ -1,0 +1,43 @@
+<h3>
+    Tray Calibrations Due Soon
+    <span style="color:#ffc107;">({{ due_soon|length }} Records)</span>
+</h3>
+
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+    <thead>
+        <tr>
+            <th>Tray No</th>
+            <th>Part No</th>
+            <th>Last Calibration</th>
+            <th>Planned Calibration</th>
+            <th>Location</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for i in due_soon %}
+        <tr>
+            <td>{{ i.tray_no }}</td>
+            <td>{{ i.tray_part_no }}</td>
+            <td>{{ i.last_cleaning_date|date:"d-M-Y" }}</td>
+            <td>{{ i.next_cleaning_date|date:"d-M-Y" }}</td>
+            <td>{{ i.issued_location }}</td>
+            <td>
+                <span style="color:#ffffff;background:#ffc107;
+                             padding:2px 6px;border-radius:4px;font-size:11px;color:#000;">
+                    Due in {{ i.days_until }} Days
+                </span>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6" align="center">No tray calibrations due soon.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p style="margin-top:15px;">
+    Regards,<br>
+    Calibration System
+</p>

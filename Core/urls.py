@@ -4,51 +4,20 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 
-from Core.views import (
-    base,
-    checklist,
-    create_user,
-    fmea,
-    machine_details,
-    plant_email,
-    plant_report_prefix,
-    plant_selection,
-    plantwise_menu,
-    service,
-    test,
-)
+from Core.views import (base, checklist, create_user, fmea, machine_details,
+                        plant_email, plant_report_prefix, plant_selection,
+                        plantwise_menu, service, test)
 from Core.views.API import api
 from Core.views.Asset import asset_list, feedback, master, typemaster
-from Core.views.Instrument import (
-    calibration_supplier,
-    gauge,
-    history,
-    inst_calibrate,
-    inst_dashboard,
-    instrument,
-    instrument_master,
-    issue_receive,
-    location,
-    manufacturer_details,
-    records,
-    service_provider,
-    username,
-    vendor,
-)
-from Core.views.metallurgy import (
-    dashboard,
-    instrument_make_master,
-    masters,
-    met_lists,
-    report,
-    scale_master,
-)
-from Core.views.tray_calibration import (
-    completed_calibrations,
-    sub_masters,
-    tray_calibrate,
-    tray_master,
-)
+from Core.views.Instrument import (calibration_supplier, gauge, history,
+                                   inst_calibrate, inst_dashboard, instrument,
+                                   instrument_master, issue_receive, location,
+                                   manufacturer_details, records,
+                                   service_provider, username, vendor)
+from Core.views.metallurgy import (dashboard, instrument_make_master, masters,
+                                   met_lists, report, scale_master)
+from Core.views.tray_calibration import (completed_calibrations, sub_masters,
+                                         tray_calibrate, tray_master)
 
 API_URLPATTERNS = [
     path(
@@ -715,6 +684,16 @@ urlpatterns = [
         "tray-calibration/history/<uuid:tray_id>/",
         tray_calibrate.tray_cleaning_history,
         name="tray_cleaning_history",
+    ),
+    path(
+        "tray-calibration/records/<uuid:tray_id>/",
+        tray_calibrate.tray_records_view,
+        name="tray_records_view",
+    ),
+    path(
+        "tray-calibration/approve-record/<uuid:record_id>/",
+        tray_calibrate.approve_tray_calibration_record,
+        name="approve_tray_calibration_record",
     ),
     path(
         "tray-calibration/completed/",
