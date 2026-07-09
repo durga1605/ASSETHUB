@@ -400,3 +400,73 @@ class TrayCleaningRecord(TimeStampedModel):
 
     def __str__(self):
         return f"{self.tray.tray_no} - {self.calibration_date}"
+
+
+class TrayMonthPlan(models.Model):
+    """Monthly calibration plan entry for each tray."""
+
+    month = models.DateField(
+        help_text="First day of the month this plan covers",
+    )
+    tray = models.ForeignKey(
+        TrayCalibration,
+        on_delete=models.CASCADE,
+        related_name="month_plans",
+        verbose_name="Tray",
+    )
+    planned_date = models.DateField(
+        verbose_name="Planned Cleaning Date",
+    )
+    is_completed = models.BooleanField(default=False)
+    completed_date = models.DateField(null=True, blank=True)
+    cleaning_record = models.ForeignKey(
+        TrayCleaningRecord,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="month_plans",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Tray Month Plan"
+        verbose_name_plural = "Tray Month Plans"
+        unique_together = ("month", "tray")
+        ordering = ["month", "planned_date"]
+
+    def __str__(self):
+        return f"{self.tray.tray_no} — {self.month}"
+
+
+class TrayMonthCount(models.Model):
+    """Persisted monthly scheduled tray count per plant/division."""
+
+    month = models.DateField(
+        help_text="First day of the month",
+    )
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        null=True,
+        verbose_name="Plant",
+    )
+    division = models.ForeignKey(
+        Division,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        verbose_name="Division",
+    )
+    scheduled_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Tray Month Count"
+        verbose_name_plural = "Tray Month Counts"
+        unique_together = ("month", "plant", "division")
+
+    def __str__(self):
+        plant_code = self.plant.code if self.plant else "ALL"
+        div_code = self.division.code if self.division else "ALL"
+        return f"{plant_code}/{div_code} {self.month} = {self.scheduled_count}"

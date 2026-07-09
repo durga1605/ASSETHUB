@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+
+<link rel="stylesheet" href="{% static 'internal/css/tray_calibration/tray_dashboard.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-11 mt-5">
+
+            <!-- ── KPI CARDS ────────────────────────────────────────────── -->
+            <div class="kpi-row mb-4">
+
+                <div class="kpi-card kpi-tray-total">
+                    TOTAL
+                    <h3>{{ total_trays }}</h3>
+                </div>
+
+                <div class="kpi-card kpi-tray-scheduled" data-link="{% url 'tray_calibration_list' %}">
+                    SCHEDULED
+                    <h3>{{ scheduled }}</h3>
+                </div>
+
+                <div class="kpi-card kpi-tray-due" data-link="{% url 'tray_calibration_list' %}">
+                    DUE SOON
+                    <h3>{{ due_soon }}</h3>
+                </div>
+
+                <div class="kpi-card kpi-tray-overdue" data-link="{% url 'tray_calibration_list' %}">
+                    OVERDUE
+                    <h3>{{ overdue }}</h3>
+                </div>
+
+                <div class="kpi-card kpi-tray-completed" data-link="{% url 'completed_tray_calibrations' %}">
+                    COMPLETED
+                    <h3>{{ completed }}</h3>
+                </div>
+
+                <div class="kpi-card kpi-tray-approved" data-link="{% url 'pending_tray_approvals' %}">
+                    APPROVED
+                    <h3>{{ approved }}</h3>
+                </div>
+
+                <!-- <div class="kpi-card kpi-tray-no-plan" data-link="{% url 'tray_calibration_list' %}">
+                    NO PLAN
+                    <h3>{{ no_plan }}</h3>
+                </div> -->
+
+            </div>
+
+            <!-- ── ROW 1 : 3 donut charts ────────────────────────────────── -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div id="trayResultDonut" class="chart-box"></div>
+                </div>
+                <div class="col-md-4">
+                    <div id="trayTypeDonut" class="chart-box"></div>
+                </div>
+                <div class="col-md-4">
+                    <div id="trayLocDonut" class="chart-box"></div>
+                </div>
+            </div>
+
+            <!-- ── ROW 2 : year schedule + current-month status ─────────── -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <div id="traySchedBar" class="chart-box"></div>
+                </div>
+                <div class="col-md-6">
+                    <div id="trayCmStatusBar" class="chart-box"></div>
+                </div>
+            </div>
+
+            <!-- ── ROW 3 : scheduled vs completed last 12 months ────────── -->
+            <div class="row g-4 mb-5">
+                <div class="col-md-12">
+                    <div id="traySchedVsComp" class="chart-box" style="height:380px;"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- API URL (CSP safe) -->
+<div id="tray-dashboard-api" data-url="{{ tray_dashboard_api_url }}" style="display:none"></div>
+
+<script type="application/json" id="tray-dashboard-data">
+{{ tray_dashboard_json|safe }}
+</script>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
+<script src="{% static 'internal/js/tray_calibration/tray_dashboard.js' %}"></script>
+
+<script>
+    /* KPI card click-through */
+    document.querySelectorAll(".kpi-card[data-link]").forEach(function (card) {
+        card.addEventListener("click", function () {
+            window.location.href = this.dataset.link;
+        });
+    });
+</script>
+
+{% endblock %}

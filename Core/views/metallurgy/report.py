@@ -867,10 +867,7 @@ def export_metallurgy_pdf(request, report_register_no):
 
     prefix = prefix_obj.prefix if prefix_obj else "HT"
 
-    year = ticket.date.strftime("%Y")
-    running_no = ticket.report_register_no.split("-")[-1]
-
-    report_prefix = f"{prefix}/IR{year}-{running_no}"
+    report_prefix = f"{prefix}/IR-01"
 
     # ---------------- Plant Header ----------------
 

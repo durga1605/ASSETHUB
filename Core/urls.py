@@ -4,20 +4,52 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 
-from Core.views import (base, checklist, create_user, fmea, machine_details,
-                        plant_email, plant_report_prefix, plant_selection,
-                        plantwise_menu, service, test)
+from Core.views import (
+    base,
+    checklist,
+    create_user,
+    fmea,
+    machine_details,
+    plant_email,
+    plant_report_prefix,
+    plant_selection,
+    plantwise_menu,
+    service,
+    test,
+)
 from Core.views.API import api
 from Core.views.Asset import asset_list, feedback, master, typemaster
-from Core.views.Instrument import (calibration_supplier, gauge, history,
-                                   inst_calibrate, inst_dashboard, instrument,
-                                   instrument_master, issue_receive, location,
-                                   manufacturer_details, records,
-                                   service_provider, username, vendor)
-from Core.views.metallurgy import (dashboard, instrument_make_master, masters,
-                                   met_lists, report, scale_master)
-from Core.views.tray_calibration import (completed_calibrations, sub_masters,
-                                         tray_calibrate, tray_master)
+from Core.views.Instrument import (
+    calibration_supplier,
+    gauge,
+    history,
+    inst_calibrate,
+    inst_dashboard,
+    instrument,
+    instrument_master,
+    issue_receive,
+    location,
+    manufacturer_details,
+    records,
+    service_provider,
+    username,
+    vendor,
+)
+from Core.views.metallurgy import (
+    dashboard,
+    instrument_make_master,
+    masters,
+    met_lists,
+    report,
+    scale_master,
+)
+from Core.views.tray_calibration import (
+    completed_calibrations,
+    sub_masters,
+    tray_calibrate,
+    tray_dashboard,
+    tray_master,
+)
 
 API_URLPATTERNS = [
     path(
@@ -600,6 +632,16 @@ urlpatterns = [
         "report-prefix-master/delete/<int:id>/",
         plant_report_prefix.delete_report_prefix,
         name="delete_report_prefix",
+    ),
+    path(
+        "tray-calibration/dashboard/",
+        tray_dashboard.tray_dashboard,
+        name="tray_dashboard",
+    ),
+    path(
+        "tray-calibration/dashboard/data/",
+        tray_dashboard.tray_dashboard_data,
+        name="tray_dashboard_data",
     ),
     path(
         "tray-calibration/add/",

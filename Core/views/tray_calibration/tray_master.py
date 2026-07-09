@@ -11,20 +11,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from Accounts.models import Employee
 from Core.models.extra import AssetLogs
-from Core.models.tray_calibration import (
-    TrayCalibration,
-    TrayLocationMaster,
-    TrayTypeMaster,
-)
+from Core.models.tray_calibration import (TrayCalibration, TrayLocationMaster,
+                                          TrayTypeMaster)
 from Core.utils.createLog import CreateLog
 
-from .utils import (
-    ALLOWED_ROLES,
-    READ_ONLY_ROLES,
-    apply_division_filter,
-    get_plant_division_filter,
-    get_plant_division_objects,
-)
+from .utils import (ALLOWED_ROLES, READ_ONLY_ROLES, apply_division_filter,
+                    get_plant_division_filter, get_plant_division_objects)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # List

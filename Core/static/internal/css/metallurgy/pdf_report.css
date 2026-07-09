@@ -173,8 +173,9 @@ body {
 
 .page.pdf-capture .mc img,
 .page.pdf-capture .mc-ph {
-    height: 36mm;
-    min-height: 36mm;
+    height: 30mm;
+    min-height: 30mm;
+    max-width: 80%;
 }
 
 .page.pdf-capture .mc-lbl,

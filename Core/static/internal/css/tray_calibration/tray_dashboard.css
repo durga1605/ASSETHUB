@@ -1,0 +1,146 @@
+/* ── Tray Calibration Dashboard ───────────────────────────────────────────── */
+/*
+   Palette (user-specified)
+   #CFDBD5  Alabaster Grey
+   #E8EDDF  Soft Linen
+   #F5CB5C  Tuscan Sun
+   #242423  Carbon Black
+   #333533  Graphite
+*/
+
+.chart-box {
+    height: 340px;
+    padding: 4px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(36, 36, 35, 0.1);
+}
+
+/* ── KPI GRID ────────────────────────────────────────────────────────────── */
+.kpi-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1rem;
+}
+
+/* ── BASE KPI CARD ───────────────────────────────────────────────────────── */
+.kpi-card {
+    border-radius: 14px;
+    text-align: center;
+    padding: 1rem 0.6rem;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 16px rgba(36, 36, 35, 0.22);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-card h3 {
+    margin: 0.35rem 0 0;
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* ── COLOUR VARIANTS ────────────────────────────────────────────────────────
+
+   Combinations from the 5-swatch palette:
+
+   TOTAL      Carbon Black → Graphite  /  Tuscan Sun text
+   SCHEDULED  Tuscan Sun → amber tint  /  Carbon Black text
+   DUE SOON   Graphite → Carbon Black  /  Alabaster Grey text
+   OVERDUE    Carbon Black → Graphite  /  Soft Linen + diagonal stripe
+   COMPLETED  Alabaster Grey → lighter /  Carbon Black text
+   APPROVED   Soft Linen → Alabaster   /  Graphite text
+   NO PLAN    Graphite mid             /  Tuscan Sun text
+*/
+
+.kpi-tray-total {
+    background: linear-gradient(135deg, #242423 0%, #333533 100%);
+    color: #F5CB5C;
+}
+
+.kpi-tray-total h3 {
+    color: #F5CB5C;
+}
+
+.kpi-tray-scheduled {
+    background: linear-gradient(135deg, #F5CB5C 0%, #e8b83a 100%);
+    color: #242423;
+}
+
+.kpi-tray-scheduled h3 {
+    color: #242423;
+}
+
+.kpi-tray-due {
+    background: linear-gradient(135deg, #333533 0%, #242423 100%);
+    color: #CFDBD5;
+}
+
+.kpi-tray-due h3 {
+    color: #CFDBD5;
+}
+
+.kpi-tray-overdue {
+    background: linear-gradient(135deg, #F5CB5C 0%, #333533 100%);
+    color: #E8EDDF;
+}
+
+.kpi-tray-overdue h3 {
+    color: #E8EDDF;
+}
+
+.kpi-tray-completed {
+    background: linear-gradient(135deg, #CFDBD5 0%, #b8ccc6 100%);
+    color: #242423;
+}
+
+.kpi-tray-completed h3 {
+    color: #242423;
+}
+
+.kpi-tray-approved {
+    background: linear-gradient(135deg, #E8EDDF 0%, #d3d9cc 100%);
+    color: #333533;
+}
+
+.kpi-tray-approved h3 {
+    color: #333533;
+}
+
+.kpi-tray-no-plan {
+    background: linear-gradient(135deg, #3d3f3c 0%, #2a2b29 100%);
+    color: #F5CB5C;
+}
+
+.kpi-tray-no-plan h3 {
+    color: #F5CB5C;
+}
+
+/* ── HOVER ───────────────────────────────────────────────────────────────── */
+.kpi-card:hover {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 16px 32px rgba(36, 36, 35, 0.32);
+}
+
+.kpi-card::before {
+    content: "";
+    position: absolute;
+    top: -110%;
+    left: -110%;
+    width: 220%;
+    height: 220%;
+    background: rgba(255, 255, 255, 0.08);
+    transform: rotate(25deg);
+    transition: 0.45s;
+}
+
+.kpi-card:hover::before {
+    top: -55%;
+    left: -55%;
+}

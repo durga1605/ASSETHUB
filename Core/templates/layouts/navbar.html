@@ -187,6 +187,11 @@
                     </a>
                     <div class="collapse" id="trayCalibMenu">
                         <ul class="nav nav-collapse">
+                            <li>
+                                <a href="{% url 'tray_dashboard' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'tray_dashboard' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Tray Dashboard</span>
+                                </a>
+                            </li>
                             {% if not user_role|in_list:"1" %}
                             <li>
                                 <a href="{% url 'add_tray_calibration' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'add_tray_calibration' %}active{% endif %}">
