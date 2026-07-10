@@ -106,49 +106,47 @@
             </div>
         </div>
     </div>
-</div> <!-- <script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script> -->
-<script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
-<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
-<script src="{% static 'assets/js/core/bootstrap.min.js' %} "></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
-<script src="{% static 'internal/js/machineasset/addasset.js' %}"></script>
-<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-<script>
-    $(document).ready(function () {
-        $("#assetsTable").DataTable();
-    });
+    <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+    <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %} "></script>
+    <script src="{% static 'assets/js/core/bootstrap.min.js' %} "></script>
+    <script src="{% static 'internal/js/machineasset/addasset.js' %}"></script>
+    <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+    <script>
+        $(document).ready(function () {
+            $("#assetsTable").DataTable();
+        });
 
-    $(document).on("click", ".view-files-btn", function () {
-        const submissionId = $(this).data("id");
-        const container = $("#docsContainer");
-        const modal = new bootstrap.Modal(
-            document.getElementById("docsModal")
-        );
+        $(document).on("click", ".view-files-btn", function () {
+            const submissionId = $(this).data("id");
+            const container = $("#docsContainer");
+            const modal = new bootstrap.Modal(
+                document.getElementById("docsModal")
+            );
 
-        container.html(
-            '<div class="text-center text-muted">Loading files…</div>'
-        );
+            container.html(
+                '<div class="text-center text-muted">Loading files…</div>'
+            );
 
-        $.ajax({
-            url: `/submission/${submissionId}/files/`, // UUID URL
-            method: "GET",
-            success: function (res) {
-                if (!res.files.length) {
-                    container.html(
-                        '<p class="text-muted text-center">No files uploaded.</p>'
-                    );
-                    return;
-                }
+            $.ajax({
+                url: `/submission/${submissionId}/files/`, // UUID URL
+                method: "GET",
+                success: function (res) {
+                    if (!res.files.length) {
+                        container.html(
+                            '<p class="text-muted text-center">No files uploaded.</p>'
+                        );
+                        return;
+                    }
 
-                let html = "";
+                    let html = "";
 
-                res.files.forEach((file) => {
-                    const isImage = file.url.match(
-                        /\.(jpg|jpeg|png|webp)$/i
-                    );
-                    const isPdf = file.url.endsWith(".pdf");
+                    res.files.forEach((file) => {
+                        const isImage = file.url.match(
+                            /\.(jpg|jpeg|png|webp)$/i
+                        );
+                        const isPdf = file.url.endsWith(".pdf");
 
-                    html += `
+                        html += `
                         <div class="doc-item mb-3">
                             <div class="d-flex justify-content-between align-items-center">
                                 <strong>${file.name}</strong>
@@ -160,27 +158,27 @@
                             </div>
 
                             ${isImage
-                            ? `<img src="${file.url}"
+                                ? `<img src="${file.url}"
                                            class="img-fluid rounded mt-2"
                                            style="max-height:200px;">`
-                            : ""
-                        }
+                                : ""
+                            }
                         </div>
                     `;
-                });
+                    });
 
-                container.html(html);
-            },
-            error: function () {
-                container.html(
-                    '<p class="text-danger text-center">Failed to load documents.</p>'
-                );
-            },
+                    container.html(html);
+                },
+                error: function () {
+                    container.html(
+                        '<p class="text-danger text-center">Failed to load documents.</p>'
+                    );
+                },
+            });
+
+            modal.show();
         });
+    </script>
 
-        modal.show();
-    });
-</script>
-
-{% endwith %}
-{% endblock body %}
+    {% endwith %}
+    {% endblock body %}

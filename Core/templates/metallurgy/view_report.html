@@ -91,8 +91,8 @@
                             </tr>
                             <tr>
                                 <td class="label-bold">SPECIFICATION</td>
-                                <td><input type="text" autocomplete="off" class="input-w-65" name="spec_surface_scale" value="{{ report.ticket.spec_surface_min|default_if_none:'' }}-{{ report.ticket.spec_surface_max|default_if_none:'' }}"> ({{ report.ticket.spec_surface_scale|default:'' }})</td>
-                                <td><input type="text" autocomplete="off" class="input-w-65" name="spec_core_scale" value="{{ report.ticket.spec_core_min|default_if_none:'' }}-{{ report.ticket.spec_core_max|default_if_none:'' }}">({{ report.ticket.spec_core_scale|default:'' }}) </td>
+                                <td><input type="text" autocomplete="off" class="input-w-65" name="spec_surface_scale" value="{{ spec_surface_display|default:'' }}"> ({{ ticket.spec_surface_scale|default:report.ticket.spec_surface_scale|default:'' }})</td>
+                                <td><input type="text" autocomplete="off" class="input-w-65" name="spec_core_scale" value="{{ spec_core_display|default:'' }}">({{ ticket.spec_core_scale|default:report.ticket.spec_core_scale|default:'' }}) </td>
                                 <td id="summary_spec_ecd_cell">
                                     <div id="summarySpecEcdContainer">
                                         <table class="summary-ecd-table">
@@ -541,8 +541,8 @@
                 </tr>
                 <tr>
                     <td class="cell-spec-label">SPECIFICATION</td>
-                    <td>{{ report.ticket.spec_surface_min|default_if_none:'' }} - {{ report.ticket.spec_surface_max|default_if_none:'' }} ({{ report.ticket.spec_surface_scale|default:'' }})</td>
-                    <td>{{ report.ticket.spec_core_min|default_if_none:'' }} - {{ report.ticket.spec_core_max|default_if_none:'' }} ({{ report.ticket.spec_core_scale|default:'' }})</td>
+                    <td>{{ spec_surface_display|default:'' }} ({{ ticket.spec_surface_scale|default:report.ticket.spec_surface_scale|default:'' }})</td>
+                    <td>{{ spec_core_display|default:'' }} ({{ ticket.spec_core_scale|default:report.ticket.spec_core_scale|default:'' }})</td>
                     <td>{{ report.ticket.spec_casedepth_min|default_if_none:'' }} - {{ report.ticket.spec_casedepth_max|default_if_none:'' }} ({{ report.ticket.spec_casedepth_scale|default:'' }})</td>
                     <td>{{ report.ticket.case_micro_spec|default:'' }}</td>
                     <td>{{ report.ticket.core_micro_spec|default:'' }}</td>
@@ -800,7 +800,6 @@
 <script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/metallurgy_operator.js' %}"></script>
 {{ metallurgy_ajax_urls|json_script:"metallurgy-ajax-urls" }}
 <script src="{% static 'internal/js/metallurgy/view_report.js' %}?v={{ now|date:'U' }}"></script>

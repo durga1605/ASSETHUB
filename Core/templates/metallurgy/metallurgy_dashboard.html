@@ -9,11 +9,46 @@
         <div class="col-md-11 mt-5">
             <!-- KPI Cards -->
             <div class="row mb-4">
-                <div class="col-md-2"><div class="card card-amethyst shadow-sm"><div class="card-body"><h6>Total Tickets</h6><h3 class="counting" data-count="{{ total_tickets }}">{{ total_tickets }}</h3></div></div></div>
-                <div class="col-md-2"><div class="card card-charcoal shadow-sm"><div class="card-body"><h6>Pending Tickets</h6><h3 class="counting" data-count="{{ pending_tickets_count }}">{{ pending_tickets_count }}</h3></div></div></div>
-                <div class="col-md-2"><div class="card card-violet shadow-sm"><div class="card-body"><h6>Solved Tickets</h6><h3 class="counting" data-count="{{ solved_tickets }}">{{ solved_tickets }}</h3></div></div></div>
-                <div class="col-md-2"><div class="card card-slate shadow-sm"><div class="card-body"><h6>New This Week</h6><h3 class="counting" data-count="{{ new_this_week }}">{{ new_this_week }}</h3></div></div></div>
-                <div class="col-md-2"><div class="card card-custard shadow-sm"><div class="card-body"><h6>Total No of Reports</h6><h3 class="counting" data-count="{{ total_reports }}">{{ total_reports }}</h3></div></div></div>
+                <div class="col-md-2">
+                    <div class="card card-amethyst shadow-sm">
+                        <div class="card-body">
+                            <h6>Total Tickets</h6>
+                            <h3 class="counting" data-count="{{ total_tickets }}">{{ total_tickets }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card card-charcoal shadow-sm">
+                        <div class="card-body">
+                            <h6>Pending Tickets</h6>
+                            <h3 class="counting" data-count="{{ pending_tickets_count }}">{{ pending_tickets_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card card-violet shadow-sm">
+                        <div class="card-body">
+                            <h6>Solved Tickets</h6>
+                            <h3 class="counting" data-count="{{ solved_tickets }}">{{ solved_tickets }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card card-slate shadow-sm">
+                        <div class="card-body">
+                            <h6>New This Week</h6>
+                            <h3 class="counting" data-count="{{ new_this_week }}">{{ new_this_week }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card card-custard shadow-sm">
+                        <div class="card-body">
+                            <h6>Total No of Reports</h6>
+                            <h3 class="counting" data-count="{{ total_reports }}">{{ total_reports }}</h3>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Charts & Recent Tickets -->
@@ -21,13 +56,17 @@
                 <div class="col-md-4">
                     <div class="card shadow-sm">
                         <div class="card-header rounded text-white Background">Ticket By Status</div>
-                        <div class="card-body"><div id="statusChart"></div></div>
+                        <div class="card-body">
+                            <div id="statusChart"></div>
+                        </div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card shadow-sm">
                         <div class="card-header rounded text-white Background">Tickets Over Time</div>
-                        <div class="card-body"><div id="trendChart"></div></div>
+                        <div class="card-body">
+                            <div id="trendChart"></div>
+                        </div>
                     </div>
                 </div>
                 <div class="col-md-4">

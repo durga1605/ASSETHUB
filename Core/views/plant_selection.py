@@ -1,8 +1,9 @@
 """Django view for plant selection"""
 
-from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
-from Accounts.models import Employee, Plant, Division
+from django.shortcuts import redirect, render
+
+from Accounts.models import Division, Employee, Plant
 
 
 @login_required

@@ -100,7 +100,7 @@
                         CORE HARDNESS<br>({{ report.ticket.spec_core_scale|default:"HRC" }})
                     </th>
                     <th rowspan="2">
-                        EFFECTIVE CASE DEPTH<br>(mm @ {{ report.ticket.spec_casedepth_scale|default:"550 HV0.3" }})
+                        EFFECTIVE CASE DEPTH<br>({{ report.ticket.spec_casedepth_scale|default:"550 HV0.3" }})
                     </th>
                     <th colspan="2">MICROSTRUCTURE</th>
                     {% if show_gbo_carbide %}
@@ -116,8 +116,8 @@
             <tbody>
                 <tr>
                     <td class="plbl">SPECIFICATION</td>
-                    <td>{{ report.ticket.spec_surface_min|default:"" }} ~ {{ report.ticket.spec_surface_max|default:"" }}</td>
-                    <td>{{ report.ticket.spec_core_min|default:"" }} ~ {{ report.ticket.spec_core_max|default:"" }}</td>
+                    <td>{{ spec_surface_display|default:"-" }}</td>
+                    <td>{{ spec_core_display|default:"-" }}</td>
                     <td>{% for col in pcd_columns %}{{ col.label }} : {{ col.spec_ecd }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
                     <td>{{ report.ticket.case_micro_spec|default:"-" }}</td>
                     <td>{{ report.ticket.core_micro_spec|default:"-" }}</td>
@@ -220,7 +220,7 @@
             {% if report.micro_photo_case %}
             <div class="mc">
                 <div class="mc-lbl">
-                    Case {{ report.micro_case_magnification }}
+                    {{ report.micro_case_magnification }}
                 </div>
 
                 <img src="{{ report.micro_photo_case.url }}">
@@ -235,7 +235,7 @@
             {% if report.micro_photo_core %}
             <div class="mc">
                 <div class="mc-lbl">
-                    Core {{ report.micro_core_magnification }}
+                    {{ report.micro_core_magnification }}
                 </div>
 
                 <img src="{{ report.micro_photo_core.url }}">
@@ -250,7 +250,7 @@
             {% if report.micro_other %}
             <div class="mc">
                 <div class="mc-lbl">
-                    GBO {{ report.micro_gbo_magnification }}
+                    {{ report.micro_gbo_magnification }}
                 </div>
 
                 <img src="{{ report.micro_other.url }}">
@@ -265,7 +265,7 @@
             {% if report.micro_nmtp %}
             <div class="mc">
                 <div class="mc-lbl">
-                    Carbide {{ report.micro_carbide_magnification }}
+                    {{ report.micro_carbide_magnification }}
                 </div>
 
                 <img src="{{ report.micro_nmtp.url }}">

@@ -981,6 +981,13 @@ function buildObservationPayload() {
     depth_values: depthRows,
     effective_case_depth: effectiveCaseDepth,
     spec_case_depth: specCaseDepth,
+    spec_surface:
+      document
+        .querySelector('input[name="spec_surface_scale"]')
+        ?.value?.trim() || "",
+    spec_core:
+      document.querySelector('input[name="spec_core_scale"]')?.value?.trim() ||
+      "",
     cut_off_value: document.getElementById("cutOffInput")?.value || "",
     hardness_rows: extraHardnessRows,
     summary: {

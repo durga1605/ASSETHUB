@@ -160,6 +160,7 @@ def instrument_list(request):
                         if gauge and gauge.procedure_file
                         else None
                     ),
+                    "can_delete": user_role in ["2", "4b"],
                 }
             )
         user_role = str(employee.role.role_id).strip().lower()

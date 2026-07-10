@@ -14,17 +14,26 @@ from django.utils import timezone
 
 from Accounts.models import Employee
 from Core.tasks import send_metallurgy_ticket_created_mail
-from Core.trigger import (get_menu_mail_recipients,
-                          notify_metallurgy_report_pending)
+from Core.trigger import get_menu_mail_recipients, notify_metallurgy_report_pending
 from Core.utils.createLog import CreateLog
 
 from ...models.extra import AssetLogs
-from ...models.metallurgy import (InhouseMaster, MetallurgyInstrument,
-                                  MetallurgyReport, MetallurgyTicket,
-                                  MetallurgyUserMaster, ProcessMaster,
-                                  ScaleMaster, Specpartmaster, VendorMaster)
-from ...views.metallurgy.met_extras import (approval_users_qs_for_ticket,
-                                            build_filter, get_scope)
+from ...models.metallurgy import (
+    InhouseMaster,
+    MetallurgyInstrument,
+    MetallurgyReport,
+    MetallurgyTicket,
+    MetallurgyUserMaster,
+    ProcessMaster,
+    ScaleMaster,
+    Specpartmaster,
+    VendorMaster,
+)
+from ...views.metallurgy.met_extras import (
+    approval_users_qs_for_ticket,
+    build_filter,
+    get_scope,
+)
 
 DIVISION_WISE_PLANT_CODE = "123"
 
@@ -89,6 +98,7 @@ def create_ticket(request):
                 part_name = request.POST["part_name"]
                 sampling_qty = request.POST["sampling_qty"]
                 process = request.POST.get("process")
+                vendor_type = request.POST.get("vendor_type")
                 vendor = request.POST.get("vendor", "").strip()
                 if not vendor:
                     messages.error(request, "Please select Inhouse Loc or Vendor.")
@@ -164,9 +174,7 @@ def create_ticket(request):
                         material_grade = selected_part.mat_grade
                     if selected_part.image:
                         part_drawing = selected_part.image
-                print("Plant PK:", plant_obj.pk)
-                print("Plant Code:", plant_code)
-                print("Division PK:", division_obj.pk if division_obj else None)
+
                 data = {
                     "date": date,
                     "shift": shift,
@@ -175,6 +183,7 @@ def create_ticket(request):
                     "part_name": part_name,
                     "sampling_qty": sampling_qty,
                     "process": process,
+                    "vendor_type": vendor_type,
                     "vendor_details": vendor,
                     "batch_number": batch_number,
                     "batch_qty": batch_qty,
@@ -201,6 +210,7 @@ def create_ticket(request):
                     part_name=part_name,
                     sampling_qty=sampling_qty,
                     process=process,
+                    vendor_type=vendor_type,
                     vendor_details=vendor,
                     batch_number=batch_number,
                     batch_qty=batch_qty,

@@ -43,6 +43,10 @@ class MetallurgyTicket(models.Model):
         ("Kg's", "Kg's"),
         ("No's", "No's"),
     ]
+    VENDOR_TYPE_CHOICES = (
+        ("inhouse", "Inhouse"),
+        ("vendor", "Vendor"),
+    )
     plant = models.ForeignKey(
         Plant,
         on_delete=models.CASCADE,
@@ -64,6 +68,11 @@ class MetallurgyTicket(models.Model):
     sampling_qty = models.IntegerField()
     # iom_ref_no = models.CharField(max_length=100)
     process = models.CharField(max_length=100)
+    vendor_type = models.CharField(
+        max_length=10,
+        choices=VENDOR_TYPE_CHOICES,
+        default="inhouse",
+    )
     vendor_details = models.CharField(max_length=100)
     batch_number = models.CharField(max_length=50)
     batch_qty = models.IntegerField()

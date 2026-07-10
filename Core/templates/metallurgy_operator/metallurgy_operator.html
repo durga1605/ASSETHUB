@@ -33,7 +33,16 @@
                         <tr>
                             <td><strong>Customer Name</strong>:{{ticket.customer_name}}</td>
                             <td><strong>HT Batch No</strong>: {{ ticket.batch_number }}</td>
-                            <td><strong>Vendor</strong>: {{ ticket.vendor_details }}</td>
+                            <td>
+                                <strong>
+                                    {% if ticket.vendor_type == "inhouse" %}
+                                    Inhouse
+                                    {% else %}
+                                    Vendor
+                                    {% endif %}
+                                </strong>:
+                                {{ ticket.vendor_details }}
+                            </td>
                         </tr>
                         <tr>
                             <td><strong>Customer Part No</strong>:{{ticket.customer_part_no}}</td>
@@ -476,6 +485,5 @@
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/plugin/npm.chart.js' %}"></script>
 <script src="{% static 'internal/plugin/chartjs-plugin-datalabels@2.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/metallurgy_operator.js' %}"></script>
 {% endblock body %}

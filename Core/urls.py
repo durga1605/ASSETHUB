@@ -277,6 +277,11 @@ urlpatterns = [
         instrument.edit_instrument,
         name="edit_instrument",
     ),
+    path(
+        "delete_instrument/<uuid:inst_id>/",
+        instrument.delete_instrument,
+        name="delete_instrument",
+    ),
     # path(
     #     "instruments/upcoming/",
     #     instcalib.upcoming_calibration,

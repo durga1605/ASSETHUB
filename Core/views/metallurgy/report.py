@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from pprint import pprint
 
 from django.conf import settings
 from django.contrib import messages
@@ -33,12 +34,127 @@ from .masters import approval_users_qs_for_ticket
 from .met_extras import build_filter_from_ticket
 
 
+def _sync_specpartmaster(ticket, ticket_update_fields):
+    """Best-effort sync of editable specs back to Specpartmaster."""
+    if not ticket_update_fields:
+        return
+
+    master_filter = build_filter_from_ticket(ticket)
+    if not master_filter:
+        return
+
+    part_master = Specpartmaster.objects.filter(
+        **master_filter,
+        part_no__iexact=ticket.part_number,
+    ).first()
+    if not part_master and ticket.customer_part_no:
+        part_master = Specpartmaster.objects.filter(
+            **master_filter,
+            customer_part_no__iexact=ticket.customer_part_no,
+        ).first()
+    if not part_master:
+        return
+
+    master_changed = False
+    if (
+        "case_micro_spec" in ticket_update_fields
+        and part_master.case_micro != ticket.case_micro_spec
+    ):
+        part_master.case_micro = ticket.case_micro_spec
+        master_changed = True
+    if (
+        "core_micro_spec" in ticket_update_fields
+        and part_master.core_micro != ticket.core_micro_spec
+    ):
+        part_master.core_micro = ticket.core_micro_spec
+        master_changed = True
+    if "spec_gbo" in ticket_update_fields and part_master.gbo != ticket.spec_gbo:
+        part_master.gbo = ticket.spec_gbo
+        master_changed = True
+    if (
+        "spec_carbide" in ticket_update_fields
+        and part_master.carbide != ticket.spec_carbide
+    ):
+        part_master.carbide = ticket.spec_carbide
+        master_changed = True
+
+    surface_min = _safe_master_float(ticket.spec_surface_min)
+    surface_max = _safe_master_float(ticket.spec_surface_max)
+    if "spec_surface_min" in ticket_update_fields and surface_min is not None:
+        if part_master.surface_min != surface_min:
+            part_master.surface_min = surface_min
+            master_changed = True
+    if "spec_surface_max" in ticket_update_fields and surface_max is not None:
+        if part_master.surface_max != surface_max:
+            part_master.surface_max = surface_max
+            master_changed = True
+
+    core_min = _safe_master_float(ticket.spec_core_min)
+    core_max = _safe_master_float(ticket.spec_core_max)
+    if "spec_core_min" in ticket_update_fields and core_min is not None:
+        if part_master.core_min != core_min:
+            part_master.core_min = core_min
+            master_changed = True
+    if "spec_core_max" in ticket_update_fields and core_max is not None:
+        if part_master.core_max != core_max:
+            part_master.core_max = core_max
+            master_changed = True
+
+    if master_changed:
+        part_master.save()
+
+
 def _depth_slug(depth_val):
     """Match operator input names: 0.05 -> pcd_005_1 style slug."""
     try:
         return f"{float(str(depth_val).strip()):.2f}".replace(".", "")
     except (ValueError, TypeError):
         return re.sub(r"[^\w]", "_", str(depth_val))
+
+
+def _parse_hardness_spec(raw):
+    """Parse combined hardness spec: '1.0-2.0', '>3.2', or single value."""
+    text = (raw or "").strip()
+    if not text:
+        return "", ""
+    if text.startswith(">"):
+        return text, ""
+    if "-" in text:
+        min_val, max_val = text.split("-", 1)
+        return min_val.strip(), max_val.strip()
+    return text, ""
+
+
+def _format_hardness_spec(min_val, max_val):
+    """Build combined hardness spec for display / JSON storage."""
+    min_text = "" if min_val is None else str(min_val).strip()
+    max_text = "" if max_val is None else str(max_val).strip()
+    if min_text.startswith(">"):
+        return min_text
+    if min_text and max_text:
+        return f"{min_text}-{max_text}"
+    return min_text or max_text
+
+
+def _resolve_hardness_spec_display(obs_data, ticket, kind):
+    """Prefer report JSON spec, then ticket min/max fields."""
+    combined = str((obs_data or {}).get(f"spec_{kind}", "") or "").strip()
+    if combined:
+        return combined
+    min_val = getattr(ticket, f"spec_{kind}_min", None)
+    max_val = getattr(ticket, f"spec_{kind}_max", None)
+    return _format_hardness_spec(min_val, max_val)
+
+
+def _safe_master_float(value):
+    """Convert ticket spec text to Specpartmaster FloatField when possible."""
+    text = "" if value is None else str(value).strip()
+    if not text or text.startswith(">"):
+        return None
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
 
 
 def _effective_case_depth_as_map(obs_data, pcd_ids):
@@ -116,14 +232,14 @@ def _ticket_master_fallback(ticket):
     ticket.part_name = ticket.part_name or part_master.part_name
     ticket.customer_name = ticket.customer_name or part_master.customer_name
     ticket.customer_part_no = ticket.customer_part_no or part_master.customer_part_no
-    ticket.spec_surface_min = ticket.spec_surface_min or safe_val(
-        part_master.surface_min
-    )
-    ticket.spec_surface_max = ticket.spec_surface_max or safe_val(
-        part_master.surface_max
-    )
-    ticket.spec_core_min = ticket.spec_core_min or safe_val(part_master.core_min)
-    ticket.spec_core_max = ticket.spec_core_max or safe_val(part_master.core_max)
+    if not str(ticket.spec_surface_min or "").strip():
+        ticket.spec_surface_min = safe_val(part_master.surface_min)
+    if not str(ticket.spec_surface_max or "").strip():
+        ticket.spec_surface_max = safe_val(part_master.surface_max)
+    if not str(ticket.spec_core_min or "").strip():
+        ticket.spec_core_min = safe_val(part_master.core_min)
+    if not str(ticket.spec_core_max or "").strip():
+        ticket.spec_core_max = safe_val(part_master.core_max)
     ticket.spec_casedepth_min = ticket.spec_casedepth_min or safe_val(
         part_master.ecd_min
     )
@@ -258,7 +374,10 @@ def _build_observation_context(report):
     """Shared GET context for observation table + dynamic PCD columns."""
     obs_data = report.observation_table or {}
     depth_rows_raw = obs_data.get("depth_values", [])
-
+    print("=" * 80)
+    print("DEPTH VALUES FROM observation_table")
+    pprint(depth_rows_raw)
+    print("=" * 80)
     pcd_ids = obs_data.get("pcd_ids") or []
     if not pcd_ids:
         pcd_ids = _infer_pcd_ids_from_rows(depth_rows_raw)
@@ -350,16 +469,11 @@ def _build_observation_context(report):
     visible_depth_rows = [row for row in depth_rows if _has_meaningful_row(row)]
     depth_labels = [row.get("depth") for row in depth_rows]
     pcd_values = [row.get("pcd_list", [""])[0] for row in depth_rows]
-    hardness_blank_rowspan = max(len(visible_depth_rows) - 5, 0)
+    hardness_blank_rowspan = 0
 
-    obs_split_threshold = 10
-    obs_table_split = len(visible_depth_rows) > obs_split_threshold
-    if obs_table_split:
-        obs_depth_left = visible_depth_rows[:obs_split_threshold]
-        obs_depth_right = visible_depth_rows[obs_split_threshold:]
-    else:
-        obs_depth_left = visible_depth_rows
-        obs_depth_right = []
+    obs_table_split = False
+    obs_depth_left = visible_depth_rows
+    obs_depth_right = []
 
     return {
         "obs_data": obs_data,
@@ -378,6 +492,12 @@ def _build_observation_context(report):
         "spec_ecd_map": spec_ecd_map,
         "master_spec_ecd": master_spec_ecd,
         "hardness_blank_rowspan": hardness_blank_rowspan,
+        "spec_surface_display": _resolve_hardness_spec_display(
+            obs_data, report.ticket, "surface"
+        ),
+        "spec_core_display": _resolve_hardness_spec_display(
+            obs_data, report.ticket, "core"
+        ),
     }
 
 
@@ -465,6 +585,7 @@ def view_metallurgy_report(request, report_register_no):
 
             parsed_hidden = {}
             raw_ot = request.POST.get("observation_table", "").strip()
+            print(raw_ot)
             if raw_ot:
                 try:
                     parsed_hidden = json.loads(raw_ot)
@@ -472,6 +593,21 @@ def view_metallurgy_report(request, report_register_no):
                         parsed_hidden = {}
                 except json.JSONDecodeError:
                     parsed_hidden = {}
+
+            spec_surface_combined = None
+            spec_core_combined = None
+            if "spec_surface_scale" in request.POST:
+                spec_surface_combined = request.POST.get(
+                    "spec_surface_scale", ""
+                ).strip()
+            if "spec_core_scale" in request.POST:
+                spec_core_combined = request.POST.get("spec_core_scale", "").strip()
+            if spec_surface_combined is None and parsed_hidden.get("spec_surface"):
+                spec_surface_combined = str(
+                    parsed_hidden.get("spec_surface", "")
+                ).strip()
+            if spec_core_combined is None and parsed_hidden.get("spec_core"):
+                spec_core_combined = str(parsed_hidden.get("spec_core", "")).strip()
 
             if parsed_hidden:
                 merged_obs = {**(existing_obs or {}), **parsed_hidden}
@@ -507,7 +643,6 @@ def view_metallurgy_report(request, report_register_no):
                 report.core_micro = merged_obs.get("core_micro", report.core_micro)
                 report.gbo = merged_obs.get("gbo", report.gbo)
             else:
-                # Fallback: indexed POST fields (no JS payload)
                 depth_values = []
                 pcd_ids = [str(pid) for pid in (existing_obs.get("pcd_ids") or [])]
 
@@ -525,7 +660,11 @@ def view_metallurgy_report(request, report_register_no):
                     str(pid): pcd_headers_map.get(str(pid), f"PCD {idx + 1}")
                     for idx, pid in enumerate(pcd_ids)
                 }
-
+                print("=" * 80)
+                for k, v in request.POST.items():
+                    if "surface" in k or "core" in k:
+                        print(k, "=", v)
+                print("=" * 80)
                 index = 0
                 while True:
                     depth = request.POST.get(f"depth_{index}")
@@ -573,9 +712,71 @@ def view_metallurgy_report(request, report_register_no):
                     "carbide": carbide_obs,
                 }
 
+            obs_table = dict(report.observation_table or {})
+            if spec_surface_combined is not None:
+                obs_table["spec_surface"] = spec_surface_combined
+            if spec_core_combined is not None:
+                obs_table["spec_core"] = spec_core_combined
+            report.observation_table = obs_table
+
             ticket.case_micro_spec = request.POST.get("case_micro_spec", "").strip()
             ticket.core_micro_spec = request.POST.get("core_micro_spec", "").strip()
             ticket_update_fields = ["case_micro_spec", "core_micro_spec"]
+
+            # Surface / core hardness specs (form fields: spec_surface_scale, spec_core_scale)
+            if spec_surface_combined is not None:
+                spec_surface_min, spec_surface_max = _parse_hardness_spec(
+                    spec_surface_combined
+                )
+                ticket.spec_surface_min = spec_surface_min or None
+                ticket.spec_surface_max = spec_surface_max or None
+                ticket_update_fields.extend(["spec_surface_min", "spec_surface_max"])
+            elif "spec_surface_scale" in request.POST:
+                spec_surface_min, spec_surface_max = _parse_hardness_spec(
+                    request.POST.get("spec_surface_scale", "")
+                )
+                ticket.spec_surface_min = spec_surface_min or None
+                ticket.spec_surface_max = spec_surface_max or None
+                ticket_update_fields.extend(["spec_surface_min", "spec_surface_max"])
+            else:
+                spec_surface_raw = request.POST.get("spec_surface", "").strip()
+                spec_surface_min = request.POST.get("spec_surface_min", "").strip()
+                spec_surface_max = request.POST.get("spec_surface_max", "").strip()
+                if spec_surface_raw:
+                    spec_surface_min, spec_surface_max = _parse_hardness_spec(
+                        spec_surface_raw
+                    )
+                if spec_surface_min:
+                    ticket.spec_surface_min = spec_surface_min
+                    ticket_update_fields.append("spec_surface_min")
+                if spec_surface_max or spec_surface_raw:
+                    ticket.spec_surface_max = spec_surface_max
+                    ticket_update_fields.append("spec_surface_max")
+
+            if spec_core_combined is not None:
+                spec_core_min, spec_core_max = _parse_hardness_spec(spec_core_combined)
+                ticket.spec_core_min = spec_core_min or None
+                ticket.spec_core_max = spec_core_max or None
+                ticket_update_fields.extend(["spec_core_min", "spec_core_max"])
+            elif "spec_core_scale" in request.POST:
+                spec_core_min, spec_core_max = _parse_hardness_spec(
+                    request.POST.get("spec_core_scale", "")
+                )
+                ticket.spec_core_min = spec_core_min or None
+                ticket.spec_core_max = spec_core_max or None
+                ticket_update_fields.extend(["spec_core_min", "spec_core_max"])
+            else:
+                spec_core_raw = request.POST.get("spec_core", "").strip()
+                spec_core_min = request.POST.get("spec_core_min", "").strip()
+                spec_core_max = request.POST.get("spec_core_max", "").strip()
+                if spec_core_raw:
+                    spec_core_min, spec_core_max = _parse_hardness_spec(spec_core_raw)
+                if spec_core_min:
+                    ticket.spec_core_min = spec_core_min
+                    ticket_update_fields.append("spec_core_min")
+                if spec_core_max or spec_core_raw:
+                    ticket.spec_core_max = spec_core_max
+                    ticket_update_fields.append("spec_core_max")
             if "spec_gbo" in request.POST:
                 ticket.spec_gbo = request.POST.get("spec_gbo", "").strip()
                 ticket_update_fields.append("spec_gbo")
@@ -592,6 +793,10 @@ def view_metallurgy_report(request, report_register_no):
 
             try:
                 report.save()
+                try:
+                    _sync_specpartmaster(ticket, ticket_update_fields)
+                except Exception as master_exc:
+                    print("Specpartmaster sync:", master_exc)
                 CreateLog(
                     request,
                     "1",
@@ -628,6 +833,7 @@ def view_metallurgy_report(request, report_register_no):
                 )
 
         # GET mode
+        ticket.refresh_from_db()
         ticket = _ticket_master_fallback(ticket)
         obs_ctx = _build_observation_context(report)
         obs_data = obs_ctx["obs_data"]
@@ -666,6 +872,8 @@ def view_metallurgy_report(request, report_register_no):
                 "spec_ecd_map": obs_ctx["spec_ecd_map"],
                 "master_spec_ecd": obs_ctx["master_spec_ecd"],
                 "hardness_blank_rowspan": obs_ctx["hardness_blank_rowspan"],
+                "spec_surface_display": obs_ctx["spec_surface_display"],
+                "spec_core_display": obs_ctx["spec_core_display"],
                 "observation_snapshot": obs_data,
                 "case_micro": obs_data.get("case_micro", "-"),
                 "core_micro": obs_data.get("core_micro", "-"),
@@ -897,12 +1105,14 @@ def export_metallurgy_pdf(request, report_register_no):
             ),
             "obs_depth_right": obs_ctx.get("obs_depth_right", []),
             "hardness_blank_rowspan": obs_ctx.get("hardness_blank_rowspan", 0),
+            "spec_surface_display": obs_ctx["spec_surface_display"],
+            "spec_core_display": obs_ctx["spec_core_display"],
             "pcd_columns": obs_ctx["pcd_columns"],
             "carbide": obs_data.get("carbide", "-"),
             "instrument_table": report.instruments_used or [],
             # flat S1-S5 / R1-R5 for template
-            "surface_values": [r["surface"] for r in obs_ctx["depth_rows"][:5]],
-            "core_values": [r["core"] for r in obs_ctx["depth_rows"][:5]],
+            "surface_values": [r["surface"] for r in obs_ctx["depth_rows"]],
+            "core_values": [r["core"] for r in obs_ctx["depth_rows"]],
             # chart data as JSON for JS
             "chart_depths": [r["depth"] for r in obs_ctx["depth_rows"]],
             "chart_pcd_series": [

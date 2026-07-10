@@ -329,6 +329,29 @@ def edit_instrument(request, inst_id):
 
 
 @login_required(login_url="signin")
+def delete_instrument(request, inst_id):
+    """View to delete an instrument."""
+    instrument = get_object_or_404(Instrument, id=inst_id)
+
+    instrument_id = instrument.instrument_id
+    instrument_name = instrument.name
+
+    instrument.delete()
+
+    try:
+        CreateLog(
+            request,
+            "INFO",
+            f"Instrument deleted: {instrument_id} - {instrument_name}",
+        )
+    except Exception as e:
+        CreateLog(request, "ERROR", str(e))
+
+    messages.success(request, "Instrument deleted successfully.")
+    return redirect("instrument_list")
+
+
+@login_required(login_url="signin")
 def check_instrument_id(request):
     """AJAX view to check if an instrument ID already exists ."""
     employee = Employee.objects.get(employee_code=request.user)

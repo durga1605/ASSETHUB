@@ -1,6 +1,7 @@
 """URL patterns for the Accounts application."""
 
 from django.urls import path
+
 from . import views
 
 urlpatterns = [

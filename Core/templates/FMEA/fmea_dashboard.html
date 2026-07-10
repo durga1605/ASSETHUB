@@ -262,7 +262,7 @@
                                 <td class="text-nowrap">
                                     {% if user_role|in_list:'4b,2'%}
                                     <a href="{% url 'fmea_edit_part' p.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                    <form action="{% url 'fmea_delete_part' p.id %}" method="post" class="d-inline" >
+                                    <form action="{% url 'fmea_delete_part' p.id %}" method="post" class="d-inline">
                                         {% csrf_token %}
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                                     </form>
@@ -287,7 +287,6 @@
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts_drilldown.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts_exporting.js' %}"></script>

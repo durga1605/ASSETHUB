@@ -90,7 +90,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       {
         title: "Actions",
-        width: 260, // 👈 force enough space for 3 buttons
+        width: 280, // 👈 force enough space for 3 buttons
         hozAlign: "center",
         formatter: (cell) => {
           let r = cell.getRow().getData();
@@ -112,13 +112,39 @@ document.addEventListener("DOMContentLoaded", function () {
             class="btn btn-sm btn-warning">Edit</a>
           <a href="/core/instrument/${r.id}/calibrate/"
             class="btn btn-sm btn-info">Calibrate</a>
+           ${
+             r.can_delete
+               ? `<button class="btn btn-sm btn-danger deleteInstrument"
+                   data-id="${r.id}">
+               Delete
+           </button>`
+               : ""
+           }
+
           ${historyBtn}
         `;
         },
       },
     ],
   });
+  $(document).on("click", ".deleteInstrument", function () {
+    const id = $(this).data("id");
 
+    Swal.fire({
+      title: "Are you sure?",
+      text: "This instrument will be deleted permanently.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#6c757d",
+      confirmButtonText: "Yes, Delete",
+      cancelButtonText: "Cancel",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = `/core/delete_instrument/${id}/`;
+      }
+    });
+  });
   // Shift + Mouse Wheel = Horizontal Scroll
   const tableHolder = document.querySelector(
     "#instrumentTable .tabulator-tableholder",

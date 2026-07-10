@@ -87,7 +87,7 @@
                                     <td>{{ p.part.frequency_number }} {{p.part.frequency_unit}}</td>
                                     <td class="text-center">
                                         {% if p.image %}
-                                        <img src="{{ p.part.image.url }}" class="rounded border partimg"  data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
+                                        <img src="{{ p.part.image.url }}" class="rounded border partimg" data-bs-toggle="modal" data-bs-target="#imgModal{{ p.id }}">
                                         {% else %}
                                         <span class="text-muted">No Image</span>
                                         {% endif %}
@@ -144,7 +144,6 @@
 </div>
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/js/bootstrap/cdn_bootstrap5.bundle.min.js' %}"></script>
 <script src="{% static 'internal/js/FMEA/completed_records.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 
