@@ -209,6 +209,11 @@
                                     <span class="sub-item fw-bolder">Completed List</span>
                                 </a>
                             </li>
+                            <li>
+                                <a href="{% url 'add_stock_wise_tray' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'add_stock_wise_tray' %}active{% endif %}">
+                                    <span class="sub-item fw-bolder">Add Tray Stock</span>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </li>

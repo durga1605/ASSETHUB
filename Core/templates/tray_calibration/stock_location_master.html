@@ -1,0 +1,91 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+{% with page_title="Stock Location Master" %}
+
+<link rel="stylesheet" href="{% static 'internal/css/tray_calibration/tray_master_data.css' %}">
+
+<div class="container">
+    <input type="hidden" value="{{ csrf_token }}" id="csrf_token" name="csrfmiddlewaretoken">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Stock Location Master</h5>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'add_stock_wise_tray' %}" class="btn btn-sm btn-light fw-bold">
+                            Back
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row justify-content-center">
+                        <div class="col-md-7">
+                            <div class="card shadow-sm">
+                                <div class="card-header stock-location rounded text-white d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Stock Locations</h5>
+                                    <button class="btn btn-light btn-sm master-add" data-type="stock_location">
+                                        Add
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-bordered table-hover align-middle" id="stockLocationTable">
+                                        <thead class="text-center">
+                                            <tr>
+                                                <th>S.No</th>
+                                                <th>Location Name</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ Reusable Modal (Bootstrap 5) ═══ -->
+                <div class="modal fade" id="masterModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header header-primary" id="modalHeader">
+                                <h5 class="modal-title text-white" id="modalTitle"></h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <input type="hidden" id="editId">
+                                <div class="mb-3">
+                                    <label for="modalInput" class="form-label fw-bold" id="modalLabel"></label>
+                                    <input type="text" class="form-control" id="modalInput" placeholder="Enter details" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn save-btn" id="saveBtn">Save</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ URLs — application/json is CSP safe ═══ -->
+<script type="application/json" id="stockLocationUrls">
+{
+    "stock_location_list":         "{% url 'stock_location_list' %}",
+    "stock_location_create":       "{% url 'stock_location_create' %}",
+    "stock_location_update":       "{% url 'stock_location_update' %}",
+    "stock_location_delete":       "{% url 'stock_location_delete' %}"
+}
+</script>
+
+{% endwith %}
+{% endblock body %}
+
+{% block page_scripts %}
+<script src="{% static 'internal/js/tray_calibration/stock_location_master.js' %}"></script>
+{% endblock %}

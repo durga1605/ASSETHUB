@@ -21,17 +21,12 @@ document.addEventListener("DOMContentLoaded", () => {
     style: { fontWeight: "bold", fontSize: "11px", color: "#242423" },
   };
 
-  /* ── chart colour palette ────────────────────────────────────────── */
-  /* Using colors from KPI cards for consistency */
-  const palette = [
-    "#002463" /* Imperial Blue (Total) */,
-    "#fb3640" /* Strawberry Red (Scheduled) */,
-    "#605f5e" /* Charcoal (Due Soon) */,
-    "#247ba0" /* Cerulean (Overdue) */,
-    "#e2e2e2" /* Alabaster Grey (Completed) */,
-    "#6f42c1" /* Purple (Approved) */,
-    "#6c757d" /* Gray (No Plan) */,
-  ];
+  /* ── 5 distinct colour palettes for 5 pie charts ────────────────── */
+  const paletteBlue = ["#002463", "#1e5fbf", "#4d8ad9", "#8bb8e8", "#b8d4f0"];
+  const paletteGreen = ["#15803d", "#22c55e", "#4ade80", "#86efac", "#bbf7d0"];
+  const paletteRed = ["#fb3640", "#ff6b6b", "#ff8787", "#ffa3a3", "#ffc9c9"];
+  const palettePurple = ["#6f42c1", "#8b5cf6", "#a78bfa", "#c4b5fd", "#ddd6fe"];
+  const paletteGold = ["#a89040", "#F5CB5C", "#f5d78e", "#f9e4b7", "#fdf1d0"];
 
   /* subtitle accent colours (one per chart) */
   const C = { carbon: "#242423", gold: "#a89040", graphite: "#333533" };
@@ -46,7 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
       verticalAlign: "top",
       style: { fontWeight: "bold", fontSize: "13px", color: C.carbon },
     },
-    colors: palette,
+    colors: paletteBlue,
     plotOptions: {
       pie: {
         innerSize: "60%",
@@ -68,7 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
     series: [{ name: "Count", data: [] }],
   });
 
-  /* ── 2. Type-wise tray pie ───────────────────────────────────────── */
+  /* ── 2. Type-wise tray donut ────────────────────────────────────── */
   const typeDonut = Highcharts.chart("trayTypeDonut", {
     chart: { type: "pie" },
     title: { text: "Type-wise Trays" },
@@ -78,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
       verticalAlign: "top",
       style: { fontWeight: "bold", fontSize: "13px", color: C.gold },
     },
-    colors: palette,
+    colors: paletteGreen,
     plotOptions: {
       pie: {
         innerSize: "60%",
@@ -93,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
     series: [{ name: "Count", data: [] }],
   });
 
-  /* ── 3. Location-wise tray pie ───────────────────────────────────── */
+  /* ── 3. Location-wise tray donut ────────────────────────────────── */
   const locDonut = Highcharts.chart("trayLocDonut", {
     chart: { type: "pie" },
     title: { text: "Location-wise Trays" },
@@ -103,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
       verticalAlign: "top",
       style: { fontWeight: "bold", fontSize: "13px", color: C.graphite },
     },
-    colors: palette,
+    colors: palettePurple,
     plotOptions: {
       pie: {
         innerSize: "60%",
@@ -118,7 +113,57 @@ document.addEventListener("DOMContentLoaded", () => {
     series: [{ name: "Count", data: [] }],
   });
 
-  /* ── 4. Year schedule bar ────────────────────────────────────────── */
+  /* ── 4. Monthly issued pie ──────────────────────────────────────── */
+  const monthlyIssued = Highcharts.chart("trayMonthlyIssued", {
+    chart: { type: "pie" },
+    title: { text: "Monthly Tray Issued" },
+    subtitle: {
+      text: "Total : 0",
+      align: "right",
+      verticalAlign: "top",
+      style: { fontWeight: "bold", fontSize: "13px", color: C.carbon },
+    },
+    colors: paletteRed,
+    plotOptions: {
+      pie: {
+        innerSize: "40%",
+        dataLabels: {
+          enabled: true,
+          format: "<b>{point.name}</b><br>{point.y}",
+          style: { fontSize: "11px", textOutline: "none", color: C.carbon },
+        },
+      },
+    },
+    tooltip: { enabled: false },
+    series: [{ name: "Issued", data: [] }],
+  });
+
+  /* ── 5. Day-wise issued pie ─────────────────────────────────────── */
+  const dayIssued = Highcharts.chart("trayDayIssued", {
+    chart: { type: "pie" },
+    title: { text: "Day-wise Issued" },
+    subtitle: {
+      text: "Total : 0",
+      align: "right",
+      verticalAlign: "top",
+      style: { fontWeight: "bold", fontSize: "13px", color: C.gold },
+    },
+    colors: paletteGold,
+    plotOptions: {
+      pie: {
+        innerSize: "40%",
+        dataLabels: {
+          enabled: true,
+          format: "<b>{point.name}</b><br>{point.y}",
+          style: { fontSize: "11px", textOutline: "none", color: C.carbon },
+        },
+      },
+    },
+    tooltip: { enabled: false },
+    series: [{ name: "Issued", data: [] }],
+  });
+
+  /* ── 6. Year schedule bar ────────────────────────────────────────── */
   const schedBar = Highcharts.chart("traySchedBar", {
     chart: { type: "column" },
     title: { text: `${new Date().getFullYear()} Schedule` },
@@ -144,7 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ],
   });
 
-  /* ── 5. Current-month status bar ─────────────────────────────────── */
+  /* ── 7. Current-month status bar ─────────────────────────────────── */
   const cmStatusBar = Highcharts.chart("trayCmStatusBar", {
     chart: { type: "column" },
     title: { text: "Current Month Status" },
@@ -180,7 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ],
   });
 
-  /* ── 6. Scheduled vs Completed last 12 months ────────────────────── */
+  /* ── 8. Scheduled vs Completed last 12 months ────────────────────── */
   const schedVsComp = Highcharts.chart("traySchedVsComp", {
     chart: { type: "column" },
     title: { text: "Schedule vs Completed (Last 12 Months)" },
@@ -216,6 +261,21 @@ document.addEventListener("DOMContentLoaded", () => {
       series: [{ data: d.loc_donut || [] }],
     });
 
+    const monthlyTotal = (d.monthly_issued || []).reduce(
+      (s, p) => s + (p.y || 0),
+      0,
+    );
+    monthlyIssued.update({
+      subtitle: { text: `Total : ${monthlyTotal}` },
+      series: [{ data: d.monthly_issued || [] }],
+    });
+
+    const dayTotal = (d.day_issued || []).reduce((s, p) => s + (p.y || 0), 0);
+    dayIssued.update({
+      subtitle: { text: `Total : ${dayTotal}` },
+      series: [{ data: d.day_issued || [] }],
+    });
+
     const schedTotal = (d.scheduled_series || []).reduce((s, v) => s + v, 0);
     schedBar.update({
       title: { text: `${d.year || ""} Schedule` },
@@ -247,6 +307,63 @@ document.addEventListener("DOMContentLoaded", () => {
       ],
     });
   }
+
+  /* ── KPI card click-through ─────────────────────────────────────── */
+  document.querySelectorAll(".kpi-card[data-link]").forEach(function (card) {
+    card.addEventListener("click", function () {
+      window.location.href = this.dataset.link;
+    });
+  });
+
+  /* ── filter toggle ───────────────────────────────────────────────── */
+  const filterToggle = document.getElementById("filterToggle");
+  const dateFilter = document.getElementById("dateFilter");
+  if (filterToggle && dateFilter) {
+    filterToggle.addEventListener("click", function () {
+      const isHidden = dateFilter.style.display === "none";
+      dateFilter.style.display = isHidden ? "block" : "none";
+    });
+  }
+
+  function applyDateFilter() {
+    const start = document.getElementById("filter_start_date").value;
+    const end = document.getElementById("filter_end_date").value;
+    if (!start || !end) {
+      Swal.fire(
+        "Missing Dates",
+        "Please select both start and end dates.",
+        "warning",
+      );
+      return;
+    }
+    const url = new URL(apiUrl, window.location.origin);
+    url.searchParams.set("start_date", start);
+    url.searchParams.set("end_date", end);
+    fetch(url.toString())
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d.error) updateCharts(d);
+      })
+      .catch((e) => console.error("Dashboard filter failed:", e));
+  }
+
+  function clearDateFilter() {
+    document.getElementById("filter_start_date").value = "";
+    document.getElementById("filter_end_date").value = "";
+    if (apiUrl) {
+      fetch(apiUrl)
+        .then((r) => r.json())
+        .then((d) => {
+          if (!d.error) updateCharts(d);
+        })
+        .catch((e) => console.error("Dashboard clear failed:", e));
+    }
+  }
+
+  const applyBtn = document.getElementById("applyDateFilter");
+  const clearBtn = document.getElementById("clearDateFilter");
+  if (applyBtn) applyBtn.addEventListener("click", applyDateFilter);
+  if (clearBtn) clearBtn.addEventListener("click", clearDateFilter);
 
   /* ── fetch ───────────────────────────────────────────────────────── */
   if (apiUrl) {

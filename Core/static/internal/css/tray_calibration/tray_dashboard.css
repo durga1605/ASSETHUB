@@ -122,6 +122,29 @@
     color: #ffffff;
 }
 
+/* ── FILTER TOGGLE ───────────────────────────────────────────────────────── */
+.filter-toggle {
+    position: fixed;
+    top: 80px;
+    right: 15px;
+    z-index: 9999;
+}
+
+/* ── DATE FILTER PANEL ──────────────────────────────────────────────────── */
+.date-filter {
+    display: none;
+    background: #f8f9fa;
+}
+
+/* ── CHART BOX SIZES ────────────────────────────────────────────────────── */
+.chart-box-small {
+    height: 280px;
+}
+
+.chart-box-large {
+    height: 380px;
+}
+
 /* ── HOVER ───────────────────────────────────────────────────────────────── */
 .kpi-card:hover {
     transform: translateY(-6px) scale(1.02);
@@ -143,4 +166,9 @@
 .kpi-card:hover::before {
     top: -55%;
     left: -55%;
+}
+
+/* ── API DATA HIDDEN ─────────────────────────────────────────────────────── */
+.api-data {
+    display: none;
 }

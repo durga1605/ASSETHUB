@@ -470,3 +470,102 @@ class TrayMonthCount(models.Model):
         plant_code = self.plant.code if self.plant else "ALL"
         div_code = self.division.code if self.division else "ALL"
         return f"{plant_code}/{div_code} {self.month} = {self.scheduled_count}"
+
+
+class StockLocation(TimeStampedModel):
+    """Master list of stock locations for tray issuance."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        null=True,
+        verbose_name="Plant",
+    )
+    division = models.ForeignKey(
+        Division,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        verbose_name="Division",
+    )
+    location_name = models.CharField(
+        max_length=200,
+        verbose_name="Location Name",
+        help_text="Enter stock location name",
+    )
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Stock Location"
+        verbose_name_plural = "Stock Locations"
+        ordering = ["location_name"]
+
+    def save(self, *args, **kwargs):
+        if self.location_name:
+            self.location_name = self.location_name.upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.location_name
+
+
+class StoreWiseTraystock(TimeStampedModel):
+    """Stock-wise tray quantity tracking per tray type and location."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        null=True,
+        verbose_name="Plant",
+    )
+    division = models.ForeignKey(
+        Division,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        verbose_name="Division",
+    )
+    tray_type = models.ForeignKey(
+        TrayTypeMaster,
+        on_delete=models.CASCADE,
+        verbose_name="Tray Type",
+        help_text="Select tray type from master",
+    )
+    date = models.DateField(auto_now_add=True, verbose_name="Date")
+    opening_qty = models.PositiveIntegerField(
+        verbose_name="Opening Quantity",
+        help_text="Opening stock quantity",
+    )
+    issued_qty = models.PositiveIntegerField(
+        verbose_name="Issued Quantity",
+        help_text="Quantity issued",
+    )
+    received_qty = models.PositiveIntegerField(
+        verbose_name="Received Quantity",
+        help_text="Quantity received",
+    )
+    closing_qty = models.PositiveIntegerField(
+        verbose_name="Closing Quantity",
+        help_text="Closing stock quantity",
+    )
+    issued_location = models.ForeignKey(
+        StockLocation,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Issued Location",
+        help_text="Location where tray is issued",
+    )
+
+    class Meta:
+        verbose_name = "Stock Wise Tray"
+        verbose_name_plural = "Stock Wise Trays"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        location_name = (
+            self.issued_location.location_name if self.issued_location else "N/A"
+        )
+        return f"{self.tray_type.tray_type} - {location_name}"

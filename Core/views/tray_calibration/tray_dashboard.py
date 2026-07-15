@@ -3,7 +3,7 @@
 import calendar
 import json
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from dateutil.relativedelta import relativedelta
 from django.contrib.auth import logout
@@ -18,6 +18,7 @@ from django.utils import timezone
 from Accounts.models import Employee
 from Core.models.extra import AssetLogs
 from Core.models.tray_calibration import (
+    StoreWiseTraystock,
     TrayCalibration,
     TrayCleaningRecord,
 )
@@ -28,7 +29,6 @@ from .utils import (
     get_plant_division_filter,
     log_error,
 )
-
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -95,15 +95,25 @@ def _get_kpi_counts(tray_filter, today):
 # ─── Chart data ───────────────────────────────────────────────────────────────
 
 
-def _get_chart_data(tray_filter, today, year, month):
+def _get_chart_data(tray_filter, today, year, month, start_date=None, end_date=None):
     record_filter = {f"tray__{k}": v for k, v in tray_filter.items()}
 
-    # ── Current-month result donut (status-wise) ──────────────────────────
-    cm_records = TrayCleaningRecord.objects.filter(
-        **record_filter,
-        calibration_date__year=year,
-        calibration_date__month=month,
-    ).select_related("status")
+    if start_date and end_date:
+        cm_records = TrayCleaningRecord.objects.filter(
+            **record_filter,
+            calibration_date__gte=start_date,
+            calibration_date__lte=end_date,
+        ).select_related("status")
+        chart_year = start_date.year
+        chart_month = start_date.month
+    else:
+        cm_records = TrayCleaningRecord.objects.filter(
+            **record_filter,
+            calibration_date__year=year,
+            calibration_date__month=month,
+        ).select_related("status")
+        chart_year = year
+        chart_month = month
 
     status_counter = Counter()
     for r in cm_records:
@@ -113,7 +123,6 @@ def _get_chart_data(tray_filter, today, year, month):
     donut_data = [{"name": k, "y": v} for k, v in status_counter.items()]
     cm_total = sum(status_counter.values())
 
-    # ── Type-wise tray counts (pie) ───────────────────────────────────────
     type_qs = (
         TrayCalibration.objects.filter(**tray_filter)
         .exclude(tray_type__isnull=True)
@@ -123,7 +132,6 @@ def _get_chart_data(tray_filter, today, year, month):
     )
     type_donut = [{"name": t["tray_type__tray_type"], "y": t["total"]} for t in type_qs]
 
-    # ── Location-wise tray counts (pie) ───────────────────────────────────
     loc_qs = (
         TrayCalibration.objects.filter(**tray_filter)
         .exclude(tray_issued_location__isnull=True)
@@ -136,20 +144,20 @@ def _get_chart_data(tray_filter, today, year, month):
         for l in loc_qs
     ]
 
-    # ── 2026 / year schedule (bar) ─────────────────────────────────────────
-    months_labels = [f"{calendar.month_abbr[i]}{str(year)[-2:]}" for i in range(1, 13)]
+    months_labels = [
+        f"{calendar.month_abbr[i]}{str(chart_year)[-2:]}" for i in range(1, 13)
+    ]
     sched_counter = Counter()
     for t in TrayCalibration.objects.filter(**tray_filter):
         nd = t.next_cleaning_date
-        if nd and nd.year == year:
+        if nd and nd.year == chart_year:
             sched_counter[nd.month] += 1
     scheduled_series = [sched_counter.get(i, 0) for i in range(1, 13)]
 
-    # ── Current-month status bar ───────────────────────────────────────────
     cm_overdue = cm_due_soon = cm_scheduled = cm_no_plan = 0
     for t in TrayCalibration.objects.filter(**tray_filter):
         nd = t.next_cleaning_date
-        if not nd or nd.year != year or nd.month != month:
+        if not nd or nd.year != chart_year or nd.month != chart_month:
             continue
         st = _tray_status(t, today)
         if st == "OVERDUE":
@@ -163,22 +171,21 @@ def _get_chart_data(tray_filter, today, year, month):
 
     cm_completed = TrayCleaningRecord.objects.filter(
         **record_filter,
-        calibration_date__year=year,
-        calibration_date__month=month,
+        calibration_date__year=chart_year,
+        calibration_date__month=chart_month,
     ).count()
     cm_approved = TrayCleaningRecord.objects.filter(
         **record_filter,
-        calibration_date__year=year,
-        calibration_date__month=month,
+        calibration_date__year=chart_year,
+        calibration_date__month=chart_month,
         is_approved=True,
     ).count()
 
-    # ── Scheduled vs Completed last 12 months ─────────────────────────────
-    end_date = today.replace(day=1)
-    start_date = end_date - relativedelta(months=11)
+    end_date_12 = today.replace(day=1)
+    start_date_12 = end_date_12 - relativedelta(months=11)
     month_list = []
-    cur = start_date
-    while cur <= end_date:
+    cur = start_date_12
+    while cur <= end_date_12:
         month_list.append(cur)
         cur += relativedelta(months=1)
     months_12_labels = [
@@ -190,14 +197,14 @@ def _get_chart_data(tray_filter, today, year, month):
         nd = t.next_cleaning_date
         if nd:
             key = nd.replace(day=1)
-            if start_date <= key <= end_date:
+            if start_date_12 <= key <= end_date_12:
                 sched_12[(nd.year, nd.month)] += 1
 
     comp_qs = (
         TrayCleaningRecord.objects.filter(
             **record_filter,
-            calibration_date__gte=start_date,
-            calibration_date__lte=end_date + relativedelta(months=1),
+            calibration_date__gte=start_date_12,
+            calibration_date__lte=end_date_12 + relativedelta(months=1),
         )
         .annotate(m=TruncMonth("calibration_date"))
         .values("m")
@@ -207,6 +214,50 @@ def _get_chart_data(tray_filter, today, year, month):
 
     scheduled_12_series = [sched_12.get((m.year, m.month), 0) for m in month_list]
     completed_12_series = [comp_map.get((m.year, m.month), 0) for m in month_list]
+
+    issued_filter = dict(tray_filter)
+    if start_date and end_date:
+        issued_filter["date__gte"] = start_date
+        issued_filter["date__lte"] = end_date
+    else:
+        issued_filter["date__year"] = year
+        issued_filter["date__month"] = month
+
+    monthly_issued_qs = (
+        StoreWiseTraystock.objects.filter(**issued_filter)
+        .annotate(m=TruncMonth("date"))
+        .values("m")
+        .annotate(total=Count("id"))
+        .order_by("m")
+    )
+    monthly_issued = [
+        {
+            "name": f"{calendar.month_abbr[q['m'].month]}{str(q['m'].year)[-2:]}",
+            "y": q["total"],
+        }
+        for q in monthly_issued_qs
+    ]
+
+    if start_date and end_date:
+        day_issued_qs = (
+            StoreWiseTraystock.objects.filter(**issued_filter)
+            .values("date")
+            .annotate(total=Count("id"))
+            .order_by("date")
+        )
+        day_issued = [
+            {"name": q["date"].strftime("%d"), "y": q["total"]} for q in day_issued_qs
+        ]
+    else:
+        day_issued_qs = (
+            StoreWiseTraystock.objects.filter(**issued_filter)
+            .values("date")
+            .annotate(total=Count("id"))
+            .order_by("date")
+        )
+        day_issued = [
+            {"name": q["date"].strftime("%d"), "y": q["total"]} for q in day_issued_qs
+        ]
 
     return {
         "donut_data": donut_data,
@@ -224,7 +275,9 @@ def _get_chart_data(tray_filter, today, year, month):
         "cm_no_plan": cm_no_plan,
         "cm_completed": cm_completed,
         "cm_approved": cm_approved,
-        "year": year,
+        "year": chart_year,
+        "monthly_issued": monthly_issued,
+        "day_issued": day_issued,
     }
 
 
@@ -273,7 +326,19 @@ def tray_dashboard_data(request):
     today = timezone.now().date()
     year = int(request.GET.get("year", today.year))
     month = int(request.GET.get("month", today.month))
+    start_date = request.GET.get("start_date")
+    end_date = request.GET.get("end_date")
 
-    data = _get_chart_data(tray_filter, today, year, month)
+    if start_date and end_date:
+        try:
+            start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
+            end_date = datetime.strptime(end_date, "%Y-%m-%d").date()
+        except (ValueError, TypeError):
+            return JsonResponse({"error": "Invalid date format"}, status=400)
+    else:
+        start_date = None
+        end_date = None
+
+    data = _get_chart_data(tray_filter, today, year, month, start_date, end_date)
     data["tray_list_url"] = reverse("tray_calibration_list")
     return JsonResponse(data)

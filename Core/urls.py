@@ -45,6 +45,7 @@ from Core.views.metallurgy import (
 )
 from Core.views.tray_calibration import (
     completed_calibrations,
+    stock_wise_tray,
     sub_masters,
     tray_calibrate,
     tray_dashboard,
@@ -798,5 +799,40 @@ urlpatterns = [
         "tray-calibration/api/status/delete/",
         sub_masters.tray_status_delete,
         name="tray_status_delete",
+    ),
+    path(
+        "stock-wise-tray/list/",
+        stock_wise_tray.stock_wise_tray_list,
+        name="stock_wise_tray_list",
+    ),
+    path(
+        "stock-wise-tray/add/",
+        stock_wise_tray.add_stock_wise_tray,
+        name="add_stock_wise_tray",
+    ),
+    path(
+        "stock-location/master/",
+        stock_wise_tray.stock_location_master,
+        name="stock_location_master",
+    ),
+    path(
+        "stock-location/api/list/",
+        stock_wise_tray.stock_location_list,
+        name="stock_location_list",
+    ),
+    path(
+        "stock-location/api/create/",
+        stock_wise_tray.stock_location_create,
+        name="stock_location_create",
+    ),
+    path(
+        "stock-location/api/update/",
+        stock_wise_tray.stock_location_update,
+        name="stock_location_update",
+    ),
+    path(
+        "stock-location/api/delete/",
+        stock_wise_tray.stock_location_delete,
+        name="stock_location_delete",
     ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

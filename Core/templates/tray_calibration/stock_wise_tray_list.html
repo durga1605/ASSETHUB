@@ -1,0 +1,92 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block body %}
+{% with page_title="Stock Wise Tray" %}
+
+<link rel="stylesheet" href="{% static 'internal/css/tray_calibration/tray_calibration_list.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.min.css' %}">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card mt-5">
+                <div class="card-header rounded text-white d-flex justify-content-between align-items-center Background">
+                    <h5 class="mb-0">Stock Wise Tray List</h5>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'add_stock_wise_tray' %}" class="btn btn-sm btn-light fw-bold">
+                            Back
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+
+                    {% if messages %}
+                    <div class="mb-3">
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <label class="fw-bold">Start Date</label>
+                            <input type="date" id="start_date" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="fw-bold">End Date</label>
+                            <input type="date" id="end_date" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="fw-bold">Tray Type</label>
+                            <select id="tray_type_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                {% for type in tray_types %}
+                                <option value="{{ type }}">{{ type }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end gap-2">
+                            <button id="applyFilter" class="btn btn-primary btn-sm w-100">Filter</button>
+                            <button id="clearFilter" class="btn btn-secondary btn-sm w-100">Clear</button>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <h6 id="recordCount">Total Records : 0</h6>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end justify-content-end gap-2">
+                            <button id="download-xlsx" class="btn bg-success-gradient btn-sm text-white fw-bolder">XLSX</button>
+                            <button id="download-pdf" class="btn bg-danger-gradient btn-sm text-white fw-bolder">PDF</button>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-md-4">
+                            <input id="globalSearch" type="text" class="form-control form-control-sm" placeholder="Search anything...">
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <div id="stockTable"></div>
+                    </div>
+                    {{ stock_data|json_script:"stock-data" }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/tray_calibration/stock_wise_tray_list.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/js/tabulator.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/js/tabulator.min.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
+
+{% endwith %}
+{% endblock body %}
