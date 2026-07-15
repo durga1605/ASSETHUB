@@ -22,19 +22,15 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   /* ── chart colour palette ────────────────────────────────────────── */
-  /*  Rotate through: Carbon Black, Tuscan Sun, Graphite, Alabaster,
-      Soft Linen, mid-tones derived from the swatches              */
+  /* Using colors from KPI cards for consistency */
   const palette = [
-    "#242423" /* Carbon Black      */,
-    "#F5CB5C" /* Tuscan Sun        */,
-    "#333533" /* Graphite          */,
-    "#CFDBD5" /* Alabaster Grey    */,
-    "#E8EDDF" /* Soft Linen        */,
-    "#5a5c59" /* mid Graphite      */,
-    "#a89040" /* dark Tuscan Sun   */,
-    "#8c8c8a" /* light Graphite    */,
-    "#c8b76a" /* pale Tuscan Sun   */,
-    "#3d3f3c" /* deep Graphite     */,
+    "#002463" /* Imperial Blue (Total) */,
+    "#fb3640" /* Strawberry Red (Scheduled) */,
+    "#605f5e" /* Charcoal (Due Soon) */,
+    "#247ba0" /* Cerulean (Overdue) */,
+    "#e2e2e2" /* Alabaster Grey (Completed) */,
+    "#6f42c1" /* Purple (Approved) */,
+    "#6c757d" /* Gray (No Plan) */,
   ];
 
   /* subtitle accent colours (one per chart) */
@@ -142,19 +138,13 @@ document.addEventListener("DOMContentLoaded", () => {
       {
         name: "Scheduled",
         data: [],
-        color: "#242423" /* Carbon Black bars */,
+        color: "#fb3640" /* Strawberry Red */,
         dataLabels: dataLabels,
       },
     ],
   });
 
   /* ── 5. Current-month status bar ─────────────────────────────────── */
-  /*  Due Soon   → Tuscan Sun    #F5CB5C  (dark text)
-      Overdue    → Carbon Black  #242423
-      Scheduled  → Graphite      #333533
-      No Plan    → Alabaster     #CFDBD5  (dark text)
-      Completed  → dark gold     #a89040
-      Approved   → Soft Linen    #E8EDDF  (dark text)             */
   const cmStatusBar = Highcharts.chart("trayCmStatusBar", {
     chart: { type: "column" },
     title: { text: "Current Month Status" },
@@ -179,12 +169,12 @@ document.addEventListener("DOMContentLoaded", () => {
       {
         showInLegend: false,
         data: [
-          { y: 0, color: "#F5CB5C" },
-          { y: 0, color: "#242423" },
-          { y: 0, color: "#333533" },
-          { y: 0, color: "#CFDBD5" },
-          { y: 0, color: "#a89040" },
-          { y: 0, color: "#E8EDDF" },
+          { y: 0, color: "#605f5e" } /* Charcoal */,
+          { y: 0, color: "#247ba0" } /* Cerulean */,
+          { y: 0, color: "#fb3640" } /* Strawberry Red */,
+          { y: 0, color: "#6c757d" } /* Gray */,
+          { y: 0, color: "#e2e2e2" } /* Alabaster Grey */,
+          { y: 0, color: "#6f42c1" } /* Purple */,
         ],
       },
     ],
@@ -202,8 +192,8 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     plotOptions: { column: { dataLabels: dataLabels } },
     series: [
-      { name: "Scheduled", data: [], color: "#242423" } /* Carbon Black */,
-      { name: "Completed", data: [], color: "#F5CB5C" } /* Tuscan Sun   */,
+      { name: "Scheduled", data: [], color: "#fb3640" } /* Strawberry Red */,
+      { name: "Completed", data: [], color: "#e2e2e2" } /* Alabaster Grey */,
     ],
   });
 
@@ -238,12 +228,12 @@ document.addEventListener("DOMContentLoaded", () => {
       series: [
         {
           data: [
-            { y: d.cm_due_soon || 0, color: "#F5CB5C" },
-            { y: d.cm_overdue || 0, color: "#242423" },
-            { y: d.cm_scheduled || 0, color: "#333533" },
-            { y: d.cm_no_plan || 0, color: "#CFDBD5" },
-            { y: d.cm_completed || 0, color: "#a89040" },
-            { y: d.cm_approved || 0, color: "#E8EDDF" },
+            { y: d.cm_due_soon || 0, color: "#605f5e" },
+            { y: d.cm_overdue || 0, color: "#247ba0" },
+            { y: d.cm_scheduled || 0, color: "#fb3640" },
+            { y: d.cm_no_plan || 0, color: "#6c757d" },
+            { y: d.cm_completed || 0, color: "#e2e2e2" },
+            { y: d.cm_approved || 0, color: "#6f42c1" },
           ],
         },
       ],

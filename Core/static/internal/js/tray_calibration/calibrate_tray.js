@@ -26,6 +26,16 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  // Disable future dates
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const calibrationDate = document.getElementById("calibration_date");
+
+  if (calibration_date) {
+    calibrationDate.setAttribute("max", today);
+  }
+
   /* ── Auto uppercase text inputs ── */
   document
     .querySelectorAll('#calibrateForm input[type="text"]')
@@ -34,6 +44,30 @@ document.addEventListener("DOMContentLoaded", function () {
         this.value = this.value.toUpperCase();
       });
     });
+
+  function validateDate(input) {
+    if (!input.value) return;
+
+    const today = new Date().toISOString().split("T")[0];
+
+    if (input.value > today) {
+      Swal.fire({
+        icon: "warning",
+
+        title: "Invalid Date",
+
+        text: "Future dates are not allowed.",
+      });
+
+      input.value = "";
+
+      input.focus();
+    }
+  }
+
+  CalibrationDate?.addEventListener("change", function () {
+    validateDate(this);
+  });
 
   /* ── Submit confirmation ── */
   var form = document.getElementById("calibrateForm");

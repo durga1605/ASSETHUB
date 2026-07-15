@@ -3,7 +3,6 @@
 import json
 import re
 from pathlib import Path
-from pprint import pprint
 
 from django.conf import settings
 from django.contrib import messages
@@ -370,14 +369,55 @@ def _set_value_next_to_label(ws, label_fragment, value):
     return False
 
 
+def _hardness_row_maps(hardness_rows):
+    """Build label/value maps from saved hardness_rows JSON (s1, r1, ...)."""
+    surface_labels = {}
+    surface_values = {}
+    core_labels = {}
+    core_values = {}
+    if not isinstance(hardness_rows, dict):
+        return surface_labels, surface_values, core_labels, core_values
+
+    for entry in hardness_rows.get("surface", []) or []:
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get("name", "") or "")
+        if not name.startswith("s"):
+            continue
+        label = str(entry.get("label", "") or "").strip()
+        if label:
+            surface_labels[name] = label
+        surface_values[name] = str(entry.get("value", "") or "").strip()
+
+    for entry in hardness_rows.get("core", []) or []:
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get("name", "") or "")
+        if not name.startswith("r"):
+            continue
+        label = str(entry.get("label", "") or "").strip()
+        if label:
+            core_labels[name] = label
+        core_values[name] = str(entry.get("value", "") or "").strip()
+
+    return surface_labels, surface_values, core_labels, core_values
+
+
+def _max_hardness_index(*maps):
+    """Return highest numeric suffix among s1/r1 style keys."""
+    max_idx = 0
+    for mapping in maps:
+        for key in mapping or {}:
+            suffix = str(key)[1:]
+            if suffix.isdigit():
+                max_idx = max(max_idx, int(suffix))
+    return max_idx
+
+
 def _build_observation_context(report):
     """Shared GET context for observation table + dynamic PCD columns."""
     obs_data = report.observation_table or {}
     depth_rows_raw = obs_data.get("depth_values", [])
-    print("=" * 80)
-    print("DEPTH VALUES FROM observation_table")
-    pprint(depth_rows_raw)
-    print("=" * 80)
     pcd_ids = obs_data.get("pcd_ids") or []
     if not pcd_ids:
         pcd_ids = _infer_pcd_ids_from_rows(depth_rows_raw)
@@ -421,21 +461,12 @@ def _build_observation_context(report):
     depth_rows = []
 
     hardness_rows = obs_data.get("hardness_rows") or {}
-    surface_label_map = {}
-    core_label_map = {}
-    if isinstance(hardness_rows, dict):
-        for entry in hardness_rows.get("surface", []) or []:
-            if isinstance(entry, dict):
-                name = str(entry.get("name", "") or "")
-                label = str(entry.get("label", "") or "").strip()
-                if name.startswith("s") and label:
-                    surface_label_map[name] = label
-        for entry in hardness_rows.get("core", []) or []:
-            if isinstance(entry, dict):
-                name = str(entry.get("name", "") or "")
-                label = str(entry.get("label", "") or "").strip()
-                if name.startswith("r") and label:
-                    core_label_map[name] = label
+    (
+        surface_label_map,
+        surface_value_map,
+        core_label_map,
+        core_value_map,
+    ) = _hardness_row_maps(hardness_rows)
 
     for idx, row in enumerate(depth_rows_raw):
         row_pcd_values = row.get("pcd_values", {})
@@ -451,20 +482,52 @@ def _build_observation_context(report):
             for pid in pcd_ids
         ]
         index_label = idx + 1
+        surface_key = f"s{index_label}"
+        core_key = f"r{index_label}"
+        surface = surface_value_map.get(surface_key, "")
+        if not surface:
+            surface = str(row.get("surface", "") or "").strip()
+        core = core_value_map.get(core_key, "")
+        if not core:
+            core = str(row.get("core", "") or "").strip()
+        surface_label = (
+            surface_label_map.get(surface_key, f"S{index_label}") if surface else ""
+        )
+        core_label = core_label_map.get(core_key, f"R{index_label}") if core else ""
         depth_rows.append(
             {
                 "depth": row.get("depth", ""),
                 "depth_slug": _depth_slug(row.get("depth", "")),
                 "pcd_list": pcd_list,
                 "pcd_cells": pcd_cells,
-                "surface": row.get("surface", ""),
-                "core": row.get("core", ""),
-                "surface_label": surface_label_map.get(
-                    f"s{index_label}", f"S{index_label}"
-                ),
-                "core_label": core_label_map.get(f"r{index_label}", f"R{index_label}"),
+                "surface": surface,
+                "core": core,
+                "surface_label": surface_label,
+                "core_label": core_label,
             }
         )
+
+    max_hardness_idx = _max_hardness_index(
+        surface_value_map, core_value_map, surface_label_map, core_label_map
+    )
+    if max_hardness_idx > len(depth_rows):
+        for index_label in range(len(depth_rows) + 1, max_hardness_idx + 1):
+            surface_key = f"s{index_label}"
+            core_key = f"r{index_label}"
+            depth_rows.append(
+                {
+                    "depth": "",
+                    "depth_slug": "",
+                    "pcd_list": ["" for _ in pcd_ids],
+                    "pcd_cells": [{"id": pid, "value": ""} for pid in pcd_ids],
+                    "surface": surface_value_map.get(surface_key, ""),
+                    "core": core_value_map.get(core_key, ""),
+                    "surface_label": surface_label_map.get(
+                        surface_key, f"S{index_label}"
+                    ),
+                    "core_label": core_label_map.get(core_key, f"R{index_label}"),
+                }
+            )
 
     visible_depth_rows = [row for row in depth_rows if _has_meaningful_row(row)]
     depth_labels = [row.get("depth") for row in depth_rows]
@@ -660,11 +723,6 @@ def view_metallurgy_report(request, report_register_no):
                     str(pid): pcd_headers_map.get(str(pid), f"PCD {idx + 1}")
                     for idx, pid in enumerate(pcd_ids)
                 }
-                print("=" * 80)
-                for k, v in request.POST.items():
-                    if "surface" in k or "core" in k:
-                        print(k, "=", v)
-                print("=" * 80)
                 index = 0
                 while True:
                     depth = request.POST.get(f"depth_{index}")
@@ -1016,7 +1074,7 @@ def solve_metallurgy_ticket(request):
         tickets = MetallurgyTicket.objects.all().order_by("-id")
         tickets = MetallurgyTicket.objects.filter(
             **plant_filter, status__in=["created", "received"]
-        )
+        ).order_by("-id")
         if request.method == "POST":
             selected_ref = request.POST.get("reference_no")
             if selected_ref:

@@ -21,7 +21,43 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
   }
+  // Disable future dates
+  const today = new Date().toISOString().split("T")[0];
 
+  const purchaseDate = document.getElementById("purchase_date");
+  const lastCleaningDate = document.getElementById("last_cleaning_date");
+
+  if (purchaseDate) {
+    purchaseDate.setAttribute("max", today);
+  }
+
+  if (lastCleaningDate) {
+    lastCleaningDate.setAttribute("max", today);
+  }
+  function validateDate(input) {
+    if (!input.value) return;
+
+    const today = new Date().toISOString().split("T")[0];
+
+    if (input.value > today) {
+      Swal.fire({
+        icon: "warning",
+        title: "Invalid Date",
+        text: "Future dates are not allowed.",
+      });
+
+      input.value = "";
+      input.focus();
+    }
+  }
+
+  purchaseDate?.addEventListener("change", function () {
+    validateDate(this);
+  });
+
+  lastCleaningDate?.addEventListener("change", function () {
+    validateDate(this);
+  });
   // Frequency validation
   $(document).ready(function () {
     const freqInput = $("#frequency");

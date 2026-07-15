@@ -16,3 +16,9 @@
 #trayEditForm input[type="number"] {
     text-transform: uppercase;
 }
+
+
+.required-star {
+    color: red;
+    margin-left: 2px;
+}

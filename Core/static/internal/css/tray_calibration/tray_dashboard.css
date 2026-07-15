@@ -12,8 +12,8 @@
     height: 340px;
     padding: 4px;
     border-radius: 10px;
-    background: #fff;
-    box-shadow: 0 4px 14px rgba(36, 36, 35, 0.1);
+    background: #f8f9fa;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
 }
 
 /* ── KPI GRID ────────────────────────────────────────────────────────────── */
@@ -60,66 +60,66 @@
 */
 
 .kpi-tray-total {
-    background: linear-gradient(135deg, #242423 0%, #333533 100%);
-    color: #F5CB5C;
+    background: linear-gradient(135deg, #002463 0%, #0046a3 100%);
+    color: #ffffff;
 }
 
 .kpi-tray-total h3 {
-    color: #F5CB5C;
+    color: #ffffff;
 }
 
 .kpi-tray-scheduled {
-    background: linear-gradient(135deg, #F5CB5C 0%, #e8b83a 100%);
-    color: #242423;
+    background: linear-gradient(135deg, #fb3640 0%, #d42a34 100%);
+    color: #ffffff;
 }
 
 .kpi-tray-scheduled h3 {
-    color: #242423;
+    color: #ffffff;
 }
 
 .kpi-tray-due {
-    background: linear-gradient(135deg, #333533 0%, #242423 100%);
-    color: #CFDBD5;
+    background: linear-gradient(135deg, #605f5e 0%, #3d3c3b 100%);
+    color: #ffffff;
 }
 
 .kpi-tray-due h3 {
-    color: #CFDBD5;
+    color: #ffffff;
 }
 
 .kpi-tray-overdue {
-    background: linear-gradient(135deg, #F5CB5C 0%, #333533 100%);
-    color: #E8EDDF;
+    background: linear-gradient(135deg, #247ba0 0%, #1a5e7d 100%);
+    color: #ffffff;
 }
 
 .kpi-tray-overdue h3 {
-    color: #E8EDDF;
+    color: #ffffff;
 }
 
 .kpi-tray-completed {
-    background: linear-gradient(135deg, #CFDBD5 0%, #b8ccc6 100%);
-    color: #242423;
+    background: linear-gradient(135deg, #e2e2e2 0%, #c0c0c0 100%);
+    color: #212529;
 }
 
 .kpi-tray-completed h3 {
-    color: #242423;
+    color: #212529;
 }
 
 .kpi-tray-approved {
-    background: linear-gradient(135deg, #E8EDDF 0%, #d3d9cc 100%);
-    color: #333533;
+    background: linear-gradient(135deg, #6f42c1 0%, #4b2394 100%);
+    color: #ffffff;
 }
 
 .kpi-tray-approved h3 {
-    color: #333533;
+    color: #ffffff;
 }
 
 .kpi-tray-no-plan {
-    background: linear-gradient(135deg, #3d3f3c 0%, #2a2b29 100%);
-    color: #F5CB5C;
+    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    color: #ffffff;
 }
 
 .kpi-tray-no-plan h3 {
-    color: #F5CB5C;
+    color: #ffffff;
 }
 
 /* ── HOVER ───────────────────────────────────────────────────────────────── */

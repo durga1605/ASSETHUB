@@ -304,7 +304,7 @@
                     <div class="row mt-4 cutoff-section">
                         <div class="col-md-4">
                             <label><strong>Cut Off Value</strong></label>
-                            <input type="number" step="1" name="cut_off_value" id="cutOffInput" value="{{ ticket.cut_off_value|default:500 }}">
+                            <input type="number" step="1" name="cut_off_value" id="cutOffInput" value="{{ ticket.cut_off|default:500 }}">
                         </div>
                     </div>
                     <input type="hidden" name="observation_table" id="observation_table_json">
