@@ -166,6 +166,36 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Calibration SOP
+                                        <span class="text-muted fw-normal small d-block">(max 7 MB each)</span>
+                                    </label>
+                                    <div id="sopFileWrapper">
+                                        <div class="input-group mb-2 sop-file-row">
+                                            <input type="file" name="calibration_sop" class="form-control sop-file-input" accept=".pdf,.doc,.docx,.xlsx,.xls,.png,.jpg,.jpeg">
+                                            <button type="button" class="btn btn-sm add-sop-file" title="Add another file">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <ul id="sopFilePreview" class="sop-file-preview list-unstyled mb-0"></ul>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Child Gauges</label>
+                                    <div id="childGaugeWrapper">
+                                        <div class="input-group mb-2 child-gauge-row">
+                                            <input type="text" name="childgauges[]" class="form-control child-gauge-input" placeholder="Enter Child Gauge" autocomplete="off">
+                                            <button type="button" class="btn btn-sm add-child-gauge" title="Add child gauge">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         <div class="row mt-4">
                             <div class="col-md-12 d-flex justify-content-center gap-2">

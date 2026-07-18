@@ -1,4 +1,5 @@
-.addtool {
+.addtool,
+.btn {
     background-color: #bde268;
 }
 
@@ -13,4 +14,31 @@
 #assetForm input[type="text"],
 #assetForm input[type="number"] {
     text-transform: uppercase;
+}
+
+.sop-file-preview {
+    margin-top: 0.5rem;
+}
+
+.sop-file-preview-item {
+    font-size: 0.875rem;
+    color: #495057;
+    padding: 0.15rem 0;
+}
+
+.sop-file-row .btn,
+.child-gauge-row .btn {
+    min-width: 2.25rem;
+}
+
+#childGaugeWrapper .child-gauge-row:first-child .remove-child-gauge {
+    display: none;
+}
+
+#sopFileWrapper .sop-file-row:first-child .remove-sop-file {
+    display: none;
+}
+
+.child-gauge-input::placeholder {
+    text-transform: none;
 }

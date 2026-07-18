@@ -1,5 +1,104 @@
+const MAX_SOP_FILE_SIZE = 7 * 1024 * 1024;
+
+function refreshSopFilePreview() {
+  const preview = document.getElementById("sopFilePreview");
+  if (!preview) return;
+
+  preview.innerHTML = "";
+  document.querySelectorAll(".sop-file-input").forEach((input, index) => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const item = document.createElement("li");
+    item.className = "sop-file-preview-item";
+    item.textContent = `${index + 1}. ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+    preview.appendChild(item);
+  });
+}
+
+function validateSopFiles() {
+  const inputs = document.querySelectorAll(".sop-file-input");
+  for (const input of inputs) {
+    const file = input.files && input.files[0];
+    if (file && file.size > MAX_SOP_FILE_SIZE) {
+      Swal.fire({
+        icon: "error",
+        title: "File Too Large",
+        text: `"${file.name}" exceeds 7 MB. Please choose a smaller file.`,
+      });
+      return false;
+    }
+  }
+  return true;
+}
+
 document.addEventListener("DOMContentLoaded", function () {
-  // Duplicate instrument check
+  const sopFileWrapper = document.getElementById("sopFileWrapper");
+  const childGaugeWrapper = document.getElementById("childGaugeWrapper");
+
+  if (sopFileWrapper) {
+    sopFileWrapper.addEventListener("click", function (e) {
+      if (e.target.closest(".add-sop-file")) {
+        const row = document.createElement("div");
+        row.className = "input-group mb-2 sop-file-row";
+        row.innerHTML = `
+          <input type="file"
+                 name="calibration_sop"
+                 class="form-control sop-file-input"
+                 accept=".pdf,.doc,.docx,.xlsx,.xls,.png,.jpg,.jpeg">
+          <button type="button" class="btn btn-sm btn-danger remove-sop-file" title="Remove file input">
+            <i class="fas fa-times"></i>
+          </button>
+        `;
+        sopFileWrapper.appendChild(row);
+      }
+
+      if (e.target.closest(".remove-sop-file")) {
+        const rows = sopFileWrapper.querySelectorAll(".sop-file-row");
+        if (rows.length > 1) {
+          e.target.closest(".sop-file-row").remove();
+          refreshSopFilePreview();
+        }
+      }
+    });
+
+    sopFileWrapper.addEventListener("change", function (e) {
+      if (e.target.classList.contains("sop-file-input")) {
+        refreshSopFilePreview();
+      }
+    });
+  }
+
+  if (childGaugeWrapper) {
+    childGaugeWrapper.addEventListener("click", function (e) {
+      if (e.target.closest(".add-child-gauge")) {
+        const row = document.createElement("div");
+        row.className = "input-group mb-2 child-gauge-row";
+        row.innerHTML = `
+          <input type="text"
+                 name="childgauges[]"
+                 class="form-control child-gauge-input"
+                 placeholder="Enter Child Gauge"
+                 autocomplete="off">
+          <button type="button" class="btn btn-sm btn-danger remove-child-gauge" title="Remove child gauge">
+            <i class="fas fa-times"></i>
+          </button>
+        `;
+        childGaugeWrapper.appendChild(row);
+      }
+
+      if (e.target.closest(".remove-child-gauge")) {
+        e.target.closest(".child-gauge-row").remove();
+      }
+    });
+  }
+
+  document.addEventListener("input", function (e) {
+    if (e.target.classList.contains("child-gauge-input")) {
+      e.target.value = e.target.value.toUpperCase();
+    }
+  });
+
   const instrumentInput = document.querySelector("input[name='instrument_id']");
   if (instrumentInput) {
     instrumentInput.addEventListener("change", function () {
@@ -22,17 +121,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // // Flatpickr - Purchase Date
-  // flatpickr("#purchase_date", {
-  //   dateFormat: "Y-m-d",
-  //   allowInput: true,
-  // });
-
-  // // Flatpickr - Calibration Date
-  // flatpickr("#calibration_date", {
-  //   dateFormat: "Y-m-d",
-  //   allowInput: true,
-  // });
   $(document).ready(function () {
     const freqInput = $('input[name="frequency"]');
     const unitSelect = $("#calibration_unit");
@@ -78,11 +166,12 @@ document.addEventListener("DOMContentLoaded", function () {
     unitSelect.on("change", validateFrequency);
   });
 
-  // Submit confirmation
   const form = document.getElementById("assetForm");
   if (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!validateSopFiles()) return;
+
       Swal.fire({
         title: "Are you sure?",
         text: "Do you want to add this Instrument?",
@@ -92,7 +181,6 @@ document.addEventListener("DOMContentLoaded", function () {
         cancelButtonText: "Cancel",
       }).then((result) => {
         if (result.isConfirmed) {
-          // Submit form using AJAX to show success message
           const formData = new FormData(form);
           fetch(form.action || window.location.href, {
             method: "POST",
@@ -110,6 +198,7 @@ document.addEventListener("DOMContentLoaded", function () {
                   confirmButtonText: "OK",
                 }).then(() => {
                   form.reset();
+                  refreshSopFilePreview();
                   window.location.reload();
                 });
               } else {
@@ -129,6 +218,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   }
+
   $('#assetForm input[type="text"]').on("input", function () {
     this.value = this.value.toUpperCase();
   });

@@ -65,6 +65,34 @@ document.addEventListener("DOMContentLoaded", function () {
         },
       },
       {
+        title: "Calibration SOP",
+        field: "calibration_sop_files",
+        formatter: (cell) => {
+          const files = cell.getValue() || [];
+          if (!files.length) return "-";
+          return files
+            .map(
+              (file) =>
+                `<a href="${file.url}" target="_blank" class="btn btn-sm btn-outline-primary me-1 mb-1">${file.name}</a>`,
+            )
+            .join("");
+        },
+      },
+      {
+        title: "Child Gauges",
+        field: "part_gauges",
+        formatter: (cell) => {
+          const gauges = cell.getValue() || [];
+          if (!gauges.length) return "-";
+          return gauges
+            .map(
+              (label) =>
+                `<span class="badge bg-light text-dark border me-1 mb-1">${label}</span>`,
+            )
+            .join("");
+        },
+      },
+      {
         title: "Location",
         field: "location",
         formatter: (cell) => cell.getValue() || "-",

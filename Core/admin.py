@@ -33,8 +33,10 @@ from Core.models.instruments import (
     CalibrationSupplierDetails,
     GaugeMaster,
     Instrument,
+    InstrumentCalibrationSOP,
     InstrumentIssue,
     InstrumentMaster,
+    InstrumentPartGauge,
     InstrumentRequest,
     LocationMaster,
     ManufacturerDetails,
@@ -336,6 +338,20 @@ class InstrumentAdmin(admin.ModelAdmin):
         "division",
     )
     list_search_fields = ("instrument_id", "name", "plant", "division")
+
+
+class InstrumentCalibrationSOPAdmin(admin.ModelAdmin):
+    """Admin configuration for InstrumentCalibrationSOP model."""
+
+    list_display = ("instrument", "file", "created_at", "updated_at")
+    list_filter = ("instrument",)
+
+
+class InstrumentPartGaugeAdmin(admin.ModelAdmin):
+    """Admin configuration for InstrumentPartGauge model."""
+
+    list_display = ("instrument", "part_number", "gauge_name", "created_at")
+    list_filter = ("instrument",)
 
 
 class CalibrationRecordAdmin(admin.ModelAdmin):
@@ -723,6 +739,8 @@ admin.site.register(ChecklistTemplate, ChecklistTemplateAdmin)
 admin.site.register(MetallurgyTicket, MetallurgyTicketAdmin)
 admin.site.register(MetallurgyReport, MetallurgyReportAdmin)
 admin.site.register(Instrument, InstrumentAdmin)
+admin.site.register(InstrumentCalibrationSOP, InstrumentCalibrationSOPAdmin)
+admin.site.register(InstrumentPartGauge, InstrumentPartGaugeAdmin)
 admin.site.register(CalibrationRecord, CalibrationRecordAdmin)
 admin.site.register(FMEAPart, FMEApartAdmin)
 admin.site.register(FMEAHistory, FMEAHistoryAdmin)

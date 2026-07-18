@@ -55,7 +55,9 @@ def instrument_list(request):
         today = date.today()
         due_soon_limit = today + timedelta(days=10)
 
-        for inst in Instrument.objects.filter(**instrument_filter):
+        for inst in Instrument.objects.filter(**instrument_filter).prefetch_related(
+            "calibration_sop", "part_gauges"
+        ):
 
             # ✅ TRUE latest calibration record
             last_record = (
@@ -160,6 +162,19 @@ def instrument_list(request):
                         if gauge and gauge.procedure_file
                         else None
                     ),
+                    "calibration_sop_files": [
+                        {
+                            "url": sop.file.url,
+                            "name": sop.file.name.rsplit("/", 1)[-1],
+                        }
+                        for sop in inst.calibration_sop.all()
+                        if sop.file
+                    ],
+                    "part_gauges": [
+                        pg.part_number
+                        for pg in inst.part_gauges.all()
+                        if pg.part_number
+                    ],
                     "can_delete": user_role in ["2", "4b"],
                 }
             )

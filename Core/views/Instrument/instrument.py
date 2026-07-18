@@ -16,12 +16,38 @@ from ...models.instruments import (
     CalibrationSupplierDetails,
     GaugeMaster,
     Instrument,
+    InstrumentCalibrationSOP,
+    InstrumentPartGauge,
     LocationMaster,
     ManufacturerDetails,
     ServiceProviderDetails,
 )
 
 READ_ONLY_ROLES = ["1"]
+MAX_SOP_FILE_SIZE = 7 * 1024 * 1024
+
+
+def _save_instrument_calibration_sops(instrument, files):
+    """Persist uploaded calibration SOP files for an instrument."""
+    for sop_file in files:
+        if not sop_file:
+            continue
+        if sop_file.size > MAX_SOP_FILE_SIZE:
+            raise ValueError("Each calibration SOP file must not exceed 7 MB.")
+        InstrumentCalibrationSOP.objects.create(instrument=instrument, file=sop_file)
+
+
+def _save_instrument_part_gauges(instrument, child_gauges):
+    """Persist child gauge rows for an instrument."""
+    for child_gauge in child_gauges:
+        child_gauge = (child_gauge or "").strip().upper()
+        if not child_gauge:
+            continue
+        InstrumentPartGauge.objects.create(
+            instrument=instrument,
+            part_number=child_gauge,
+            gauge_name=None,
+        )
 
 
 @login_required(login_url="signin")
@@ -156,7 +182,7 @@ def add_instrument(request):
                 id=request.POST.get("service_provider"),
             )
 
-            Instrument.objects.create(
+            instrument = Instrument.objects.create(
                 instrument_id=inst_id.upper(),
                 instrument_description=inst_des.upper(),
                 plant=plant,
@@ -172,6 +198,19 @@ def add_instrument(request):
                 calibration_supplier=calibration_supplier,
                 service_provider=service_provider,
             )
+
+            sop_files = list(request.FILES.getlist("calibration_sop"))
+            sop_files.extend(request.FILES.getlist("calibration_sop[]"))
+            try:
+                _save_instrument_calibration_sops(instrument, sop_files)
+                _save_instrument_part_gauges(
+                    instrument,
+                    request.POST.getlist("childgauges[]"),
+                )
+            except ValueError as exc:
+                instrument.delete()
+                messages.error(request, str(exc))
+                return redirect("add_instrument")
             # Log instrument creation
             try:
                 CreateLog(
