@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
+from django.db.models import Count, Sum
 from django.db.models.functions import TruncMonth
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -18,6 +18,7 @@ from django.utils import timezone
 from Accounts.models import Employee
 from Core.models.extra import AssetLogs
 from Core.models.tray_calibration import (
+    StockLocation,
     StoreWiseTraystock,
     TrayCalibration,
     TrayCleaningRecord,
@@ -95,7 +96,74 @@ def _get_kpi_counts(tray_filter, today):
 # ─── Chart data ───────────────────────────────────────────────────────────────
 
 
-def _get_chart_data(tray_filter, today, year, month, start_date=None, end_date=None):
+def _aggregate_iss_rec_monthly(stock_filter):
+    """Sum issued/received qty grouped by month for pie chart."""
+    qs = (
+        StoreWiseTraystock.objects.filter(**stock_filter)
+        .annotate(m=TruncMonth("date"))
+        .values("m")
+        .annotate(issued=Sum("issued_qty"), received=Sum("received_qty"))
+        .order_by("m")
+    )
+    rows = []
+    for q in qs:
+        issued = q["issued"] or 0
+        received = q["received"] or 0
+        total = issued + received
+        if total <= 0:
+            continue
+        rows.append(
+            {
+                "name": f"{calendar.month_abbr[q['m'].month]}{str(q['m'].year)[-2:]}",
+                "issued": issued,
+                "received": received,
+                "y": total,
+            }
+        )
+    return rows
+
+
+def _aggregate_iss_rec_daily(stock_filter, day_label_fmt="%d"):
+    """Sum issued/received qty grouped by day for pie chart."""
+    qs = (
+        StoreWiseTraystock.objects.filter(**stock_filter)
+        .values("date")
+        .annotate(issued=Sum("issued_qty"), received=Sum("received_qty"))
+        .order_by("date")
+    )
+    rows = []
+    for q in qs:
+        issued = q["issued"] or 0
+        received = q["received"] or 0
+        total = issued + received
+        if total <= 0:
+            continue
+        rows.append(
+            {
+                "name": q["date"].strftime(day_label_fmt),
+                "issued": issued,
+                "received": received,
+                "y": total,
+            }
+        )
+    return rows
+
+
+def _iss_rec_totals_from_filter(stock_filter):
+    """Grand totals for subtitle — independent of pie slice grouping."""
+    agg = StoreWiseTraystock.objects.filter(**stock_filter).aggregate(
+        issued=Sum("issued_qty"),
+        received=Sum("received_qty"),
+    )
+    return {
+        "issued": agg["issued"] or 0,
+        "received": agg["received"] or 0,
+    }
+
+
+def _get_chart_data(
+    tray_filter, today, year, month, start_date=None, end_date=None, location_id=None
+):
     record_filter = {f"tray__{k}": v for k, v in tray_filter.items()}
 
     if start_date and end_date:
@@ -219,45 +287,24 @@ def _get_chart_data(tray_filter, today, year, month, start_date=None, end_date=N
     if start_date and end_date:
         issued_filter["date__gte"] = start_date
         issued_filter["date__lte"] = end_date
-    else:
-        issued_filter["date__year"] = year
-        issued_filter["date__month"] = month
+    # No date filter → include all stock records (all months / all days)
 
-    monthly_issued_qs = (
-        StoreWiseTraystock.objects.filter(**issued_filter)
-        .annotate(m=TruncMonth("date"))
-        .values("m")
-        .annotate(total=Count("id"))
-        .order_by("m")
-    )
-    monthly_issued = [
-        {
-            "name": f"{calendar.month_abbr[q['m'].month]}{str(q['m'].year)[-2:]}",
-            "y": q["total"],
-        }
-        for q in monthly_issued_qs
-    ]
+    if location_id:
+        issued_filter["issued_location_id"] = location_id
+
+    monthly_iss_rec = _aggregate_iss_rec_monthly(issued_filter)
 
     if start_date and end_date:
-        day_issued_qs = (
-            StoreWiseTraystock.objects.filter(**issued_filter)
-            .values("date")
-            .annotate(total=Count("id"))
-            .order_by("date")
+        same_month = (
+            start_date.year == end_date.year and start_date.month == end_date.month
         )
-        day_issued = [
-            {"name": q["date"].strftime("%d"), "y": q["total"]} for q in day_issued_qs
-        ]
+        day_label_fmt = "%d" if same_month else "%d-%b"
     else:
-        day_issued_qs = (
-            StoreWiseTraystock.objects.filter(**issued_filter)
-            .values("date")
-            .annotate(total=Count("id"))
-            .order_by("date")
-        )
-        day_issued = [
-            {"name": q["date"].strftime("%d"), "y": q["total"]} for q in day_issued_qs
-        ]
+        day_label_fmt = "%d-%b-%y"
+
+    day_iss_rec = _aggregate_iss_rec_daily(issued_filter, day_label_fmt=day_label_fmt)
+    monthly_iss_rec_total = _iss_rec_totals_from_filter(issued_filter)
+    day_iss_rec_total = monthly_iss_rec_total
 
     return {
         "donut_data": donut_data,
@@ -276,8 +323,10 @@ def _get_chart_data(tray_filter, today, year, month, start_date=None, end_date=N
         "cm_completed": cm_completed,
         "cm_approved": cm_approved,
         "year": chart_year,
-        "monthly_issued": monthly_issued,
-        "day_issued": day_issued,
+        "monthly_iss_rec": monthly_iss_rec,
+        "day_iss_rec": day_iss_rec,
+        "monthly_iss_rec_total": monthly_iss_rec_total,
+        "day_iss_rec_total": day_iss_rec_total,
     }
 
 
@@ -300,10 +349,14 @@ def tray_dashboard(request):
 
     today = timezone.now().date()
     kpi = _get_kpi_counts(tray_filter, today)
+    stock_locations = StockLocation.objects.filter(
+        **tray_filter, is_active=True
+    ).order_by("location_name")
 
     context = {
         **kpi,
         "page_title": "Tray Calibration Dashboard",
+        "stock_locations": stock_locations,
         "tray_dashboard_api_url": reverse("tray_dashboard_data"),
         "tray_dashboard_json": json.dumps(
             {"tray_list_url": reverse("tray_calibration_list")}
@@ -328,6 +381,7 @@ def tray_dashboard_data(request):
     month = int(request.GET.get("month", today.month))
     start_date = request.GET.get("start_date")
     end_date = request.GET.get("end_date")
+    location_id = (request.GET.get("location_id") or "").strip() or None
 
     if start_date and end_date:
         try:
@@ -339,6 +393,8 @@ def tray_dashboard_data(request):
         start_date = None
         end_date = None
 
-    data = _get_chart_data(tray_filter, today, year, month, start_date, end_date)
+    data = _get_chart_data(
+        tray_filter, today, year, month, start_date, end_date, location_id
+    )
     data["tray_list_url"] = reverse("tray_calibration_list")
     return JsonResponse(data)

@@ -34,7 +34,7 @@
                     </div>
                     {% endif %}
 
-                    <form method="POST" id="stockWiseForm">
+                    <form method="POST" id="stockWiseForm" data-opening-qty-url="{% url 'stock_wise_opening_qty' %}">
                         {% csrf_token %}
 
                         <div class="row g-3 align-items-end">
@@ -51,7 +51,7 @@
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
                                     <label class="form-label fw-bolder">Tray Type <span class="required-star">*</span></label>
-                                    <select name="tray_type" class="form-select" required>
+                                    <select name="tray_type" id="tray_type" class="form-select" required>
                                         <option value="">-- Select Tray Type --</option>
                                         {% for tt in tray_types %}
                                         <option value="{{ tt.id }}">{{ tt.tray_type }}</option>
@@ -59,44 +59,11 @@
                                     </select>
                                 </div>
                             </div>
-
-                            <!-- Opening Qty -->
-                            <div class="col-md-2">
-                                <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Opening Qty <span class="required-star">*</span></label>
-                                    <input type="number" name="opening_qty" id="opening_qty" class="form-control" placeholder="0" required min="0">
-                                </div>
-                            </div>
-
-                            <!-- Issued Qty -->
-                            <div class="col-md-2">
-                                <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Issued Qty <span class="required-star">*</span></label>
-                                    <input type="number" name="issued_qty" id="issued_qty" class="form-control" placeholder="0" required min="0">
-                                </div>
-                            </div>
-
-                            <!-- Received Qty -->
-                            <div class="col-md-2">
-                                <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Received Qty <span class="required-star">*</span></label>
-                                    <input type="number" name="received_qty" id="received_qty" class="form-control" placeholder="0" required min="0">
-                                </div>
-                            </div>
-
-                            <!-- Closing Qty -->
-                            <div class="col-md-2">
-                                <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Closing Qty <span class="required-star">*</span></label>
-                                    <input type="number" name="closing_qty" id="closing_qty" class="form-control" placeholder="0" required min="0">
-                                </div>
-                            </div>
-
-                            <!-- Issued Location -->
+                            <!-- Location -->
                             <div class="col-md-3">
                                 <div class="form-group mb-3">
-                                    <label class="form-label fw-bolder">Location</label>
-                                    <select name="issued_location" class="form-select">
+                                    <label class="form-label fw-bolder">Location <span class="required-star">*</span></label>
+                                    <select name="issued_location" id="issued_location" class="form-select" required>
                                         <option value="">-- Select Location --</option>
                                         {% for loc in stock_locations %}
                                         <option value="{{ loc.id }}">{{ loc.location_name }}</option>
@@ -104,6 +71,41 @@
                                     </select>
                                 </div>
                             </div>
+                            <!-- Opening Qty -->
+                            <div class="col-md-2">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Opening Qty <span class="required-star">*</span></label>
+                                    <input type="number" name="opening_qty" id="opening_qty" class="form-control" required min="0">
+                                    <small id="openingHint" class="text-muted"></small>
+                                </div>
+                            </div>
+                            <!-- Received Qty -->
+                            <div class="col-md-2">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Received Qty</label>
+                                    <input type="number" name="received_qty" id="received_qty" class="form-control" min="0">
+                                </div>
+                            </div>
+                            <!-- Issued Qty -->
+                            <div class="col-md-2">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Issued Qty</label>
+                                    <input type="number" name="issued_qty" id="issued_qty" class="form-control" min="0">
+                                </div>
+                            </div>
+
+
+
+                            <!-- Closing Qty -->
+                            <div class="col-md-2">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">Closing Qty</label>
+                                    <input type="number" name="closing_qty" id="closing_qty" class="form-control bg-light" min="0" readonly tabindex="-1">
+                                    <small class="text-muted">Opening + Received - Issued</small>
+                                </div>
+                            </div>
+
+
 
                         </div>
 
@@ -120,14 +122,11 @@
     </div>
 </div>
 
-<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-
-<script nonce="{{ csp_nonce }}">
-    var STOCK_WISE_TRAY_LIST_URL = "{% url 'stock_wise_tray_list' %}";
-</script>
-<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'internal/js/tray_calibration/add_stock_wise_tray.js' %}"></script>
 
 {% endwith %}
 {% endblock body %}
+
+{% block page_scripts %}
+<script src="{% static 'internal/js/tray_calibration/add_stock_wise_tray.js' %}"></script>
+{% endblock %}

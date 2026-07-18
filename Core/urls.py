@@ -811,6 +811,11 @@ urlpatterns = [
         name="add_stock_wise_tray",
     ),
     path(
+        "stock-wise-tray/opening-qty/",
+        stock_wise_tray.stock_wise_opening_qty,
+        name="stock_wise_opening_qty",
+    ),
+    path(
         "stock-location/master/",
         stock_wise_tray.stock_location_master,
         name="stock_location_master",

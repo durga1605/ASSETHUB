@@ -145,6 +145,16 @@
     height: 380px;
 }
 
+/* ── ISS/REC LOCATION FILTER ─────────────────────────────────────────────── */
+.iss-rec-filter-row {
+    margin-top: -0.5rem;
+}
+
+.iss-rec-filter-row .form-select {
+    max-width: 320px;
+    margin-left: auto;
+}
+
 /* ── HOVER ───────────────────────────────────────────────────────────────── */
 .kpi-card:hover {
     transform: translateY(-6px) scale(1.02);

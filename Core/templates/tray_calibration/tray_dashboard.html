@@ -72,6 +72,20 @@
             </div>
 
             <!-- ── ROW 1 : 5 pie charts ──────────────────────────────────── -->
+            <div class="row g-2 mb-2 align-items-end iss-rec-filter-row">
+                <div class="col-md-6 offset-md-6">
+                    <label class="form-label fw-bold mb-1 small" for="stockLocationFilter">
+                        Location (Monthly &amp; Day-wise Iss/Rec)
+                    </label>
+                    <select id="stockLocationFilter" class="form-select form-select-sm">
+                        <option value="">All Locations</option>
+                        {% for loc in stock_locations %}
+                        <option value="{{ loc.id }}">{{ loc.location_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
             <div class="row g-4 mb-4">
                 <div class="col-md-2">
                     <div id="trayResultDonut" class="chart-box chart-box-small"></div>
@@ -82,10 +96,10 @@
                 <div class="col-md-2">
                     <div id="trayLocDonut" class="chart-box chart-box-small"></div>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <div id="trayMonthlyIssued" class="chart-box chart-box-small"></div>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <div id="trayDayIssued" class="chart-box chart-box-small"></div>
                 </div>
                 <div class="col-md-2"></div>

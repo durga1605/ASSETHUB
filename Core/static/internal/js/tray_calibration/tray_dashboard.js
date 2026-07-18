@@ -113,15 +113,25 @@ document.addEventListener("DOMContentLoaded", () => {
     series: [{ name: "Count", data: [] }],
   });
 
-  /* ── 4. Monthly issued pie ──────────────────────────────────────── */
+  const issRecLabelFormatter = function () {
+    const p = this.point;
+    if (!p.y) return null;
+    return (
+      `<b>${p.name}</b><br>` +
+      `<span style="color:#fb3640">Iss: ${p.issued || 0}</span><br>` +
+      `<span style="color:#15803d">Rec: ${p.received || 0}</span>`
+    );
+  };
+
+  /* ── 4. Monthly issued/received pie ─────────────────────────────── */
   const monthlyIssued = Highcharts.chart("trayMonthlyIssued", {
     chart: { type: "pie" },
-    title: { text: "Monthly Tray Issued" },
+    title: { text: "Monthly Trend Iss/Rec" },
     subtitle: {
-      text: "Total : 0",
+      text: "Iss: 0 | Rec: 0",
       align: "right",
       verticalAlign: "top",
-      style: { fontWeight: "bold", fontSize: "13px", color: C.carbon },
+      style: { fontWeight: "bold", fontSize: "11px", color: C.carbon },
     },
     colors: paletteRed,
     plotOptions: {
@@ -129,24 +139,24 @@ document.addEventListener("DOMContentLoaded", () => {
         innerSize: "40%",
         dataLabels: {
           enabled: true,
-          format: "<b>{point.name}</b><br>{point.y}",
-          style: { fontSize: "11px", textOutline: "none", color: C.carbon },
+          formatter: issRecLabelFormatter,
+          style: { fontSize: "10px", textOutline: "none", color: C.carbon },
         },
       },
     },
     tooltip: { enabled: false },
-    series: [{ name: "Issued", data: [] }],
+    series: [{ name: "Iss/Rec", data: [] }],
   });
 
-  /* ── 5. Day-wise issued pie ─────────────────────────────────────── */
+  /* ── 5. Day-wise issued/received pie ────────────────────────────── */
   const dayIssued = Highcharts.chart("trayDayIssued", {
     chart: { type: "pie" },
-    title: { text: "Day-wise Issued" },
+    title: { text: "Day-wise Trend Iss/Rec" },
     subtitle: {
-      text: "Total : 0",
+      text: "Iss: 0 | Rec: 0",
       align: "right",
       verticalAlign: "top",
-      style: { fontWeight: "bold", fontSize: "13px", color: C.gold },
+      style: { fontWeight: "bold", fontSize: "11px", color: C.gold },
     },
     colors: paletteGold,
     plotOptions: {
@@ -154,13 +164,13 @@ document.addEventListener("DOMContentLoaded", () => {
         innerSize: "40%",
         dataLabels: {
           enabled: true,
-          format: "<b>{point.name}</b><br>{point.y}",
-          style: { fontSize: "11px", textOutline: "none", color: C.carbon },
+          formatter: issRecLabelFormatter,
+          style: { fontSize: "10px", textOutline: "none", color: C.carbon },
         },
       },
     },
     tooltip: { enabled: false },
-    series: [{ name: "Issued", data: [] }],
+    series: [{ name: "Iss/Rec", data: [] }],
   });
 
   /* ── 6. Year schedule bar ────────────────────────────────────────── */
@@ -261,19 +271,20 @@ document.addEventListener("DOMContentLoaded", () => {
       series: [{ data: d.loc_donut || [] }],
     });
 
-    const monthlyTotal = (d.monthly_issued || []).reduce(
-      (s, p) => s + (p.y || 0),
-      0,
-    );
+    const monthlyTotals = d.monthly_iss_rec_total || { issued: 0, received: 0 };
     monthlyIssued.update({
-      subtitle: { text: `Total : ${monthlyTotal}` },
-      series: [{ data: d.monthly_issued || [] }],
+      subtitle: {
+        text: `Iss: ${monthlyTotals.issued} | Rec: ${monthlyTotals.received}`,
+      },
+      series: [{ data: d.monthly_iss_rec || [] }],
     });
 
-    const dayTotal = (d.day_issued || []).reduce((s, p) => s + (p.y || 0), 0);
+    const dayTotals = d.day_iss_rec_total || { issued: 0, received: 0 };
     dayIssued.update({
-      subtitle: { text: `Total : ${dayTotal}` },
-      series: [{ data: d.day_issued || [] }],
+      subtitle: {
+        text: `Iss: ${dayTotals.issued} | Rec: ${dayTotals.received}`,
+      },
+      series: [{ data: d.day_iss_rec || [] }],
     });
 
     const schedTotal = (d.scheduled_series || []).reduce((s, v) => s + v, 0);
@@ -325,6 +336,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function buildApiUrl() {
+    const url = new URL(apiUrl, window.location.origin);
+    const start = document.getElementById("filter_start_date")?.value;
+    const end = document.getElementById("filter_end_date")?.value;
+    const location = document.getElementById("stockLocationFilter")?.value;
+
+    if (start && end) {
+      url.searchParams.set("start_date", start);
+      url.searchParams.set("end_date", end);
+    }
+    if (location) {
+      url.searchParams.set("location_id", location);
+    }
+    return url;
+  }
+
+  function fetchDashboardData() {
+    if (!apiUrl) return;
+    fetch(buildApiUrl().toString())
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d.error) updateCharts(d);
+      })
+      .catch((e) => console.error("Dashboard fetch failed:", e));
+  }
+
   function applyDateFilter() {
     const start = document.getElementById("filter_start_date").value;
     const end = document.getElementById("filter_end_date").value;
@@ -336,42 +373,24 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       return;
     }
-    const url = new URL(apiUrl, window.location.origin);
-    url.searchParams.set("start_date", start);
-    url.searchParams.set("end_date", end);
-    fetch(url.toString())
-      .then((r) => r.json())
-      .then((d) => {
-        if (!d.error) updateCharts(d);
-      })
-      .catch((e) => console.error("Dashboard filter failed:", e));
+    fetchDashboardData();
   }
 
   function clearDateFilter() {
     document.getElementById("filter_start_date").value = "";
     document.getElementById("filter_end_date").value = "";
-    if (apiUrl) {
-      fetch(apiUrl)
-        .then((r) => r.json())
-        .then((d) => {
-          if (!d.error) updateCharts(d);
-        })
-        .catch((e) => console.error("Dashboard clear failed:", e));
-    }
+    fetchDashboardData();
   }
 
   const applyBtn = document.getElementById("applyDateFilter");
   const clearBtn = document.getElementById("clearDateFilter");
+  const locationFilter = document.getElementById("stockLocationFilter");
   if (applyBtn) applyBtn.addEventListener("click", applyDateFilter);
   if (clearBtn) clearBtn.addEventListener("click", clearDateFilter);
+  if (locationFilter) {
+    locationFilter.addEventListener("change", fetchDashboardData);
+  }
 
   /* ── fetch ───────────────────────────────────────────────────────── */
-  if (apiUrl) {
-    fetch(apiUrl)
-      .then((r) => r.json())
-      .then((d) => {
-        if (!d.error) updateCharts(d);
-      })
-      .catch((e) => console.error("Tray dashboard load failed:", e));
-  }
+  fetchDashboardData();
 });

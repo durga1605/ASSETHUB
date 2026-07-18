@@ -237,6 +237,94 @@ def stock_wise_tray_list(request):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Stock Wise Tray — Helpers / AJAX
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _resolve_opening_qty(tray_filter, tray_type_id, location_id, record_date):
+    """Opening qty = previous day's closing for same tray type and location."""
+    if not tray_type_id or not location_id or not record_date:
+        return 0
+
+    previous = (
+        StoreWiseTraystock.objects.filter(
+            **tray_filter,
+            tray_type_id=tray_type_id,
+            issued_location_id=location_id,
+            date__lt=record_date,
+        )
+        .order_by("-date", "-created_at")
+        .first()
+    )
+    return previous.closing_qty if previous else 0
+
+
+@login_required(login_url="signin")
+def stock_wise_opening_qty(request):
+    """AJAX GET — opening qty from previous closing for type + location + date."""
+    if request.method != "GET":
+        return json_error("Method not allowed.", 405)
+
+    try:
+        employee = Employee.objects.get(employee_code=request.user)
+    except Employee.DoesNotExist:
+        return json_error("Employee not found.", 403)
+
+    if employee.role.role_id not in ALLOWED_ROLES:
+        return json_error("Permission denied.", 403)
+
+    _, plant_filter, plant_code, selected_division = get_plant_division_filter(request)
+    if plant_code is None:
+        return json_error("Plant not selected.", 400)
+
+    tray_type_id = (request.GET.get("tray_type") or "").strip()
+    location_id = (request.GET.get("issued_location") or "").strip()
+    date_raw = (request.GET.get("date") or "").strip()
+
+    if not tray_type_id or not location_id or not date_raw:
+        return JsonResponse(
+            {
+                "opening_qty": 0,
+                "previous_date": None,
+                "previous_closing_qty": None,
+            }
+        )
+
+    try:
+        record_date = datetime.strptime(date_raw, "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        return json_error("Invalid date format.")
+
+    tray_filter = apply_division_filter(plant_filter, plant_code, selected_division)
+
+    if not TrayTypeMaster.objects.filter(id=tray_type_id, **tray_filter).exists():
+        return json_error("Invalid tray type for selected plant/division.", 400)
+
+    if not StockLocation.objects.filter(id=location_id, **tray_filter).exists():
+        return json_error("Invalid location for selected plant/division.", 400)
+
+    previous = (
+        StoreWiseTraystock.objects.filter(
+            **tray_filter,
+            tray_type_id=tray_type_id,
+            issued_location_id=location_id,
+            date__lt=record_date,
+        )
+        .order_by("-date", "-created_at")
+        .first()
+    )
+    opening_qty = previous.closing_qty if previous else 0
+
+    return JsonResponse(
+        {
+            "opening_qty": opening_qty,
+            "previous_date": previous.date.isoformat() if previous else None,
+            "previous_closing_qty": previous.closing_qty if previous else None,
+        }
+    )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Stock Wise Tray — Add
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -281,11 +369,15 @@ def add_stock_wise_tray(request):
             messages.error(request, "Invalid date format. Use YYYY-MM-DD.")
             return redirect("add_stock_wise_tray")
 
+        if opening_qty == "":
+            messages.error(request, "Opening quantity is required.")
+            return redirect("add_stock_wise_tray")
+
         try:
             opening = int(opening_qty)
-            issued = int(issued_qty)
-            received = int(received_qty)
-            closing = int(closing_qty)
+            issued = int(issued_qty) if issued_qty != "" else 0
+            received = int(received_qty) if received_qty != "" else 0
+            closing = int(closing_qty) if closing_qty != "" else 0
         except (TypeError, ValueError):
             CreateLog(request, "ERROR", "StockWise add: invalid quantity values")
             messages.error(request, "All quantities must be valid integers.")
@@ -294,6 +386,48 @@ def add_stock_wise_tray(request):
         if any(v < 0 for v in [opening, issued, received, closing]):
             CreateLog(request, "ERROR", "StockWise add: negative quantity")
             messages.error(request, "Quantities cannot be negative.")
+            return redirect("add_stock_wise_tray")
+
+        if not tray_type_id:
+            messages.error(request, "Please select a tray type.")
+            return redirect("add_stock_wise_tray")
+
+        if not issued_location_id:
+            messages.error(request, "Please select a location.")
+            return redirect("add_stock_wise_tray")
+
+        expected_closing = opening + received - issued
+        if closing != expected_closing:
+            CreateLog(
+                request,
+                "ERROR",
+                f"StockWise add: closing mismatch expected={expected_closing} got={closing}",
+            )
+            messages.error(
+                request,
+                "Closing quantity must equal Opening + Received - Issued "
+                f"({expected_closing}).",
+            )
+            return redirect("add_stock_wise_tray")
+
+        if expected_closing < 0:
+            messages.error(
+                request,
+                "Closing quantity cannot be negative. Check issued and received values.",
+            )
+            return redirect("add_stock_wise_tray")
+
+        duplicate_filter = {
+            **tray_filter,
+            "date": record_date,
+            "tray_type_id": tray_type_id,
+            "issued_location_id": issued_location_id,
+        }
+        if StoreWiseTraystock.objects.filter(**duplicate_filter).exists():
+            messages.error(
+                request,
+                "A record already exists for this date, tray type, and location.",
+            )
             return redirect("add_stock_wise_tray")
 
         if plant_code == "123" and not selected_division:
