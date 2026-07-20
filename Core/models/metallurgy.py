@@ -122,6 +122,7 @@ class MetallurgyTicket(models.Model):
     inspection_stage = models.CharField(max_length=200, null=True)
     part_drawing = models.FileField(upload_to="part_drawings/", null=True)
     cut_off = models.CharField(max_length=100, null=True)
+    mail_id = models.EmailField(null=True, blank=True)
     ticket_created_at = models.DateTimeField(
         default=timezone.now, editable=False, blank=True, null=True
     )

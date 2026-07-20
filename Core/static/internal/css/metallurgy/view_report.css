@@ -193,11 +193,7 @@ thead {
     font-weight: bold;
 }
 
-/* Spec validation cells */
-.cell-spec-input td[data-min][data-max],
-.cell-spec-exact td[data-spec] {
-    /* Styles applied via JS validation */
-}
+
 
 /* ===== INPUT FIELDS ===== */
 .input-center {

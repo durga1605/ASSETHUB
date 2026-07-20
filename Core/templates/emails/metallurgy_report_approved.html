@@ -117,6 +117,16 @@
                             <p style="margin:0;font-size:14px;color:#333333;">
                                 This report has been approved and is now available for further processing.
                             </p>
+                            {% if report_pdf_link %}
+                            <p style="margin:12px 0 0 0;font-size:14px;">
+                                <a href="{{ report_pdf_link }}" style="color:#1565C0;text-decoration:underline;">Open approved report PDF</a>
+                            </p>
+                            {% endif %}
+                            {% if report_link %}
+                            <p style="margin:8px 0 0 0;font-size:14px;">
+                                <a href="{{ report_link }}" style="color:#1565C0;text-decoration:underline;">Open approved report page</a>
+                            </p>
+                            {% endif %}
 
                         </td>
                     </tr>

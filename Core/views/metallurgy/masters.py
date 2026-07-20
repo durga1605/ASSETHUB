@@ -121,6 +121,7 @@ def create_ticket(request):
                 batch_scale = request.POST.get("batch_qty_scale")
                 material_grade = request.POST.get("material_grade")
                 customer_email = request.POST.get("customer_email")
+                mail_id = request.POST.get("mail_id")
                 spec_surface_min = request.POST.get("spec_surface_min")
                 spec_surface_max = request.POST.get("spec_surface_max")
                 spec_surface_scale = request.POST.get("spec_surface_scale")
@@ -190,6 +191,7 @@ def create_ticket(request):
                     "batch_qty_scale": batch_scale,
                     "material_grade": material_grade,
                     "customer_email": customer_email,
+                    "mail_id": mail_id,
                     "report_register_no": report_register_no,
                     "reference_no": reference_no,
                     "spec_surface_scale": spec_surface_scale,
@@ -217,6 +219,7 @@ def create_ticket(request):
                     batch_qty_scale=batch_scale,
                     material_grade=material_grade,
                     customer_email=customer_email,
+                    mail_id=mail_id,
                     report_register_no=report_register_no,
                     reference_no=reference_no,
                     spec_surface_min=spec_surface_min,
@@ -597,7 +600,7 @@ def fill_metallurgy_form(request, report_register_no):
 
                 try:
                     notify_metallurgy_report_pending(
-                        ticket, report, report.submitted_by
+                        ticket, report, report.submitted_by, request=request
                     )
                 except Exception as mail_exc:
                     print(

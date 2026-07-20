@@ -862,7 +862,7 @@ def view_metallurgy_report(request, report_register_no):
                 )
                 try:
                     notify_metallurgy_report_pending(
-                        ticket, report, report.submitted_by
+                        ticket, report, report.submitted_by, request=request
                     )
                 except Exception as mail_exc:
                     print("Metallurgy pending notification:", mail_exc)
@@ -1048,7 +1048,12 @@ def approve_ticket(request, report_register_no):
             report.save(update_fields=["approved_by"])
 
         try:
-            notify_metallurgy_report_approved(ticket, report, approved_by)
+            notify_metallurgy_report_approved(
+                ticket,
+                report,
+                approved_by,
+                request=request,
+            )
         except Exception as mail_exc:
             print("Metallurgy approved notification:", mail_exc)
 

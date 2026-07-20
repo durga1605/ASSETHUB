@@ -85,6 +85,17 @@ def _send_mail_one_by_one(to_emails, cc_emails, bcc_emails, subject, html, log_l
             print(f"{log_label} error:", addr, str(e))
 
 
+def _merge_ticket_mail_id_cc(cc_emails, ticket):
+    """Append ticket.mail_id to cc list when valid."""
+    cc_list = _normalize_email_list(cc_emails)
+    ticket_mail = getattr(ticket, "mail_id", None) if ticket else None
+    ticket_mail_list = _normalize_email_list([ticket_mail] if ticket_mail else [])
+    for addr in ticket_mail_list:
+        if addr not in cc_list:
+            cc_list.append(addr)
+    return cc_list
+
+
 def send_completed_reviews_mail(to_emails, cc_emails, bcc_emails, context):
     """Sends an email notification about completed FMEA reviews."""
     html = render_to_string("emails/completed_review_emails.html", context)
@@ -262,6 +273,7 @@ def send_completed_calibrations_mail(to, cc, bcc, context):
 def send_metallurgy_ticket_created_mail(to_emails, cc_emails, bcc_emails, context):
     """Send mail when metallurgy ticket gets created (HTML template)."""
     ticket = context.get("ticket")
+    cc_emails = _merge_ticket_mail_id_cc(cc_emails, ticket)
     reg_no = getattr(ticket, "report_register_no", "-")
     html = _render_mail_html(
         "emails/metallurgy_ticket_created.html",
@@ -281,6 +293,7 @@ def send_metallurgy_report_pending_approval_mail(
 ):
     """Send mail when metallurgy inspection report is submitted, pending approval."""
     ticket = context.get("ticket")
+    cc_emails = _merge_ticket_mail_id_cc(cc_emails, ticket)
     reg_no = getattr(ticket, "report_register_no", "-")
     html = _render_mail_html(
         "emails/metallurgy_report_pending_approval.html",
@@ -301,6 +314,7 @@ def send_metallurgy_report_pending_approval_mail(
 def send_metallurgy_report_approved_mail(to_emails, cc_emails, bcc_emails, context):
     """Send one mail per TO recipient when metallurgy report is approved."""
     ticket = context.get("ticket")
+    cc_emails = _merge_ticket_mail_id_cc(cc_emails, ticket)
     reg_no = getattr(ticket, "report_register_no", "-")
     html = _render_mail_html(
         "emails/metallurgy_report_approved.html",

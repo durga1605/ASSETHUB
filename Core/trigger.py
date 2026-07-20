@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
+from django.urls import reverse
 from django.utils import timezone
 
 from Accounts.models import Division, Plant
@@ -74,7 +75,7 @@ def get_menu_mail_recipients(plant, menu_code, division=None):
     }
 
 
-def notify_metallurgy_report_pending(ticket, report, submitted_by):
+def notify_metallurgy_report_pending(ticket, report, submitted_by, request=None):
     """Mail division (via PlantMailConfig + METALLURGY) when report submitted, pending approval."""
     if not ticket or not getattr(ticket, "plant", None):
         return
@@ -82,6 +83,14 @@ def notify_metallurgy_report_pending(ticket, report, submitted_by):
         getattr(report, "division", None) if report is not None else None
     )
     try:
+        report_link = None
+        if request and ticket and getattr(ticket, "report_register_no", None):
+            report_link = request.build_absolute_uri(
+                reverse(
+                    "view_metallurgy_report",
+                    args=[ticket.report_register_no],
+                )
+            )
         recipients = get_menu_mail_recipients(
             plant=ticket.plant,
             menu_code="METALLURGY",
@@ -97,13 +106,14 @@ def notify_metallurgy_report_pending(ticket, report, submitted_by):
                 "plant": ticket.plant,
                 "division": division,
                 "submitted_by": submitted_by or "-",
+                "report_link": report_link,
             },
         )
     except Exception as exc:
         print("notify_metallurgy_report_pending:", str(exc))
 
 
-def notify_metallurgy_report_approved(ticket, report, approved_by):
+def notify_metallurgy_report_approved(ticket, report, approved_by, request=None):
     """One approved-mail per TO address for division-scoped METALLURGY recipients."""
     if not ticket or not getattr(ticket, "plant", None):
         return
@@ -111,6 +121,21 @@ def notify_metallurgy_report_approved(ticket, report, approved_by):
         getattr(report, "division", None) if report is not None else None
     )
     try:
+        report_link = None
+        report_pdf_link = None
+        if request and ticket and getattr(ticket, "report_register_no", None):
+            report_link = request.build_absolute_uri(
+                reverse(
+                    "view_metallurgy_report",
+                    args=[ticket.report_register_no],
+                )
+            )
+            report_pdf_link = request.build_absolute_uri(
+                reverse(
+                    "export_metallurgy_pdf",
+                    args=[ticket.report_register_no],
+                )
+            )
         recipients = get_menu_mail_recipients(
             plant=ticket.plant,
             menu_code="METALLURGY",
@@ -126,6 +151,8 @@ def notify_metallurgy_report_approved(ticket, report, approved_by):
                 "plant": ticket.plant,
                 "division": division,
                 "approved_by": approved_by or "-",
+                "report_link": report_link,
+                "report_pdf_link": report_pdf_link,
             },
         )
     except Exception as exc:
