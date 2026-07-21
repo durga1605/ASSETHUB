@@ -51,6 +51,15 @@
                                 {% endfor %}
                             </select>
                         </div>
+                        <div class="col-md-2">
+                            <label class="fw-bold">Location</label>
+                            <select id="location_filter" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                {% for loc in locations %}
+                                <option value="{{ loc }}">{{ loc }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
                         <div class="col-md-2 d-flex align-items-end gap-2">
                             <button id="applyFilter" class="btn btn-primary btn-sm w-100">Filter</button>
                             <button id="clearFilter" class="btn btn-secondary btn-sm w-100">Clear</button>
@@ -81,12 +90,12 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
-<script src="{% static 'internal/js/tray_calibration/stock_wise_tray_list.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/js/tabulator.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/js/tabulator.min.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
+<script src="{% static 'internal/js/tray_calibration/stock_wise_tray_list.js' %}"></script>
 
 {% endwith %}
 {% endblock body %}

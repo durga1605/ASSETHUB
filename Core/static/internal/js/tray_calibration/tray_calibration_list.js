@@ -1,6 +1,11 @@
 document.addEventListener("DOMContentLoaded", function () {
   const trays = JSON.parse(document.getElementById("tray-data").textContent);
 
+  function updateCount() {
+    const count = table.getDataCount("active");
+    $("#recordCount").text(`Total Records : ${count}`);
+  }
+
   const table = new Tabulator("#trayTable", {
     data: trays,
     layout: "fitData",
@@ -11,9 +16,6 @@ document.addEventListener("DOMContentLoaded", function () {
     paginationSize: 25,
     maxHeight: "500px",
     columnMinWidth: 140,
-    tableBuilt: function () {
-      setTimeout(() => updateCount(), 100);
-    },
     columns: [
       { title: "Tray No", field: "tray_no" },
       {
@@ -105,6 +107,9 @@ document.addEventListener("DOMContentLoaded", function () {
     ],
   });
 
+  table.on("renderComplete", updateCount);
+  updateCount();
+
   // Delete confirmation (delegated to handle Tabulator rows)
   document.addEventListener("click", function (e) {
     if (e.target && e.target.classList.contains("btn-delete")) {
@@ -162,11 +167,6 @@ document.addEventListener("DOMContentLoaded", function () {
     table.clearFilter();
     updateCount();
   });
-
-  function updateCount() {
-    const count = table.getDataCount("active");
-    $("#recordCount").text(`Total Records : ${count}`);
-  }
 
   // Global Search
   document

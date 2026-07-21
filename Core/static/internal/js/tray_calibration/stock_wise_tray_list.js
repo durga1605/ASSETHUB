@@ -1,6 +1,11 @@
 document.addEventListener("DOMContentLoaded", function () {
   const stocks = JSON.parse(document.getElementById("stock-data").textContent);
 
+  function updateCount() {
+    const count = table.getDataCount("active");
+    $("#recordCount").text(`Total Records : ${count}`);
+  }
+
   const table = new Tabulator("#stockTable", {
     data: stocks,
     layout: "fitData",
@@ -11,9 +16,6 @@ document.addEventListener("DOMContentLoaded", function () {
     paginationSize: 25,
     maxHeight: "500px",
     columnMinWidth: 140,
-    tableBuilt: function () {
-      setTimeout(() => updateCount(), 100);
-    },
     columns: [
       {
         title: "Date",
@@ -40,10 +42,14 @@ document.addEventListener("DOMContentLoaded", function () {
     ],
   });
 
+  table.on("renderComplete", updateCount);
+  updateCount();
+
   $("#applyFilter").on("click", function () {
     const startDate = $("#start_date").val();
     const endDate = $("#end_date").val();
     const trayType = $("#tray_type_filter").val();
+    const location = $("#location_filter").val();
 
     table.setFilter(function (data) {
       let match = true;
@@ -55,6 +61,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!data.date || data.date > endDate) match = false;
       }
       if (trayType && data.tray_type_name !== trayType) match = false;
+      if (location && data.location_name !== location) match = false;
 
       return match;
     });
@@ -62,15 +69,10 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   $("#clearFilter").on("click", function () {
-    $("#start_date, #end_date, #tray_type_filter").val("");
+    $("#start_date, #end_date, #tray_type_filter, #location_filter").val("");
     table.clearFilter();
     updateCount();
   });
-
-  function updateCount() {
-    const count = table.getDataCount("active");
-    $("#recordCount").text(`Total Records : ${count}`);
-  }
 
   document
     .getElementById("globalSearch")

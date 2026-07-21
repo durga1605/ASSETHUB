@@ -67,7 +67,10 @@ def instrument_list(request):
             )
 
             # ❌ HIDE if latest status is FAIL or STO
-            if last_record and last_record.status in ["FAIL", "STO", "SERVICE"]:
+            if last_record and last_record.status in [
+                "FAIL",
+                "STO",
+            ]:
                 continue
 
             last_calibration_date = inst.calibration_date

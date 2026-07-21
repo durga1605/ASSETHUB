@@ -201,9 +201,7 @@ def AuthSignIn(request):
                             if user_data["employee_doj"]
                             else None
                         ),
-                        "dob": timezone.datetime.strptime(
-                            user_data["employee_dob"], "%Y-%m-%d"
-                        ),
+
                     }
 
                     for field, value in fields_to_update.items():

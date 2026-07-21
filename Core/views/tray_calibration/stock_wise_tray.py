@@ -225,6 +225,16 @@ def stock_wise_tray_list(request):
         )
     )
 
+    locations = sorted(
+        list(
+            set(
+                s.issued_location.location_name
+                for s in stock_trays
+                if s.issued_location and s.issued_location.location_name
+            )
+        )
+    )
+
     return render(
         request,
         "tray_calibration/stock_wise_tray_list.html",
@@ -232,6 +242,7 @@ def stock_wise_tray_list(request):
             "page_title": "Stock Wise Tray",
             "stock_data": stock_data,
             "tray_types": tray_types,
+            "locations": locations,
         },
     )
 
