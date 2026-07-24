@@ -1,11 +1,11 @@
-const MAX_SOP_FILE_SIZE = 7 * 1024 * 1024;
+const MAX_INSTRUMENT_FILE_SIZE = 7 * 1024 * 1024;
 
-function refreshSopFilePreview() {
-  const preview = document.getElementById("sopFilePreview");
+function refreshFilePreview(inputSelector, previewId) {
+  const preview = document.getElementById(previewId);
   if (!preview) return;
 
   preview.innerHTML = "";
-  document.querySelectorAll(".sop-file-input").forEach((input, index) => {
+  document.querySelectorAll(inputSelector).forEach((input, index) => {
     const file = input.files && input.files[0];
     if (!file) return;
 
@@ -16,15 +16,15 @@ function refreshSopFilePreview() {
   });
 }
 
-function validateSopFiles() {
-  const inputs = document.querySelectorAll(".sop-file-input");
+function validateFileInputs(inputSelector, label) {
+  const inputs = document.querySelectorAll(inputSelector);
   for (const input of inputs) {
     const file = input.files && input.files[0];
-    if (file && file.size > MAX_SOP_FILE_SIZE) {
+    if (file && file.size > MAX_INSTRUMENT_FILE_SIZE) {
       Swal.fire({
         icon: "error",
         title: "File Too Large",
-        text: `"${file.name}" exceeds 7 MB. Please choose a smaller file.`,
+        text: `"${file.name}" exceeds 7 MB for ${label}. Please choose a smaller file.`,
       });
       return false;
     }
@@ -32,71 +32,59 @@ function validateSopFiles() {
   return true;
 }
 
-document.addEventListener("DOMContentLoaded", function () {
-  const sopFileWrapper = document.getElementById("sopFileWrapper");
-  const childGaugeWrapper = document.getElementById("childGaugeWrapper");
+function bindMultiFileRows(wrapperId, options) {
+  const wrapper = document.getElementById(wrapperId);
+  if (!wrapper) return;
 
-  if (sopFileWrapper) {
-    sopFileWrapper.addEventListener("click", function (e) {
-      if (e.target.closest(".add-sop-file")) {
-        const row = document.createElement("div");
-        row.className = "input-group mb-2 sop-file-row";
-        row.innerHTML = `
-          <input type="file"
-                 name="calibration_sop"
-                 class="form-control sop-file-input"
-                 accept=".pdf,.doc,.docx,.xlsx,.xls,.png,.jpg,.jpeg">
-          <button type="button" class="btn btn-sm btn-danger remove-sop-file" title="Remove file input">
-            <i class="fas fa-times"></i>
-          </button>
-        `;
-        sopFileWrapper.appendChild(row);
-      }
-
-      if (e.target.closest(".remove-sop-file")) {
-        const rows = sopFileWrapper.querySelectorAll(".sop-file-row");
-        if (rows.length > 1) {
-          e.target.closest(".sop-file-row").remove();
-          refreshSopFilePreview();
-        }
-      }
-    });
-
-    sopFileWrapper.addEventListener("change", function (e) {
-      if (e.target.classList.contains("sop-file-input")) {
-        refreshSopFilePreview();
-      }
-    });
-  }
-
-  if (childGaugeWrapper) {
-    childGaugeWrapper.addEventListener("click", function (e) {
-      if (e.target.closest(".add-child-gauge")) {
-        const row = document.createElement("div");
-        row.className = "input-group mb-2 child-gauge-row";
-        row.innerHTML = `
-          <input type="text"
-                 name="childgauges[]"
-                 class="form-control child-gauge-input"
-                 placeholder="Enter Child Gauge"
-                 autocomplete="off">
-          <button type="button" class="btn btn-sm btn-danger remove-child-gauge" title="Remove child gauge">
-            <i class="fas fa-times"></i>
-          </button>
-        `;
-        childGaugeWrapper.appendChild(row);
-      }
-
-      if (e.target.closest(".remove-child-gauge")) {
-        e.target.closest(".child-gauge-row").remove();
-      }
-    });
-  }
-
-  document.addEventListener("input", function (e) {
-    if (e.target.classList.contains("child-gauge-input")) {
-      e.target.value = e.target.value.toUpperCase();
+  wrapper.addEventListener("click", function (e) {
+    if (e.target.closest(options.addSelector)) {
+      const row = document.createElement("div");
+      row.className = `input-group mb-2 ${options.rowClass}`;
+      row.innerHTML = `
+        <input type="file"
+               name="${options.inputName}"
+               class="form-control ${options.inputClass}"
+               accept=".pdf,.doc,.docx,.xlsx,.xls,.png,.jpg,.jpeg">
+        <button type="button" class="btn btn-sm btn-danger ${options.removeClass}" title="Remove file input">
+          <i class="fas fa-times"></i>
+        </button>
+      `;
+      wrapper.appendChild(row);
     }
+
+    if (e.target.closest(`.${options.removeClass}`)) {
+      const rows = wrapper.querySelectorAll(`.${options.rowClass}`);
+      if (rows.length > 1) {
+        e.target.closest(`.${options.rowClass}`).remove();
+        refreshFilePreview(`.${options.inputClass}`, options.previewId);
+      }
+    }
+  });
+
+  wrapper.addEventListener("change", function (e) {
+    if (e.target.classList.contains(options.inputClass)) {
+      refreshFilePreview(`.${options.inputClass}`, options.previewId);
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  bindMultiFileRows("sopFileWrapper", {
+    addSelector: ".add-sop-file",
+    removeClass: "remove-sop-file",
+    rowClass: "sop-file-row",
+    inputName: "calibration_sop",
+    inputClass: "sop-file-input",
+    previewId: "sopFilePreview",
+  });
+
+  bindMultiFileRows("childGaugeWrapper", {
+    addSelector: ".add-child-gauge",
+    removeClass: "remove-child-gauge",
+    rowClass: "child-gauge-row",
+    inputName: "child_gauges",
+    inputClass: "child-gauge-input",
+    previewId: "childGaugePreview",
   });
 
   const instrumentInput = document.querySelector("input[name='instrument_id']");
@@ -170,7 +158,8 @@ document.addEventListener("DOMContentLoaded", function () {
   if (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (!validateSopFiles()) return;
+      if (!validateFileInputs(".sop-file-input", "Calibration SOP")) return;
+      if (!validateFileInputs(".child-gauge-input", "Child Gauges")) return;
 
       Swal.fire({
         title: "Are you sure?",
@@ -198,7 +187,8 @@ document.addEventListener("DOMContentLoaded", function () {
                   confirmButtonText: "OK",
                 }).then(() => {
                   form.reset();
-                  refreshSopFilePreview();
+                  refreshFilePreview(".sop-file-input", "sopFilePreview");
+                  refreshFilePreview(".child-gauge-input", "childGaugePreview");
                   window.location.reload();
                 });
               } else {

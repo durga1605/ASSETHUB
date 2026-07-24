@@ -174,9 +174,12 @@ def instrument_list(request):
                         if sop.file
                     ],
                     "part_gauges": [
-                        pg.part_number
+                        {
+                            "url": pg.file.url,
+                            "name": pg.file.name.rsplit("/", 1)[-1],
+                        }
                         for pg in inst.part_gauges.all()
-                        if pg.part_number
+                        if pg.file
                     ],
                     "can_delete": user_role in ["2", "4b"],
                 }

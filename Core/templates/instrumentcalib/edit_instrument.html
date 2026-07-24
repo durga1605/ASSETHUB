@@ -15,7 +15,7 @@
                     <h5 class="mb-0">Edit Instrument</h5>
                 </div>
                 <div class="card-body">
-                    <form method="POST">
+                    <form method="POST" id="editInstrumentForm" enctype="multipart/form-data">
                         {% csrf_token %}
 
                         <div class="row g-3 align-items-end">
@@ -77,7 +77,7 @@
                                 <select name="manufacturer" class="form-select" required>
                                     <option value="">-- Select Manufacturer --</option>
                                     {% for item in manufacturers %}
-                                    <option value="{{ item.id }}" {% if instrument.manufacturer.id == item.id %}selected{% endif %}>
+                                    <option value="{{ item.id }}" '{% if instrument.manufacturer.id == item.id %}' selected{% endif %}>
                                         {{ item.manufacturer_name }}
                                     </option>
                                     {% endfor %}
@@ -88,7 +88,7 @@
                                 <select name="calibration_supplier" class="form-select" required>
                                     <option value="">-- Select Calibration Supplier --</option>
                                     {% for item in calibration_suppliers %}
-                                    <option value="{{ item.id }}" {% if instrument.calibration_supplier.id == item.id %}selected{% endif %}>
+                                    <option value="{{ item.id }}" '{% if instrument.calibration_supplier.id == item.id %}' selected{% endif %}>
                                         {{ item.calibration_supplier_name }}
                                     </option>
                                     {% endfor %}
@@ -99,11 +99,73 @@
                                 <select name="service_provider" class="form-select" required>
                                     <option value="">-- Select Service Provider --</option>
                                     {% for item in service_providers %}
-                                    <option value="{{ item.id }}" {% if instrument.service_provider.id == item.id %}selected{% endif %}>
+                                    <option value="{{ item.id }}" '{% if instrument.service_provider.id == item.id %}' selected{% endif %}>
                                         {{ item.service_provider_name }}
                                     </option>
                                     {% endfor %}
                                 </select>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Calibration SOP
+                                        <span class="text-muted fw-normal small d-block">(max 7 MB each)</span>
+                                    </label>
+                                    {% if sop_files %}
+                                    <ul class="list-unstyled mb-2 existing-file-list">
+                                        {% for sop in sop_files %}
+                                        <li class="d-flex align-items-center gap-2 mb-1 existing-file-item">
+                                            <a href="{{ sop.file.url }}" target="_blank" class="small">
+                                                {{ sop.file.name|cut:"instrument/calibration_sop/" }}
+                                            </a>
+                                            <label class="small text-danger mb-0">
+                                                <input type="checkbox" name="delete_sop_ids" value="{{ sop.id }}"> Remove
+                                            </label>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% endif %}
+                                    <div id="sopFileWrapper">
+                                        <div class="input-group mb-2 sop-file-row">
+                                            <input type="file" name="calibration_sop" class="form-control sop-file-input" accept=".pdf,.doc,.docx,.xlsx,.xls,.png,.jpg,.jpeg">
+                                            <button type="button" class="btn btn-sm add-sop-file" title="Add another file">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <ul id="sopFilePreview" class="sop-file-preview list-unstyled mb-0"></ul>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bolder">
+                                        Child Gauges
+                                        <span class="text-muted fw-normal small d-block">(max 7 MB each)</span>
+                                    </label>
+                                    {% if part_gauge_files %}
+                                    <ul class="list-unstyled mb-2 existing-file-list">
+                                        {% for pg in part_gauge_files %}
+                                        <li class="d-flex align-items-center gap-2 mb-1 existing-file-item">
+                                            <a href="{{ pg.file.url }}" target="_blank" class="small">
+                                                {{ pg.file.name|cut:"instrument/part_gauges/" }}
+                                            </a>
+                                            <label class="small text-danger mb-0">
+                                                <input type="checkbox" name="delete_part_gauge_ids" value="{{ pg.id }}"> Remove
+                                            </label>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% endif %}
+                                    <div id="childGaugeWrapper">
+                                        <div class="input-group mb-2 child-gauge-row">
+                                            <input type="file" name="child_gauges" class="form-control child-gauge-input" accept=".pdf,.doc,.docx,.xlsx,.xls,.png,.jpg,.jpeg">
+                                            <button type="button" class="btn btn-sm add-child-gauge" title="Add another file">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <ul id="childGaugePreview" class="sop-file-preview list-unstyled mb-0"></ul>
+                                </div>
                             </div>
                         </div>
                         <div class="row mt-4">
@@ -121,6 +183,7 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/js/plugin/flatpickr/flatpickr.js' %}"></script>
+<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
 <script src="{% static 'internal/js/instrumentcalib/edit_instrument.js' %}"></script>
 
 

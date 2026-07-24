@@ -65,9 +65,11 @@
                                         {% else %}
                                         <form action="{% url 'approve_tray_calibration_record' rec.id %}" method="POST" class="d-inline">
                                             {% csrf_token %}
+                                            {% if user_role|in_list:'2,5b' %}
                                             <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Approve this calibration?')">
                                                 Approve
                                             </button>
+                                            {% endif %}
                                         </form>
                                         {% endif %}
                                     </td>

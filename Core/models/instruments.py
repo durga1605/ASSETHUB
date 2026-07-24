@@ -198,7 +198,7 @@ class InstrumentCalibrationSOP(TimeStampedModel):
 
 
 class InstrumentPartGauge(TimeStampedModel):
-    """Child part gauge linked to an instrument."""
+    """Child part gauge file(s) attached to an instrument."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     instrument = models.ForeignKey(
@@ -206,22 +206,16 @@ class InstrumentPartGauge(TimeStampedModel):
         on_delete=models.CASCADE,
         related_name="part_gauges",
     )
-    part_number = models.CharField(max_length=100)
-    gauge_name = models.CharField(max_length=200, null=True, blank=True)
+    file = models.FileField(
+        upload_to="instrument/part_gauges/", default=True, null=True, blank=True
+    )
 
     class Meta:
         verbose_name = "Part Gauge"
         verbose_name_plural = "Part Gauges"
 
     def __str__(self):
-        return self.gauge_name or self.part_number
-
-    def save(self, *args, **kwargs):
-        if self.part_number:
-            self.part_number = self.part_number.upper()
-        if self.gauge_name:
-            self.gauge_name = self.gauge_name.upper()
-        super().save(*args, **kwargs)
+        return self.file.name if self.file else str(self.id)
 
 
 STATUS_CHOICES = (

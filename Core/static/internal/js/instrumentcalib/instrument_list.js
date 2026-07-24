@@ -82,12 +82,12 @@ document.addEventListener("DOMContentLoaded", function () {
         title: "Child Gauges",
         field: "part_gauges",
         formatter: (cell) => {
-          const gauges = cell.getValue() || [];
-          if (!gauges.length) return "-";
-          return gauges
+          const files = cell.getValue() || [];
+          if (!files.length) return "-";
+          return files
             .map(
-              (label) =>
-                `<span class="badge bg-light text-dark border me-1 mb-1">${label}</span>`,
+              (file) =>
+                `<a href="${file.url}" target="_blank" class="btn btn-sm btn-outline-secondary me-1 mb-1">${file.name}</a>`,
             )
             .join("");
         },

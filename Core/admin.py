@@ -2,38 +2,72 @@
 
 from django.contrib import admin
 
-from Core.models.asset import (Asset, AssetDetail, MachineDocument,
-                               MachineFeedbackAnswer,
-                               MachineFeedbackQuestionMaster,
-                               MachineFeedbackResponse, MachineFieldMaster,
-                               MachineFile, MachineMaster, MachineMasterDetail,
-                               MachineServiceHistory, MachineTypeDocument,
-                               MachineTypeMaster)
-from Core.models.checklist import (ChecklistItem, ChecklistSubmission,
-                                   ChecklistTemplate)
-from Core.models.extra import (AssetLogs, MenuMaster, PlantMailConfig,
-                               PlantMenuPermission)
+from Core.models.asset import (
+    Asset,
+    AssetDetail,
+    MachineDocument,
+    MachineFeedbackAnswer,
+    MachineFeedbackQuestionMaster,
+    MachineFeedbackResponse,
+    MachineFieldMaster,
+    MachineFile,
+    MachineMaster,
+    MachineMasterDetail,
+    MachineServiceHistory,
+    MachineTypeDocument,
+    MachineTypeMaster,
+)
+from Core.models.checklist import ChecklistItem, ChecklistSubmission, ChecklistTemplate
+from Core.models.extra import (
+    AssetLogs,
+    MenuMaster,
+    PlantMailConfig,
+    PlantMenuPermission,
+)
 from Core.models.fmea import FMEAHistory, FMEAPart
-from Core.models.instruments import (CalibrationMasterDetail,
-                                     CalibrationMasterFile,
-                                     CalibrationMonthCount, CalibrationRecord,
-                                     CalibrationSupplierDetails, GaugeMaster,
-                                     Instrument, InstrumentCalibrationSOP,
-                                     InstrumentIssue, InstrumentMaster,
-                                     InstrumentPartGauge, InstrumentRequest,
-                                     LocationMaster, ManufacturerDetails,
-                                     ServiceProviderDetails, UserNameMaster)
-from Core.models.metallurgy import (InhouseMaster, MetallurgyInstrument,
-                                    MetallurgyReport, MetallurgyTicket,
-                                    MetallurgyUserMaster, ProcessMaster,
-                                    ScaleMaster, Specpartmaster, VendorMaster)
-from Core.models.service_request import (ServiceRequest, ServiceTask,
-                                         ServiceTaskImage,
-                                         ServiceToolSpareMaster)
-from Core.models.tray_calibration import (TrayCalibration, TrayCleanedByMaster,
-                                          TrayCleaningRecord,
-                                          TrayLocationMaster, TrayStatusMaster,
-                                          TrayTypeMaster)
+from Core.models.instruments import (
+    CalibrationMasterDetail,
+    CalibrationMasterFile,
+    CalibrationMonthCount,
+    CalibrationRecord,
+    CalibrationSupplierDetails,
+    GaugeMaster,
+    Instrument,
+    InstrumentCalibrationSOP,
+    InstrumentIssue,
+    InstrumentMaster,
+    InstrumentPartGauge,
+    InstrumentRequest,
+    LocationMaster,
+    ManufacturerDetails,
+    ServiceProviderDetails,
+    UserNameMaster,
+)
+from Core.models.metallurgy import (
+    InhouseMaster,
+    MetallurgyInstrument,
+    MetallurgyReport,
+    MetallurgyTicket,
+    MetallurgyUserMaster,
+    ProcessMaster,
+    ScaleMaster,
+    Specpartmaster,
+    VendorMaster,
+)
+from Core.models.service_request import (
+    ServiceRequest,
+    ServiceTask,
+    ServiceTaskImage,
+    ServiceToolSpareMaster,
+)
+from Core.models.tray_calibration import (
+    TrayCalibration,
+    TrayCleanedByMaster,
+    TrayCleaningRecord,
+    TrayLocationMaster,
+    TrayStatusMaster,
+    TrayTypeMaster,
+)
 
 
 class AssetAdmin(admin.ModelAdmin):
@@ -316,7 +350,7 @@ class InstrumentCalibrationSOPAdmin(admin.ModelAdmin):
 class InstrumentPartGaugeAdmin(admin.ModelAdmin):
     """Admin configuration for InstrumentPartGauge model."""
 
-    list_display = ("instrument", "part_number", "gauge_name", "created_at")
+    list_display = ("instrument", "created_at")
     list_filter = ("instrument",)
 
 

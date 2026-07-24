@@ -12,42 +12,43 @@ from Accounts.models import Division, Employee, Plant
 from Core.utils.createLog import CreateLog
 
 from ...models.extra import AssetLogs
-from ...models.instruments import (
-    CalibrationSupplierDetails,
-    GaugeMaster,
-    Instrument,
-    InstrumentCalibrationSOP,
-    InstrumentPartGauge,
-    LocationMaster,
-    ManufacturerDetails,
-    ServiceProviderDetails,
-)
+from ...models.instruments import (CalibrationSupplierDetails, GaugeMaster,
+                                   Instrument, InstrumentCalibrationSOP,
+                                   InstrumentPartGauge, LocationMaster,
+                                   ManufacturerDetails, ServiceProviderDetails)
 
 READ_ONLY_ROLES = ["1"]
-MAX_SOP_FILE_SIZE = 7 * 1024 * 1024
+MAX_INSTRUMENT_FILE_SIZE = 7 * 1024 * 1024
 
 
-def _save_instrument_calibration_sops(instrument, files):
-    """Persist uploaded calibration SOP files for an instrument."""
-    for sop_file in files:
-        if not sop_file:
+def _collect_uploaded_files(request, *field_names):
+    """Collect uploaded files from one or more form field names."""
+    files = []
+    for name in field_names:
+        files.extend(request.FILES.getlist(name))
+    return files
+
+
+def _save_instrument_files(model_cls, instrument, files, label):
+    """Persist uploaded files for an instrument-related model."""
+    for uploaded in files:
+        if not uploaded:
             continue
-        if sop_file.size > MAX_SOP_FILE_SIZE:
-            raise ValueError("Each calibration SOP file must not exceed 7 MB.")
-        InstrumentCalibrationSOP.objects.create(instrument=instrument, file=sop_file)
+        if uploaded.size > MAX_INSTRUMENT_FILE_SIZE:
+            raise ValueError(f"Each {label} file must not exceed 7 MB.")
+        model_cls.objects.create(instrument=instrument, file=uploaded)
 
 
-def _save_instrument_part_gauges(instrument, child_gauges):
-    """Persist child gauge rows for an instrument."""
-    for child_gauge in child_gauges:
-        child_gauge = (child_gauge or "").strip().upper()
-        if not child_gauge:
-            continue
-        InstrumentPartGauge.objects.create(
-            instrument=instrument,
-            part_number=child_gauge,
-            gauge_name=None,
-        )
+def _delete_instrument_files(model_cls, instrument, raw_ids):
+    """Delete selected instrument-related files by id."""
+    ids = [file_id for file_id in raw_ids if file_id]
+    if not ids:
+        return
+    qs = model_cls.objects.filter(instrument=instrument, id__in=ids)
+    for obj in qs:
+        if obj.file:
+            obj.file.delete(save=False)
+        obj.delete()
 
 
 @login_required(login_url="signin")
@@ -199,13 +200,22 @@ def add_instrument(request):
                 service_provider=service_provider,
             )
 
-            sop_files = list(request.FILES.getlist("calibration_sop"))
-            sop_files.extend(request.FILES.getlist("calibration_sop[]"))
             try:
-                _save_instrument_calibration_sops(instrument, sop_files)
-                _save_instrument_part_gauges(
+                _save_instrument_files(
+                    InstrumentCalibrationSOP,
                     instrument,
-                    request.POST.getlist("childgauges[]"),
+                    _collect_uploaded_files(
+                        request, "calibration_sop", "calibration_sop[]"
+                    ),
+                    "calibration SOP",
+                )
+                _save_instrument_files(
+                    InstrumentPartGauge,
+                    instrument,
+                    _collect_uploaded_files(
+                        request, "child_gauges", "child_gauges[]"
+                    ),
+                    "child gauge",
                 )
             except ValueError as exc:
                 instrument.delete()
@@ -272,7 +282,10 @@ def edit_instrument(request, inst_id):
 
         if plant_code == "123" and selected_division:
             instrument_filter["division__code"] = selected_division
-        instrument = get_object_or_404(Instrument, id=inst_id)
+        instrument = get_object_or_404(
+            Instrument.objects.prefetch_related("calibration_sop", "part_gauges"),
+            id=inst_id,
+        )
         locations = LocationMaster.objects.filter(**instrument_filter).order_by(
             "location_name"
         )
@@ -337,6 +350,37 @@ def edit_instrument(request, inst_id):
             )
             instrument.save()
 
+            try:
+                _delete_instrument_files(
+                    InstrumentCalibrationSOP,
+                    instrument,
+                    request.POST.getlist("delete_sop_ids"),
+                )
+                _delete_instrument_files(
+                    InstrumentPartGauge,
+                    instrument,
+                    request.POST.getlist("delete_part_gauge_ids"),
+                )
+                _save_instrument_files(
+                    InstrumentCalibrationSOP,
+                    instrument,
+                    _collect_uploaded_files(
+                        request, "calibration_sop", "calibration_sop[]"
+                    ),
+                    "calibration SOP",
+                )
+                _save_instrument_files(
+                    InstrumentPartGauge,
+                    instrument,
+                    _collect_uploaded_files(
+                        request, "child_gauges", "child_gauges[]"
+                    ),
+                    "child gauge",
+                )
+            except ValueError as exc:
+                messages.error(request, str(exc))
+                return redirect("edit_instrument", inst_id=instrument.id)
+
             # Log instrument update
             try:
                 CreateLog(
@@ -359,6 +403,8 @@ def edit_instrument(request, inst_id):
                 "manufacturers": manufacturers,
                 "calibration_suppliers": calibration_suppliers,
                 "service_providers": service_providers,
+                "sop_files": instrument.calibration_sop.all(),
+                "part_gauge_files": instrument.part_gauges.all(),
             },
         )
 
