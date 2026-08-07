@@ -1,12 +1,13 @@
 """Views for displaying instrument record instruments,"""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import OuterRef, Subquery
 from django.shortcuts import redirect, render
+from django.utils import timezone
 
 from Accounts.models import Employee
 
@@ -24,7 +25,6 @@ def instrument_list(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-
         if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
@@ -37,7 +37,6 @@ def instrument_list(request):
 
         # ---------- Division Logic ----------
         if plant_code == "123":
-
             if user_role == "2":
                 selected_division = request.session.get("selected_division")
             else:
@@ -52,13 +51,13 @@ def instrument_list(request):
             instrument_filter["division__code"] = selected_division
 
         instruments = []
-        today = date.today()
+
+        today = timezone.now().date()
         due_soon_limit = today + timedelta(days=10)
 
         for inst in Instrument.objects.filter(**instrument_filter).prefetch_related(
             "calibration_sop", "part_gauges"
         ):
-
             # ✅ TRUE latest calibration record
             last_record = (
                 CalibrationRecord.objects.filter(instrument=inst, **instrument_filter)
@@ -210,12 +209,10 @@ def calibrated_parts(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-
         # ---------------------------------------------------
         # Plant Filter
         # ---------------------------------------------------
         if user_role in ["2", "4b"]:
-
             if not selected_plant:
                 return redirect("select_plant")
 
@@ -230,7 +227,6 @@ def calibrated_parts(request):
         # Division Filter
         # ---------------------------------------------------
         if plant_code == "123":
-
             if user_role == "2":
                 selected_division = request.session.get("selected_division")
             else:
@@ -273,7 +269,6 @@ def sto_list(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-
         if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
@@ -286,7 +281,6 @@ def sto_list(request):
 
         # ---------- Division Logic ----------
         if plant_code == "123":
-
             if user_role == "2":
                 selected_division = request.session.get("selected_division")
             else:
@@ -337,7 +331,6 @@ def service_instrument_list(request):
 
         # ---------- Division Logic ----------
         if plant_code == "123":
-
             if user_role == "2":
                 selected_division = request.session.get("selected_division")
             else:
@@ -376,7 +369,6 @@ def rejection_list(request):
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-
         if user_role in ["2", "4b"]:
             if not selected_plant:
                 return redirect("select_plant")
@@ -389,7 +381,6 @@ def rejection_list(request):
 
         # ---------- Division Logic ----------
         if plant_code == "123":
-
             if user_role == "2":
                 selected_division = request.session.get("selected_division")
             else:
@@ -456,7 +447,6 @@ def service(request):
 
         # ---------- Division Logic ----------
         if plant_code == "123":
-
             if user_role == "2":
                 selected_division = request.session.get("selected_division")
             else:

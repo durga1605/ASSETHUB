@@ -76,19 +76,19 @@ def log_info(request, msg):
     """Write an INFO-level application log."""
     try:
         CreateLog(request, "INFO", msg)
-    except Exception as exc:  # pylint: disable=broad-except
+    except Exception as exc:
         try:
             CreateLog(request, "ERROR", f"Log write failed: {exc}")
-        except Exception:  # pylint: disable=broad-except
-            pass
+        except Exception:
+            CreateLog(request, "ERROR", f"Log write failed: {exc}")
 
 
 def log_error(request, msg):
     """Write an ERROR-level application log."""
     try:
         CreateLog(request, "ERROR", msg)
-    except Exception as exc:  # pylint: disable=broad-except
+    except Exception as exc:
         try:
             CreateLog(request, "ERROR", f"Log write failed: {exc}")
-        except Exception:  # pylint: disable=broad-except
-            pass
+        except Exception:
+            CreateLog(request, "ERROR", f"Log write failed: {exc}")

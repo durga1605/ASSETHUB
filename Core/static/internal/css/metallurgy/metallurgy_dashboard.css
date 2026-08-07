@@ -51,7 +51,8 @@
 
 /* Charts */
 #statusChart,
-#trendChart {
+#trendChart,
+#inspectedByTrendChart {
     height: 300px;
 }
 

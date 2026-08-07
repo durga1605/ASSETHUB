@@ -123,6 +123,7 @@ class MetallurgyTicket(models.Model):
     part_drawing = models.FileField(upload_to="part_drawings/", null=True)
     cut_off = models.CharField(max_length=100, null=True)
     mail_id = models.EmailField(null=True, blank=True)
+    ticket_created_by = models.CharField(max_length=150, null=True, blank=True)
     ticket_created_at = models.DateTimeField(
         default=timezone.now, editable=False, blank=True, null=True
     )
@@ -255,6 +256,9 @@ class Specpartmaster(models.Model):
     ecd_scale = models.CharField(max_length=10, null=True)
     cut_off = models.CharField(max_length=100, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    part_emails = models.JSONField(
+        null=True, blank=True, help_text="List of emails ending with .lgb.co.in"
+    )
 
     def __str__(self):
         return self.part_no

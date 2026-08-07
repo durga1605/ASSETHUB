@@ -1,7 +1,7 @@
 {% extends 'layout.html' %}
 {% load static %}
 {% block body %}
-<link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/instrument_master.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-5">
@@ -82,9 +82,9 @@
                                         <a href="{% url 'edit_metallurgy_instrument' inst.id %}" class="btn btn-sm btn-primary edit-btn">
                                             EDIT
                                         </a>
-                                        <form action="{% url 'delete_metallurgy_instrument' inst.id %}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this instrument?');">
+                                        <form action="{% url 'delete_metallurgy_instrument' inst.id %}" method="POST" class="delete-instrument-form" id="delete-form-{{ inst.id }}">
                                             {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-danger delete-btn">
+                                            <button type="submit" class="btn btn-sm btn-danger delete-btn" id="delete-btn-{{ inst.id }}">
                                                 DELETE
                                             </button>
                                         </form>

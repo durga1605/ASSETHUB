@@ -30,3 +30,7 @@
 #instrumentTable td {
     vertical-align: middle;
 }
+
+.delete-instrument-form {
+    display: inline;
+}

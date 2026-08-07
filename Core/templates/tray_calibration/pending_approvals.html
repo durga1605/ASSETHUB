@@ -53,9 +53,9 @@
                                         {% endif %}
                                     </td>
                                     <td class="text-center">
-                                        <form action="{% url 'approve_tray_calibration' rec.id %}" method="POST" class="d-inline">
+                                        <form action="{% url 'approve_tray_calibration' rec.id %}" method="POST" class="d-inline approve-tray-form" id="approve-form-{{ rec.id }}">
                                             {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Approve this calibration?')">
+                                            <button type="submit" class="btn btn-sm btn-success" id="approve-btn-{{ rec.id }}">
                                                 Approve
                                             </button>
                                         </form>
@@ -77,5 +77,6 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/tray_calibration/pending_approvals.js' %}"></script>
 
 {% endblock %}

@@ -52,13 +52,25 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    {% if t.approved_by %}
+                                    {% if t.report_ready %}
                                     <a href="{% url 'view_metallurgy_report' t.report_register_no %}" class="btn btn-sm btn-dark">
                                         View Report
                                     </a>
-                                    {% else %}
+                                    {% elif t.report_status == "Inspection Pending" %}
+                                    <button class="btn btn-sm btn-secondary fw-bold" disabled>
+                                        Inspection Pending
+                                    </button>
+                                    {% elif t.report_status == "Verify Pending" %}
                                     <button class="btn btn-sm btn-warning fw-bold" disabled>
+                                        Verify Pending
+                                    </button>
+                                    {% elif t.report_status == "Approval Pending" %}
+                                    <button class="btn btn-sm btn-info fw-bold" disabled>
                                         Approval Pending
+                                    </button>
+                                    {% else %}
+                                    <button class="btn btn-sm btn-light fw-bold" disabled>
+                                        {{ t.report_status }}
                                     </button>
                                     {% endif %}
                                 </td>

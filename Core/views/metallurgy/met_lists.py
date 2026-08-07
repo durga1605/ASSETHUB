@@ -1,25 +1,20 @@
 """Django views for metallurgy ticket and report management."""
 
 import base64
-
-from io import BytesIO
 import logging
-import qrcode
+from io import BytesIO
 
+import qrcode
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
-
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.contrib.auth import logout
-
 
 from Accounts.models import Employee
-from ...models.extra import AssetLogs
 
-from ...models.metallurgy import (
-    MetallurgyTicket,
-)
+from ...models.extra import AssetLogs
+from ...models.metallurgy import MetallurgyTicket
 
 logger = logging.getLogger(__name__)
 
@@ -97,10 +92,53 @@ def metallurgy_all_tickets(request):
             plant_filter = {"plant__code": selected_plant}
         else:
             plant_filter = {"plant": employee.plant}
-        tickets = MetallurgyTicket.objects.filter(**plant_filter).order_by("-date")
+        tickets = (
+            MetallurgyTicket.objects.filter(**plant_filter)
+            .select_related("report")
+            .order_by("-date")
+        )
+
+        ticket_data = []
+        for ticket in tickets:
+            try:
+                report = ticket.report
+            except MetallurgyTicket.report.RelatedObjectDoesNotExist:
+                report = None
+
+            if not report:
+                report_status = "Inspection Pending"
+                report_ready = False
+            elif not report.verified_by:
+                report_status = "Verify Pending"
+                report_ready = False
+            elif not report.approved_by:
+                report_status = "Approval Pending"
+                report_ready = False
+            else:
+                report_status = "Report Ready"
+                report_ready = True
+
+            ticket_data.append(
+                {
+                    "id": ticket.id,
+                    "date": ticket.date,
+                    "report_register_no": ticket.report_register_no,
+                    "received_from": ticket.received_from,
+                    "part_number": ticket.part_number,
+                    "part_name": ticket.part_name,
+                    "sampling_qty": ticket.sampling_qty,
+                    "reference_no": ticket.reference_no,
+                    "process": ticket.process,
+                    "status": ticket.status,
+                    "report_status": report_status,
+                    "report_ready": report_ready,
+                }
+            )
 
         return render(
-            request, "metallurgy/status_tracking_table.html", {"tickets": tickets}
+            request,
+            "metallurgy/status_tracking_table.html",
+            {"tickets": ticket_data},
         )
 
     AssetLogs.log(request, "2", "Unauthorized access to create_ticket")

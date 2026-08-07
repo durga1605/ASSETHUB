@@ -8,9 +8,8 @@ from django.shortcuts import redirect, render
 
 from Accounts.models import Employee
 from Core.models.extra import AssetLogs
-from Core.models.tray_calibration import TrayCleaningRecord
 
-from .utils import ALLOWED_ROLES, apply_division_filter, get_plant_division_filter
+from .utils import apply_division_filter, get_plant_division_filter
 
 
 @login_required(login_url="signin")
@@ -20,7 +19,6 @@ def completed_tray_calibrations(request):
     user_role = employee.role.role_id
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
-
         _, plant_filter, plant_code, selected_division = get_plant_division_filter(
             request
         )
@@ -68,27 +66,19 @@ def completed_tray_calibrations(request):
             return s.strip()
 
         tray_types = sorted(
-            list(
-                set(
-                    normalize_str(t)
-                    for t in TrayCalibration.objects.filter(**tray_filter).values_list(
-                        "tray_type__tray_type", flat=True
-                    )
-                    if t
-                )
+            normalize_str(t)
+            for t in TrayCalibration.objects.filter(**tray_filter).values_list(
+                "tray_type__tray_type", flat=True
             )
+            if t
         )
 
         locations = sorted(
-            list(
-                set(
-                    normalize_str(l)
-                    for l in TrayCalibration.objects.filter(**tray_filter).values_list(
-                        "tray_issued_location__location_name", flat=True
-                    )
-                    if l
-                )
+            normalize_str(ls)
+            for ls in TrayCalibration.objects.filter(**tray_filter).values_list(
+                "tray_issued_location__location_name", flat=True
             )
+            if ls
         )
 
         return render(

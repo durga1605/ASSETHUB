@@ -1,3 +1,5 @@
+"""Plant Report Prefix"""
+
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -70,7 +72,7 @@ def report_prefix_master(request):
 
 
 def delete_report_prefix(request, id):
-
+    """Delete Plant Report Prefix."""
     obj = get_object_or_404(
         PlantReportPrefix,
         id=id,

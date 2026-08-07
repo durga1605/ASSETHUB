@@ -3,7 +3,7 @@
 import calendar
 import json
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
 from django.contrib.auth import logout
@@ -14,6 +14,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 
 from Accounts.models import Employee
 from Core.models.extra import AssetLogs
@@ -208,8 +209,8 @@ def _get_chart_data(
         .order_by("tray_issued_location__location_name")
     )
     loc_donut = [
-        {"name": l["tray_issued_location__location_name"], "y": l["total"]}
-        for l in loc_qs
+        {"name": ls["tray_issued_location__location_name"], "y": ls["total"]}
+        for ls in loc_qs
     ]
 
     months_labels = [
@@ -343,7 +344,7 @@ def tray_dashboard(request):
         logout(request)
         return redirect("signin")
 
-    _, tray_filter, plant_code, _ = _get_tray_filter(request)
+    _, tray_filter, _, _ = _get_tray_filter(request)
     if tray_filter is None:
         return redirect("select_plant")
 
@@ -372,7 +373,7 @@ def tray_dashboard_data(request):
     if employee.role.role_id not in ALLOWED_ROLES:
         return JsonResponse({"error": "Unauthorized"}, status=403)
 
-    _, tray_filter, plant_code, _ = _get_tray_filter(request)
+    _, tray_filter, _, _ = _get_tray_filter(request)
     if tray_filter is None:
         return JsonResponse({"error": "Select plant first"}, status=400)
 
@@ -385,8 +386,8 @@ def tray_dashboard_data(request):
 
     if start_date and end_date:
         try:
-            start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
-            end_date = datetime.strptime(end_date, "%Y-%m-%d").date()
+            start_date = parse_date(start_date)
+            end_date = parse_date(end_date)
         except (ValueError, TypeError):
             return JsonResponse({"error": "Invalid date format"}, status=400)
     else:

@@ -2,6 +2,7 @@
 {% load static %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+<link rel="stylesheet" href="{% static 'internal/js/taggify/taggigy.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <!-- LEFT FORM -->
@@ -199,6 +200,13 @@
                                     <img id="imagePreview" src="" class="img-thumbnail mt-2 d-none" style="max-height:120px;">
                                 </div>
                             </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="fw-bold">Emails (.lgb.co.in only)</label>
+                                    <textarea name="part_emails" id="part_emails" class="form-control email-tagify" rows="2" placeholder="email1@lgb.co.in, email2@lgb.co.in">{% if p.part_emails %}{% for email in p.part_emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</textarea>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="d-flex justify-content-center gap-2">
@@ -270,7 +278,7 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-surface_scale="{{ p.surface_scale }}" data-core_scale="{{ p.core_scale }}" data-ecd_scale="{{ p.ecd_scale }}" data-cut_off="{{ p.cut_off }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-mat_grade="{{ p.mat_grade }}" data-image="{% if p.image %}{{ p.image.url }}{% endif %}">
+                                        <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-surface_scale="{{ p.surface_scale }}" data-core_scale="{{ p.core_scale }}" data-ecd_scale="{{ p.ecd_scale }}" data-cut_off="{{ p.cut_off }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-mat_grade="{{ p.mat_grade }}" data-image="{% if p.image %}{{ p.image.url }}{% endif %}" data-part_emails="{% if p.part_emails %}{% for email in p.part_emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}">
                                             Edit
                                         </button>
 
@@ -291,5 +299,6 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+<script src="{% static 'internal/js/taggify/taggify.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/spec_partno_mastyer.js' %}"></script>
 {% endblock body %}

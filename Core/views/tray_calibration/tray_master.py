@@ -1,22 +1,32 @@
 """Views for Tray Calibration master CRUD (add / edit / delete / list)."""
 
 import unicodedata
-from datetime import datetime
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 
 from Accounts.models import Employee
 from Core.models.extra import AssetLogs
-from Core.models.tray_calibration import (TrayCalibration, TrayLocationMaster,
-                                          TrayTypeMaster)
+from Core.models.tray_calibration import (
+    TrayCalibration,
+    TrayLocationMaster,
+    TrayTypeMaster,
+)
 from Core.utils.createLog import CreateLog
 
-from .utils import (ALLOWED_ROLES, READ_ONLY_ROLES, apply_division_filter,
-                    get_plant_division_filter, get_plant_division_objects)
+from .utils import (
+    ALLOWED_ROLES,
+    READ_ONLY_ROLES,
+    apply_division_filter,
+    get_plant_division_filter,
+    get_plant_division_objects,
+)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # List
@@ -25,6 +35,7 @@ from .utils import (ALLOWED_ROLES, READ_ONLY_ROLES, apply_division_filter,
 
 @login_required(login_url="signin")
 def tray_calibration_list(request):
+    """List all tray calibration records."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
 
@@ -51,9 +62,7 @@ def tray_calibration_list(request):
         .order_by("-created_at")
     )
 
-    from datetime import date, timedelta
-
-    today = date.today()
+    today = timezone.now().date()
     due_soon_limit = today + timedelta(days=10)
 
     tray_data = []
@@ -90,38 +99,20 @@ def tray_calibration_list(request):
             }
         )
 
-    # For the dropdown filters in the template
-    def normalize_str(s):
-        if not s:
-            return ""
-        # Normalize unicode characters
-        s = unicodedata.normalize("NFKC", str(s))
-        # Replace all whitespace (including non-breaking spaces) with standard space
-        s = " ".join(s.split())
-        return s.strip()
-
-    tray_types = sorted(
-        list(
-            set(
-                normalize_str(t)
-                for t in TrayCalibration.objects.filter(**tray_filter).values_list(
-                    "tray_type__tray_type", flat=True
-                )
-                if t
+        tray_types = sorted(
+            normalize_str(t)
+            for tr in TrayCalibration.objects.filter(**tray_filter).values_list(
+                "tray_type__tray_type", flat=True
             )
+            if tr
         )
-    )
-    locations = sorted(
-        list(
-            set(
-                normalize_str(l)
-                for l in TrayCalibration.objects.filter(**tray_filter).values_list(
-                    "tray_issued_location__location_name", flat=True
-                )
-                if l
+        locations = sorted(
+            normalize_str(ls)
+            for ls in TrayCalibration.objects.filter(**tray_filter).values_list(
+                "tray_issued_location__location_name", flat=True
             )
+            if ls
         )
-    )
 
     return render(
         request,
@@ -134,6 +125,17 @@ def tray_calibration_list(request):
             "locations": locations,
         },
     )
+
+
+def normalize_str(s):
+    """Normalize a string."""
+    if not s:
+        return ""
+    # Normalize unicode characters
+    s = unicodedata.normalize("NFKC", str(s))
+    # Replace all whitespace (including non-breaking spaces) with standard space
+    s = " ".join(s.split())
+    return s.strip()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -216,10 +218,8 @@ def add_tray_calibration(request):
 
         # ── Date parsing ──────────────────────────────────────────────────
         try:
-            purchase_date = datetime.strptime(purchase_date_raw, "%Y-%m-%d").date()
-            last_cleaning_date = datetime.strptime(
-                last_cleaning_date_raw, "%Y-%m-%d"
-            ).date()
+            purchase_date = parse_date(purchase_date_raw)
+            last_cleaning_date = parse_date(last_cleaning_date_raw)
         except (ValueError, TypeError) as exc:
             CreateLog(request, "ERROR", f"Tray add: invalid date — {exc}")
             messages.error(request, "Invalid date format. Use YYYY-MM-DD.")

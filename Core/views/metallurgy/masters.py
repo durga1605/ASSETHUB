@@ -233,6 +233,8 @@ def create_ticket(request):
                     spec_casedepth_scale=spec_ecd_scale,
                     cut_off=request.POST.get("cut_off"),
                     case_micro_spec=microcase_spec,
+                    ticket_created_by=request.user.get_full_name()
+                    or request.user.username,
                     core_micro_spec=microcore_spec,
                     spec_gbo=spec_gbo,
                     spec_carbide=spec_carbide,

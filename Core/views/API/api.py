@@ -5,11 +5,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ...models.asset import MachineDocument, MachineMaster, MachineTypeDocument
-from ...serializers import (
-    MachineFilesRequestSerializer,
-    MachineMasterCollectionRequestSerializer,
-    MachineMasterCollectionResponseSerializer,
-)
+from ...serializers import (MachineFilesRequestSerializer,
+                            MachineMasterCollectionRequestSerializer,
+                            MachineMasterCollectionResponseSerializer)
 
 
 class GetCollectionIdByMachine(APIView):
@@ -52,6 +50,7 @@ class MachineUploadedFilesAPI(APIView):
     """
 
     def post(self, request):
+        """Handle POST request to fetch machine uploaded files"""
         serializer = MachineFilesRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

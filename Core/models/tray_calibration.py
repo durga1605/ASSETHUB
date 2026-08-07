@@ -266,6 +266,7 @@ class TrayCalibration(TimeStampedModel):
         ordering = ["-created_at"]
 
     def calculate_next_cleaning_date(self):
+        """Calculate the next cleaning date based on the last cleaning date and frequency."""
         base = self.last_cleaning_date
 
         if isinstance(base, str):

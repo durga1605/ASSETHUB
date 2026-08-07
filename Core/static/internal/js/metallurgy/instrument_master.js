@@ -14,11 +14,10 @@ $(document).ready(function () {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  // DELETE
-  $("#instrumentTable").on("click", ".delete-btn", function (e) {
+  // DELETE - bind by form id (delegated for DataTable)
+  $("#instrumentTable").on("submit", "[id^='delete-form-']", function (e) {
     e.preventDefault();
-
-    const form = $(this).closest("form");
+    const form = this;
 
     Swal.fire({
       title: "Delete Instrument?",
@@ -31,15 +30,7 @@ $(document).ready(function () {
       cancelButtonText: "Cancel",
     }).then((result) => {
       if (result.isConfirmed) {
-        Swal.fire({
-          icon: "success",
-          title: "Deleted!",
-          text: "Instrument deleted successfully.",
-          timer: 1000,
-          showConfirmButton: false,
-        }).then(() => {
-          form.submit();
-        });
+        form.submit();
       }
     });
   });
@@ -55,20 +46,11 @@ $(document).ready(function () {
       cancelButtonText: "Cancel",
     }).then((result) => {
       if (result.isConfirmed) {
-        Swal.fire({
-          icon: "success",
-          title: isEdit ? "Updated!" : "Saved!",
-          text: isEdit
-            ? "Instrument updated successfully."
-            : "Instrument saved successfully.",
-          timer: 1000,
-          showConfirmButton: false,
-        }).then(() => {
-          $("#instrumentMasterForm").submit();
-        });
+        $("#instrumentMasterForm").submit();
       }
     });
   });
+
   // CANCEL
   $("#cancelBtn").click(function () {
     $("#instrumentMasterForm")[0].reset();

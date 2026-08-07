@@ -62,6 +62,15 @@ $(document).ready(function () {
     $("#customer_name").val($(this).data("customer_name"));
     $("#customer_part_no").val($(this).data("customer_part_no"));
     $("#material_grade").val($(this).data("material_grade"));
+    const partEmails = $(this).data("part_emails") || "";
+    if (window.partEmailsTagify) {
+      window.partEmailsTagify.value = partEmails
+        .split(",")
+        .map((e) => ({ value: e.trim() }))
+        .filter((e) => e.value.length > 0);
+    } else {
+      $("#part_emails").val(partEmails);
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   $("#check_surface_max").on("change", function () {
@@ -110,7 +119,31 @@ document.addEventListener("DOMContentLoaded", function () {
   cancelBtn.addEventListener("click", function () {
     resetForm();
   });
+
+  initPartEmailsTagify();
 });
+
+function initPartEmailsTagify() {
+  const input = document.getElementById("part_emails");
+  if (!input) return;
+
+  const tagify = new Tagify(input, {
+    pattern: /^[a-zA-Z0-9._%+-]+@lgb\.co\.in$/,
+    dropdown: {
+      enabled: 0,
+    },
+  });
+
+  tagify.on("invalid", function (e) {
+    Swal.fire({
+      icon: "error",
+      title: "Invalid Email",
+      text: "Only @lgb.co.in email addresses are allowed!",
+    });
+  });
+
+  window.partEmailsTagify = tagify;
+}
 function resetForm() {
   $("#part_id").val("");
   $("#check_gbo, #check_carbide").prop("checked", false);
@@ -123,6 +156,11 @@ function resetForm() {
   $("#surface_max").prop("disabled", true).val("");
   $("#core_max").prop("disabled", true).val("");
   $("#ecd_max").prop("disabled", true).val("");
+  if (window.partEmailsTagify) {
+    window.partEmailsTagify.value = [];
+  } else {
+    $("#part_emails").val("");
+  }
 }
 
 // Checkbox selection updates hidden input and enables/disables inputs for backend compatibility

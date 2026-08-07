@@ -13,7 +13,6 @@ from Core.models.instruments import CalibrationRecord, Instrument
 from Core.models.tray_calibration import TrayCalibration, TrayCleaningRecord
 
 from .tasks import (
-    send_completed_calibrations_mail,
     send_completed_reviews_mail,
     send_due_soon_instruments_mail,
     send_metallurgy_report_approved_mail,
@@ -279,7 +278,6 @@ def send_daily_calibration_mails():
         instruments = Instrument.objects.filter(plant=plant)
 
         for inst in instruments:
-
             last_record = (
                 CalibrationRecord.objects.filter(instrument=inst)
                 .order_by("-date", "-id")

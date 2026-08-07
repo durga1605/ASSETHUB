@@ -1,26 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
   console.log("metallurgy_dashboard.js loaded");
 
-  // --- DataTables initialization ---
-  if (window.$ && $.fn.DataTable) {
-    // Destroy any existing instance
-    if ($.fn.DataTable.isDataTable("#ticketTable")) {
-      $("#ticketTable").DataTable().clear().destroy();
-    }
-
-    const table = $("#ticketTable").DataTable({
-      responsive: true,
-      lengthMenu: [10, 25, 50, 100],
-      language: {
-        search: "_INPUT_",
-        searchPlaceholder: "Search tickets...",
-      },
-    });
-    console.log("DataTables initialized");
-  } else {
-    console.error("DataTables library not loaded");
-  }
-
   // --- Counting animation for KPI cards ---
   if (window.jQuery) {
     jQuery(".counting").each(function () {
@@ -41,6 +21,183 @@ document.addEventListener("DOMContentLoaded", function () {
       );
     });
   }
+
+  // --- Tabulator initialization ---
+  const reports = JSON.parse(
+    document.getElementById("reports-data").textContent,
+  );
+
+  const savedDashboardPage = parseInt(
+    localStorage.getItem("metallurgy-dashboard-page"),
+    10,
+  );
+
+  const table = new Tabulator("#ticketTable", {
+    data: reports,
+    layout: "fitData",
+    responsiveLayout: false,
+    movableColumns: true,
+    resizableColumns: true,
+    pagination: "local",
+    paginationSize: 10,
+    paginationInitialPage: savedDashboardPage > 1 ? savedDashboardPage : 1,
+    maxHeight: "500px",
+    columnMinWidth: 140,
+    columns: [
+      { title: "Date", field: "inspected_date" },
+      { title: "Report No", field: "report_register_no" },
+      { title: "Created By", field: "ticket_created_by" },
+      { title: "Part Number", field: "part_number" },
+      { title: "Part Name", field: "part_name" },
+      { title: "IOM Ref", field: "reference_no" },
+      { title: "Batch No", field: "batch_number" },
+      { title: "Process", field: "process" },
+      { title: "Checked By", field: "checked_by" },
+      { title: "Verified By", field: "verified_by" },
+      { title: "Approved By", field: "approved_by" },
+      {
+        title: "Status",
+        field: "status",
+        formatter: (cell) => {
+          const v = cell.getValue();
+          if (v === "created")
+            return `<span class="badge text-bg-primary">Created</span>`;
+          if (v === "received")
+            return `<span class="badge text-bg-warning text-dark">Received</span>`;
+          if (v === "solved")
+            return `<span class="badge text-bg-success">Solved</span>`;
+          return `<span class="badge bg-dark">Unknown</span>`;
+        },
+      },
+      {
+        title: "Report",
+        formatter: (cell) => {
+          let reportUrl = cell.getRow().getData().report_url;
+          if (reportUrl && !reportUrl.startsWith("/core")) {
+            reportUrl = "/core" + reportUrl;
+          }
+          return reportUrl
+            ? `<a href="${reportUrl}" class="btn btn-sm btn-dark">Report</a>`
+            : `<span class="text-muted">Pending</span>`;
+        },
+      },
+    ],
+  });
+
+  table.on("tableBuilt", function () {
+    updateCount();
+    setupHorizontalScroll("ticketTable");
+  });
+  table.on("dataLoaded", updateCount);
+  table.on("renderComplete", updateCount);
+  table.on("pageLoaded", function (page) {
+    localStorage.setItem("metallurgy-dashboard-page", page);
+  });
+
+  // Mouse wheel horizontal scroll on the table holder element
+  function setupHorizontalScroll(tableId) {
+    const tableHolder = document.querySelector(
+      `#${tableId} .tabulator-tableholder`,
+    );
+
+    if (tableHolder && !tableHolder.dataset.scrollSetup) {
+      tableHolder.dataset.scrollSetup = "true";
+      tableHolder.addEventListener(
+        "wheel",
+        function (e) {
+          if (e.deltaY === 0) return;
+          if (tableHolder.scrollWidth > tableHolder.clientWidth) {
+            e.preventDefault();
+            tableHolder.scrollLeft += e.deltaY;
+          }
+        },
+        { passive: false },
+      );
+    }
+  }
+
+  function updateCount() {
+    document.getElementById("recordCount").innerText =
+      "Total Records : " + table.getDataCount("active");
+  }
+
+  // Ensure count updates after full render
+  setTimeout(function () {
+    updateCount();
+  }, 500);
+
+  // APPLY FILTER
+  document.getElementById("applyFilter").addEventListener("click", function () {
+    let start = document.getElementById("start_date").value;
+    let end = document.getElementById("end_date").value;
+    let status = document.getElementById("status_filter").value;
+    let filters = [];
+
+    if (status) filters.push({ field: "status", type: "=", value: status });
+    if (start)
+      filters.push({
+        field: "inspected_date",
+        type: ">=",
+        value: start,
+      });
+    if (end)
+      filters.push({
+        field: "inspected_date",
+        type: "<=",
+        value: end,
+      });
+
+    table.setFilter(filters);
+    updateCount();
+  });
+
+  // CLEAR FILTER
+  document.getElementById("clearFilter").addEventListener("click", function () {
+    table.clearFilter();
+    document.getElementById("start_date").value = "";
+    document.getElementById("end_date").value = "";
+    document.getElementById("status_filter").value = "";
+    updateCount();
+  });
+
+  document
+    .getElementById("download-xlsx")
+    .addEventListener("click", function () {
+      table.download("xlsx", "Metallurgy_Tickets.xlsx", {
+        sheetName: "Tickets",
+      });
+    });
+
+  document
+    .getElementById("download-pdf")
+    .addEventListener("click", function () {
+      table.download("pdf", "Metallurgy_Tickets.pdf", {
+        orientation: "landscape",
+        title: "Metallurgy Ticket Report",
+        autoTable: {
+          headStyles: { fillColor: [60, 130, 246], textColor: 255 },
+          showHead: "everyPage",
+        },
+      });
+    });
+
+  // Global Search
+  document
+    .getElementById("globalSearch")
+    .addEventListener("input", function () {
+      const value = this.value.toLowerCase();
+      if (!value) {
+        table.clearFilter();
+        updateCount();
+        return;
+      }
+      table.setFilter(function (row) {
+        return Object.values(row).some((v) =>
+          String(v).toLowerCase().includes(value),
+        );
+      });
+      updateCount();
+    });
 
   // --- Highcharts initialization ---
   function initCharts() {
@@ -109,6 +266,104 @@ document.addEventListener("DOMContentLoaded", function () {
         credits: { enabled: false },
         accessibility: { enabled: false },
       });
+    }
+
+    if (document.getElementById("inspectedByTrendChart")) {
+      let inspectedByDates = [];
+      let inspectedBySeries = [];
+      try {
+        const datesEl = document.getElementById("inspected_by_dates");
+        const seriesEl = document.getElementById("inspected_by_series");
+        if (datesEl) inspectedByDates = JSON.parse(datesEl.value || "[]");
+        if (seriesEl) inspectedBySeries = JSON.parse(seriesEl.value || "[]");
+      } catch (e) {
+        console.error("Failed to parse inspected-by chart data:", e);
+      }
+
+      Highcharts.chart("inspectedByTrendChart", {
+        chart: { type: "line" },
+        title: { text: "Inspected Reports by Checker" },
+        xAxis: { categories: inspectedByDates, title: { text: "Date" } },
+        yAxis: { title: { text: "Reports Checked" }, min: 0 },
+        series: inspectedBySeries,
+        credits: { enabled: false },
+        accessibility: { enabled: false },
+        plotOptions: {
+          series: {
+            marker: { enabled: false },
+          },
+        },
+      });
+    }
+
+    if (document.getElementById("partTrendChart")) {
+      let partNumbers = [];
+      let partTrendData = {};
+      try {
+        partNumbers = JSON.parse(
+          document.getElementById("part_numbers").value || "[]",
+        );
+        partTrendData = JSON.parse(
+          document.getElementById("part_trend_data").value || "{}",
+        );
+      } catch (e) {
+        console.error("Failed to parse part trend data:", e);
+      }
+
+      const partSelect = document.getElementById("part_number_filter");
+      if (partSelect) {
+        partSelect.innerHTML =
+          '<option value="">Select Part Number</option>' +
+          partNumbers.map((p) => `<option value="${p}">${p}</option>`).join("");
+
+        partSelect.addEventListener("change", function () {
+          const selectedPart = this.value;
+          if (!selectedPart || !partTrendData[selectedPart]) {
+            if (window.partTrendChartInstance) {
+              window.partTrendChartInstance.destroy();
+            }
+            return;
+          }
+          const data = partTrendData[selectedPart];
+          if (window.partTrendChartInstance) {
+            window.partTrendChartInstance.destroy();
+          }
+          const traverseKeys = Object.keys(data).filter(
+            (k) =>
+              !["reports", "surface_hardness", "core_hardness", "ecd"].includes(
+                k,
+              ),
+          );
+          const baseSeries = [
+            { name: "Surface Hardness", data: data.surface_hardness },
+            { name: "Core Hardness", data: data.core_hardness },
+            { name: "ECD", data: data.ecd },
+          ];
+          const traverseSeries = traverseKeys.map((k) => ({
+            name: k,
+            data: data[k],
+          }));
+          const series = [
+            ...baseSeries.filter(
+              (s) =>
+                s.data && s.data.some((v) => v !== null && v !== undefined),
+            ),
+            ...traverseSeries.filter(
+              (s) =>
+                s.data && s.data.some((v) => v !== null && v !== undefined),
+            ),
+          ];
+          window.partTrendChartInstance = Highcharts.chart("partTrendChart", {
+            chart: { type: "line" },
+            title: { text: `Trend for ${selectedPart}` },
+            xAxis: { categories: data.reports },
+            yAxis: { title: { text: "Value" } },
+            series,
+            credits: { enabled: false },
+            accessibility: { enabled: false },
+          });
+        });
+      }
     }
   }
 

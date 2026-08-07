@@ -1,12 +1,11 @@
 {% extends 'layout.html' %}
 {% load static %}
 
-{% block title %}
-<title>Inspector | Metallurgy Reports</title>
-{% endblock title %}
-
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.css' %}">
+<link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.min.css' %}">
+
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11">
@@ -14,75 +13,50 @@
                 <div class="card-header text-white rounded d-flex justify-content-between align-items-center bgcolor">
                     <h5 class="mb-0">Solved Metallurgy Tickets</h5>
                 </div>
-                <div class="card-body table-responsive">
-                    <table id="ticketTable" class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Sl.No</th>
-                                <th>Date</th>
-                                <!-- <th>Shift</th> -->
-                                <th>Report No</th>
-                                <th>Received From</th>
-                                <th>Part Number</th>
-                                <th>Part Name</th>
-                                <!-- <th>Sampling Qty</th> -->
-                                <!-- <th>IOM Ref</th> -->
-                                <th>Process</th>
-                                <!-- <th>Vendor</th> -->
-                                <!-- <th>Batch No</th> -->
-                                <!-- <th>Batch Qty</th> -->
-                                <!-- <th>Result</th> -->
-                                <th>Checked By</th>
-                                <th>Verified By</th>
-                                <th>Approved By</th>
-                                <th>Status</th>
-                                <th>Report</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for report in reports %}
-                            <tr>
-                                <td>{{ forloop.counter }}</td>
-                                <td>{{ report.submitted_at }}</td>
-                                <!-- <td>{{ t.shift }}</td> -->
-                                <td>{{ report.ticket.report_register_no }}</td>
-                                <td>{{ report.ticket.received_from }}</td>
-                                <td>{{ report.ticket.part_number }}</td>
-                                <td>{{ report.ticket.part_name }}</td>
-                                <!-- <td>{{ report.ticket.sampling_qty }}</td> -->
-                                <!-- <td>{{ report.ticket.reference_no }}</td> -->
-                                <td>{{ report.ticket.process }}</td>
-                                <!-- <td>{{ report.ticket.vendor_details }}</td> -->
-                                <!-- <td>{{ report.ticket.batch_number }}</td> -->
-                                <!-- <td>{{ report.ticket.batch_qty }}</td> -->
-                                <!-- <td>{{ report.ticket.result }}</td> -->
-                                <td style="font-size: 12px; font-weight: bold;">{{ report.checked_by }}</td>
-                                <td>
-                                    {% if report.verified_by %}
-                                    <span class="badge bg-secondary">{{ report.verified_by }}</span>
-                                    {% else %}
-                                    <span class="text-muted">Pending</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if report.approved_by %}
-                                    <span class="badge bg-primary">{{ report.approved_by }}</span>
-                                    {% else %}
-                                    <span class="text-muted">Pending</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    <span class="badge text-bg-success">{{ report.ticket.status|title }}</span>
-                                </td>
-                                <td>
-                                    <a href="{% url 'view_metallurgy_report' report.ticket.report_register_no %}" class="btn btn-sm btn-dark">
-                                        Report
-                                    </a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                <div class="card-body">
+                    <ul class="nav nav-pills mb-3 justify-content-center gap-2" id="inspectorTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="verifier-tab" data-bs-toggle="pill" data-bs-target="#verifierPanel" type="button" role="tab">
+                                Verifier
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="approver-tab" data-bs-toggle="pill" data-bs-target="#approverPanel" type="button" role="tab">
+                                Approver
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="inspectorTabContent">
+                        <div class="tab-pane fade show active" id="verifierPanel" role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-end mb-2">
+                                <h6 id="verifierRecordCount">Total Records : 0</h6>
+                                <div class="d-flex gap-2">
+                                    <button id="verifier-download-xlsx" class="btn bg-success-gradient btn-sm text-white fw-bolder">XLSX</button>
+                                    <button id="verifier-download-pdf" class="btn bg-danger-gradient btn-sm text-white fw-bolder">PDF</button>
+                                </div>
+                            </div>
+                            <div class="table-wrapper">
+                                <div id="verifierTable"></div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="approverPanel" role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-end mb-2">
+                                <h6 id="approverRecordCount">Total Records : 0</h6>
+                                <div class="d-flex gap-2">
+                                    <button id="approver-pending-toggle" class="btn btn-outline-warning btn-sm fw-bolder">Pending</button>
+                                    <button id="approver-download-xlsx" class="btn bg-success-gradient btn-sm text-white fw-bolder">XLSX</button>
+                                    <button id="approver-download-pdf" class="btn bg-danger-gradient btn-sm text-white fw-bolder">PDF</button>
+                                </div>
+                            </div>
+                            <div class="table-wrapper">
+                                <div id="approverTable"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{ verifier_data|json_script:"verifier-data" }}
+                    {{ approver_data|json_script:"approver-data" }}
                 </div>
             </div>
         </div>
@@ -91,5 +65,16 @@
 
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/metallurgy_inspector.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/js/tabulator.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/js/tabulator.min.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
+<script>
+    window.METALLURGY_REPORT_BASE = "{% url 'view_metallurgy_report' 'XXX' %}".replace('/XXX/', '/');
+</script>
+<script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
 
 {% endblock body %}
