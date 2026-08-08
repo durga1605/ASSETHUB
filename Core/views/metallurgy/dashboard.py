@@ -39,6 +39,15 @@ def metallurgy_dashboard(request):
             .order_by("-inspected_date")
         )
 
+        start_date = request.GET.get("start_date")
+        end_date = request.GET.get("end_date")
+        if start_date:
+            reports = reports.filter(inspected_date__gte=start_date)
+            tickets = tickets.filter(date__gte=start_date)
+        if end_date:
+            reports = reports.filter(inspected_date__lte=end_date)
+            tickets = tickets.filter(date__lte=end_date)
+
         total_reports = reports.count()
         solved_tickets = reports.count()
 
@@ -124,13 +133,9 @@ def metallurgy_dashboard(request):
                 pass
             return None
 
-        def parse_hardness(val):
+        def parse_hardness_avg(val):
             if not val:
                 return None
-            try:
-                return float(val)
-            except (ValueError, TypeError):
-                pass
             cleaned = str(val).strip()
             if "-" in cleaned:
                 parts = cleaned.split("-")
@@ -141,8 +146,7 @@ def metallurgy_dashboard(request):
                         nums.append(n)
                 if nums:
                     return sum(nums) / len(nums)
-            n = parse_float(cleaned)
-            return n
+            return parse_float(cleaned)
 
         part_trend_data = {}
         all_traverse_keys = set()
@@ -155,20 +159,28 @@ def metallurgy_dashboard(request):
                 part_trend_data[part_no] = {
                     "reports": [],
                     "surface_hardness": [],
+                    "surface_hardness_str": [],
                     "core_hardness": [],
+                    "core_hardness_str": [],
                     "ecd": [],
                     "traverse": [],
                 }
             traverse = {}
             if isinstance(r.traverse_values, dict):
-                traverse = {k: parse_hardness(v) for k, v in r.traverse_values.items()}
+                traverse = {
+                    k: parse_hardness_avg(v) for k, v in r.traverse_values.items()
+                }
                 all_traverse_keys.update(traverse.keys())
             part_trend_data[part_no]["reports"].append(report_no)
-            part_trend_data[part_no]["surface_hardness"].append(
-                parse_hardness(r.surface_hardness)
+            part_trend_data[part_no]["surface_hardness_str"].append(
+                r.surface_hardness or ""
             )
+            part_trend_data[part_no]["surface_hardness"].append(
+                parse_hardness_avg(r.surface_hardness)
+            )
+            part_trend_data[part_no]["core_hardness_str"].append(r.core_hardness or "")
             part_trend_data[part_no]["core_hardness"].append(
-                parse_hardness(r.core_hardness)
+                parse_hardness_avg(r.core_hardness)
             )
             part_trend_data[part_no]["ecd"].append(parse_float(r.effective_case_depth))
             part_trend_data[part_no]["traverse"].append(traverse)

@@ -9,6 +9,31 @@
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-11 mt-5">
+            <!-- Date Filter -->
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-end align-items-center">
+                        <i class="fas fa-filter fa-sm text-primary ms-3" id="filterToggleBtn" title="Show Filter" style="cursor:pointer;"></i>
+                    </div>
+                    <div id="filterSection" style="display:none;" class="mt-3">
+                        <form method="GET" id="dateFilterForm" class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <label for="dashboard_start_date" class="form-label fw-bold">Start Date</label>
+                                <input type="date" name="start_date" id="dashboard_start_date" class="form-control form-control-sm" value="{{ request.GET.start_date|default:'' }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="dashboard_end_date" class="form-label fw-bold">End Date</label>
+                                <input type="date" name="end_date" id="dashboard_end_date" class="form-control form-control-sm" value="{{ request.GET.end_date|default:'' }}">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                                <a href="{% url 'metallurgy_dashboard' %}" class="btn btn-secondary btn-sm">Clear</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
             <!-- KPI Cards -->
             <div class="row mb-4">
                 <div class="col-md-2">
@@ -27,14 +52,14 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-2">
+                <!-- <div class="col-md-2">
                     <div class="card card-violet shadow-sm">
                         <div class="card-body">
                             <h6>Solved Tickets</h6>
                             <h3 class="counting" data-count="{{ solved_tickets }}">{{ solved_tickets }}</h3>
                         </div>
                     </div>
-                </div>
+                </div> -->
                 <div class="col-md-2">
                     <a href="{% url 'inspector_dashboard' %}?tab=verifier&filter=pending_verified" class="text-decoration-none">
                         <div class="card card-slate shadow-sm">
@@ -75,7 +100,7 @@
                         </div>
                     </a>
                 </div>
-                <div class="col-md-2">
+                <!-- <div class="col-md-2">
                     <div class="card card-charcoal shadow-sm">
                         <div class="card-body">
                             <h6>New This Week</h6>
@@ -90,7 +115,7 @@
                             <h3 class="counting" data-count="{{ total_reports }}">{{ total_reports }}</h3>
                         </div>
                     </div>
-                </div>
+                </div> -->
             </div>
 
             <!-- Charts & Recent Tickets -->
@@ -119,14 +144,24 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-12">
                     <div class="card shadow-sm mb-4">
                         <div class="card-header rounded text-white Background">Part Number Trend</div>
                         <div class="card-body">
                             <select id="part_number_filter" class="form-select form-select-sm mb-3">
                                 <option value="">Select Part Number</option>
                             </select>
-                            <div id="partTrendChart"></div>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div id="partTrendSurfaceChart"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div id="partTrendCoreChart"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div id="partTrendEcdChart"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -140,39 +175,16 @@
                             <h5 class="mb-0">Metallurgy Ticket Dashboard</h5>
                         </div>
                         <div class="card-body">
-                            <div class="row mb-3">
-                                <div class="col-md-2">
-                                    <label class="fw-bold">Start Date</label>
-                                    <input type="date" id="start_date" class="form-control form-control-sm">
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="fw-bold">End Date</label>
-                                    <input type="date" id="end_date" class="form-control form-control-sm">
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="fw-bold">Status</label>
-                                    <select id="status_filter" class="form-select form-select-sm">
-                                        <option value="">All</option>
-                                        <option value="created">Created</option>
-                                        <option value="received">Received</option>
-                                        <option value="solved">Solved</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2 d-flex align-items-end gap-2">
-                                    <button id="applyFilter" class="btn btn-primary btn-sm w-50">Filter</button>
-                                    <button id="clearFilter" class="btn btn-secondary btn-sm w-50">Clear</button>
+                            <div class="row mb-2">
+                                <div class="col-md-4">
+                                    <input id="globalSearch" type="text" class="form-control form-control-sm" placeholder="Search anything...">
                                 </div>
                                 <div class="col-md-2 d-flex align-items-end">
                                     <h6 id="recordCount">Total Records : 0 </h6>
                                 </div>
-                                <div class="d-flex justify-content-end align-items-end gap-2 mb-3 mt-3">
+                                <div class="col-md-6 d-flex justify-content-end align-items-end gap-2 mb-3 mt-3">
                                     <button id="download-xlsx" class="btn bg-success-gradient btn-sm text-white fw-bolder">XLSX</button>
                                     <button id="download-pdf" class="btn bg-danger-gradient btn-sm text-white fw-bolder">PDF</button>
-                                </div>
-                            </div>
-                            <div class="row mb-2">
-                                <div class="col-md-4">
-                                    <input id="globalSearch" type="text" class="form-control form-control-sm" placeholder="Search anything...">
                                 </div>
                             </div>
                             <div class="table-wrapper">
@@ -203,6 +215,7 @@
 <!-- External JS dependencies -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
+<script src="{% static 'internal/js/highcharts/highcharts_exporting.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/metallurgy_dashboard.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/js/tabulator.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/js/tabulator.min.js' %}"></script>

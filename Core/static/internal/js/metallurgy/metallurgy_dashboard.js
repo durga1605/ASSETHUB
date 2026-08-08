@@ -1,6 +1,15 @@
 document.addEventListener("DOMContentLoaded", function () {
   console.log("metallurgy_dashboard.js loaded");
 
+  const filterToggleBtn = document.getElementById("filterToggleBtn");
+  const filterSection = document.getElementById("filterSection");
+  if (filterToggleBtn && filterSection) {
+    filterToggleBtn.addEventListener("click", function () {
+      filterSection.style.display =
+        filterSection.style.display === "none" ? "block" : "none";
+    });
+  }
+
   // --- Counting animation for KPI cards ---
   if (window.jQuery) {
     jQuery(".counting").each(function () {
@@ -127,38 +136,47 @@ document.addEventListener("DOMContentLoaded", function () {
   }, 500);
 
   // APPLY FILTER
-  document.getElementById("applyFilter").addEventListener("click", function () {
-    let start = document.getElementById("start_date").value;
-    let end = document.getElementById("end_date").value;
-    let status = document.getElementById("status_filter").value;
-    let filters = [];
+  const applyFilterBtn = document.getElementById("applyFilter");
+  if (applyFilterBtn) {
+    applyFilterBtn.addEventListener("click", function () {
+      let start = document.getElementById("start_date").value;
+      let end = document.getElementById("end_date").value;
+      let status = document.getElementById("status_filter").value;
+      let filters = [];
 
-    if (status) filters.push({ field: "status", type: "=", value: status });
-    if (start)
-      filters.push({
-        field: "inspected_date",
-        type: ">=",
-        value: start,
-      });
-    if (end)
-      filters.push({
-        field: "inspected_date",
-        type: "<=",
-        value: end,
-      });
+      if (status) filters.push({ field: "status", type: "=", value: status });
+      if (start)
+        filters.push({
+          field: "inspected_date",
+          type: ">=",
+          value: start,
+        });
+      if (end)
+        filters.push({
+          field: "inspected_date",
+          type: "<=",
+          value: end,
+        });
 
-    table.setFilter(filters);
-    updateCount();
-  });
+      table.setFilter(filters);
+      updateCount();
+    });
+  }
 
   // CLEAR FILTER
-  document.getElementById("clearFilter").addEventListener("click", function () {
-    table.clearFilter();
-    document.getElementById("start_date").value = "";
-    document.getElementById("end_date").value = "";
-    document.getElementById("status_filter").value = "";
-    updateCount();
-  });
+  const clearFilterBtn = document.getElementById("clearFilter");
+  if (clearFilterBtn) {
+    clearFilterBtn.addEventListener("click", function () {
+      table.clearFilter();
+      const startEl = document.getElementById("start_date");
+      const endEl = document.getElementById("end_date");
+      const statusEl = document.getElementById("status_filter");
+      if (startEl) startEl.value = "";
+      if (endEl) endEl.value = "";
+      if (statusEl) statusEl.value = "";
+      updateCount();
+    });
+  }
 
   document
     .getElementById("download-xlsx")
@@ -296,7 +314,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
 
-    if (document.getElementById("partTrendChart")) {
+    if (document.getElementById("partTrendSurfaceChart")) {
       let partNumbers = [];
       let partTrendData = {};
       try {
@@ -319,49 +337,110 @@ document.addEventListener("DOMContentLoaded", function () {
         partSelect.addEventListener("change", function () {
           const selectedPart = this.value;
           if (!selectedPart || !partTrendData[selectedPart]) {
-            if (window.partTrendChartInstance) {
-              window.partTrendChartInstance.destroy();
-            }
+            if (window.partTrendSurfaceChartInstance)
+              window.partTrendSurfaceChartInstance.destroy();
+            if (window.partTrendCoreChartInstance)
+              window.partTrendCoreChartInstance.destroy();
+            if (window.partTrendEcdChartInstance)
+              window.partTrendEcdChartInstance.destroy();
             return;
           }
           const data = partTrendData[selectedPart];
-          if (window.partTrendChartInstance) {
-            window.partTrendChartInstance.destroy();
-          }
-          const traverseKeys = Object.keys(data).filter(
-            (k) =>
-              !["reports", "surface_hardness", "core_hardness", "ecd"].includes(
-                k,
-              ),
+          if (window.partTrendSurfaceChartInstance)
+            window.partTrendSurfaceChartInstance.destroy();
+          if (window.partTrendCoreChartInstance)
+            window.partTrendCoreChartInstance.destroy();
+          if (window.partTrendEcdChartInstance)
+            window.partTrendEcdChartInstance.destroy();
+
+          const surfaceSeries = data.surface_hardness.filter(
+            (v) => v !== null && v !== undefined,
+          ).length
+            ? [
+                {
+                  name: "Surface Hardness",
+                  data: data.surface_hardness,
+                  color: "#309c54",
+                  dataLabels: {
+                    enabled: true,
+                    formatter: function () {
+                      return data.surface_hardness_str[this.point.index] || "";
+                    },
+                  },
+                },
+              ]
+            : [];
+          const coreSeries = data.core_hardness.filter(
+            (v) => v !== null && v !== undefined,
+          ).length
+            ? [
+                {
+                  name: "Core Hardness",
+                  data: data.core_hardness,
+                  color: "#2972ad",
+                  dataLabels: {
+                    enabled: true,
+                    formatter: function () {
+                      return data.core_hardness_str[this.point.index] || "";
+                    },
+                  },
+                },
+              ]
+            : [];
+          const ecdSeries = data.ecd.filter(
+            (v) => v !== null && v !== undefined,
+          ).length
+            ? [
+                {
+                  name: "ECD",
+                  data: data.ecd,
+                  color: "#cc2687",
+                  dataLabels: { enabled: true, format: "{y}" },
+                },
+              ]
+            : [];
+
+          window.partTrendSurfaceChartInstance = Highcharts.chart(
+            "partTrendSurfaceChart",
+            {
+              chart: { type: "line" },
+              title: { text: `Surface Hardness Trend - ${selectedPart}` },
+              xAxis: { categories: data.reports },
+              yAxis: { title: { text: "Surface Hardness" } },
+              series: surfaceSeries,
+              credits: { enabled: false },
+              accessibility: { enabled: false },
+              exporting: { enabled: true },
+            },
           );
-          const baseSeries = [
-            { name: "Surface Hardness", data: data.surface_hardness },
-            { name: "Core Hardness", data: data.core_hardness },
-            { name: "ECD", data: data.ecd },
-          ];
-          const traverseSeries = traverseKeys.map((k) => ({
-            name: k,
-            data: data[k],
-          }));
-          const series = [
-            ...baseSeries.filter(
-              (s) =>
-                s.data && s.data.some((v) => v !== null && v !== undefined),
-            ),
-            ...traverseSeries.filter(
-              (s) =>
-                s.data && s.data.some((v) => v !== null && v !== undefined),
-            ),
-          ];
-          window.partTrendChartInstance = Highcharts.chart("partTrendChart", {
-            chart: { type: "line" },
-            title: { text: `Trend for ${selectedPart}` },
-            xAxis: { categories: data.reports },
-            yAxis: { title: { text: "Value" } },
-            series,
-            credits: { enabled: false },
-            accessibility: { enabled: false },
-          });
+
+          window.partTrendCoreChartInstance = Highcharts.chart(
+            "partTrendCoreChart",
+            {
+              chart: { type: "line" },
+              title: { text: `Core Hardness Trend - ${selectedPart}` },
+              xAxis: { categories: data.reports },
+              yAxis: { title: { text: "Core Hardness" } },
+              series: coreSeries,
+              credits: { enabled: false },
+              accessibility: { enabled: false },
+              exporting: { enabled: true },
+            },
+          );
+
+          window.partTrendEcdChartInstance = Highcharts.chart(
+            "partTrendEcdChart",
+            {
+              chart: { type: "line" },
+              title: { text: `ECD Trend - ${selectedPart}` },
+              xAxis: { categories: data.reports },
+              yAxis: { title: { text: "ECD" } },
+              series: ecdSeries,
+              credits: { enabled: false },
+              accessibility: { enabled: false },
+              exporting: { enabled: true },
+            },
+          );
         });
       }
     }

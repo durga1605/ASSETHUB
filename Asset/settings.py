@@ -159,7 +159,7 @@ CONTENT_SECURITY_POLICY = {
         "connect-src": ["'self'"],
         "default-src": ["'self'"],
         "frame-src": ["'self'"],
-        "img-src": ["'self'", "data:"],
+        "img-src": ["'self'", "data:", "blob:"],
         "object-src": ["'none'"],
         "script-src": ["'self'"],
         "style-src": ["'self'"],
