@@ -8,6 +8,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -909,6 +910,39 @@ def view_metallurgy_report(request, report_register_no):
         instrument_choices = MetallurgyInstrument.objects.filter(
             **instrument_filter
         ).order_by("instrument_id")
+
+        next_verify_report = (
+            MetallurgyReport.objects.filter(
+                ticket__plant=ticket.plant,
+                ticket__division=ticket.division,
+            )
+            .filter(
+                Q(verified_by__isnull=True) | Q(verified_by=""),
+            )
+            .exclude(ticket__report_register_no=report_register_no)
+            .order_by("-inspected_date")
+            .values_list("ticket__report_register_no", flat=True)
+            .first()
+        )
+
+        next_approve_report = (
+            MetallurgyReport.objects.filter(
+                ticket__plant=ticket.plant,
+                ticket__division=ticket.division,
+            )
+            .filter(
+                ~Q(verified_by__isnull=True),
+                ~Q(verified_by=""),
+            )
+            .filter(
+                Q(approved_by__isnull=True) | Q(approved_by=""),
+            )
+            .exclude(ticket__report_register_no=report_register_no)
+            .order_by("-inspected_date")
+            .values_list("ticket__report_register_no", flat=True)
+            .first()
+        )
+
         return render(
             request,
             "metallurgy/view_report.html",
@@ -950,6 +984,8 @@ def view_metallurgy_report(request, report_register_no):
                     ),
                 },
                 "instrument_choices": instrument_choices,
+                "next_verify_report": next_verify_report,
+                "next_approve_report": next_approve_report,
             },
         )
 

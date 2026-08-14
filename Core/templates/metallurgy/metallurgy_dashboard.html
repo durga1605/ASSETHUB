@@ -212,7 +212,6 @@
 <input type="hidden" id="part_numbers" value='{{ part_numbers }}'>
 <input type="hidden" id="part_trend_data" value='{{ part_trend_data }}'>
 
-<!-- External JS dependencies -->
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts_exporting.js' %}"></script>
@@ -225,6 +224,7 @@
 <script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
+
 <script>
     window.METALLURGY_REPORT_BASE = "{% url 'view_metallurgy_report' 'XXX' %}".replace('/XXX/', '/');
 </script>

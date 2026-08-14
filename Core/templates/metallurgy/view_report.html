@@ -474,6 +474,21 @@
                     <div class="text-center">
                         <button type="submit" id="submitReport" class="btn btn-primary pdf-hide">Update Changes</button>
                     </div>
+                    <div class="text-center mt-3">
+                        {% if user_role|in_list:'2,3b' %}
+                        {% if next_verify_report %}
+                        <a href="{% url 'view_metallurgy_report' next_verify_report %}" class="btn btn-warning btn-sm me-2">Verify Next</a>
+                        {% endif %}
+                        {% endif %}
+                        {% if user_role|in_list:'2,3a' %}
+                        {% if next_approve_report %}
+                        <a href="{% url 'view_metallurgy_report' next_approve_report %}" class="btn btn-success btn-sm">Approve Next</a>
+                        {% endif %}
+                        {% endif %}
+                        {% if not next_verify_report and not next_approve_report %}
+                        <span class="text-muted">Nothing to verify or approve</span>
+                        {% endif %}
+                    </div>
                 </div>
         </div>
     </div>
@@ -777,6 +792,18 @@
                         </td>
                     </tr>
                 </table>
+                <br>
+                <div class="text-center">
+                    {% if next_verify_report %}
+                    <a href="{% url 'view_metallurgy_report' next_verify_report %}" class="btn btn-warning btn-sm me-2">Verify Next</a>
+                    {% endif %}
+                    {% if next_approve_report %}
+                    <a href="{% url 'view_metallurgy_report' next_approve_report %}" class="btn btn-success btn-sm">Approve Next</a>
+                    {% endif %}
+                    {% if not next_verify_report and not next_approve_report %}
+                    <span class="text-muted">Nothing to verify or approve</span>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>

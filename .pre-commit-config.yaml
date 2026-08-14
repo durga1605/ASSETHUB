@@ -122,11 +122,11 @@ repos:
 
       - id: pylint-django
         name: pylint-django
-        entry: bash -c 'export PYTHONPATH=$(pwd) && export DJANGO_SETTINGS_MODULE=Asset.settings && pylint --load-plugins=pylint_django --jobs=0 --fail-under=9 "$@"' --
+        entry: bash -c 'export PYTHONPATH=$(pwd) && export DJANGO_SETTINGS_MODULE=Asset.settings && pylint --load-plugins=pylint_django --jobs=1 --fail-under=9 "$@"' --
         language: system
         types:
           - python
-        exclude: ^(env|\.env|venv|\.venv|migrations|node_modules)/
+        exclude: ^(env|\.env|venv|\.venv|migrations|node_modules|static|media|__pycache__)/
         stages:
           - pre-commit
 
