@@ -33,9 +33,7 @@ document
   ?.addEventListener("click", function () {
     const qrImage = document.getElementById("ticketQrImg");
     const partInfo = this.getAttribute("data-part-info");
-
-    // File name (can stay same as before)
-    const fileName = `QR_{{ ticket.reference_no }}.png`;
+    const fileName = (this.getAttribute("data-filename") || "QR.png").trim();
 
     // Canvas size (QR + text space)
     const dpi = 96; // standard DPI

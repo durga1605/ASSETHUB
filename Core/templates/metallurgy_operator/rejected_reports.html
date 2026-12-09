@@ -1,0 +1,101 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block body %}
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/status_tracking_table.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/rejected_reports.css' %}">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-11">
+            <div class="card mt-5">
+                <div class="card-header text-white rounded bgcolor d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0">Rejected Reports</h5>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-download me-1" aria-hidden="true"></i>Export
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item" type="button" data-rejected-export="pdf">PDF</button></li>
+                                <li><a class="dropdown-item" href="{% url 'metallurgy_rejected_reports_export' 'png' %}">PNG</a></li>
+                                <li><a class="dropdown-item" href="{% url 'metallurgy_rejected_reports_export' 'jpg' %}">JPEG / JPG</a></li>
+                                <li><a class="dropdown-item" href="{% url 'metallurgy_rejected_reports_export' 'xlsx' %}">Excel (.xlsx)</a></li>
+                            </ul>
+                        </div>
+                        <a class="btn btn-sm btn-light" href="{% url 'solve_metallurgy_ticket' %}">Operator Reports</a>
+                    </div>
+                </div>
+
+                <div class="card-body table-responsive">
+                    {% if is_metallurgy_admin %}
+                    <p class="text-muted mb-2">Review reports rejected by a Verifier or Approver.</p>
+                    {% else %}
+                    <p class="text-muted mb-2">Correct and resubmit reports returned by a Verifier or Approver.</p>
+                    {% endif %}
+                    <table id="rejectedReportsTable" class="table table-striped table-bordered table-hover align-middle rejected-reports-table">
+                        <colgroup>
+                            <col style="width: 10%;">
+                            <col style="width: 10%;">
+                            <col style="width: 14%;">
+                            <col style="width: 18%;">
+                            <col style="width: 11%;">
+                            <col style="width: 14%;">
+                            <col style="width: 14%;">
+                            <col style="width: 9%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="text-center">Report No</th>
+                                <th scope="col" class="text-center">Batch No</th>
+                                <th scope="col" class="text-center">Part No</th>
+                                <th scope="col" class="text-center">Part Name</th>
+                                <th scope="col" class="text-center">Rejected By</th>
+                                <th scope="col" class="text-center">Rejected At</th>
+                                <th scope="col" class="text-center">Rejection Remarks</th>
+                                <th scope="col" class="text-center text-nowrap" data-export-exclude>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in rejected_reports %}
+                            <tr>
+                                <td class="text-center text-break">{{ report.ticket.report_register_no }}</td>
+                                <td class="text-center text-break">{{ report.ticket.batch_number|default:"-" }}</td>
+                                <td class="text-center text-break">{{ report.ticket.part_number|default:"-" }}</td>
+                                <td class="text-break">{{ report.ticket.part_name|default:"-" }}</td>
+                                <td class="text-break">
+                                    {{ report.rejected_by|default:"-" }}
+                                    {% if report.rejected_by_role %}
+                                    <small class="d-block text-muted">{{ report.rejected_by_role|title }}</small>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center" data-order="{{ report.rejected_at_sort_value }}">{{ report.rejected_at_display|default:"-" }}</td>
+                                <td class="text-break">{{ report.rejection_reason|default:"-" }}</td>
+                                <td class="text-center text-nowrap" data-export-exclude>
+                                    <a class="btn btn-sm text-nowrap {% if is_metallurgy_admin %}btn-outline-primary{% else %}btn-warning{% endif %}" href="{% url 'view_metallurgy_report' report.ticket.report_register_no %}">
+                                        {% if is_metallurgy_admin %}View Report{% else %}Correct Report{% endif %}
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if not rejected_reports %}
+                    {% if is_metallurgy_admin %}
+                    <p class="text-center text-muted mb-0">There are no rejected reports.</p>
+                    {% else %}
+                    <p class="text-center text-muted mb-0">You have no rejected reports awaiting correction.</p>
+                    {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock body %}
+
+{% block page_scripts %}
+<script src="{% static 'internal/js/pdf/jspdf.umd.min.js' %}"></script>
+<script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/rejected_reports_datatable.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/rejected_reports_exports.js' %}"></script>
+{% endblock page_scripts %}

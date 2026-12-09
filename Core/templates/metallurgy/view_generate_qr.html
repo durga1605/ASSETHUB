@@ -27,9 +27,13 @@
                             {% for ticket in tickets %}
                             <tr>
                                 <td class="fw-bold text-primary">
+                                    {% if ticket.reference_no %}
                                     <a href="{% url 'generate_qr_page' ticket.reference_no %}">
                                         {{ ticket.reference_no }}
                                     </a>
+                                    {% else %}
+                                    <span class="text-muted">N/A</span>
+                                    {% endif %}
                                 </td>
                                 <td>{{ticket.report_register_no}}</td>
                                 <td>{{ticket.part_number}}</td>
@@ -66,9 +70,9 @@
                                     {% else %}
                                     <span class="text-muted">Not Generated</span>
                                     {% endif %}
-                                    <!-- <a href="{% url 'edit_ticket' ticket.reference_no %}" class="btn btn-warning btn-sm ">
+                                    {% comment %} <!-- <a href="{% url 'edit_ticket' ticket.reference_no %}" class="btn btn-warning btn-sm ">
                                         <i class="fas fa-edit"></i> Edit Ticket
-                                    </a> -->
+                                    </a> --> {% endcomment %}
                                 </td>
                             </tr>
                             {% endfor %}

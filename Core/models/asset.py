@@ -23,7 +23,8 @@ class Asset(models.Model):
         default=uuid.uuid4,
         editable=False,
     )
-    machine_id = models.CharField(max_length=250, unique=True)
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, null=True, blank=True)
+    machine_id = models.CharField(max_length=250)
     machine_type = models.CharField(max_length=100)
     install_date = models.DateField()
     maint_date = models.DateField()
@@ -35,6 +36,14 @@ class Asset(models.Model):
     machine_model_no = models.CharField(max_length=100, null=True)
     operator_created_at = models.DateTimeField(default=timezone.now)
     collection_id = models.CharField(max_length=100, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "machine_id"],
+                name="unique_machine_id_per_plant",
+            )
+        ]
 
     def save(self, *args, **kwargs):
 
@@ -124,6 +133,14 @@ class MachineMaster(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     qr_code = models.ImageField(upload_to="qr_codes/", null=True)
     collection_id = models.CharField(max_length=100, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant", "machine_unique_id"],
+                name="unique_machine_unique_id_per_plant",
+            )
+        ]
 
     def save(self, *args, **kwargs):
         if self.machine_name:

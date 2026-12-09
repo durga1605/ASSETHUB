@@ -8,11 +8,12 @@
 
             <h4 class="mb-3">Machine QR Code</h4>
 
-            <!-- UIN -->
+            <!-- Machine Unique ID -->
             <p class="fw-bold mb-2">
-                UIN No :
-                <span class="text-primary">{{ uin_no }}</span>
+                Machine Unique ID :
+                <span class="text-primary">{{ machine_unique_id }}</span>
             </p>
+
             {% if master.qr_code %}
             <div id="qrSection" class="mb-3">
                 <img src="{{ master.qr_code.url }}" width="200" id="qrImage">
@@ -21,18 +22,20 @@
             <!-- ACTION BUTTONS -->
             <div class="d-flex justify-content-center gap-2 flex-wrap">
 
-                <button type="button" class="btn btn-warning btn-sm" id="printQrBtn" data-master-id="{{ master.id }}">
+                <button type="button" class="btn btn-warning btn-sm" id="printQrBtn" data-machine-unique-id="{{ machine_unique_id }}">
                     Print QR
                 </button>
 
-                <a href="{{ master.qr_code.url }}" download="QR_{{ master.id }}.png" class="btn btn-info btn-sm" id="downloadQrBtn">
+                <a href="{{ master.qr_code.url }}" download="QR_{{ machine_unique_id }}.png" class="btn btn-info btn-sm" id="downloadQrBtn">
                     Download QR
                 </a>
 
             </div>
+
             {% else %}
             <p class="text-danger">QR code not generated.</p>
             {% endif %}
+
         </div>
     </div>
 </div>

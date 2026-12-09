@@ -1,37 +1,105 @@
 """Django views for metallurgy ticket and report management."""
 
 import json
+import logging
 import re
 from pathlib import Path
+from uuid import uuid4
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import HttpResponseBadRequest, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.timezone import now
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from openpyxl.cell.cell import MergedCell
 
 from Accounts.models import Employee
 from Core.trigger import (
-    notify_metallurgy_report_approved,
-    notify_metallurgy_report_pending,
+    notify_metallurgy_report_rejected,
+    notify_metallurgy_report_resubmitted,
+    queue_metallurgy_notification,
 )
 from Core.utils.createLog import CreateLog
 
 from ...models.extra import AssetLogs, PlantReportPrefix
 from ...models.metallurgy import (
     MetallurgyInstrument,
+    MetallurgyNotification,
     MetallurgyReport,
     MetallurgyTicket,
     Specpartmaster,
 )
 from .masters import approval_users_qs_for_ticket
-from .met_extras import build_filter_from_ticket
+from .met_extras import (
+    REPORT_WORKFLOW_KEY,
+    REPORT_WORKFLOW_STATUSES,
+    build_filter,
+    build_filter_from_ticket,
+    can_manage_metallurgy_tickets,
+    employee_can_approve_metallurgy,
+    employee_can_operate_metallurgy,
+    employee_can_correct_report,
+    employee_can_verify_metallurgy,
+    employee_in_ticket_scope,
+    employee_is_metallurgy_admin,
+    get_report_workflow,
+    get_scope,
+    record_report_workflow_event,
+)
+
+REPORT_IMAGE_FIELDS = (
+    "micro_photo_case",
+    "micro_photo_core",
+    "micro_other",
+    "micro_nmtp",
+)
+logger = logging.getLogger(__name__)
+REPORT_IMAGE_DELETE_PREFIX = "delete_report_image_"
+
+
+def _requested_report_image_deletions(post_data):
+    expected_delete_keys = {
+        f"{REPORT_IMAGE_DELETE_PREFIX}{field_name}"
+        for field_name in REPORT_IMAGE_FIELDS
+    }
+    submitted_delete_keys = {
+        key
+        for key in post_data.keys()
+        if key.startswith(REPORT_IMAGE_DELETE_PREFIX)
+    }
+    if submitted_delete_keys - expected_delete_keys:
+        return None
+
+    requested_deletions = []
+    for field_name in REPORT_IMAGE_FIELDS:
+        values = post_data.getlist(
+            f"{REPORT_IMAGE_DELETE_PREFIX}{field_name}"
+        )
+        if len(values) > 1 or (values and values[0] not in ("", "1")):
+            return None
+        if values and values[0] == "1":
+            requested_deletions.append(field_name)
+    return requested_deletions
+
+
+def _log_missing_report_image_deletion_flags(post_data, report_register_no):
+    expected_delete_keys = {
+        f"{REPORT_IMAGE_DELETE_PREFIX}{field_name}"
+        for field_name in REPORT_IMAGE_FIELDS
+    }
+    missing_keys = expected_delete_keys - set(post_data.keys())
+    if missing_keys:
+        logger.warning(
+            "Report update is missing image deletion flags for report %s fields %s.",
+            report_register_no,
+            sorted(missing_keys),
+        )
 
 
 def _sync_specpartmaster(ticket, ticket_update_fields):
@@ -565,38 +633,437 @@ def _build_observation_context(report):
     }
 
 
+def _get_adjacent_verification_reports(report):
+    report_sequence = MetallurgyReport.objects.filter(
+        ticket__plant=report.ticket.plant,
+        ticket__division=report.ticket.division,
+    )
+    previous_position = Q(inspected_date__gt=report.inspected_date) | Q(
+        inspected_date=report.inspected_date,
+        pk__gt=report.pk,
+    )
+    next_position = Q(inspected_date__lt=report.inspected_date) | Q(
+        inspected_date=report.inspected_date,
+        pk__lt=report.pk,
+    )
+
+    previous_report = (
+        report_sequence.filter(previous_position)
+        .order_by("inspected_date", "pk")
+        .values_list("ticket__report_register_no", flat=True)
+        .first()
+    )
+    next_report = (
+        report_sequence.filter(next_position)
+        .order_by("-inspected_date", "-pk")
+        .values_list("ticket__report_register_no", flat=True)
+        .first()
+    )
+    return previous_report, next_report
+
+
+def _build_report_image_attachments(report):
+    attachments = {}
+    for field_name in REPORT_IMAGE_FIELDS:
+        image_file = getattr(report, field_name)
+        if not image_file or not image_file.name:
+            attachments[field_name] = None
+            continue
+
+        filename = Path(image_file.name).name
+        url = (
+            image_file.url
+            if image_file.storage.exists(image_file.name)
+            else None
+        )
+        attachments[field_name] = {"filename": filename, "url": url}
+    return attachments
+
+
+def _delete_stored_report_image(storage, name):
+    try:
+        if not storage.exists(name):
+            logger.warning("Report image storage file is missing during cleanup.")
+            return
+
+        image_reference = Q(**{REPORT_IMAGE_FIELDS[0]: name})
+        for field_name in REPORT_IMAGE_FIELDS[1:]:
+            image_reference |= Q(**{field_name: name})
+
+        if MetallurgyReport.objects.filter(image_reference).exists():
+            logger.info("Retained report image because another report references it.")
+            return
+
+        storage.delete(name)
+        logger.info("Deleted unreferenced report image from storage.")
+    except Exception:
+        logger.exception("Could not delete report image from configured storage.")
+
+
 @login_required(login_url="signin")
 @require_http_methods(["GET", "POST"])
 def view_metallurgy_report(request, report_register_no):
     """View and update the metallurgy report for authorized users."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
+    is_admin = employee_is_metallurgy_admin(employee)
 
-    if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
+    if user_role in [
+        "1",
+        "2",
+        "3a",
+        "3b",
+        "3c",
+        "4a",
+        "4b",
+        "4c",
+        "5a",
+        "5b",
+        "6",
+    ] or is_admin:
 
         report = get_object_or_404(
             MetallurgyReport, ticket__report_register_no=report_register_no
         )
         ticket = report.ticket
+        workflow = get_report_workflow(report)
+        ticket_in_scope = employee_in_ticket_scope(request, employee, ticket)
+        if not ticket_in_scope:
+            return HttpResponseForbidden(
+                "This report is outside your plant or division."
+            )
+        if not is_admin:
+            if employee_can_operate_metallurgy(employee):
+                if not employee_can_correct_report(employee, report):
+                    return HttpResponseForbidden(
+                        "Operators may access only their own reports."
+                    )
+            elif employee_can_verify_metallurgy(employee):
+                if workflow["status"] not in {
+                    "SUBMITTED",
+                    "RESUBMITTED",
+                    "VERIFIED",
+                    "APPROVED",
+                }:
+                    return HttpResponseForbidden(
+                        "This report is not available in the Verifier workflow."
+                    )
+            elif employee_can_approve_metallurgy(employee):
+                if workflow["status"] not in {"VERIFIED", "APPROVED"}:
+                    return HttpResponseForbidden(
+                        "Only verifier-accepted reports are available to Approvers."
+                    )
+            else:
+                return HttpResponseForbidden(
+                    "You are not allowed to access this report."
+                )
 
         if request.method == "POST":
+            workflow_action = request.POST.get("workflow_action", "")
+
+            if workflow_action == "admin_transition":
+                if not is_admin:
+                    return HttpResponseForbidden(
+                        "Only an Admin may override report workflow."
+                    )
+                target_status = request.POST.get("target_status", "").strip().upper()
+                reason = request.POST.get("override_reason", "").strip()
+                if target_status not in REPORT_WORKFLOW_STATUSES:
+                    return HttpResponseBadRequest("Invalid target workflow status.")
+                if not reason:
+                    return HttpResponseBadRequest(
+                        "An override reason is required."
+                    )
+
+                overridden_at = timezone.now()
+                actor_name = (
+                    getattr(employee, "employee_name", "")
+                    or getattr(request.user, "get_full_name", lambda: "")()
+                    or request.user.username
+                )
+                with transaction.atomic():
+                    report = MetallurgyReport.objects.select_for_update().get(
+                        pk=report.pk
+                    )
+                    previous_status = get_report_workflow(report)["status"]
+                    report.verified_by = (
+                        actor_name
+                        if target_status in {"VERIFIED", "APPROVED"}
+                        and not report.verified_by
+                        else report.verified_by
+                    )
+                    report.approved_by = (
+                        actor_name
+                        if target_status == "APPROVED"
+                        else None
+                    )
+                    if target_status in {
+                        "CREATED",
+                        "SUBMITTED",
+                        "REJECTED",
+                        "RESUBMITTED",
+                    }:
+                        report.verified_by = None
+                        report.approved_by = None
+                    record_report_workflow_event(
+                        report,
+                        target_status,
+                        {
+                            "event": "admin_workflow_override",
+                            "at": overridden_at.isoformat(),
+                            "by": actor_name,
+                            "username": request.user.username,
+                            "reason": reason,
+                            "previous_status": previous_status,
+                            "new_status": target_status,
+                            "admin_override": True,
+                        },
+                    )
+                    report.save(
+                        update_fields=[
+                            "observation_table",
+                            "verified_by",
+                            "approved_by",
+                        ]
+                    )
+                    ticket.verified_by = report.verified_by
+                    ticket.approved_by = report.approved_by
+                    ticket.save(update_fields=["verified_by", "approved_by"])
+
+                messages.success(
+                    request,
+                    f"Workflow status changed to {target_status}.",
+                )
+                return redirect(
+                    "view_metallurgy_report",
+                    report_register_no=report_register_no,
+                )
+
+            if workflow_action == "reject":
+                status = workflow["status"]
+                can_verifier_reject = (
+                    employee_can_verify_metallurgy(employee)
+                    and status in {"SUBMITTED", "RESUBMITTED"}
+                )
+                can_approver_reject = (
+                    employee_can_approve_metallurgy(employee)
+                    and status == "VERIFIED"
+                )
+                if not (
+                    is_admin
+                    or can_verifier_reject
+                    or can_approver_reject
+                ) or not ticket_in_scope:
+                    return HttpResponseForbidden(
+                        "You are not allowed to reject this report."
+                    )
+                reason = request.POST.get("rejection_reason", "").strip()
+                if not reason:
+                    return HttpResponseBadRequest("A rejection reason is required.")
+
+                with transaction.atomic():
+                    report = MetallurgyReport.objects.select_for_update().get(
+                        pk=report.pk
+                    )
+                    workflow = get_report_workflow(report)
+                    can_verifier_reject = (
+                        employee_can_verify_metallurgy(employee)
+                        and workflow["status"] in {"SUBMITTED", "RESUBMITTED"}
+                    )
+                    can_approver_reject = (
+                        employee_can_approve_metallurgy(employee)
+                        and workflow["status"] == "VERIFIED"
+                    )
+                    if not (
+                        is_admin
+                        or can_verifier_reject
+                        or can_approver_reject
+                    ):
+                        return HttpResponseBadRequest(
+                            "This report is no longer available for rejection."
+                        )
+
+                    rejected_at = timezone.now()
+                    rejection_event_id = str(uuid4())
+                    actor_name = (
+                        getattr(employee, "employee_name", "")
+                        or getattr(request.user, "get_full_name", lambda: "")()
+                        or request.user.username
+                    )
+                    current_status = workflow["status"]
+                    record_report_workflow_event(
+                        report,
+                        "REJECTED",
+                        {
+                            "event": "rejected",
+                            "event_id": rejection_event_id,
+                            "at": rejected_at.isoformat(),
+                            "by": actor_name,
+                            "username": request.user.username,
+                            "reason": reason,
+                            "rejected_by_role": (
+                                "admin"
+                                if is_admin
+                                else (
+                                    "approver"
+                                    if can_approver_reject
+                                    else "verifier"
+                                )
+                            ),
+                            "admin_override": bool(
+                                is_admin
+                                and current_status
+                                not in {"SUBMITTED", "RESUBMITTED", "VERIFIED"}
+                            ),
+                            "photos": {
+                                field_name: getattr(report, field_name).name
+                                for field_name in REPORT_IMAGE_FIELDS
+                            },
+                        },
+                    )
+                    report.verified_by = None
+                    report.approved_by = None
+                    report.save(
+                        update_fields=[
+                            "observation_table",
+                            "verified_by",
+                            "approved_by",
+                        ]
+                    )
+                    ticket.verified_by = None
+                    ticket.approved_by = None
+                    ticket.save(update_fields=["verified_by", "approved_by"])
+
+                transaction.on_commit(
+                    lambda: queue_metallurgy_notification(
+                        report,
+                        rejection_event_id,
+                        MetallurgyNotification.TYPE_REJECTION,
+                        request=request,
+                    ),
+                    robust=True,
+                )
+                messages.success(request, "Report returned to the operator.")
+                return redirect(
+                    "view_metallurgy_report", report_register_no=report_register_no
+                )
+
+            if workflow_action == "resubmit":
+                if not is_admin and (
+                    not employee_can_operate_metallurgy(employee)
+                    or not employee_can_correct_report(employee, report)
+                ):
+                    return HttpResponseForbidden(
+                        "Only the original operator may correct this report."
+                    )
+                if workflow["status"] != "REJECTED":
+                    return HttpResponseBadRequest(
+                        "This report is not awaiting correction."
+                    )
+            if workflow_action not in {"", "update", "resubmit"}:
+                return HttpResponseBadRequest("Invalid report workflow action.")
+            scope_valid = employee_in_ticket_scope(request, employee, ticket)
+            if (
+                not is_admin
+                and employee_can_operate_metallurgy(employee)
+                and employee_can_correct_report(employee, report)
+                and workflow["status"] not in {"CREATED", "REJECTED"}
+            ):
+                return HttpResponseForbidden(
+                    "This report is not open for editing."
+                )
+            can_edit_report = is_admin or (
+                employee_can_operate_metallurgy(employee)
+                and employee_can_correct_report(employee, report)
+                and workflow["status"] in {"CREATED", "REJECTED"}
+            )
+            if not can_edit_report or not scope_valid:
+                logger.warning(
+                    "Denied report update for report %s: user=%s role=%s "
+                    "workflow_status=%s scope_valid=%s.",
+                    report_register_no,
+                    request.user.username,
+                    user_role,
+                    workflow["status"],
+                    scope_valid,
+                )
+                return HttpResponseForbidden(
+                    "You are not allowed to modify this report."
+                )
+            if workflow_action == "resubmit" and workflow["status"] != "REJECTED":
+                return HttpResponseForbidden(
+                    "Only rejected reports can be resubmitted."
+                )
+
+            requested_image_deletions = _requested_report_image_deletions(
+                request.POST
+            )
+            if requested_image_deletions is None:
+                logger.warning(
+                    "Rejected invalid report image deletion flags for report %s.",
+                    report_register_no,
+                )
+                return HttpResponseBadRequest(
+                    "Invalid report image deletion request."
+                )
+
+            if "verified_by" in request.POST or "approved_by" in request.POST:
+                return HttpResponseBadRequest(
+                    "Use the report workflow actions to verify or approve."
+                )
+            replacement_fields = set(request.FILES).intersection(
+                requested_image_deletions
+            )
+            if replacement_fields:
+                logger.info(
+                    "Replacement upload takes precedence over deletion flag "
+                    "for report %s fields %s.",
+                    report_register_no,
+                    sorted(replacement_fields),
+                )
+                requested_image_deletions = [
+                    field_name
+                    for field_name in requested_image_deletions
+                    if field_name not in replacement_fields
+                ]
+            if requested_image_deletions:
+                logger.info(
+                    "Report image deletion requested for report %s fields %s.",
+                    report_register_no,
+                    requested_image_deletions,
+                )
+
             existing_obs = report.observation_table or {}
 
-            # Handle Verify-only submission
-            if "verified_by" in request.POST:
-                report.verified_by = request.POST["verified_by"].strip()
-                report.save()
-                return redirect(
-                    "view_metallurgy_report", report_register_no=report_register_no
+            _log_missing_report_image_deletion_flags(
+                request.POST,
+                report_register_no,
+            )
+            image_files_to_delete = []
+            deleted_photo_changes = []
+            for field_name in requested_image_deletions:
+                image_file = getattr(report, field_name)
+                if not image_file or not image_file.name:
+                    logger.warning(
+                        "Rejected stale deletion flag for report %s field %s.",
+                        report_register_no,
+                        field_name,
+                    )
+                    return HttpResponseBadRequest(
+                        "The selected report image is no longer attached."
+                    )
+                image_files_to_delete.append((image_file.storage, image_file.name))
+                deleted_photo_changes.append(
+                    {
+                        "field": field_name,
+                        "previous": image_file.name,
+                        "previous_filename": Path(image_file.name).name,
+                        "replacement": "",
+                        "replacement_filename": "",
+                        "removed": True,
+                    }
                 )
-
-            # Handle Approve-only submission
-            if "approved_by" in request.POST:
-                report.approved_by = request.POST["approved_by"].strip()
-                report.save()
-                return redirect(
-                    "view_metallurgy_report", report_register_no=report_register_no
-                )
+                setattr(report, field_name, None)
 
             # Full form submission — prefer full observation JSON (same as operator save)
             report.surface_hardness = request.POST.get("obs_surface", "").strip()
@@ -613,7 +1080,6 @@ def view_metallurgy_report(request, report_register_no):
                 or request.POST.get("obs_carbide")
                 or ""
             ).strip()
-            report.disposition = request.POST.get("disposition", "In Progress").strip()
             report.remarks = request.POST.get("remarks", "").strip()
             report.micro_case_magnification = request.POST.get(
                 "micro_case_magnification", ""
@@ -637,14 +1103,35 @@ def view_metallurgy_report(request, report_register_no):
                 except ValueError:
                     pass
 
+            replacement_image_files = []
             # Uploaded images
             if "micro_photo_case" in request.FILES:
+                old_image = report.micro_photo_case
+                if old_image and old_image.name:
+                    replacement_image_files.append(
+                        (old_image.storage, old_image.name, "micro_photo_case")
+                    )
                 report.micro_photo_case = request.FILES["micro_photo_case"]
             if "micro_photo_core" in request.FILES:
+                old_image = report.micro_photo_core
+                if old_image and old_image.name:
+                    replacement_image_files.append(
+                        (old_image.storage, old_image.name, "micro_photo_core")
+                    )
                 report.micro_photo_core = request.FILES["micro_photo_core"]
             if "micro_other" in request.FILES:
+                old_image = report.micro_other
+                if old_image and old_image.name:
+                    replacement_image_files.append(
+                        (old_image.storage, old_image.name, "micro_other")
+                    )
                 report.micro_other = request.FILES["micro_other"]
             if "micro_nmtp" in request.FILES:
+                old_image = report.micro_nmtp
+                if old_image and old_image.name:
+                    replacement_image_files.append(
+                        (old_image.storage, old_image.name, "micro_nmtp")
+                    )
                 report.micro_nmtp = request.FILES["micro_nmtp"]
 
             parsed_hidden = {}
@@ -657,6 +1144,7 @@ def view_metallurgy_report(request, report_register_no):
                         parsed_hidden = {}
                 except json.JSONDecodeError:
                     parsed_hidden = {}
+            parsed_hidden.pop("_workflow", None)
 
             spec_surface_combined = None
             spec_core_combined = None
@@ -697,6 +1185,7 @@ def view_metallurgy_report(request, report_register_no):
                     merged_obs.get("hardness_rows", {"surface": [], "core": []}),
                 )
                 report.observation_table = merged_obs
+
                 if summary_block.get("surface"):
                     report.surface_hardness = str(summary_block["surface"]).strip()
                 if summary_block.get("core"):
@@ -842,46 +1331,240 @@ def view_metallurgy_report(request, report_register_no):
             if "spec_carbide" in request.POST:
                 ticket.spec_carbide = request.POST.get("spec_carbide", "").strip()
                 ticket_update_fields.append("spec_carbide")
-            ticket.save(update_fields=ticket_update_fields)
-
+            if is_admin and "disposition" in request.POST:
+                report.disposition = request.POST.get("disposition", "").strip()
             report.instruments_used = request.POST.getlist("instruments_used")
-            report.inspected_date = now()
-            report.submitted_by = (
-                request.user.username if request.user.is_authenticated else "Unknown"
-            )
+            if not report.submitted_by:
+                report.submitted_by = request.user.username
 
             try:
-                report.save()
+                resubmitted_at = timezone.now()
+                correction_details = request.POST.get(
+                    "correction_details", ""
+                ).strip()
+                actor_name = (
+                    getattr(employee, "employee_name", "")
+                    or getattr(request.user, "get_full_name", lambda: "")()
+                    or request.user.username
+                )
+                with transaction.atomic():
+                    latest_report = (
+                        MetallurgyReport.objects.select_for_update()
+                        .get(pk=report.pk)
+                    )
+                    workflow = get_report_workflow(latest_report)
+                    if not is_admin and workflow["status"] not in {
+                        "CREATED",
+                        "REJECTED",
+                    }:
+                        return HttpResponseForbidden(
+                            "This report is no longer open for operator changes."
+                        )
+                    if (
+                        workflow_action == "resubmit"
+                        and workflow["status"] != "REJECTED"
+                    ):
+                        return HttpResponseBadRequest(
+                            "This report is no longer awaiting correction."
+                        )
+
+                    latest_observation = latest_report.observation_table or {}
+                    updated_observation = dict(report.observation_table or {})
+                    if REPORT_WORKFLOW_KEY in latest_observation:
+                        updated_observation[REPORT_WORKFLOW_KEY] = (
+                            latest_observation[REPORT_WORKFLOW_KEY]
+                        )
+                    report.observation_table = updated_observation
+                    if deleted_photo_changes:
+                        record_report_workflow_event(
+                            report,
+                            workflow["status"],
+                            {
+                                "event": "photos_removed",
+                                "at": timezone.now().isoformat(),
+                                "by": actor_name,
+                                "username": request.user.username,
+                                "photos": deleted_photo_changes,
+                            },
+                        )
+                    update_fields = [
+                        "surface_hardness",
+                        "core_hardness",
+                        "effective_case_depth",
+                        "case_micro",
+                        "core_micro",
+                        "gbo",
+                        "remarks",
+                        "micro_case_magnification",
+                        "micro_core_magnification",
+                        "micro_gbo_magnification",
+                        "micro_carbide_magnification",
+                        "cut_off_value",
+                        "micro_photo_case",
+                        "micro_photo_core",
+                        "micro_other",
+                        "micro_nmtp",
+                        "observation_table",
+                        "instruments_used",
+                        "submitted_by",
+                    ]
+                    if is_admin:
+                        update_fields.append("disposition")
+
+                    ticket_update_fields = list(dict.fromkeys(ticket_update_fields))
+                    audit_fields = sorted(
+                        (set(request.POST.keys()) | set(request.FILES.keys()))
+                        - {
+                            "csrfmiddlewaretoken",
+                            "workflow_action",
+                            "correction_details",
+                        }
+                        - {
+                            f"{REPORT_IMAGE_DELETE_PREFIX}{field_name}"
+                            for field_name in REPORT_IMAGE_FIELDS
+                        }
+                    )
+                    if workflow_action == "resubmit":
+                        report.verified_by = None
+                        report.approved_by = None
+                        ticket.verified_by = None
+                        ticket.approved_by = None
+                        ticket_update_fields.extend(["verified_by", "approved_by"])
+                        correction_details = (
+                            correction_details
+                            or (
+                                "Admin resubmitted the report."
+                                if is_admin
+                                else "Operator resubmitted the report."
+                            )
+                        )
+                        record_report_workflow_event(
+                            report,
+                            "RESUBMITTED",
+                            {
+                                "event": "resubmitted",
+                                "at": resubmitted_at.isoformat(),
+                                "by": actor_name,
+                                "username": request.user.username,
+                                "details": correction_details,
+                                "admin_action": is_admin,
+                                "admin_override": is_admin,
+                                "fields_changed": audit_fields if is_admin else [],
+                            },
+                        )
+                        update_fields.extend(["verified_by", "approved_by"])
+                    elif is_admin:
+                        record_report_workflow_event(
+                            report,
+                            workflow["status"],
+                            {
+                                "event": "admin_report_updated",
+                                "at": resubmitted_at.isoformat(),
+                                "by": actor_name,
+                                "username": request.user.username,
+                                "details": "Admin updated report data.",
+                                "fields_changed": audit_fields,
+                                "admin_override": False,
+                            },
+                        )
+                    elif workflow["status"] == "REJECTED":
+                        record_report_workflow_event(
+                            report,
+                            "REJECTED",
+                            {
+                                "event": "correction_saved",
+                                "at": resubmitted_at.isoformat(),
+                                "by": actor_name,
+                                "username": request.user.username,
+                                "details": (
+                                    correction_details or "Operator saved corrections."
+                                ),
+                            },
+                        )
+
+                    report.save(update_fields=update_fields)
+                    ticket.save(update_fields=list(dict.fromkeys(ticket_update_fields)))
+                for field_name in requested_image_deletions:
+                    logger.info(
+                        "Cleared report image model field for report %s field %s.",
+                        report_register_no,
+                        field_name,
+                    )
                 try:
                     _sync_specpartmaster(ticket, ticket_update_fields)
-                except Exception as master_exc:
-                    print("Specpartmaster sync:", master_exc)
-                CreateLog(
-                    request,
-                    "1",
-                    f"Updated metallurgy report for ticket {report_register_no}",
-                )
-                try:
-                    notify_metallurgy_report_pending(
-                        ticket, report, report.submitted_by, request=request
+                except Exception:
+                    logger.exception(
+                        "Could not synchronize Specpartmaster for report %s.",
+                        report_register_no,
                     )
-                except Exception as mail_exc:
-                    print("Metallurgy pending notification:", mail_exc)
-                messages.success(
-                    request,
-                    "Report updated successfully.",
-                )
+                try:
+                    CreateLog(
+                        request,
+                        "1",
+                        f"Updated metallurgy report for ticket {report_register_no}",
+                    )
+                except Exception:
+                    logger.exception(
+                        "Report %s was saved, but its audit log could not be saved.",
+                        report_register_no,
+                    )
+                if workflow_action == "resubmit":
+                    transaction.on_commit(
+                        lambda: notify_metallurgy_report_resubmitted(
+                            ticket,
+                            report,
+                            actor_name,
+                            resubmitted_at,
+                            correction_details,
+                            request=request,
+                        ),
+                        robust=True,
+                    )
+                    messages.success(request, "Report resubmitted for verification.")
+                else:
+                    messages.success(request, "Report updated successfully.")
+                for storage, name in image_files_to_delete:
+                    transaction.on_commit(
+                        lambda storage=storage, name=name: _delete_stored_report_image(
+                            storage,
+                            name,
+                        ),
+                        robust=True,
+                    )
+                for storage, name, field_name in replacement_image_files:
+                    if name:
+                        logger.info(
+                            "Scheduling replaced report image cleanup for report %s field %s.",
+                            report_register_no,
+                            field_name,
+                        )
+                        transaction.on_commit(
+                            lambda storage=storage, name=name: _delete_stored_report_image(
+                                storage,
+                                name,
+                            ),
+                            robust=True,
+                        )
                 return redirect(
                     "view_metallurgy_report",
                     report_register_no=report_register_no,
                 )
             except Exception as e:
-                print("Save failed:", e)
-                CreateLog(
-                    request,
-                    "2",
-                    f"Failed to save metallurgy report for ticket {report_register_no}: {str(e)}",
+                logger.exception(
+                    "Failed to save metallurgy report for ticket %s.",
+                    report_register_no,
                 )
+                try:
+                    CreateLog(
+                        request,
+                        "2",
+                        f"Failed to save metallurgy report for ticket {report_register_no}: {str(e)}",
+                    )
+                except Exception:
+                    logger.exception(
+                        "Could not save the report update failure log for ticket %s.",
+                        report_register_no,
+                    )
                 messages.error(
                     request,
                     "Failed to update report. Please try again.",
@@ -911,18 +1594,8 @@ def view_metallurgy_report(request, report_register_no):
             **instrument_filter
         ).order_by("instrument_id")
 
-        next_verify_report = (
-            MetallurgyReport.objects.filter(
-                ticket__plant=ticket.plant,
-                ticket__division=ticket.division,
-            )
-            .filter(
-                Q(verified_by__isnull=True) | Q(verified_by=""),
-            )
-            .exclude(ticket__report_register_no=report_register_no)
-            .order_by("-inspected_date")
-            .values_list("ticket__report_register_no", flat=True)
-            .first()
+        previous_verify_report, next_verify_report = (
+            _get_adjacent_verification_reports(report)
         )
 
         next_approve_report = (
@@ -941,6 +1614,49 @@ def view_metallurgy_report(request, report_register_no):
             .order_by("-inspected_date")
             .values_list("ticket__report_register_no", flat=True)
             .first()
+        )   
+
+        workflow = get_report_workflow(report)
+        if workflow["status"] == "REJECTED":
+            previous_verify_report = None
+            next_verify_report = None
+            next_approve_report = None
+
+        can_edit_report = is_admin or (
+            employee_can_operate_metallurgy(employee)
+            and employee_can_correct_report(employee, report)
+            and workflow["status"] in {"CREATED", "REJECTED"}
+        )
+        can_resubmit_report = (
+            can_edit_report and workflow["status"] == "REJECTED"
+        )
+        can_verify_report = ticket_in_scope and (
+            is_admin
+            or (
+                employee_can_verify_metallurgy(employee)
+                and workflow["status"] in {"SUBMITTED", "RESUBMITTED"}
+            )
+        )
+        can_approve_report = ticket_in_scope and (
+            is_admin
+            or (
+                employee_can_approve_metallurgy(employee)
+                and workflow["status"] == "VERIFIED"
+            )
+        )
+        can_reject_report = ticket_in_scope and (
+            is_admin
+            or (
+                employee_can_verify_metallurgy(employee)
+                and workflow["status"] in {"SUBMITTED", "RESUBMITTED"}
+            )
+        )
+        can_reject_approval = ticket_in_scope and (
+            is_admin
+            or (
+                employee_can_approve_metallurgy(employee)
+                and workflow["status"] == "VERIFIED"
+            )
         )
 
         return render(
@@ -949,10 +1665,15 @@ def view_metallurgy_report(request, report_register_no):
             {
                 "report": report,
                 "ticket": ticket,
-                "show_gbo_carbide": bool(
-                    (ticket.spec_gbo and str(ticket.spec_gbo).strip())
-                    or (ticket.spec_carbide and str(ticket.spec_carbide).strip())
-                ),
+ "show_gbo": bool(
+    ticket.spec_gbo
+    and str(ticket.spec_gbo).strip().upper() != "NA"
+),
+
+"show_carbide": bool(
+    ticket.spec_carbide
+    and str(ticket.spec_carbide).strip().upper() != "NA"
+),
                 "depth_rows": obs_ctx["depth_rows"],
                 "depth_labels": obs_ctx["depth_labels"],
                 "pcd_values": obs_ctx["pcd_values"],
@@ -967,14 +1688,34 @@ def view_metallurgy_report(request, report_register_no):
                 "spec_surface_display": obs_ctx["spec_surface_display"],
                 "spec_core_display": obs_ctx["spec_core_display"],
                 "observation_snapshot": obs_data,
-                "case_micro": obs_data.get("case_micro", "-"),
-                "core_micro": obs_data.get("core_micro", "-"),
-                "gbo": obs_data.get("gbo", "-"),
-                "carbide": obs_data.get("carbide", "-"),
-                "carbide_value": obs_data.get("carbide") or "",
+                "case_micro": (
+                    obs_data.get("case_micro") or report.case_micro or ""
+                ),
+                "core_micro": (
+                    obs_data.get("core_micro") or report.core_micro or ""
+                ),
+                "gbo": obs_data.get("gbo") or report.gbo or "",
+                "carbide": (
+                    obs_data.get("carbide") or report.carbide_micro or ""
+                ),
+                "carbide_value": (
+                    obs_data.get("carbide") or report.carbide_micro or ""
+                ),
                 "instrument_table": report.instruments_used or [],
                 "approval_users": approval_users,
                 "user_role": user_role,
+                "workflow_status": workflow["status"],
+                "workflow_history": workflow["history"],
+                "rejection_reason": workflow.get("latest_rejection_reason", ""),
+                "is_metallurgy_admin": is_admin,
+                "can_edit_report": can_edit_report,
+                "can_correct_report": can_resubmit_report,
+                "can_resubmit_report": can_resubmit_report,
+                "can_verify_report": can_verify_report,
+                "can_approve_report": can_approve_report,
+                "can_reject_report": can_reject_report,
+                "can_reject_approval": can_reject_approval,
+                "can_accept_report": can_verify_report,
                 "metallurgy_ajax_urls": {
                     "verify": reverse(
                         "verify_ticket", args=[ticket.report_register_no]
@@ -984,8 +1725,10 @@ def view_metallurgy_report(request, report_register_no):
                     ),
                 },
                 "instrument_choices": instrument_choices,
+                "previous_verify_report": previous_verify_report,
                 "next_verify_report": next_verify_report,
                 "next_approve_report": next_approve_report,
+                "report_image_attachments": _build_report_image_attachments(report),
             },
         )
 
@@ -996,70 +1739,45 @@ def view_metallurgy_report(request, report_register_no):
 
 @login_required
 def verify_ticket(request, report_register_no):
-    """AJAX: Verify a metallurgy ticket and update its status."""
-    if request.method == "POST":
-        print(request.body)
-        ticket = get_object_or_404(
-            MetallurgyTicket, report_register_no=report_register_no
-        )
-        report = getattr(ticket, "report", None)
-        payload = {}
-        try:
-            payload = json.loads(request.body.decode("utf-8")) if request.body else {}
-        except json.JSONDecodeError:
-            payload = {}
+    """Accept a submitted report for final approval."""
+    if request.method != "POST":
+        return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
 
-        approval_user_id = payload.get("approval_user_id")
-        if not approval_user_id:
-            return JsonResponse(
-                {"status": "error", "message": "Select a user to verify."},
-                status=400,
-            )
-        met_apr_usr = (
-            approval_users_qs_for_ticket(ticket).filter(id=approval_user_id).first()
-        )
-        if not met_apr_usr:
-            return JsonResponse(
-                {
-                    "status": "error",
-                    "message": "Invalid approval user for this plant.",
-                },
-                status=400,
-            )
+    employee = Employee.objects.filter(employee_code=request.user).first()
+    is_admin = employee_is_metallurgy_admin(employee)
+    if not employee or not (is_admin or employee_can_verify_metallurgy(employee)):
+        return HttpResponseForbidden("You are not allowed to accept reports.")
 
-        verified_by = met_apr_usr.employee_name
-
-        ticket.verified_by = verified_by
-        ticket.save(update_fields=["verified_by"])
-
-        if report:
-            report.verified_by = verified_by
-            report.save(update_fields=["verified_by"])
-
-        return JsonResponse({"status": "success", "verified_by": verified_by})
-
-    return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
-
-
-@login_required
-def approve_ticket(request, report_register_no):
-    """Approve a metallurgy ticket and update its status."""
-    ticket = get_object_or_404(MetallurgyTicket, report_register_no=report_register_no)
+    ticket = get_object_or_404(
+        MetallurgyTicket, report_register_no=report_register_no
+    )
+    if not employee_in_ticket_scope(request, employee, ticket):
+        return HttpResponseForbidden("This ticket is outside your plant or division.")
     report = getattr(ticket, "report", None)
+    if not report:
+        return JsonResponse(
+            {"status": "error", "message": "The report has not been submitted."},
+            status=400,
+        )
 
-    if request.method == "POST":
-        payload = {}
-        try:
-            payload = json.loads(request.body.decode("utf-8")) if request.body else {}
-        except json.JSONDecodeError:
-            payload = {}
+    payload = {}
+    try:
+        payload = json.loads(request.body.decode("utf-8")) if request.body else {}
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"status": "error", "message": "Invalid request data."}, status=400
+        )
 
-        approval_user_id = payload.get("approval_user_id")
-        if not approval_user_id:
-            return JsonResponse(
-                {"status": "error", "message": "Select a user to approve."},
-                status=400,
-            )
+    current_status = get_report_workflow(report)["status"]
+    allowed_statuses = {"SUBMITTED", "RESUBMITTED"}
+    if not is_admin and current_status not in allowed_statuses:
+        return JsonResponse(
+            {"status": "error", "message": "This report is not pending verification."},
+            status=400,
+        )
+
+    approval_user_id = payload.get("approval_user_id")
+    if approval_user_id:
         met_apr_usr = (
             approval_users_qs_for_ticket(ticket).filter(id=approval_user_id).first()
         )
@@ -1071,31 +1789,151 @@ def approve_ticket(request, report_register_no):
                 },
                 status=400,
             )
+        verified_by = met_apr_usr.employee_name
+    elif is_admin:
+        verified_by = (
+            getattr(employee, "employee_name", "") or request.user.username
+        )
+    else:
+        return JsonResponse(
+            {"status": "error", "message": "Select a user for verification."},
+            status=400,
+        )
 
+    verified_at = timezone.now()
+    with transaction.atomic():
+        report = MetallurgyReport.objects.select_for_update().get(pk=report.pk)
+        current_status = get_report_workflow(report)["status"]
+        if not is_admin and current_status not in allowed_statuses:
+            return JsonResponse(
+                {
+                    "status": "error",
+                    "message": "This report is no longer pending verification.",
+                },
+                status=400,
+            )
+        record_report_workflow_event(
+            report,
+            "VERIFIED",
+            {
+                "event": "verified",
+                "at": verified_at.isoformat(),
+                "by": verified_by,
+                "username": request.user.username,
+                "admin_override": bool(
+                    is_admin and current_status not in allowed_statuses
+                ),
+            },
+        )
+        report.verified_by = verified_by
+        report.approved_by = None
+        report.save(
+            update_fields=["verified_by", "approved_by", "observation_table"]
+        )
+        ticket.verified_by = verified_by
+        ticket.approved_by = None
+        ticket.save(update_fields=["verified_by", "approved_by"])
+
+    return JsonResponse({"status": "success", "verified_by": verified_by})
+
+
+@login_required(login_url="signin")
+def approve_ticket(request, report_register_no):
+    """Finalize a metallurgy report after verifier acceptance."""
+    employee = Employee.objects.filter(employee_code=request.user).first()
+    is_admin = employee_is_metallurgy_admin(employee)
+    if not employee or not (is_admin or employee_can_approve_metallurgy(employee)):
+        return HttpResponseForbidden("You are not allowed to approve reports.")
+    ticket = get_object_or_404(MetallurgyTicket, report_register_no=report_register_no)
+    if not employee_in_ticket_scope(request, employee, ticket):
+        return HttpResponseForbidden("This ticket is outside your plant or division.")
+    report = getattr(ticket, "report", None)
+    if not report:
+        return JsonResponse(
+            {"status": "error", "message": "The report has not been submitted."},
+            status=400,
+        )
+
+    if request.method != "POST":
+        return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
+
+    current_status = get_report_workflow(report)["status"]
+    if not is_admin and current_status != "VERIFIED":
+        return JsonResponse(
+            {"status": "error", "message": "This report is not pending approval."},
+            status=400,
+        )
+    payload = {}
+    try:
+        payload = json.loads(request.body.decode("utf-8")) if request.body else {}
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"status": "error", "message": "Invalid request data."}, status=400
+        )
+
+    approval_user_id = payload.get("approval_user_id")
+    if approval_user_id:
+        met_apr_usr = (
+            approval_users_qs_for_ticket(ticket).filter(id=approval_user_id).first()
+        )
+        if not met_apr_usr:
+            return JsonResponse(
+                {
+                    "status": "error",
+                    "message": "Invalid approval user for this plant.",
+                },
+                status=400,
+            )
         approved_by = met_apr_usr.employee_name
+    elif is_admin:
+        approved_by = getattr(employee, "employee_name", "") or request.user.username
+    else:
+        return JsonResponse(
+            {"status": "error", "message": "Select a user for approval."},
+            status=400,
+        )
 
-        # Update ticket
+    approved_at = timezone.now()
+    approval_event_id = str(uuid4())
+    with transaction.atomic():
+        report = MetallurgyReport.objects.select_for_update().get(pk=report.pk)
+        current_status = get_report_workflow(report)["status"]
+        if not is_admin and current_status != "VERIFIED":
+            return JsonResponse(
+                {
+                    "status": "error",
+                    "message": "This report is no longer pending approval.",
+                },
+                status=400,
+            )
+        record_report_workflow_event(
+            report,
+            "APPROVED",
+            {
+                "event": "approved",
+                "event_id": approval_event_id,
+                "at": approved_at.isoformat(),
+                "by": approved_by,
+                "username": request.user.username,
+                "admin_override": bool(is_admin and current_status != "VERIFIED"),
+            },
+        )
+        report.approved_by = approved_by
+        report.save(update_fields=["approved_by", "observation_table"])
         ticket.approved_by = approved_by
         ticket.save(update_fields=["approved_by"])
 
-        # Update linked report
-        if report:
-            report.approved_by = approved_by
-            report.save(update_fields=["approved_by"])
+    transaction.on_commit(
+        lambda: queue_metallurgy_notification(
+            report,
+            approval_event_id,
+            MetallurgyNotification.TYPE_ACCEPTED_PDF,
+            request=request,
+        ),
+        robust=True,
+    )
 
-        try:
-            notify_metallurgy_report_approved(
-                ticket,
-                report,
-                approved_by,
-                request=request,
-            )
-        except Exception as mail_exc:
-            print("Metallurgy approved notification:", mail_exc)
-
-        return JsonResponse({"status": "success", "approved_by": approved_by})
-
-    return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
+    return JsonResponse({"status": "success", "approved_by": approved_by})
 
 
 @login_required(login_url="signin")
@@ -1103,19 +1941,50 @@ def solve_metallurgy_ticket(request):
     """Display and handle selection of metallurgy tickets for solving."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-    selected_plant = request.session.get("selected_plant")
-    if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
-        if user_role in ["2", "4b"]:
-            if not selected_plant:
-                return redirect("select_plant")
-
-            plant_filter = {"plant__code": selected_plant}
+    is_admin = employee_is_metallurgy_admin(employee)
+    if user_role in [
+        "1",
+        "2",
+        "3a",
+        "3b",
+        "3c",
+        "4a",
+        "4b",
+        "4c",
+        "5a",
+        "5b",
+        "6",
+    ] or is_admin:
+        if is_admin:
+            plant_filter = {}
         else:
-            plant_filter = {"plant": employee.plant}
-        tickets = MetallurgyTicket.objects.all().order_by("-id")
+            if not employee_can_operate_metallurgy(employee):
+                return HttpResponseForbidden(
+                    "Only Metallurgy Operators can work on inspection tickets."
+                )
+            plant_obj, plant_code, division_obj = get_scope(
+                request, employee, user_role
+            )
+            if not plant_obj:
+                return redirect("select_plant")
+            plant_filter = build_filter(plant_obj, plant_code, division_obj)
         tickets = MetallurgyTicket.objects.filter(
             **plant_filter, status__in=["created", "received"]
         ).order_by("-id")
+        reports_query = MetallurgyReport.objects.select_related("ticket").filter(
+            **plant_filter
+        )
+        if not is_admin:
+            reports_query = reports_query.filter(submitted_by=request.user.username)
+        operator_reports = []
+        for operator_report in reports_query.order_by("-submitted_at"):
+            workflow = get_report_workflow(operator_report)
+            operator_report.workflow_status = workflow["status"]
+            operator_report.rejection_reason = workflow.get(
+                "latest_rejection_reason", ""
+            )
+            if is_admin or workflow["status"] in {"CREATED", "REJECTED"}:
+                operator_reports.append(operator_report)
         if request.method == "POST":
             selected_ref = request.POST.get("reference_no")
             if selected_ref:
@@ -1124,12 +1993,95 @@ def solve_metallurgy_ticket(request):
         return render(
             request,
             "metallurgy_operator/solve_ticket_refernce.html",
-            {"tickets": tickets},
+            {
+                "tickets": tickets,
+                "operator_reports": operator_reports,
+                "can_manage_tickets": can_manage_metallurgy_tickets(employee),
+                "is_metallurgy_admin": is_admin,
+            },
         )
 
     AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
     logout(request)
     return redirect("signin")
+
+
+def _build_metallurgy_pdf_context(report):
+    ticket = report.ticket
+    instrument_filter = {
+        "plant": ticket.plant,
+    }
+    if ticket.division:
+        instrument_filter["division"] = ticket.division
+    instrument_choices = MetallurgyInstrument.objects.filter(
+        **instrument_filter
+    ).order_by("instrument_id")
+    ticket = _ticket_master_fallback(report.ticket)
+    obs_ctx = _build_observation_context(report)
+    obs_data = obs_ctx["obs_data"]
+    plant = ticket.plant
+    division = ticket.division
+    prefix_obj = PlantReportPrefix.objects.filter(
+        plant=plant,
+        is_active=True,
+    ).first()
+    prefix = prefix_obj.prefix if prefix_obj else "HT"
+    report_prefix = f"{prefix}/IR-01"
+    plant_name = plant.name if plant else "L.G.BALAKRISHNAN & BROS LTD"
+    if division:
+        plant_header = f"{plant_name} - {division.name}"
+    else:
+        plant_header = plant_name
+
+    return {
+        "report": report,
+        "ticket": ticket,
+        "show_gbo_carbide": bool(
+            (ticket.spec_gbo and str(ticket.spec_gbo).strip())
+            or (ticket.spec_carbide and str(ticket.spec_carbide).strip())
+        ),
+        "depth_rows": obs_ctx["depth_rows"],
+        "visible_depth_rows": obs_ctx.get(
+            "visible_depth_rows", obs_ctx["depth_rows"]
+        ),
+        "obs_table_split": obs_ctx.get("obs_table_split", False),
+        "obs_depth_left": obs_ctx.get(
+            "obs_depth_left", obs_ctx.get("visible_depth_rows", [])
+        ),
+        "obs_depth_right": obs_ctx.get("obs_depth_right", []),
+        "hardness_blank_rowspan": obs_ctx.get("hardness_blank_rowspan", 0),
+        "spec_surface_display": obs_ctx["spec_surface_display"],
+        "spec_core_display": obs_ctx["spec_core_display"],
+        "pcd_columns": obs_ctx["pcd_columns"],
+        "carbide": obs_data.get("carbide", "-"),
+        "instrument_table": report.instruments_used or [],
+        "surface_values": [row["surface"] for row in obs_ctx["depth_rows"]],
+        "core_values": [row["core"] for row in obs_ctx["depth_rows"]],
+        "chart_depths": [row["depth"] for row in obs_ctx["depth_rows"]],
+        "chart_pcd_series": [
+            {
+                "label": column["label"],
+                "values": [
+                    next(
+                        (
+                            cell["value"]
+                            for cell in row["pcd_cells"]
+                            if str(cell["id"]) == str(column["id"])
+                        ),
+                        "",
+                    )
+                    for row in obs_ctx["depth_rows"]
+                ],
+            }
+            for column in obs_ctx["pcd_columns"]
+        ],
+        "chart_cutoff": report.cut_off_value if report.cut_off_value else 550,
+        "plant_header": plant_header,
+        "division": division,
+        "plant_name": plant_name,
+        "report_prefix": report_prefix,
+        "instrument_choice": instrument_choices,
+    }
 
 
 @login_required(login_url="signin")
@@ -1146,96 +2098,8 @@ def export_metallurgy_pdf(request, report_register_no):
     report = get_object_or_404(
         MetallurgyReport, ticket__report_register_no=report_register_no
     )
-    ticket = report.ticket
-    # ---------------- Instrument Filter ----------------
-    instrument_filter = {
-        "plant": ticket.plant,
-    }
-
-    # Division-wise plants
-    if ticket.division:
-        instrument_filter["division"] = ticket.division
-
-    instrument_choices = MetallurgyInstrument.objects.filter(
-        **instrument_filter
-    ).order_by("instrument_id")
-    ticket = _ticket_master_fallback(report.ticket)
-    obs_ctx = _build_observation_context(report)
-    obs_data = obs_ctx["obs_data"]
-    # ---------------- Report Prefix ----------------
-
-    plant = ticket.plant
-    division = ticket.division
-
-    prefix_obj = PlantReportPrefix.objects.filter(
-        plant=plant,
-        is_active=True,
-    ).first()
-
-    prefix = prefix_obj.prefix if prefix_obj else "HT"
-
-    report_prefix = f"{prefix}/IR-01"
-
-    # ---------------- Plant Header ----------------
-
-    plant_name = plant.name if plant else "L.G.BALAKRISHNAN & BROS LTD"
-
-    if division:
-        plant_header = f"{plant_name} - {division.name}"
-    else:
-        plant_header = plant_name
     return render(
         request,
         "metallurgy/pdf_report.html",
-        {
-            "report": report,
-            "ticket": ticket,
-            "show_gbo_carbide": bool(
-                (ticket.spec_gbo and str(ticket.spec_gbo).strip())
-                or (ticket.spec_carbide and str(ticket.spec_carbide).strip())
-            ),
-            "depth_rows": obs_ctx["depth_rows"],
-            "visible_depth_rows": obs_ctx.get(
-                "visible_depth_rows", obs_ctx["depth_rows"]
-            ),
-            "obs_table_split": obs_ctx.get("obs_table_split", False),
-            "obs_depth_left": obs_ctx.get(
-                "obs_depth_left", obs_ctx.get("visible_depth_rows", [])
-            ),
-            "obs_depth_right": obs_ctx.get("obs_depth_right", []),
-            "hardness_blank_rowspan": obs_ctx.get("hardness_blank_rowspan", 0),
-            "spec_surface_display": obs_ctx["spec_surface_display"],
-            "spec_core_display": obs_ctx["spec_core_display"],
-            "pcd_columns": obs_ctx["pcd_columns"],
-            "carbide": obs_data.get("carbide", "-"),
-            "instrument_table": report.instruments_used or [],
-            # flat S1-S5 / R1-R5 for template
-            "surface_values": [r["surface"] for r in obs_ctx["depth_rows"]],
-            "core_values": [r["core"] for r in obs_ctx["depth_rows"]],
-            # chart data as JSON for JS
-            "chart_depths": [r["depth"] for r in obs_ctx["depth_rows"]],
-            "chart_pcd_series": [
-                {
-                    "label": col["label"],
-                    "values": [
-                        next(
-                            (
-                                c["value"]
-                                for c in r["pcd_cells"]
-                                if str(c["id"]) == str(col["id"])
-                            ),
-                            "",
-                        )
-                        for r in obs_ctx["depth_rows"]
-                    ],
-                }
-                for col in obs_ctx["pcd_columns"]
-            ],
-            "chart_cutoff": report.cut_off_value if report.cut_off_value else 550,
-            "plant_header": plant_header,
-            "division": division,
-            "plant_name": plant_name,
-            "report_prefix": report_prefix,
-            "instrument_choice": instrument_choices,
-        },
+        _build_metallurgy_pdf_context(report),
     )

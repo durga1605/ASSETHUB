@@ -5,8 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const filterSection = document.getElementById("filterSection");
   if (filterToggleBtn && filterSection) {
     filterToggleBtn.addEventListener("click", function () {
-      filterSection.style.display =
-        filterSection.style.display === "none" ? "block" : "none";
+      filterSection.hidden = !filterSection.hidden;
     });
   }
 
@@ -75,9 +74,20 @@ document.addEventListener("DOMContentLoaded", function () {
             return `<span class="badge text-bg-warning text-dark">Received</span>`;
           if (v === "solved")
             return `<span class="badge text-bg-success">Solved</span>`;
+          if (v === "SUBMITTED")
+            return `<span class="badge text-bg-primary">Submitted</span>`;
+          if (v === "RESUBMITTED")
+            return `<span class="badge text-bg-info">Resubmitted</span>`;
+          if (v === "REJECTED" || v === "CORRECTION_PENDING")
+            return `<span class="badge text-bg-danger">${v}</span>`;
+          if (v === "VERIFIED")
+            return `<span class="badge text-bg-info">Verified</span>`;
+          if (v === "APPROVED")
+            return `<span class="badge text-bg-success">Approved</span>`;
           return `<span class="badge bg-dark">Unknown</span>`;
         },
       },
+      { title: "Rejection Reason", field: "rejection_reason" },
       {
         title: "Report",
         formatter: (cell) => {
@@ -328,6 +338,75 @@ document.addEventListener("DOMContentLoaded", function () {
         console.error("Failed to parse part trend data:", e);
       }
 
+      function exportPartTrendToExcel(selectedPart, data) {
+        if (!window.XLSX) {
+          console.error("SheetJS is not available for the trend export.");
+          window.alert("Excel export is unavailable. Please reload the page.");
+          return;
+        }
+
+        const batchNumbers = data.batch_numbers || [];
+        const surfaceRows = [["Batch No", "Surface Hardness"]];
+        const coreRows = [["Batch No", "Core Hardness"]];
+        const ecdRows = [["Batch No", "ECD"]];
+        batchNumbers.forEach((batchNumber, index) => {
+          surfaceRows.push([
+            batchNumber || "",
+            (data.surface_hardness || [])[index] ?? "",
+          ]);
+          coreRows.push([
+            batchNumber || "",
+            (data.core_hardness || [])[index] ?? "",
+          ]);
+          ecdRows.push([batchNumber || "", (data.ecd || [])[index] ?? ""]);
+        });
+
+        const workbook = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(
+          workbook,
+          window.XLSX.utils.aoa_to_sheet(surfaceRows),
+          "Surface Hardness",
+        );
+        window.XLSX.utils.book_append_sheet(
+          workbook,
+          window.XLSX.utils.aoa_to_sheet(coreRows),
+          "Core Hardness",
+        );
+        window.XLSX.utils.book_append_sheet(
+          workbook,
+          window.XLSX.utils.aoa_to_sheet(ecdRows),
+          "ECD",
+        );
+
+        const filenamePart = selectedPart.replace(/[^\w.-]+/g, "_");
+        window.XLSX.writeFile(
+          workbook,
+          `Metallurgy_Trend_${filenamePart}.xlsx`,
+        );
+      }
+
+      function getTrendExportingOptions(selectedPart, data) {
+        const defaultMenuItems =
+          Highcharts.getOptions().exporting.buttons.contextButton.menuItems;
+
+        return {
+          enabled: true,
+          menuItemDefinitions: {
+            downloadMetallurgyExcel: {
+              text: "Download Excel (.xlsx)",
+              onclick: function () {
+                exportPartTrendToExcel(selectedPart, data);
+              },
+            },
+          },
+          buttons: {
+            contextButton: {
+              menuItems: defaultMenuItems.concat("downloadMetallurgyExcel"),
+            },
+          },
+        };
+      }
+
       const partSelect = document.getElementById("part_number_filter");
       if (partSelect) {
         partSelect.innerHTML =
@@ -405,12 +484,12 @@ document.addEventListener("DOMContentLoaded", function () {
             {
               chart: { type: "line" },
               title: { text: `Surface Hardness Trend - ${selectedPart}` },
-              xAxis: { categories: data.reports },
+              xAxis: { categories: data.batch_numbers || [] },
               yAxis: { title: { text: "Surface Hardness" } },
               series: surfaceSeries,
               credits: { enabled: false },
               accessibility: { enabled: false },
-              exporting: { enabled: true },
+              exporting: getTrendExportingOptions(selectedPart, data),
             },
           );
 
@@ -419,12 +498,12 @@ document.addEventListener("DOMContentLoaded", function () {
             {
               chart: { type: "line" },
               title: { text: `Core Hardness Trend - ${selectedPart}` },
-              xAxis: { categories: data.reports },
+              xAxis: { categories: data.batch_numbers || [] },
               yAxis: { title: { text: "Core Hardness" } },
               series: coreSeries,
               credits: { enabled: false },
               accessibility: { enabled: false },
-              exporting: { enabled: true },
+              exporting: getTrendExportingOptions(selectedPart, data),
             },
           );
 
@@ -433,12 +512,12 @@ document.addEventListener("DOMContentLoaded", function () {
             {
               chart: { type: "line" },
               title: { text: `ECD Trend - ${selectedPart}` },
-              xAxis: { categories: data.reports },
+              xAxis: { categories: data.batch_numbers || [] },
               yAxis: { title: { text: "ECD" } },
               series: ecdSeries,
               credits: { enabled: false },
               accessibility: { enabled: false },
-              exporting: { enabled: true },
+              exporting: getTrendExportingOptions(selectedPart, data),
             },
           );
         });

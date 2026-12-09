@@ -2,6 +2,7 @@
 {% load static %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/createticket.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/partmaster-measurements.css' %}">
 <link rel="stylesheet" href="{% static 'internal/js/taggify/taggigy.css' %}">
 <div class="container">
     <div class="row justify-content-center">
@@ -34,26 +35,26 @@
 
                         <input type="hidden" name="part_id" id="part_id">
                         <!-- BASIC -->
-                        <div class="row mb-3">
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Part No</label>
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Part No</label>
                                     <input type="text" name="part_no" id="part_no" class="form-control" placeholder="Enter part No" autocomplete="off" required>
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Part Name</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Part Name</label>
                                     <input type="text" name="part_name" id="part_name" class="form-control" placeholder="Enter part Name" autocomplete="off" required>
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <label class="fw-bold">Surface Min</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <label class="form-label fw-bold">Surface Min</label>
                                 <input type="number" step="0.01" name="surface_min" id="surface_min" class="form-control" placeholder="Min" autocomplete="off">
 
                             </div>
-                            <div class="col-md-3">
-                                <label class="fw-bold d-flex align-items-center gap-2">
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <label class="form-label fw-bold d-flex align-items-center gap-2">
                                     Surface Max
                                     <input type="checkbox" id="check_surface_max">
                                 </label>
@@ -61,94 +62,112 @@
                                 <input type="number" step="0.01" name="surface_max" id="surface_max" class="form-control" placeholder="Max" disabled>
                             </div>
                         </div>
-                        <div class="row mb-3">
-                            <div class="col-md-3">
-                                <label class="fw-bold">Core Min</label>
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <label class="form-label fw-bold">Core Min</label>
                                 <input type="number" step="0.01" name="core_min" id="core_min" class="form-control" placeholder="Min" autocomplete="off">
                             </div>
-                            <div class="col-md-3">
-                                <label class="fw-bold d-flex align-items-center gap-2">
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <label class="form-label fw-bold d-flex align-items-center gap-2">
                                     Core Max
                                     <input type="checkbox" id="check_core_max">
                                 </label>
 
                                 <input type="number" step="0.01" name="core_max" id="core_max" class="form-control" placeholder="Max" disabled>
                             </div>
-                            <div class="col-md-3">
-                                <label class="fw-bold">ECD Min</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <label class="form-label fw-bold">ECD Min</label>
                                 <input type="number" step="0.01" name="ecd_min" id="ecd_min" class="form-control" placeholder="Min" autocomplete="off">
                             </div>
-                            <div class="col-md-3">
-                                <label class="fw-bold d-flex align-items-center gap-2">
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <label class="form-label fw-bold d-flex align-items-center gap-2">
                                     ECD Max
                                     <input type="checkbox" id="check_ecd_max">
                                 </label>
-
                                 <input type="number" step="0.01" name="ecd_max" id="ecd_max" class="form-control" placeholder="Max" disabled>
                             </div>
                         </div>
-                        <div class="row mb-3">
-                            <div class="col-md-3">
-                                <label class="fw-bold">Surface Scale</label>
-                                <select name="surface_scale" id="surface_scale" class="form-select">
-                                    <option value="">Select Scale</option>
-
-                                    {% for scale in surface_scales %}
-                                    <option value="{{ scale.scale_name }}">
-                                        {{ scale.scale_name }}
-                                    </option>
-                                    {% endfor %}
-
-                                </select>
+                        <input type="hidden" name="dynamic_measurements" id="dynamic_measurements" value="{{ dynamic_measurements_json }}">
+                        <input type="hidden" name="cut_off_configuration" id="cut_off_configuration" value="{{ cut_off_configuration_json }}">
+                        <section class="part-measurements mb-3" aria-labelledby="measurementConfigurationHeading">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 id="measurementConfigurationHeading" class="mb-0 fw-bold">Measurement Configuration</h6>
+                                <button type="button" class="btn addguage" id="addMeasurementCategory">
+                                    + Add Category
+                                </button>
                             </div>
-                            <div class="col-md-3">
-                                <label class="fw-bold">Core Scale</label>
-                                <select name="core_scale" id="core_scale" class="form-select">
-                                    <option value="">Select Scale</option>
-
-                                    {% for scale in core_scales %}
-                                    <option value="{{ scale.scale_name }}">
-                                        {{ scale.scale_name }}
-                                    </option>
-                                    {% endfor %}
-
-                                </select>
+                            <div id="measurementCategories" aria-live="polite"></div>
+                        </section>
+                        <div class="row g-3 align-items-start mb-3">
+                            <div class="col-12 col-lg-6">
+                                <section class="scale-configuration">
+                                    <h6 class="mb-3 fw-bold">Scale Configuration</h6>
+                                    <div class="row g-3">
+                                        <div class="col-12 col-sm-6">
+                                            <label class="form-label fw-bold">Surface Scale</label>
+                                            <select name="surface_scale" id="surface_scale" class="form-select">
+                                                <option value="">Select Scale</option>
+                                                {% for scale in surface_scales %}
+                                                <option value="{{ scale.scale_name }}">{{ scale.scale_name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <label class="form-label fw-bold">Core Scale</label>
+                                            <select name="core_scale" id="core_scale" class="form-select">
+                                                <option value="">Select Scale</option>
+                                                {% for scale in core_scales %}
+                                                <option value="{{ scale.scale_name }}">{{ scale.scale_name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <label class="form-label fw-bold">ECD Scale</label>
+                                            <select name="ecd_scale" id="ecd_scale" class="form-select">
+                                                <option value="">Select Scale</option>
+                                                {% for scale in ecd_scales %}
+                                                <option value="{{ scale.scale_name }}">{{ scale.scale_name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </section>
                             </div>
-                            <div class="col-md-3">
-                                <label class="fw-bold">ECD Scale</label>
-                                <select name="ecd_scale" id="ecd_scale" class="form-select">
-                                    <option value="">Select Scale</option>
-
-                                    {% for scale in ecd_scales %}
-                                    <option value="{{ scale.scale_name }}">
-                                        {{ scale.scale_name }}
-                                    </option>
-                                    {% endfor %}
-
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label class="fw-bold">Cut Off</label>
-                                <input type="text" name="cut_off" id="cut_off" class="form-control" placeholder="Cut Off" autocomplete="off">
+                            <div class="col-12 col-lg-6">
+                                <section class="cut-off-configuration" aria-labelledby="cutOffConfigurationHeading">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                        <h6 id="cutOffConfigurationHeading" class="mb-0 fw-bold">Cut Off Configuration</h6>
+                                        <button type="button" class="btn addguage" id="addCutOff">
+                                            + Add Cut Off
+                                        </button>
+                                    </div>
+                                    <input type="hidden" name="cut_off" id="cut_off">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered align-middle mb-0 cut-off-table">
+                                            <caption class="visually-hidden">Configured Cut Off titles, values, and removal controls</caption>
+                                            <tbody id="cutOffRows"></tbody>
+                                        </table>
+                                    </div>
+                                </section>
                             </div>
                         </div>
-                        <div class="row mb-3">
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Case Micro</label>
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Case Micro</label>
                                     <input type="text" name="case_micro" id="case_micro" class="form-control" placeholder="Case Micro" autocomplete="off">
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Core Micro</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Core Micro</label>
                                     <input type="text" name="core_micro" id="core_micro" class="form-control" placeholder="Core Micro" autocomplete="off">
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">GBO/Carbide Type</label>
-                                    <div class="d-flex gap-3 mt-1">
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">GBO/Carbide Type</label>
+                                    <div class="d-flex align-items-center gap-3 mt-1">
                                         <div class="form-check">
                                             <input class="form-check-input" type="checkbox" name="is_gbo" id="check_gbo" value="gbo">
                                             <label class="form-check-label" for="check_gbo">GBO</label>
@@ -162,49 +181,50 @@
                                     <input type="hidden" name="gbo_carbide_type" id="gbo_carbide_type_hidden" value="">
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">GBO</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">GBO</label>
                                     <input type="text" name="gbo" id="gbo" class="form-control" placeholder="GBO" autocomplete="off" disabled>
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Carbide</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Carbide</label>
                                     <input type="text" name="carbide" id="carbide" class="form-control" placeholder="Carbide" autocomplete="off" disabled>
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Customer Name</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Customer Name</label>
                                     <input type="text" name="customer_name" id="customer_name" class="form-control" placeholder="Enter Customer Name" autocomplete="off">
                                 </div>
                             </div>
 
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Customer Part No</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Customer Part No</label>
                                     <input type="text" name="customer_part_no" id="customer_part_no" class="form-control" placeholder="Enter Customer Part No" autocomplete="off">
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Material Grade</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Material Grade</label>
                                     <input type="text" name="mat_grade" id="mat_grade" class="form-control" placeholder="Enter Material Grade" autocomplete="off">
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Part Image</label>
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <div>
+                                    <label class="form-label fw-bold">Part Image</label>
                                     <input type="file" name="image" id="image" class="form-control" accept="image/*">
-                                    <img id="imagePreview" src="" class="img-thumbnail mt-2 d-none" style="max-height:120px;">
+                                    <img id="imagePreview" src="" alt="Part image preview" class="img-thumbnail mt-2 d-none part-image-preview">
+                                    <span id="imagePreviewFallback" class="part-image-preview-fallback d-none">Image unavailable</span>
                                 </div>
                             </div>
 
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="fw-bold">Emails (.lgb.co.in only)</label>
-                                    <textarea name="part_emails" id="part_emails" class="form-control email-tagify" rows="2" placeholder="email1@lgb.co.in, email2@lgb.co.in">{% if p.part_emails %}{% for email in p.part_emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</textarea>
+                            <div class="col-12 col-lg-6">
+                                <div>
+                                    <label class="form-label fw-bold">Emails (.lgb.co.in only) <span class="text-danger" aria-hidden="true">*</span></label>
+                                    <textarea name="part_emails" id="part_emails" class="form-control email-tagify" rows="2" placeholder="email1@lgb.co.in, email2@lgb.co.in" aria-required="true"></textarea>
                                 </div>
                             </div>
                         </div>
@@ -229,26 +249,33 @@
 
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table id="partmastertable" class="table table-bordered table-striped">
-                            <thead>
+                        <table id="partmastertable" class="table table-bordered table-striped table-hover text-nowrap">
+                            <thead class="text-center align-middle">
                                 <tr>
-                                    <th>Part No</th>
-                                    <th>Part Name</th>
-                                    <th>Surface</th>
-                                    <th>Core</th>
-                                    <th>ECD</th>
-                                    <th>S.Scale</th>
-                                    <th>C.Scale</th>
-                                    <th>E.Scale</th>
-                                    <th>Case Micro</th>
-                                    <th>Core Micro</th>
-                                    <th>GBO</th>
-                                    <th>Carbide</th>
-                                    <th>Customer Name</th>
-                                    <th>Customer Part No</th>
-                                    <th>Material Grade</th>
-                                    <th>Image</th>
-                                    <th>Action</th>
+                                    <th scope="col" rowspan="2">Part No</th>
+                                    <th scope="col" rowspan="2">Part Name</th>
+                                    {% for category in measurement_columns %}
+                                    <th scope="colgroup" colspan="2">{{ category.title }}</th>
+                                    {% endfor %}
+                                    <th scope="col" rowspan="2">S.Scale</th>
+                                    <th scope="col" rowspan="2">C.Scale</th>
+                                    <th scope="col" rowspan="2">E.Scale</th>
+                                    <th scope="col" rowspan="2">Case Micro</th>
+                                    <th scope="col" rowspan="2">Core Micro</th>
+                                    <th scope="col" rowspan="2">GBO</th>
+                                    <th scope="col" rowspan="2">Carbide</th>
+                                    <th scope="col" rowspan="2">Customer Name</th>
+                                    <th scope="col" rowspan="2">Customer Part No</th>
+                                    <th scope="col" rowspan="2">Material Grade</th>
+                                    <th scope="col" rowspan="2">Image</th>
+                                    <th scope="col" rowspan="2">Emails</th>
+                                    <th scope="col" rowspan="2">Action</th>
+                                </tr>
+                                <tr>
+                                    {% for category in measurement_columns %}
+                                    <th scope="col">Min</th>
+                                    <th scope="col">Max</th>
+                                    {% endfor %}
                                 </tr>
                             </thead>
 
@@ -257,9 +284,34 @@
                                 <tr>
                                     <td>{{ p.part_no }}</td>
                                     <td>{{ p.part_name }}</td>
-                                    <td>{{ p.surface_min }} - {{ p.surface_max }}</td>
-                                    <td>{{ p.core_min }} - {{ p.core_max }}</td>
-                                    <td>{{ p.ecd_min }} - {{ p.ecd_max }}</td>
+                                    {% for category in p.measurement_list_columns %}
+                                    <td class="text-center align-middle">
+                                        {% if category.min_fields %}
+                                        {% for field in category.min_fields %}
+                                        {% if field.label != category.title|add:" Min" %}
+                                        <span class="d-block">{{ field.label }}: {{ field.value }}</span>
+                                        {% else %}
+                                        {{ field.value }}
+                                        {% endif %}
+                                        {% endfor %}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        {% if category.max_fields %}
+                                        {% for field in category.max_fields %}
+                                        {% if field.label != category.title|add:" Max" %}
+                                        <span class="d-block">{{ field.label }}: {{ field.value }}</span>
+                                        {% else %}
+                                        {{ field.value }}
+                                        {% endif %}
+                                        {% endfor %}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                    {% endfor %}
                                     <td>{{ p.surface_scale }}</td>
                                     <td>{{ p.core_scale }}</td>
                                     <td>{{ p.ecd_scale }}</td>
@@ -270,15 +322,27 @@
                                     <td>{{ p.customer_name }}</td>
                                     <td>{{ p.customer_part_no }}</td>
                                     <td>{{ p.mat_grade }}</td>
-                                    <td>
-                                        {% if p.image and p.image.name %}
-                                        <img src="{{ p.image.url }}" width="60" height="60" class="rounded border">
+                                    <td class="text-center">
+                                        {% if p.image_available %}
+                                        <img src="{{ p.image.url }}" alt="Part image for {{ p.part_no }}" width="60" height="60" class="rounded border part-image-thumbnail">
+                                        <span class="part-image-placeholder d-none">Image unavailable</span>
+                                        {% elif p.image and p.image.name %}
+                                        <span class="part-image-placeholder">Image unavailable</span>
                                         {% else %}
-                                        -
+                                        <span class="part-image-placeholder">No image</span>
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-surface_scale="{{ p.surface_scale }}" data-core_scale="{{ p.core_scale }}" data-ecd_scale="{{ p.ecd_scale }}" data-cut_off="{{ p.cut_off }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-mat_grade="{{ p.mat_grade }}" data-image="{% if p.image %}{{ p.image.url }}{% endif %}" data-part_emails="{% if p.part_emails %}{% for email in p.part_emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}">
+                                        {% if p.part_emails %}
+                                        {% for email in p.part_emails %}
+                                        {{ email }}{% if not forloop.last %}, {% endif %}
+                                        {% endfor %}
+                                        {% else %}
+                                        No emails
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary edit-btn" data-id="{{ p.id }}" data-part_no="{{ p.part_no }}" data-part_name="{{ p.part_name }}" data-dimensional-specs="{{ p.dimensional_specs_json }}" data-surface_min="{{ p.surface_min }}" data-surface_max="{{ p.surface_max }}" data-core_min="{{ p.core_min }}" data-core_max="{{ p.core_max }}" data-ecd_min="{{ p.ecd_min }}" data-ecd_max="{{ p.ecd_max }}" data-pcd_min="{{ p.pcd_min }}" data-pcd_max="{{ p.pcd_max }}" data-rcd_min="{{ p.rcd_min }}" data-rcd_max="{{ p.rcd_max }}" data-id_min="{{ p.id_min }}" data-id_max="{{ p.id_max }}" data-od_min="{{ p.od_min }}" data-od_max="{{ p.od_max }}" data-surface_scale="{{ p.surface_scale }}" data-core_scale="{{ p.core_scale }}" data-ecd_scale="{{ p.ecd_scale }}" data-cut_off="{{ p.cut_off }}" data-cut-off-configuration="{{ p.cut_off_configuration_json }}" data-case_micro="{{ p.case_micro }}" data-core_micro="{{ p.core_micro }}" data-gbo="{{ p.gbo }}" data-carbide="{{ p.carbide }}" data-customer_name="{{ p.customer_name }}" data-customer_part_no="{{ p.customer_part_no }}" data-mat_grade="{{ p.mat_grade }}" data-image="{% if p.image_available %}{{ p.image.url }}{% endif %}" data-part-emails="{% if p.part_emails %}{% for email in p.part_emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}">
                                             Edit
                                         </button>
 
@@ -297,8 +361,8 @@
     </div>
 </div>
 
-<script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
-<script src="{% static 'assets/plugins/Sweetalert/sweetalert2.js' %}"></script>
+{% endblock body %}
+{% block page_scripts %}
 <script src="{% static 'internal/js/taggify/taggify.js' %}"></script>
 <script src="{% static 'internal/js/metallurgy/spec_partno_mastyer.js' %}"></script>
-{% endblock body %}
+{% endblock page_scripts %}

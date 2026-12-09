@@ -1,0 +1,22 @@
+{
+  "name": "AssetHub",
+  "short_name": "AssetHub",
+  "description": "Asset Management System for Industrial Equipment",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#007bff",
+  "icons": [
+    {
+      "src": "/static_files/assets/img/LGB_Logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static_files/assets/img/LGB_Logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

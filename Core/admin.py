@@ -453,7 +453,7 @@ class MachineTypeDocumentAdmin(admin.ModelAdmin):
 class MachineDocumentAdmin(admin.ModelAdmin):
     """Admin configuration for MachineDocument model."""
 
-    list_display = ("master", "file_id", "plant")
+    list_display = ("master", "file_id", "plant", "doc_type")
 
 
 class MachineMasterDetailAdmin(admin.ModelAdmin):

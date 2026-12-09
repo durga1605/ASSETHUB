@@ -596,31 +596,53 @@ document.addEventListener("DOMContentLoaded", function () {
 document.addEventListener("DOMContentLoaded", function () {
   const reportForm = document.getElementById("reportForm");
   if (reportForm) {
+    const updateButton = document.getElementById("submitReport");
+    let confirmationPending = false;
+    let reportUpdateSubmitted = false;
+
     reportForm.addEventListener("submit", function (e) {
+      const page = reportForm.dataset.metallurgyPage || "";
+      const isReportUpdate = page === "view_report";
+
+      if (isReportUpdate && e.submitter && e.submitter !== updateButton) {
+        return;
+      }
+
+      if (isReportUpdate) {
+        if (confirmationPending || reportUpdateSubmitted) {
+          e.preventDefault();
+          return;
+        }
+        confirmationPending = true;
+      }
+
       e.preventDefault();
       const jsonInput = document.getElementById("observation_table_json");
-      if (jsonInput) {
+      if (jsonInput && !isReportUpdate) {
         jsonInput.value = JSON.stringify(buildObservationPayload() || {});
       }
 
-      const page =
-        document.getElementById("reportForm")?.dataset?.metallurgyPage || "";
       Swal.fire({
-        title: "Confirm Submission",
+        title: isReportUpdate ? "Are you sure?" : "Confirm Submission",
         text:
-          page === "view_report"
-            ? "Save changes to this metallurgical report?"
+          isReportUpdate
+            ? "Do you want to update this Metallurgical Report?"
             : "Are you sure you want to save and upload this metallurgical report?",
         icon: "question",
         showCancelButton: true,
         confirmButtonColor: "#3085d6",
         cancelButtonColor: "#d33",
         confirmButtonText:
-          page === "view_report" ? "Yes, Update" : "Yes, Submit Report",
-        cancelButtonText: "Cancel",
-        reverseButtons: true,
+          isReportUpdate ? "Yes, Update" : "Yes, Submit Report",
+        cancelButtonText: isReportUpdate ? "No, Cancel" : "Cancel",
+        reverseButtons: !isReportUpdate,
       }).then((result) => {
+        if (isReportUpdate) confirmationPending = false;
         if (result.isConfirmed) {
+          if (jsonInput && isReportUpdate) {
+            jsonInput.value = JSON.stringify(buildObservationPayload() || {});
+          }
+          if (isReportUpdate) reportUpdateSubmitted = true;
           Swal.fire({
             title: "Saving report...",
             allowOutsideClick: false,

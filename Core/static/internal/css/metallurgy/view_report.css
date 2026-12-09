@@ -239,15 +239,48 @@ thead {
 .micro-photo-img {
     display: block;
     margin: auto;
+    width: 100%;
     max-width: 200px;
+    height: 140px;
+    object-fit: contain;
     border: 1px solid #ccc;
 }
 
 .micro-photo-hidden {
     display: none;
     margin: auto;
+    width: 100%;
     max-width: 200px;
+    height: 140px;
+    object-fit: contain;
     border: 1px solid #ccc;
+}
+
+.micro-photo-cell {
+    width: 25%;
+    text-align: center;
+    vertical-align: middle;
+    padding: 6px;
+}
+
+.micro-photo-thumbnail {
+    display: block;
+    width: 120px;
+    height: 90px;
+    max-width: 100%;
+    max-height: 100px;
+    object-fit: contain;
+    margin: 0 auto;
+    border: 1px solid #ccc;
+    background: #fff;
+}
+
+.no-image-placeholder {
+    display: block;
+    text-align: center;
+    color: #777;
+    font-size: 12px;
+    padding: 40px 0;
 }
 
 .micro-input-wrapper {
@@ -506,6 +539,31 @@ thead {
 .report-toolbar .btn {
     border-radius: 8px;
     font-weight: 600;
+}
+
+.excel-wrapper.report-status-wrapper {
+    padding: 0;
+    margin: 0 auto 1rem;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+}
+
+.report-status-wrapper .report-workflow-status {
+    width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.report-summary-table tr.header-dark>td,
+.report-summary-table tr.header-row>td,
+.report-summary-table tr.section-header-bg>td {
+    background-color: #d9d9d9;
+}
+
+.report-summary-table tr.header-light>td {
+    background-color: #f2f2f2;
 }
 
 .report-page-card {
@@ -772,6 +830,15 @@ thead {
     object-fit: contain;
 }
 
+.metallurgy-micro-card .micro-photo-img.micro-photo-hidden {
+    display: block !important;
+    width: 100%;
+    max-width: 200px;
+    height: 140px;
+    max-height: 140px;
+    visibility: hidden;
+}
+
 /* PDF capture: force light backgrounds (Chart.js canvas is transparent otherwise) */
 .pdf-capture-prep,
 .pdf-capture-prep .chart-box,
@@ -828,4 +895,8 @@ thead {
         flex: 0 0 100%;
         max-width: 100%;
     }
+}
+
+.micro-photo-img.micro-photo-deletion-pending {
+    display: none !important;
 }

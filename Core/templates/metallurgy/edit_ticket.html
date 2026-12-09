@@ -2,6 +2,7 @@
 {% load static %}
 {% block body %}
 <link rel="stylesheet" href="{% static 'internal/css/metallurgy/edit_ticket.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/ticket_confirmations.css' %}">
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
@@ -10,7 +11,16 @@
                     <h5>Edit Metallurgy Ticket</h5>
                 </div>
                 <div class="card-body">
-                    <form method="POST">
+                    {% if form_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        <ul class="mb-0">
+                            {% for error in form_errors %}
+                            <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                    <form method="POST" class="metallurgy-update-form">
                         {% csrf_token %}
                         <div class="row g-3">
                             <div class="col-md-3">
@@ -20,9 +30,9 @@
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Shift</label>
                                 <select name="shift" class="form-select" required>
-                                    <option value="I" '{% if ticket.shift == "I" %}selected{% endif %}'>I</option>
-                                    <option value="II" '{% if ticket.shift == "II" %}selected{% endif %}'>II</option>
-                                    <option value="III" '{% if ticket.shift == "III" %}selected{% endif %}'>III</option>
+                                    <option value="I" {% if ticket.shift == "I" %}selected{% endif %}>I</option>
+                                    <option value="II" {% if ticket.shift == "II" %}selected{% endif %}>II</option>
+                                    <option value="III" {% if ticket.shift == "III" %}selected{% endif %}>III</option>
                                 </select>
                             </div>
                             <div class="col-md-3">
@@ -44,7 +54,7 @@
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">IOM Ref No</label>
-                                <input type="text" autocomplete="off" name="iom_ref_no" value="{{ ticket.iom_ref_no }}" class="form-control">
+                                <input type="text" autocomplete="off" name="iom_ref_no" value="{{ ticket.reference_no }}" class="form-control">
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bolder">Process</label>
@@ -65,7 +75,7 @@
                         </div>
 
                         <div class="mt-4 text-center">
-                            <a href="{% url 'qr_reference_list' %}" class="btn btn-danger">Cancel</a>
+                            <a href="{% url 'metallurgy_all_tickets' %}" class="btn btn-danger">Cancel</a>
                             <button type="submit" class="btn ">Update Ticket</button>
                         </div>
                     </form>
@@ -76,3 +86,7 @@
 </div>
 
 {% endblock body%}
+
+{% block page_scripts %}
+<script src="{% static 'internal/js/metallurgy/ticket_confirmations.js' %}"></script>
+{% endblock page_scripts %}

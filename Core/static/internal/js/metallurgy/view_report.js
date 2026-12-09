@@ -12,6 +12,12 @@ function isRenderableImageSrc(src) {
   );
 }
 
+const microPreviewObjectUrls = new Map();
+window.addEventListener("pagehide", () => {
+  microPreviewObjectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
+  microPreviewObjectUrls.clear();
+});
+
 function readMetallurgyAjaxUrls() {
   const el = document.getElementById("metallurgy-ajax-urls");
   if (!el || !el.textContent) {
@@ -51,8 +57,8 @@ function verifyTicket(reportNo, approvalUserId) {
         }
         Swal.fire({
           icon: "success",
-          title: "Verified",
-          text: "Report verified successfully.",
+          title: "Accepted",
+          text: "Report accepted and sent for final approval.",
           timer: 1800,
           showConfirmButton: false,
         }).then(() => window.location.reload());
@@ -126,10 +132,10 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       Swal.fire({
         title: "Are you sure?",
-        text: "Do you want to verify this ticket?",
+        text: "Do you want to accept this report for final approval?",
         icon: "question",
         showCancelButton: true,
-        confirmButtonText: "Yes, Verify",
+        confirmButtonText: "Yes, Accept",
         cancelButtonText: "Cancel",
         confirmButtonColor: "#198754",
       }).then((result) => {
@@ -171,40 +177,113 @@ document.addEventListener("DOMContentLoaded", function () {
 function previewImage(input, previewId) {
   const file = input.files[0];
   const preview = document.getElementById(previewId);
-  if (file && preview) {
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      preview.src = e.target.result;
-      preview.style.display = "block";
-      preview.classList.remove("micro-photo-hidden");
-    };
-    reader.readAsDataURL(file);
-  } else if (preview) {
-    preview.src = "";
-    preview.style.display = "none";
-    preview.classList.add("micro-photo-hidden");
+  if (!preview) return;
+
+  const previousObjectUrl = microPreviewObjectUrls.get(input);
+  if (previousObjectUrl) URL.revokeObjectURL(previousObjectUrl);
+  preview.classList.remove("micro-photo-deletion-pending");
+
+  if (file) {
+    const objectUrl = URL.createObjectURL(file);
+    microPreviewObjectUrls.set(input, objectUrl);
+    preview.src = objectUrl;
+    preview.style.display = "block";
+    preview.classList.remove("micro-photo-hidden");
+    return;
   }
+
+  microPreviewObjectUrls.delete(input);
+  const existingImageUrl = preview.dataset.existingSrc;
+  if (existingImageUrl) {
+    preview.src = existingImageUrl;
+    preview.style.display = "block";
+    preview.classList.remove("micro-photo-hidden");
+    return;
+  }
+
+  preview.removeAttribute("src");
+  preview.style.display = "none";
+  preview.classList.add("micro-photo-hidden");
 }
 
-const MICRO_PREVIEW_IDS = {
-  micro_case: "preview_case",
-  micro_core: "preview_core",
-  micro_scale: "preview_other",
-  micro_nmtp: "preview_nmtp",
-};
-
 document.addEventListener("DOMContentLoaded", function () {
-  Object.entries(MICRO_PREVIEW_IDS).forEach(([inputId, previewId]) => {
-    const input = document.getElementById(inputId);
-    if (input) {
-      input.addEventListener("change", function () {
+  document.querySelectorAll(".micro-input-file").forEach((input) => {
+    const selectedFilename = document.getElementById(`selected_${input.id}`);
+    const previewId = input.dataset.previewId;
+    const clearButton = Array.from(
+      document.querySelectorAll(".report-image-clear"),
+    ).find((button) => button.dataset.inputId === input.id);
+    const deletionInputId = clearButton
+      ? clearButton.dataset.deleteInput || clearButton.dataset.clearDeleteInput
+      : null;
+    const deletionInput = deletionInputId
+      ? document.getElementById(deletionInputId)
+      : null;
+    const imageDisplay = clearButton
+      ? document.getElementById(clearButton.dataset.imageDisplayId)
+      : null;
+
+    input.addEventListener("change", function () {
+      const file = this.files[0];
+      if (selectedFilename) selectedFilename.textContent = file?.name || "";
+      if (file) {
+        if (deletionInput) deletionInput.value = "";
+        if (imageDisplay) imageDisplay.hidden = true;
+        if (clearButton) clearButton.setAttribute("aria-pressed", "false");
+      } else if (deletionInput?.value === "1") {
+        if (imageDisplay) imageDisplay.hidden = true;
+        const preview = previewId ? document.getElementById(previewId) : null;
+        if (preview) preview.classList.add("micro-photo-deletion-pending");
+      } else if (imageDisplay) {
+        imageDisplay.hidden = false;
+      }
+      if (previewId && deletionInput?.value !== "1")
         previewImage(this, previewId);
-      });
-    }
+    });
+  });
+
+  document.querySelectorAll(".report-image-clear").forEach((button) => {
+    const input = document.getElementById(button.dataset.inputId);
+    const deletionInputId =
+      button.dataset.deleteInput || button.dataset.clearDeleteInput;
+    const deletionInput = deletionInputId
+      ? document.getElementById(deletionInputId)
+      : null;
+    const imageDisplay = document.getElementById(button.dataset.imageDisplayId);
+    const previewId = button.dataset.previewId;
+    const selectedFilename = input
+      ? document.getElementById(`selected_${input.id}`)
+      : null;
+    if (!input) return;
+
+    button.addEventListener("click", function () {
+      if (input.files.length) {
+        input.value = "";
+        if (selectedFilename) selectedFilename.textContent = "";
+        if (deletionInput) deletionInput.value = "";
+        if (imageDisplay) imageDisplay.hidden = false;
+        this.setAttribute("aria-pressed", "false");
+        if (previewId) previewImage(input, previewId);
+        return;
+      }
+
+      if (input.dataset.hasImage !== "true" || !deletionInput || !imageDisplay)
+        return;
+
+      if (deletionInput.value === "1") return;
+
+      deletionInput.value = "1";
+      imageDisplay.hidden = true;
+      const preview = previewId ? document.getElementById(previewId) : null;
+      if (preview) preview.classList.add("micro-photo-deletion-pending");
+      this.setAttribute("aria-pressed", "true");
+    });
   });
 
   document
-    .querySelectorAll(".micro-photo-img, .part-drawing-img")
+    .querySelectorAll(
+      ".micro-photo-img, .micro-photo-thumbnail, .part-drawing-img",
+    )
     .forEach((img) => {
       const src = img.getAttribute("src") || "";
       if (isRenderableImageSrc(src)) {
@@ -212,31 +291,6 @@ document.addEventListener("DOMContentLoaded", function () {
         img.classList.remove("micro-photo-hidden");
       }
     });
-});
-
-document.addEventListener("DOMContentLoaded", function () {
-  const inputs = [
-    { inputId: "micro_case", previewId: "preview_case" },
-    { inputId: "micro_core", previewId: "preview_core" },
-    { inputId: "micro_scale", previewId: "preview_scale" },
-    { inputId: "micro_nmtp", previewId: "preview_nmtp" },
-  ];
-  inputs.forEach(({ inputId, previewId }) => {
-    const input = document.getElementById(inputId);
-    const preview = document.getElementById(previewId);
-    if (!input || !preview) return;
-    input.addEventListener("change", function () {
-      const file = this.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-          preview.src = e.target.result;
-          preview.style.display = "block";
-        };
-        reader.readAsDataURL(file);
-      }
-    });
-  });
 
   const modalEl =
     document.getElementById("imageModalEditable") ||
@@ -257,12 +311,14 @@ document.addEventListener("DOMContentLoaded", function () {
     bootstrapModal.show();
   }
 
-  document.querySelectorAll(".micro-photo-img").forEach((img) => {
-    img.style.cursor = "pointer";
-    img.addEventListener("click", function () {
-      showImageInModal(this.getAttribute("src") || "");
+  document
+    .querySelectorAll(".micro-photo-img, .micro-photo-thumbnail")
+    .forEach((img) => {
+      img.style.cursor = "pointer";
+      img.addEventListener("click", function () {
+        showImageInModal(this.getAttribute("src") || "");
+      });
     });
-  });
 
   const partImage = document.getElementById("partImage");
   if (partImage) {
@@ -270,19 +326,6 @@ document.addEventListener("DOMContentLoaded", function () {
       showImageInModal(this.getAttribute("src") || "");
     });
   }
-
-  ["case", "core", "scale", "nmtp"].forEach((type) => {
-    const removeBtn = document.getElementById(`remove_${type}`);
-    const previewImg = document.getElementById(`preview_${type}`);
-    const fileInput = document.getElementById(`micro_${type}`);
-    if (removeBtn && previewImg && fileInput) {
-      removeBtn.addEventListener("click", () => {
-        previewImg.src = "#";
-        previewImg.style.display = "none";
-        fileInput.value = "";
-      });
-    }
-  });
 });
 
 function updateChartFromInputs() {
@@ -936,7 +979,22 @@ if (printBtn) {
         <head>
           <title>Print</title>
           <link rel="stylesheet" href="/static/internal/css/metallurgy/view_report.css">
-          <style>@page { size: A4; margin: 5mm 8mm; } body { margin: 0; padding: 0; }</style>
+          <style>
+            @page { size: A4; margin: 5mm 8mm; }
+            body { margin: 0; padding: 0; }
+            .report-summary-table .header-dark > td,
+            .report-summary-table .header-row > td,
+            .report-summary-table .section-header-bg > td {
+              background-color: #d9d9d9;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            .report-summary-table .header-light > td {
+              background-color: #f2f2f2;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+          </style>
         </head>
         <body>
           <div class="pdf-page">${document.getElementById("mainPage")?.outerHTML || ""}</div>

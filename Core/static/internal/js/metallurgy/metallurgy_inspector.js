@@ -5,39 +5,51 @@ document.addEventListener("DOMContentLoaded", function () {
   const approverReports = JSON.parse(
     document.getElementById("approver-data").textContent || "[]",
   );
-
-  const columns = [
-    { title: "Sl.No", field: "id" },
-    { title: "Date", field: "submitted_at" },
-    { title: "Report No", field: "report_register_no" },
-    { title: "Received From", field: "received_from" },
-    { title: "Part Number", field: "part_number" },
-    { title: "Part Name", field: "part_name" },
-    { title: "Process", field: "process" },
-    { title: "Checked By", field: "checked_by" },
-    { title: "Verified By", field: "verified_by" },
-    { title: "Approved By", field: "approved_by" },
-    {
-      title: "Status",
-      field: "status",
-      formatter: (cell) => {
-        const v = cell.getValue();
-        return `<span class="badge text-bg-success">${v ? v.charAt(0).toUpperCase() + v.slice(1) : ""}</span>`;
-      },
-    },
-    {
-      title: "Report",
-      formatter: (cell) => {
-        let reportUrl = cell.getRow().getData().report_url;
-        if (reportUrl && !reportUrl.startsWith("/core")) {
-          reportUrl = "/core" + reportUrl;
-        }
-        return reportUrl
-          ? `<a href="${reportUrl}" class="btn btn-sm btn-dark">Report</a>`
-          : `<span class="text-muted">Pending</span>`;
-      },
-    },
+  const searchableFields = [
+    "report_register_no",
+    "part_number",
+    "part_name",
+    "process",
+    "received_from",
+    "checked_by",
+    "verified_by",
+    "approved_by",
+    "submitted_at",
+    "status",
   ];
+  let searchTerm = "";
+  let verifierFilterType = null;
+  let approverFilterType = null;
+
+ const columns = [
+    { title: "Sl.No", field: "id", width: 70, hozAlign: "center" },
+    { title: "Date", field: "submitted_at", width: 130 },
+    { title: "Report No", field: "report_register_no", width: 120 },
+    { title: "Received From", field: "received_from", width: 130 },
+    { title: "Part Number", field: "part_number", width: 120 },
+    { title: "Part Name", field: "part_name", width: 120 },
+    { title: "Process", field: "process", width: 130 },
+    { title: "Checked By", field: "checked_by", width: 120 },
+    { title: "Verified By", field: "verified_by", width: 120 },
+    { title: "Approved By", field: "approved_by", width: 120 },
+    { title: "Status", field: "status", width: 120, hozAlign: "center" },
+    {
+        title: "Report",
+        width: 170,
+        hozAlign: "center",
+        formatter: (cell) => {
+            let reportUrl = cell.getRow().getData().report_url;
+
+            if (reportUrl && !reportUrl.startsWith("/core")) {
+                reportUrl = "/core" + reportUrl;
+            }
+
+            return reportUrl
+                ? `<a href="${reportUrl}" class="btn btn-sm btn-dark">Report</a>`
+                : `<span class="text-muted">Pending</span>`;
+        },
+    },
+];
 
   const savedVerifierPage = parseInt(
     localStorage.getItem("metallurgy-inspector-verifier-page"),
@@ -54,7 +66,8 @@ document.addEventListener("DOMContentLoaded", function () {
     paginationSize: 10,
     paginationInitialPage: savedVerifierPage > 1 ? savedVerifierPage : 1,
     maxHeight: "500px",
-    columnMinWidth: 140,
+    columnMinWidth: 70,
+    placeholder: "No matching tickets found",
     columns: columns,
   });
 
@@ -76,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const approverTable = new Tabulator("#approverTable", {
     data: approverReports,
-    layout: "fitData",
+    layout: "fitColumns",
     responsiveLayout: false,
     movableColumns: true,
     resizableColumns: true,
@@ -84,7 +97,8 @@ document.addEventListener("DOMContentLoaded", function () {
     paginationSize: 10,
     paginationInitialPage: savedApproverPage > 1 ? savedApproverPage : 1,
     maxHeight: "500px",
-    columnMinWidth: 140,
+    columnMinWidth: 70,
+    placeholder: "No matching tickets found",
     columns: columns,
   });
 
@@ -115,6 +129,71 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   approverTable.on("dataFiltered", updateApproverCount);
+
+  function matchesSearch(data) {
+    if (!searchTerm) return true;
+
+    return searchableFields.some((field) =>
+      String(data[field] || "")
+        .toLowerCase()
+        .includes(searchTerm),
+    );
+  }
+
+  function applyVerifierFilters() {
+    const filters = [matchesSearch];
+    if (verifierFilterType === "pending_verified") {
+      filters.push((data) =>
+        ["SUBMITTED", "RESUBMITTED"].includes(data.status),
+      );
+    }
+
+    verifierTable.setFilter((data) => filters.every((filter) => filter(data)));
+    verifierTable.setPage(1);
+  }
+
+  function applyApproverFilters() {
+    const filters = [matchesSearch];
+    const pendingApproval =
+      approverPendingActive || approverFilterType === "pending_approval";
+
+    if (pendingApproval) {
+      filters.push((data) => data.status === "VERIFIED");
+    } else if (approverFilterType === "approved_reports") {
+      filters.push((data) => data.status === "APPROVED");
+    } else if (approverFilterType === "verified_reports") {
+      filters.push((data) =>
+        ["VERIFIED", "APPROVED"].includes(data.status),
+      );
+    }
+
+    approverTable.setFilter((data) => filters.every((filter) => filter(data)));
+    approverTable.setPage(1);
+  }
+
+  const searchInput = document.getElementById("inspectorSearch");
+  const searchButton = document.getElementById("inspectorSearchButton");
+  const clearSearchButton = document.getElementById("inspectorClearSearch");
+
+  function submitInspectorSearch() {
+    searchTerm = searchInput.value.trim().toLowerCase();
+    applyVerifierFilters();
+    applyApproverFilters();
+  }
+
+  searchButton.addEventListener("click", submitInspectorSearch);
+  searchInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      submitInspectorSearch();
+    }
+  });
+  clearSearchButton.addEventListener("click", function () {
+    searchInput.value = "";
+    searchTerm = "";
+    applyVerifierFilters();
+    applyApproverFilters();
+  });
 
   // Ensure count updates after full render
   setTimeout(function () {
@@ -199,14 +278,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function applyApproverPendingFilter(active) {
     approverPendingActive = active;
+    approverFilterType = null;
 
     if (active) {
-      approverTable.setFilter(
-        (data) =>
-          data.verified_by &&
-          data.verified_by !== "" &&
-          (!data.approved_by || data.approved_by === ""),
-      );
       approverPendingButton.innerText = "Clear";
       approverPendingButton.classList.remove("btn-outline-warning");
       approverPendingButton.classList.add("btn-outline-secondary");
@@ -216,6 +290,7 @@ document.addEventListener("DOMContentLoaded", function () {
       approverPendingButton.classList.remove("btn-outline-secondary");
       approverPendingButton.classList.add("btn-outline-warning");
     }
+    applyApproverFilters();
   }
 
   if (approverPendingButton) {
@@ -225,37 +300,17 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function applyVerifierFilter(filterType) {
-    verifierTable.clearFilter();
-    if (filterType === "pending_verified") {
-      verifierTable.setFilter(
-        (data) => !data.verified_by || data.verified_by === "",
-      );
-    }
+    verifierFilterType = filterType === "pending_verified" ? filterType : null;
+    applyVerifierFilters();
   }
 
   function applyApproverFilter(filterType) {
-    approverTable.clearFilter();
     approverPendingActive = false;
+    approverFilterType = filterType;
     approverPendingButton.innerText = "Pending";
     approverPendingButton.classList.remove("btn-outline-secondary");
     approverPendingButton.classList.add("btn-outline-warning");
-
-    if (filterType === "pending_approval") {
-      approverTable.setFilter(
-        (data) =>
-          data.verified_by &&
-          data.verified_by !== "" &&
-          (!data.approved_by || data.approved_by === ""),
-      );
-    } else if (filterType === "approved_reports") {
-      approverTable.setFilter(
-        (data) => data.approved_by && data.approved_by !== "",
-      );
-    } else if (filterType === "verified_reports") {
-      approverTable.setFilter(
-        (data) => data.verified_by && data.verified_by !== "",
-      );
-    }
+    applyApproverFilters();
   }
 
   function applyInspectorQuery() {

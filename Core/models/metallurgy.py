@@ -127,6 +127,7 @@ class MetallurgyTicket(models.Model):
     ticket_created_at = models.DateTimeField(
         default=timezone.now, editable=False, blank=True, null=True
     )
+    dimensional_specs = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         """Return the report register number as string representation."""
@@ -224,6 +225,62 @@ class MetallurgyReport(models.Model):
         return f"Report for {self.ticket.report_register_no}"
 
 
+class MetallurgyNotification(models.Model):
+    """Track idempotent email attempts for report workflow events."""
+
+    TYPE_REJECTION = "REJECTION"
+    TYPE_SUBMISSION_PDF = "SUBMISSION_PDF"
+    TYPE_ACCEPTED_PDF = "ACCEPTED_PDF"
+    TYPE_CHOICES = (
+        (TYPE_REJECTION, "Rejection"),
+        (TYPE_SUBMISSION_PDF, "Submission PDF"),
+        (TYPE_ACCEPTED_PDF, "Accepted PDF"),
+    )
+    STATUS_PENDING = "PENDING"
+    STATUS_PROCESSING = "PROCESSING"
+    STATUS_SENT = "SENT"
+    STATUS_FAILED = "FAILED"
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        (STATUS_PROCESSING, "Processing"),
+        (STATUS_SENT, "Accepted by mail service"),
+        (STATUS_FAILED, "Failed"),
+    )
+
+    report = models.ForeignKey(
+        MetallurgyReport,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    event_id = models.UUIDField()
+    notification_type = models.CharField(max_length=24, choices=TYPE_CHOICES)
+    recipient_email = models.EmailField(blank=True)
+    report_link = models.URLField(blank=True)
+    status = models.CharField(
+        max_length=12,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING,
+    )
+    attempt_count = models.PositiveIntegerField(default=0)
+    retryable = models.BooleanField(default=True)
+    last_error = models.TextField(blank=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("report", "event_id", "notification_type"),
+                name="unique_metallurgy_notification_event",
+            )
+        ]
+        ordering = ("created_at",)
+
+    def __str__(self):
+        return f"{self.notification_type} for {self.report_id} ({self.status})"
+
+
 class Specpartmaster(models.Model):
     """Model representing a specification for a part in metallurgy."""
 
@@ -243,6 +300,14 @@ class Specpartmaster(models.Model):
     core_max = models.FloatField(null=True)
     ecd_min = models.FloatField(null=True)
     ecd_max = models.FloatField(null=True)
+    pcd_min = models.FloatField(null=True, blank=True)
+    pcd_max = models.FloatField(null=True, blank=True)
+    rcd_min = models.FloatField(null=True, blank=True)
+    rcd_max = models.FloatField(null=True, blank=True)
+    id_min = models.FloatField(null=True, blank=True)
+    id_max = models.FloatField(null=True, blank=True)
+    od_min = models.FloatField(null=True, blank=True)
+    od_max = models.FloatField(null=True, blank=True)
     case_micro = models.CharField(max_length=100, null=True)
     core_micro = models.CharField(max_length=100, null=True)
     gbo = models.CharField(max_length=100, null=True)
@@ -259,6 +324,7 @@ class Specpartmaster(models.Model):
     part_emails = models.JSONField(
         null=True, blank=True, help_text="List of emails ending with .lgb.co.in"
     )
+    dimensional_specs = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         return self.part_no

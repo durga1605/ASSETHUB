@@ -1,26 +1,33 @@
 """Views for metallurgy ticket management."""
 
 import json
+import logging
+import math
+import re
 import traceback
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from uuid import uuid4
 
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.db import IntegrityError
-from django.http import HttpResponseBadRequest
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from Accounts.models import Employee
 from Core.tasks import send_metallurgy_ticket_created_mail
-from Core.trigger import get_menu_mail_recipients, notify_metallurgy_report_pending
+from Core.trigger import get_menu_mail_recipients, queue_metallurgy_notification
 from Core.utils.createLog import CreateLog
 
 from ...models.extra import AssetLogs
 from ...models.metallurgy import (
     InhouseMaster,
     MetallurgyInstrument,
+    MetallurgyNotification,
     MetallurgyReport,
     MetallurgyTicket,
     MetallurgyUserMaster,
@@ -32,10 +39,739 @@ from ...models.metallurgy import (
 from ...views.metallurgy.met_extras import (
     approval_users_qs_for_ticket,
     build_filter,
+    can_manage_metallurgy_tickets,
+    employee_can_operate_metallurgy,
+    employee_in_ticket_scope,
+    employee_is_metallurgy_admin,
     get_scope,
 )
 
+logger = logging.getLogger(__name__)
+
 DIVISION_WISE_PLANT_CODE = "123"
+PART_EMAIL_PATTERN = re.compile(r"[a-zA-Z0-9._%+-]+@lgb\.co\.in")
+OPERATOR_REPORT_IMAGE_FIELDS = {
+    "micro_photo_case": "micro_photo_case",
+    "micro_photo_core": "micro_photo_core",
+    "micro_photo_scale": "micro_other",
+    "micro_photo_nmtp": "micro_nmtp",
+}
+PART_MEASUREMENT_GROUPS = {
+    "pcd": "PCD",
+    "rcd": "RCD",
+    "id": "ID",
+    "od": "OD",
+}
+DEFAULT_CUT_OFF_CONFIGURATION = [
+    {"id": "surface-cut-off", "title": "Surface Cut Off", "value": ""},
+    {"id": "core-cut-off", "title": "Core Cut Off", "value": ""},
+]
+
+
+def _parse_part_emails(raw_value):
+    """Parse Tagify JSON or comma-separated part emails into a validated list."""
+    raw_value = (raw_value or "").strip()
+    if not raw_value:
+        return []
+
+    if raw_value.startswith("["):
+        try:
+            tags = json.loads(raw_value)
+        except json.JSONDecodeError as exc:
+            raise ValueError("The part email list is invalid.") from exc
+
+        if not isinstance(tags, list):
+            raise ValueError("The part email list is invalid.")
+
+        values = []
+        for tag in tags:
+            value = tag.get("value") if isinstance(tag, dict) else tag
+            if not isinstance(value, str):
+                raise ValueError("The part email list is invalid.")
+            values.append(value.strip())
+    else:
+        values = [value.strip() for value in re.split(r"[,;\r\n]+", raw_value)]
+
+    emails = [value for value in values if value]
+    if any(not PART_EMAIL_PATTERN.fullmatch(email) for email in emails):
+        raise ValueError("Only valid email addresses ending in @lgb.co.in are allowed.")
+
+    return emails
+
+
+def _measurement_input_text(value):
+    if value is None or isinstance(value, bool):
+        return ""
+    if isinstance(value, (str, int, float)):
+        return str(value)
+    return ""
+
+
+def _default_cut_off_configuration():
+    return json.loads(json.dumps(DEFAULT_CUT_OFF_CONFIGURATION))
+
+
+def _cut_off_configuration_for_ui(dimensional_specs, legacy_cut_off=None):
+    if isinstance(dimensional_specs, dict):
+        saved_configuration = dimensional_specs.get("cut_off_configuration")
+        if isinstance(saved_configuration, list):
+            configuration = []
+            used_ids = set()
+            for index, row in enumerate(saved_configuration, start=1):
+                if not isinstance(row, dict):
+                    continue
+                cut_off_id = _measurement_input_text(row.get("id")).strip()
+                if (
+                    not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", cut_off_id)
+                    or cut_off_id in used_ids
+                ):
+                    cut_off_id = f"cut-off-{index}"
+                    while cut_off_id in used_ids:
+                        cut_off_id += "-1"
+                used_ids.add(cut_off_id)
+                title = _measurement_input_text(row.get("title")).strip()
+                configuration.append(
+                    {
+                        "id": cut_off_id,
+                        "title": title or f"Cut Off {index}",
+                        "value": _measurement_input_text(row.get("value")),
+                    }
+                )
+            return configuration
+
+    legacy_value = _measurement_input_text(legacy_cut_off)
+    if legacy_value:
+        return [{"id": "legacy-cut-off", "title": "Cut Off", "value": legacy_value}]
+    return _default_cut_off_configuration()
+
+
+def _parse_cut_off_configuration(raw_value):
+    try:
+        submitted = json.loads(raw_value or "[]")
+    except (TypeError, json.JSONDecodeError):
+        return None, [], "The Cut Off configuration is invalid."
+    if not isinstance(submitted, list):
+        return None, [], "The Cut Off configuration is invalid."
+
+    configuration = []
+    input_configuration = []
+    seen_ids = set()
+    for index, row in enumerate(submitted, start=1):
+        if not isinstance(row, dict):
+            return None, input_configuration, f"Cut Off entry {index} is invalid."
+        cut_off_id = _measurement_input_text(row.get("id")).strip()
+        title = _measurement_input_text(row.get("title")).strip()
+        raw_value = row.get("value")
+        valid_id = bool(re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", cut_off_id))
+        input_entry = {
+            "id": cut_off_id if valid_id else f"cut-off-{index}",
+            "title": title,
+            "value": _measurement_input_text(raw_value),
+        }
+        input_configuration.append(input_entry)
+        if not valid_id:
+            return (
+                None,
+                input_configuration,
+                f"Cut Off entry {index} has an invalid ID.",
+            )
+        if cut_off_id in seen_ids:
+            return None, input_configuration, "Cut Off entry IDs must be unique."
+        if not title:
+            return None, input_configuration, f"Cut Off entry {index} needs a title."
+        if raw_value is not None and (
+            isinstance(raw_value, bool) or not isinstance(raw_value, (str, int, float))
+        ):
+            return (
+                None,
+                input_configuration,
+                f"Cut Off entry '{title}' has an invalid value.",
+            )
+        value = input_entry["value"]
+        if index == 1 and len(value) > 100:
+            return (
+                None,
+                input_configuration,
+                "The first Cut Off value must be 100 characters or fewer.",
+            )
+        configuration.append(input_entry)
+        seen_ids.add(cut_off_id)
+    return configuration, input_configuration, None
+
+
+def _default_measurement_group_titles():
+    return PART_MEASUREMENT_GROUPS.copy()
+
+
+def _measurement_group_titles_from_specs(dimensional_specs):
+    titles = _default_measurement_group_titles()
+    if not isinstance(dimensional_specs, dict):
+        return titles
+
+    saved_titles = dimensional_specs.get("group_titles")
+    if not isinstance(saved_titles, dict):
+        return titles
+
+    for group in PART_MEASUREMENT_GROUPS:
+        title = _measurement_input_text(saved_titles.get(group)).strip()
+        if title:
+            titles[group] = title
+    return titles
+
+
+def _default_measurement_configuration(fixed_values=None):
+    fixed_values = fixed_values or {}
+    categories = []
+    for group, label in PART_MEASUREMENT_GROUPS.items():
+        categories.append(
+            {
+                "id": group,
+                "title": label,
+                "min_fields": [
+                    {
+                        "id": f"{group}-min-default",
+                        "label": f"{label} Min",
+                        "value": _measurement_input_text(
+                            fixed_values.get(f"{group}_min")
+                        ),
+                    }
+                ],
+                "max_fields": [
+                    {
+                        "id": f"{group}-max-default",
+                        "label": f"{label} Max",
+                        "value": _measurement_input_text(
+                            fixed_values.get(f"{group}_max")
+                        ),
+                    }
+                ],
+            }
+        )
+    return {"schema_version": 2, "categories": categories}
+
+
+def _measurement_configuration_for_ui(dimensional_specs, fixed_values=None):
+    if not isinstance(dimensional_specs, dict):
+        dimensional_specs = {}
+
+    saved_configuration = dimensional_specs.get("measurement_configuration")
+    if isinstance(saved_configuration, dict):
+        configuration, _, error = _parse_measurement_configuration(
+            json.dumps(saved_configuration)
+        )
+        if not error:
+            for category in configuration["categories"]:
+                if category["id"] in PART_MEASUREMENT_GROUPS:
+                    group = category["id"]
+                    category["min_fields"][0]["value"] = _measurement_input_text(
+                        (fixed_values or {}).get(f"{group}_min")
+                    )
+                    category["max_fields"][0]["value"] = _measurement_input_text(
+                        (fixed_values or {}).get(f"{group}_max")
+                    )
+            return configuration
+
+    configuration = _default_measurement_configuration(fixed_values)
+    legacy_titles = _measurement_group_titles_from_specs(dimensional_specs)
+    categories_by_id = {
+        category["id"]: category for category in configuration["categories"]
+    }
+    for group, category in categories_by_id.items():
+        category["title"] = legacy_titles[group]
+
+    for index, row in enumerate(_custom_measurements_from_specs(dimensional_specs)):
+        category = categories_by_id.get(row["group"])
+        if category is None:
+            continue
+        title = row["title"].strip()
+        if not title:
+            continue
+        category["min_fields"].append(
+            {
+                "id": f"legacy-{row['group']}-{index}-min",
+                "label": f"{title} Min",
+                "value": row["min"],
+            }
+        )
+        category["max_fields"].append(
+            {
+                "id": f"legacy-{row['group']}-{index}-max",
+                "label": f"{title} Max",
+                "value": row["max"],
+            }
+        )
+    return configuration
+
+
+def _part_measurements_for_list(part, configuration):
+    measurements = []
+    for key, title, minimum, maximum in (
+        (
+            "fixed:surface",
+            "Surface",
+            getattr(part, "surface_min", None),
+            getattr(part, "surface_max", None),
+        ),
+        (
+            "fixed:core",
+            "Core",
+            getattr(part, "core_min", None),
+            getattr(part, "core_max", None),
+        ),
+        (
+            "fixed:ecd",
+            "ECD",
+            getattr(part, "ecd_min", None),
+            getattr(part, "ecd_max", None),
+        ),
+    ):
+        measurements.append(
+            {
+                "key": key,
+                "title": title,
+                "min_fields": [
+                    {
+                        "label": "Min",
+                        "value": _measurement_input_text(minimum) or "-",
+                    }
+                ],
+                "max_fields": [
+                    {
+                        "label": "Max",
+                        "value": _measurement_input_text(maximum) or "-",
+                    }
+                ],
+            }
+        )
+
+    for category in configuration["categories"]:
+        fields_by_side = {
+            side: [
+                {
+                    "label": field["label"],
+                    "value": _measurement_input_text(field.get("value")) or "-",
+                }
+                for field in category[f"{side}_fields"]
+            ]
+            for side in ("min", "max")
+        }
+        measurements.append(
+            {
+                "key": f"configured:{category['title'].casefold()}",
+                "title": category["title"],
+                "min_fields": fields_by_side["min"],
+                "max_fields": fields_by_side["max"],
+            }
+        )
+    return measurements
+
+
+def _parse_measurement_configuration(raw_value):
+    """Validate the editable category and independent measurement-field data."""
+    try:
+        submitted = json.loads(raw_value or "{}")
+    except (TypeError, json.JSONDecodeError):
+        return None, {}, "The measurement configuration is invalid."
+    if not isinstance(submitted, dict) or not isinstance(
+        submitted.get("categories"), list
+    ):
+        return (
+            None,
+            submitted if isinstance(submitted, dict) else {},
+            ("The measurement configuration is invalid."),
+        )
+
+    input_configuration = submitted
+    categories = []
+    seen_category_ids = set()
+    seen_category_titles = set()
+    seen_field_ids = set()
+    fixed_category_ids = set(PART_MEASUREMENT_GROUPS)
+    number_pattern = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
+
+    for index, category in enumerate(submitted["categories"], start=1):
+        if not isinstance(category, dict):
+            return (
+                None,
+                input_configuration,
+                f"Measurement category {index} is invalid.",
+            )
+        category_id = _measurement_input_text(category.get("id")).strip()
+        title = _measurement_input_text(category.get("title")).strip()
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", category_id):
+            return (
+                None,
+                input_configuration,
+                f"Measurement category {index} has an invalid ID.",
+            )
+        if category_id in seen_category_ids:
+            return None, input_configuration, "Measurement category IDs must be unique."
+        seen_category_ids.add(category_id)
+        if not title:
+            return None, input_configuration, "Category titles cannot be empty."
+        normalized_title = title.casefold()
+        if normalized_title in seen_category_titles:
+            return (
+                None,
+                input_configuration,
+                f"Category title '{title}' is already used.",
+            )
+        seen_category_titles.add(normalized_title)
+
+        if category_id in PART_MEASUREMENT_GROUPS:
+            fixed_category_ids.discard(category_id)
+        elif not category_id.startswith("custom-"):
+            return (
+                None,
+                input_configuration,
+                f"Measurement category '{title}' has an invalid ID.",
+            )
+
+        parsed_category = {
+            "id": category_id,
+            "title": title,
+            "min_fields": [],
+            "max_fields": [],
+        }
+        for side in ("min", "max"):
+            raw_fields = category.get(f"{side}_fields")
+            if not isinstance(raw_fields, list) or not raw_fields:
+                return (
+                    None,
+                    input_configuration,
+                    f"Category '{title}' must have at least one {side.upper()} field.",
+                )
+            for field_index, field in enumerate(raw_fields, start=1):
+                if not isinstance(field, dict):
+                    return (
+                        None,
+                        input_configuration,
+                        f"Category '{title}' has an invalid {side.upper()} field.",
+                    )
+                field_id = _measurement_input_text(field.get("id")).strip()
+                label = _measurement_input_text(field.get("label")).strip()
+                raw_value = field.get("value")
+                if raw_value is not None and (
+                    isinstance(raw_value, bool)
+                    or not isinstance(raw_value, (str, int, float))
+                ):
+                    return (
+                        None,
+                        input_configuration,
+                        (f"'{label or side.upper()}' must be a valid number."),
+                    )
+                raw_number = _measurement_input_text(field.get("value")).strip()
+                if not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", field_id):
+                    return (
+                        None,
+                        input_configuration,
+                        (
+                            f"Category '{title}' has a {side.upper()} field with an invalid ID."
+                        ),
+                    )
+                if field_id in seen_field_ids:
+                    return (
+                        None,
+                        input_configuration,
+                        "Measurement field IDs must be unique.",
+                    )
+                seen_field_ids.add(field_id)
+                if not label:
+                    return (
+                        None,
+                        input_configuration,
+                        f"Category '{title}' {side.upper()} field {field_index} needs a label.",
+                    )
+
+                value = None
+                if raw_number:
+                    if not re.fullmatch(number_pattern, raw_number):
+                        return (
+                            None,
+                            input_configuration,
+                            (f"'{label}' must be a valid number."),
+                        )
+                    try:
+                        decimal_value = Decimal(raw_number)
+                    except InvalidOperation:
+                        return (
+                            None,
+                            input_configuration,
+                            (f"'{label}' must be a valid number."),
+                        )
+                    try:
+                        is_finite_float = math.isfinite(float(decimal_value))
+                    except (OverflowError, ValueError):
+                        is_finite_float = False
+                    if not decimal_value.is_finite() or not is_finite_float:
+                        return (
+                            None,
+                            input_configuration,
+                            (f"'{label}' must be a finite number."),
+                        )
+                    value = float(decimal_value)
+
+                parsed_category[f"{side}_fields"].append(
+                    {"id": field_id, "label": label, "value": value}
+                )
+        categories.append(parsed_category)
+
+    if fixed_category_ids:
+        return (
+            None,
+            input_configuration,
+            ("The PCD, RCD, ID and OD categories cannot be removed."),
+        )
+
+    configuration = {"schema_version": 2, "categories": categories}
+    for category in categories:
+        pair_count = max(
+            len(category["min_fields"]),
+            len(category["max_fields"]),
+        )
+        for field_index in range(pair_count):
+            min_fields = category["min_fields"]
+            max_fields = category["max_fields"]
+            min_value = (
+                min_fields[field_index]["value"]
+                if field_index < len(min_fields)
+                else None
+            )
+            max_value = (
+                max_fields[field_index]["value"]
+                if field_index < len(max_fields)
+                else None
+            )
+            if (
+                min_value is not None
+                and max_value is not None
+                and min_value > max_value
+            ):
+                return (
+                    None,
+                    input_configuration,
+                    f"'{category['title']}' Min cannot be greater than Max.",
+                )
+    return configuration, input_configuration, None
+
+
+def _measurement_configuration_for_storage(configuration):
+    stored = json.loads(json.dumps(configuration))
+    for category in stored["categories"]:
+        if category["id"] in PART_MEASUREMENT_GROUPS:
+            category["min_fields"][0].pop("value", None)
+            category["max_fields"][0].pop("value", None)
+    return stored
+
+
+def _parse_measurement_group_titles(post_data):
+    posted_values = {
+        group: post_data.get(f"measurement_title_{group}")
+        for group in PART_MEASUREMENT_GROUPS
+    }
+    if all(value is None for value in posted_values.values()):
+        return None, None
+
+    titles = {
+        group: _measurement_input_text(value) for group, value in posted_values.items()
+    }
+    for group, label in PART_MEASUREMENT_GROUPS.items():
+        if not titles[group].strip():
+            return titles, f"{label} measurement title cannot be empty."
+    return titles, None
+
+
+def _validate_fixed_measurement_groups(post_data):
+    number_pattern = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
+    for group, label in PART_MEASUREMENT_GROUPS.items():
+        bounds = []
+        for bound_name in ("min", "max"):
+            value = _measurement_input_text(
+                post_data.get(f"{group}_{bound_name}")
+            ).strip()
+            if not value:
+                bounds.append(None)
+                continue
+            if not re.fullmatch(number_pattern, value):
+                return f"{label} {bound_name.title()} must be a valid number."
+            try:
+                bound = Decimal(value)
+            except InvalidOperation:
+                return f"{label} {bound_name.title()} must be a valid number."
+            if not bound.is_finite() or not math.isfinite(float(bound)):
+                return f"{label} {bound_name.title()} must be a valid number."
+            bounds.append(bound)
+
+        min_bound, max_bound = bounds
+        if min_bound is not None and max_bound is not None and min_bound > max_bound:
+            return f"{label} Min cannot be greater than {label} Max."
+    return None
+
+
+def _parse_dynamic_measurements(raw_value, group_titles=None):
+    """Validate the submitted custom measurement rows."""
+    group_titles = group_titles or _default_measurement_group_titles()
+    try:
+        submitted_rows = json.loads(raw_value or "[]")
+    except (TypeError, json.JSONDecodeError):
+        return None, [], "The additional measurements are invalid."
+
+    if not isinstance(submitted_rows, list):
+        return None, [], "The additional measurements are invalid."
+
+    input_rows = []
+    for row in submitted_rows:
+        if not isinstance(row, dict):
+            return None, input_rows, "The additional measurements are invalid."
+        input_rows.append(
+            {
+                "group": _measurement_input_text(row.get("group")).strip().lower(),
+                "title": _measurement_input_text(row.get("title")),
+                "min": _measurement_input_text(row.get("min")),
+                "max": _measurement_input_text(row.get("max")),
+            }
+        )
+
+    measurements = []
+    seen_titles = set()
+    for group, default_title in _default_measurement_group_titles().items():
+        base_title = _measurement_input_text(group_titles.get(group)).strip()
+        seen_titles.add((group, (base_title or default_title).lower()))
+    for index, row in enumerate(input_rows, start=1):
+        group = row["group"].strip().lower()
+        title = row["title"].strip()
+        min_value = row["min"].strip()
+        max_value = row["max"].strip()
+
+        if not group and not title and not min_value and not max_value:
+            continue
+        if group not in PART_MEASUREMENT_GROUPS:
+            return (
+                None,
+                [
+                    submitted_row
+                    for submitted_row in input_rows
+                    if submitted_row["group"] in PART_MEASUREMENT_GROUPS
+                ],
+                f"Additional measurement {index} has an invalid group.",
+            )
+        if not title and not min_value and not max_value:
+            continue
+        if not title:
+            return (
+                None,
+                input_rows,
+                f"{PART_MEASUREMENT_GROUPS[group]} measurement {index} needs a title.",
+            )
+
+        normalized_title = (group, title.lower())
+        if normalized_title in seen_titles:
+            return (
+                None,
+                input_rows,
+                f"'{title}' is already used in the {PART_MEASUREMENT_GROUPS[group]} group.",
+            )
+        seen_titles.add(normalized_title)
+
+        bounds = []
+        for bound_name, value in (("Min", min_value), ("Max", max_value)):
+            if not value:
+                bounds.append(None)
+                continue
+            if not re.fullmatch(
+                r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?",
+                value,
+            ):
+                return (
+                    None,
+                    input_rows,
+                    f"Measurement {index} {bound_name} must be a valid number.",
+                )
+            try:
+                bound = Decimal(value)
+            except InvalidOperation:
+                return (
+                    None,
+                    input_rows,
+                    f"Measurement {index} {bound_name} must be a valid number.",
+                )
+            if not bound.is_finite() or not math.isfinite(float(bound)):
+                return (
+                    None,
+                    input_rows,
+                    f"Measurement {index} {bound_name} must be a finite number.",
+                )
+            bounds.append(bound)
+
+        min_bound, max_bound = bounds
+        if min_bound is not None and max_bound is not None and min_bound > max_bound:
+            return (
+                None,
+                input_rows,
+                f"Measurement '{title}' Min cannot be greater than Max.",
+            )
+
+        measurements.append(
+            {
+                "group": group,
+                "title": title,
+                "min": float(min_bound) if min_bound is not None else None,
+                "max": float(max_bound) if max_bound is not None else None,
+            }
+        )
+
+    return measurements, input_rows, None
+
+
+def _custom_measurements_from_specs(dimensional_specs):
+    if isinstance(dimensional_specs, dict):
+        dimensional_specs = dimensional_specs.get("custom_measurements", [])
+    if not isinstance(dimensional_specs, list):
+        return []
+    return [
+        {
+            "group": _measurement_input_text(item.get("group")).lower(),
+            "title": _measurement_input_text(item.get("title")),
+            "min": _measurement_input_text(item.get("min")),
+            "max": _measurement_input_text(item.get("max")),
+        }
+        for item in dimensional_specs
+        if isinstance(item, dict)
+        and _measurement_input_text(item.get("group")).lower()
+        in PART_MEASUREMENT_GROUPS
+    ]
+
+
+def _legacy_measurement_configuration(group_titles, measurements, fixed_values):
+    configuration = _default_measurement_configuration(fixed_values)
+    categories = {category["id"]: category for category in configuration["categories"]}
+    group_titles = group_titles or _default_measurement_group_titles()
+    for group, category in categories.items():
+        category["title"] = (
+            _measurement_input_text(group_titles.get(group)).strip()
+            or PART_MEASUREMENT_GROUPS[group]
+        )
+
+    for index, row in enumerate(measurements, start=1):
+        category = categories.get(row["group"])
+        if category is None:
+            continue
+        title = row["title"].strip()
+        category["min_fields"].append(
+            {
+                "id": f"legacy-{row['group']}-{index}-min",
+                "label": f"{title} Min",
+                "value": row["min"],
+            }
+        )
+        category["max_fields"].append(
+            {
+                "id": f"legacy-{row['group']}-{index}-max",
+                "label": f"{title} Max",
+                "value": row["max"],
+            }
+        )
+    return configuration
 
 
 @login_required(login_url="signin")
@@ -71,8 +807,8 @@ def create_ticket(request):
         if request.method == "POST":
             try:
                 date = request.POST["date"]
-                # Disable future dates
-                if date > timezone.now().date().isoformat():
+                # Disable future dates (compare in local timezone, not UTC)
+                if date > timezone.localdate().isoformat():
                     messages.error(request, "Future dates are not allowed.")
                     return render(
                         request,
@@ -96,7 +832,26 @@ def create_ticket(request):
                 )
                 part_number = request.POST["part_number"]
                 part_name = request.POST["part_name"]
-                sampling_qty = request.POST["sampling_qty"]
+                try:
+                    sampling_qty = MetallurgyTicket._meta.get_field(
+                        "sampling_qty"
+                    ).clean(request.POST.get("sampling_qty"), None)
+                except ValidationError:
+                    return render(
+                        request,
+                        "metallurgy/create_ticket.html",
+                        {
+                            "sampling_qty_error": ("Enter a valid sampling quantity."),
+                            "parts": Specpartmaster.objects.filter(**plant_filter),
+                            "processes": ProcessMaster.objects.filter(**plant_filter),
+                            "vendors": VendorMaster.objects.filter(**plant_filter),
+                            "inhouse": InhouseMaster.objects.filter(**plant_filter),
+                            "surface_scales": surface_scales,
+                            "core_scales": core_scales,
+                            "ecd_scales": ecd_scales,
+                            "now": timezone.now(),
+                        },
+                    )
                 process = request.POST.get("process")
                 vendor_type = request.POST.get("vendor_type")
                 vendor = request.POST.get("vendor", "").strip()
@@ -248,9 +1003,15 @@ def create_ticket(request):
                     part_no=part_number,
                     **plant_filter,
                 ).first()
-                AssetLogs.log(
-                    request, "0", f"created ticket {ticket.report_register_no}"
-                )
+                try:
+                    AssetLogs.log(
+                        request, "0", f"created ticket {ticket.report_register_no}"
+                    )
+                except Exception:
+                    logger.exception(
+                        "Ticket %s was created, but its audit log could not be saved.",
+                        ticket.report_register_no,
+                    )
                 try:
                     recipients = get_menu_mail_recipients(
                         plant=plant_obj,
@@ -270,11 +1031,21 @@ def create_ticket(request):
                         },
                     )
                 except Exception as mail_exc:
-                    CreateLog(
-                        request,
-                        "2",
-                        f"Mail send failed for ticket {ticket.report_register_no}: {str(mail_exc)}",
+                    logger.exception(
+                        "Ticket creation notification failed for %s.",
+                        ticket.report_register_no,
                     )
+                    try:
+                        CreateLog(
+                            request,
+                            "2",
+                            f"Mail send failed for ticket {ticket.report_register_no}: {str(mail_exc)}",
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Could not save the notification failure log for ticket %s.",
+                            ticket.report_register_no,
+                        )
                 return render(
                     request,
                     "metallurgy/create_ticket.html",
@@ -297,10 +1068,12 @@ def create_ticket(request):
                 )
 
             except Exception:
-
-                CreateLog(
-                    request, "2", f"Failed to create ticket: {traceback.format_exc()}"
-                )
+                error_details = traceback.format_exc()
+                logger.exception("Failed to create a metallurgy ticket.")
+                try:
+                    CreateLog(request, "2", f"Failed to create ticket: {error_details}")
+                except Exception:
+                    logger.exception("Could not save the ticket creation failure log.")
                 return render(
                     request,
                     "metallurgy/create_ticket.html",
@@ -371,30 +1144,86 @@ def generate_reference_no():
     return f"LGBmtgref{new_number:03d}"
 
 
-def edit_ticket(request, reference_no):
+@login_required(login_url="signin")
+def edit_ticket(request, ticket_id):
     """Allow editing of a metallurgy ticket."""
-    ticket = get_object_or_404(MetallurgyTicket, reference_no=reference_no)
+    employee = (
+        Employee.objects.filter(employee_code=request.user)
+        .select_related("role")
+        .first()
+    )
+    if not can_manage_metallurgy_tickets(employee):
+        return HttpResponseForbidden("You are not allowed to edit metallurgy tickets.")
+
+    ticket = get_object_or_404(MetallurgyTicket, pk=ticket_id)
     if request.method == "POST":
+        form_errors = []
+
+        for field_name, model_field, label in (
+            ("received_from", "received_from", "Received From"),
+            ("part_number", "part_number", "Part Number"),
+            ("part_name", "part_name", "Part Name"),
+            ("vendor", "vendor_details", "Vendor"),
+        ):
+            value = request.POST.get(field_name, getattr(ticket, model_field))
+            if not value or not value.strip():
+                form_errors.append(f"{label} is required.")
+
+        shift = request.POST.get("shift", ticket.shift)
+        if shift not in {"I", "II", "III"}:
+            form_errors.append("Select a valid shift.")
+
+        def clean_ticket_field(field_name, value, label):
+            try:
+                return MetallurgyTicket._meta.get_field(field_name).clean(value, ticket)
+            except ValidationError:
+                form_errors.append(f"Enter a valid {label}.")
+                return None
+
+        date_value = request.POST.get("date", ticket.date)
+        cleaned_date = clean_ticket_field("date", date_value, "date")
+        sampling_qty_value = request.POST.get("sampling_qty", ticket.sampling_qty)
+        cleaned_sampling_qty = clean_ticket_field(
+            "sampling_qty", sampling_qty_value, "sampling quantity"
+        )
+
+        batch_qty_value = request.POST.get("batch_qty", "")
+        cleaned_batch_qty = ticket.batch_qty
+        if batch_qty_value:
+            cleaned_batch_qty = clean_ticket_field(
+                "batch_qty", batch_qty_value, "batch quantity"
+            )
+
+        if form_errors:
+            return render(
+                request,
+                "metallurgy/edit_ticket.html",
+                {"ticket": ticket, "form_errors": form_errors},
+            )
+
         try:
-            ticket.part_number = request.POST["part_number"]
-            ticket.part_name = request.POST["part_name"]
-            ticket.sampling_qty = request.POST["sampling_qty"]
-            ticket.reference_no = request.POST["iom_ref_no"]
-            ticket.process = request.POST["process"]
-            ticket.vendor_details = request.POST["vendor"]
-            ticket.batch_number = request.POST["batch_number"]
-            ticket.batch_qty = request.POST["batch_qty"]
-            ticket.received_from = request.POST["received_from"]
-            ticket.shift = request.POST["shift"]
-            ticket.date = request.POST["date"]
+            ticket.part_number = request.POST.get("part_number", ticket.part_number)
+            ticket.part_name = request.POST.get("part_name", ticket.part_name)
+            ticket.sampling_qty = cleaned_sampling_qty
+            ticket.reference_no = request.POST.get("iom_ref_no") or ticket.reference_no
+            ticket.process = request.POST.get("process", ticket.process)
+            ticket.vendor_details = request.POST.get("vendor", ticket.vendor_details)
+            ticket.batch_number = request.POST.get("batch_number", ticket.batch_number)
+            ticket.batch_qty = cleaned_batch_qty
+            ticket.received_from = request.POST.get(
+                "received_from", ticket.received_from
+            )
+            ticket.shift = shift
+            ticket.date = cleaned_date
             ticket.save()
-            CreateLog(request, "1", f"Edited metallurgy ticket {reference_no}")
-            return redirect("qr_reference_list")
+            CreateLog(request, "1", f"Edited metallurgy ticket {ticket_id}")
+            messages.success(request, "Metallurgy ticket updated successfully.")
+            return redirect("metallurgy_all_tickets")
         except Exception as e:
             CreateLog(
                 request,
                 "2",
-                f"Failed to edit metallurgy ticket {reference_no}: {str(e)}",
+                f"Failed to edit metallurgy ticket {ticket_id}: {str(e)}",
             )
             raise
     return render(request, "metallurgy/edit_ticket.html", {"ticket": ticket})
@@ -414,17 +1243,48 @@ def fill_metallurgy_form(request, report_register_no):
     """Handle filling out the metallurgy form for authorized users."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
-    if user_role in ["1", "2", "3a", "3b", "4a", "4b", "4c", "5a", "5b", "6"]:
+    is_admin = employee_is_metallurgy_admin(employee)
+    if is_admin or employee_can_operate_metallurgy(employee):
 
         ticket = get_object_or_404(
             MetallurgyTicket, report_register_no=report_register_no.strip()
         )
+        if not employee_in_ticket_scope(
+            request, employee, ticket, allow_unassigned_division=True
+        ):
+            return HttpResponseForbidden(
+                "This ticket is outside your plant or division."
+            )
+        if MetallurgyReport.objects.filter(ticket=ticket).exists():
+            return redirect(
+                "view_metallurgy_report",
+                report_register_no=ticket.report_register_no,
+            )
 
         if request.method == "POST":
+            cut_off_value_field = MetallurgyReport._meta.get_field("cut_off_value")
+            raw_cut_off_value = request.POST.get("cut_off_value")
+            if raw_cut_off_value is None or not raw_cut_off_value.strip():
+                cut_off_value = cut_off_value_field.to_python(
+                    cut_off_value_field.get_default()
+                )
+            else:
+                try:
+                    cut_off_value = cut_off_value_field.clean(
+                        raw_cut_off_value.strip(),
+                        None,
+                    )
+                except ValidationError:
+                    return HttpResponseBadRequest(
+                        "Cut Off Value must be a valid decimal value."
+                    )
+
             try:
+                submission_event_id = str(uuid4())
                 _, plant_code, division_obj = get_scope(request, employee, user_role)
                 if (
-                    plant_code == DIVISION_WISE_PLANT_CODE
+                    not is_admin
+                    and plant_code == DIVISION_WISE_PLANT_CODE
                     and division_obj
                     and ticket.division_id is None
                 ):
@@ -438,6 +1298,8 @@ def fill_metallurgy_form(request, report_register_no):
                         parsed_observation = json.loads(observation_json)
                     except json.JSONDecodeError:
                         parsed_observation = {}
+                if isinstance(parsed_observation, dict):
+                    parsed_observation.pop("_workflow", None)
 
                 case_depths = [
                     "0.05",
@@ -449,12 +1311,43 @@ def fill_metallurgy_form(request, report_register_no):
                     "0.60",
                     "0.70",
                 ]
+                submitted_at = timezone.now()
                 observation_table = {
                     "depth_values": [],
                     "case_micro": request.POST.get("obs_case_micro", ""),
                     "core_micro": request.POST.get("obs_core_micro", ""),
                     "gbo": request.POST.get("obs_gbo", ""),
                     "carbide": request.POST.get("obs_carbide", ""),
+                    "_workflow": {
+                        "status": "SUBMITTED",
+                        "history": [
+                            {
+                                "event": "ticket_created",
+                                "at": (
+                                    ticket.ticket_created_at.isoformat()
+                                    if ticket.ticket_created_at
+                                    else submitted_at.isoformat()
+                                ),
+                                "by": ticket.ticket_created_by or "System",
+                                "username": "",
+                                "previous_status": "",
+                                "new_status": "CREATED",
+                                "details": (
+                                    f"Ticket {ticket.report_register_no} created."
+                                ),
+                            },
+                            {
+                                "event": "submitted",
+                                "event_id": submission_event_id,
+                                "at": submitted_at.isoformat(),
+                                "by": employee.employee_name,
+                                "username": request.user.username,
+                                "previous_status": "CREATED",
+                                "new_status": "SUBMITTED",
+                                "admin_action": is_admin,
+                            },
+                        ],
+                    },
                 }
                 if parsed_observation:
                     observation_table.update(parsed_observation)
@@ -553,7 +1446,7 @@ def fill_metallurgy_form(request, report_register_no):
                     "case_micro": request.POST.get("case_micro", ""),
                     "core_micro": request.POST.get("core_micro", ""),
                     "gbo": observation_table.get("gbo", ""),
-                    "cut_off_value": request.POST.get("cut_off_value", 500),
+                    "cut_off_value": cut_off_value,
                     "remarks": request.POST.get("remarks", ""),
                     "disposition": request.POST.get("disposition", ""),
                     "checked_by": request.user.get_full_name() or request.user.username,
@@ -578,15 +1471,13 @@ def fill_metallurgy_form(request, report_register_no):
                         else "Operator"
                     ),
                 }
-
-                if "micro_photo_case" in request.FILES:
-                    defaults["micro_photo_case"] = request.FILES["micro_photo_case"]
-                if "micro_photo_core" in request.FILES:
-                    defaults["micro_photo_core"] = request.FILES["micro_photo_core"]
-                if "micro_photo_scale" in request.FILES:
-                    defaults["micro_other"] = request.FILES["micro_photo_scale"]
-                if "micro_photo_nmtp" in request.FILES:
-                    defaults["micro_nmtp"] = request.FILES["micro_photo_nmtp"]
+                defaults.update(
+                    {
+                        model_field: request.FILES[upload_field]
+                        for upload_field, model_field in OPERATOR_REPORT_IMAGE_FIELDS.items()
+                        if upload_field in request.FILES
+                    }
+                )
 
                 report, _ = MetallurgyReport.objects.update_or_create(
                     ticket=ticket,
@@ -600,15 +1491,15 @@ def fill_metallurgy_form(request, report_register_no):
                 ticket.status = "solved"
                 ticket.save(update_fields=["inspected_by", "status"])
 
-                try:
-                    notify_metallurgy_report_pending(
-                        ticket, report, report.submitted_by, request=request
-                    )
-                except Exception as mail_exc:
-                    print(
-                        "Metallurgy pending notification (fill_metallurgy_form):",
-                        mail_exc,
-                    )
+                transaction.on_commit(
+                    lambda: queue_metallurgy_notification(
+                        report,
+                        submission_event_id,
+                        MetallurgyNotification.TYPE_SUBMISSION_PDF,
+                        request=request,
+                    ),
+                    robust=True,
+                )
 
                 messages.success(
                     request,
@@ -616,26 +1507,47 @@ def fill_metallurgy_form(request, report_register_no):
                 )
                 return redirect("solve_metallurgy_ticket")
             except Exception:
+                error_details = traceback.format_exc()
+                logger.exception(
+                    "Failed to save metallurgy report %s.",
+                    ticket.report_register_no,
+                )
                 AssetLogs.log(
                     request,
                     "2",
-                    f"Error saving metallurgy form {traceback.format_exc()}",
+                    (
+                        f"Error saving metallurgy report "
+                        f"{ticket.report_register_no}: {error_details}"
+                    ),
                 )
                 CreateLog(
                     request,
                     "2",
-                    f"Error saving metallurgy form {traceback.format_exc()}",
+                    (
+                        f"Error saving metallurgy report "
+                        f"{ticket.report_register_no}: {error_details}"
+                    ),
                 )
-                return HttpResponseBadRequest("Error saving data")
+                return HttpResponseBadRequest(
+                    f"Unable to save report {ticket.report_register_no}. "
+                    "Please contact support with this report number."
+                )
         # Get current scope
-        plant_obj, plant_code, division_obj = get_scope(request, employee, user_role)
-
-        instrument_filter = {
-            "plant": plant_obj,
-        }
-
-        if plant_code == DIVISION_WISE_PLANT_CODE:
-            instrument_filter["division"] = division_obj
+        part_drawing_available = bool(
+            ticket.part_drawing
+            and ticket.part_drawing.storage.exists(ticket.part_drawing.name)
+        )
+        if is_admin:
+            instrument_filter = {"plant": ticket.plant}
+            if ticket.division_id:
+                instrument_filter["division"] = ticket.division
+        else:
+            plant_obj, plant_code, division_obj = get_scope(
+                request, employee, user_role
+            )
+            instrument_filter = {"plant": plant_obj}
+            if plant_code == DIVISION_WISE_PLANT_CODE:
+                instrument_filter["division"] = division_obj
 
         instrument_choices = MetallurgyInstrument.objects.filter(
             **instrument_filter
@@ -645,6 +1557,7 @@ def fill_metallurgy_form(request, report_register_no):
             "metallurgy_operator/metallurgy_operator.html",
             {
                 "ticket": ticket,
+                "part_drawing_available": part_drawing_available,
                 "show_gbo_carbide": bool(
                     (ticket.spec_gbo and str(ticket.spec_gbo).strip())
                     or (ticket.spec_carbide and str(ticket.spec_carbide).strip())
@@ -655,9 +1568,9 @@ def fill_metallurgy_form(request, report_register_no):
             },
         )
 
-    AssetLogs.log(request, "2", "Unauthorized access to create_ticket")
-    logout(request)
-    return redirect("signin")
+    return HttpResponseForbidden(
+        "Only Metallurgy Operators or Admins can submit reports."
+    )
 
 
 def part_master_page(request):
@@ -690,14 +1603,252 @@ def part_master_page(request):
             scale_type="ECD",
             is_active=True,
         ).order_by("scale_name")
+
+        def render_part_master(
+            dynamic_measurements_json=None,
+            group_titles=None,
+            part_form_values=None,
+            cut_off_configuration_json=None,
+        ):
+            parts = Specpartmaster.objects.filter(**master_filter).order_by("-id")
+            measurement_columns = [
+                {"key": "fixed:surface", "title": "Surface"},
+                {"key": "fixed:core", "title": "Core"},
+                {"key": "fixed:ecd", "title": "ECD"},
+            ]
+            measurement_column_keys = {column["key"] for column in measurement_columns}
+            has_parts = False
+            for part in parts:
+                has_parts = True
+                part_image = getattr(part, "image", None)
+                part.image_available = bool(
+                    part_image
+                    and getattr(part_image, "name", "")
+                    and part_image.storage.exists(part_image.name)
+                )
+                measurement_configuration = _measurement_configuration_for_ui(
+                    part.dimensional_specs,
+                    {
+                        f"{group}_{bound}": getattr(part, f"{group}_{bound}", None)
+                        for group in PART_MEASUREMENT_GROUPS
+                        for bound in ("min", "max")
+                    },
+                )
+                cut_off_configuration = _cut_off_configuration_for_ui(
+                    part.dimensional_specs,
+                    getattr(part, "cut_off", None),
+                )
+                part.dimensional_specs_json = json.dumps(
+                    {
+                        **measurement_configuration,
+                        "cut_off_configuration": cut_off_configuration,
+                    }
+                )
+                part.cut_off_configuration_json = json.dumps(cut_off_configuration)
+                part.measurement_categories_for_list = _part_measurements_for_list(
+                    part, measurement_configuration
+                )
+                for category in part.measurement_categories_for_list:
+                    if category["key"] not in measurement_column_keys:
+                        measurement_columns.append(
+                            {
+                                "key": category["key"],
+                                "title": category["title"],
+                            }
+                        )
+                        measurement_column_keys.add(category["key"])
+
+            if not has_parts:
+                for category in _default_measurement_configuration()["categories"]:
+                    key = f"configured:{category['title'].casefold()}"
+                    if key not in measurement_column_keys:
+                        measurement_columns.append(
+                            {"key": key, "title": category["title"]}
+                        )
+                        measurement_column_keys.add(key)
+
+            for part in parts:
+                measurements_by_key = {
+                    category["key"]: category
+                    for category in part.measurement_categories_for_list
+                }
+                part.measurement_list_columns = [
+                    measurements_by_key.get(
+                        column["key"],
+                        {
+                            "title": column["title"],
+                            "min_fields": [],
+                            "max_fields": [],
+                        },
+                    )
+                    for column in measurement_columns
+                ]
+
+            group_titles = group_titles or _default_measurement_group_titles()
+            if dynamic_measurements_json is None:
+                dynamic_measurements_json = json.dumps(
+                    _default_measurement_configuration()
+                )
+            if cut_off_configuration_json is None:
+                cut_off_configuration_json = json.dumps(
+                    _default_cut_off_configuration()
+                )
+            return render(
+                request,
+                "metallurgy/spec_partno_master.html",
+                {
+                    "parts": parts,
+                    "surface_scales": surface_scales,
+                    "core_scales": core_scales,
+                    "ecd_scales": ecd_scales,
+                    "measurement_columns": measurement_columns,
+                    "measurement_groups": [
+                        (
+                            group,
+                            label,
+                            group_titles[group],
+                            (part_form_values or {}).get(f"{group}_min", ""),
+                            (part_form_values or {}).get(f"{group}_max", ""),
+                        )
+                        for group, label in PART_MEASUREMENT_GROUPS.items()
+                    ],
+                    "dynamic_measurements_json": dynamic_measurements_json,
+                    "cut_off_configuration_json": cut_off_configuration_json,
+                    "part_form_values": part_form_values or {},
+                },
+            )
+
+        def render_form_error(
+            message,
+            input_rows,
+            group_titles=None,
+            part_form_values=None,
+            cut_off_configuration_json=None,
+        ):
+            messages.error(request, message)
+            return render_part_master(
+                json.dumps(input_rows),
+                group_titles,
+                part_form_values,
+                cut_off_configuration_json,
+            )
+
         if request.method == "POST":
             part_id = request.POST.get("part_id")
+            raw_cut_off_configuration = request.POST.get("cut_off_configuration")
+            if raw_cut_off_configuration is None:
+                cut_off_configuration = None
+                input_cut_off_configuration = None
+                cut_off_error = None
+            else:
+                (
+                    cut_off_configuration,
+                    input_cut_off_configuration,
+                    cut_off_error,
+                ) = _parse_cut_off_configuration(raw_cut_off_configuration)
+            if input_cut_off_configuration is None:
+                cut_off_configuration_json = json.dumps(
+                    _cut_off_configuration_for_ui(
+                        {},
+                        request.POST.get("cut_off"),
+                    )
+                )
+            else:
+                cut_off_configuration_json = json.dumps(input_cut_off_configuration)
             part_no = request.POST.get("part_no", "").strip()
             part_name = request.POST.get("part_name", "").strip()
             customer_name = request.POST.get("customer_name", "").strip()
             customer_part_no = request.POST.get("customer_part_no", "").strip()
             material_grade = request.POST.get("mat_grade", "").strip()
             image = request.FILES.get("image")
+            group_titles, group_title_error = _parse_measurement_group_titles(
+                request.POST
+            )
+            raw_dynamic_measurements = request.POST.get("dynamic_measurements")
+            if raw_dynamic_measurements is None and part_id:
+                dynamic_measurements = None
+                input_configuration = {}
+                dynamic_error = None
+            elif raw_dynamic_measurements is None:
+                (
+                    dynamic_measurements,
+                    input_configuration,
+                    dynamic_error,
+                ) = _parse_measurement_configuration(
+                    json.dumps(_default_measurement_configuration(request.POST))
+                )
+            else:
+                try:
+                    submitted_measurements = json.loads(
+                        raw_dynamic_measurements or "{}"
+                    )
+                except (TypeError, json.JSONDecodeError):
+                    submitted_measurements = None
+                if isinstance(submitted_measurements, dict):
+                    (
+                        dynamic_measurements,
+                        input_configuration,
+                        dynamic_error,
+                    ) = _parse_measurement_configuration(raw_dynamic_measurements)
+                elif isinstance(submitted_measurements, list):
+                    legacy_measurements, input_configuration, dynamic_error = (
+                        _parse_dynamic_measurements(
+                            raw_dynamic_measurements,
+                            group_titles,
+                        )
+                    )
+                    dynamic_measurements = None
+                    if dynamic_error is None:
+                        legacy_configuration = _legacy_measurement_configuration(
+                            group_titles,
+                            legacy_measurements,
+                            request.POST,
+                        )
+                        (
+                            dynamic_measurements,
+                            input_configuration,
+                            dynamic_error,
+                        ) = _parse_measurement_configuration(
+                            json.dumps(legacy_configuration)
+                        )
+                else:
+                    dynamic_measurements = None
+                    input_configuration = {}
+                    dynamic_error = "The measurement configuration is invalid."
+            if group_title_error:
+                return render_form_error(
+                    group_title_error,
+                    input_configuration,
+                    group_titles,
+                    request.POST,
+                    cut_off_configuration_json,
+                )
+            if dynamic_error:
+                return render_form_error(
+                    dynamic_error,
+                    input_configuration,
+                    group_titles,
+                    request.POST,
+                    cut_off_configuration_json,
+                )
+            fixed_measurement_error = _validate_fixed_measurement_groups(request.POST)
+            if fixed_measurement_error:
+                return render_form_error(
+                    fixed_measurement_error,
+                    input_configuration,
+                    group_titles,
+                    request.POST,
+                    cut_off_configuration_json,
+                )
+            if cut_off_error:
+                return render_form_error(
+                    cut_off_error,
+                    input_configuration,
+                    group_titles,
+                    request.POST,
+                    cut_off_configuration_json,
+                )
+
             # 🔹 Basic validation
             if not part_no or not part_name:
                 messages.error(request, "Part No and Part Name are required!")
@@ -728,6 +1879,20 @@ def part_master_page(request):
                 part = Specpartmaster(plant=plant_obj, division=division_obj)
                 action = "created"
 
+            raw_part_emails = request.POST.get("part_emails")
+            if raw_part_emails is None and part_id:
+                raw_part_emails = json.dumps(part.part_emails or [])
+            try:
+                part_emails = _parse_part_emails(raw_part_emails or "")
+            except ValueError as exc:
+                messages.error(request, str(exc))
+                return redirect("part_master_page")
+            if not part_emails:
+                messages.error(request, "Email is required.")
+                return redirect("part_master_page")
+            if request.POST.get("part_emails") is not None:
+                part.part_emails = part_emails
+
             # 🔹 Assign fields
             part.part_no = part_no
             part.part_name = part_name
@@ -740,15 +1905,49 @@ def part_master_page(request):
             part.core_max = request.POST.get("core_max") or None
             part.ecd_min = request.POST.get("ecd_min") or None
             part.ecd_max = request.POST.get("ecd_max") or None
+            for group in PART_MEASUREMENT_GROUPS:
+                for bound in ("min", "max"):
+                    value = request.POST.get(f"{group}_{bound}")
+                    if value is None and dynamic_measurements is not None:
+                        category = next(
+                            category
+                            for category in dynamic_measurements["categories"]
+                            if category["id"] == group
+                        )
+                        value = category[f"{bound}_fields"][0]["value"]
+                    setattr(
+                        part,
+                        f"{group}_{bound}",
+                        value if value is not None and value != "" else None,
+                    )
             part.surface_scale = request.POST.get("surface_scale")
             part.core_scale = request.POST.get("core_scale")
             part.ecd_scale = request.POST.get("ecd_scale")
-            part.cut_off = request.POST.get("cut_off")
+            if cut_off_configuration is not None:
+                part.cut_off = (
+                    cut_off_configuration[0]["value"] if cut_off_configuration else None
+                )
+            elif request.POST.get("cut_off") is not None:
+                part.cut_off = request.POST.get("cut_off")
             part.case_micro = request.POST.get("case_micro")
             part.core_micro = request.POST.get("core_micro")
             part.gbo = request.POST.get("gbo")
             part.carbide = request.POST.get("carbide")
             part.mat_grade = material_grade or None
+            if dynamic_measurements is not None or cut_off_configuration is not None:
+                dimensional_specs = getattr(part, "dimensional_specs", {})
+                if not isinstance(dimensional_specs, dict):
+                    dimensional_specs = {}
+                dimensional_specs = dimensional_specs.copy()
+                if dynamic_measurements is not None:
+                    dimensional_specs.pop("group_titles", None)
+                    dimensional_specs.pop("custom_measurements", None)
+                    dimensional_specs["measurement_configuration"] = (
+                        _measurement_configuration_for_storage(dynamic_measurements)
+                    )
+                if cut_off_configuration is not None:
+                    dimensional_specs["cut_off_configuration"] = cut_off_configuration
+                part.dimensional_specs = dimensional_specs
             if image:
                 part.image = image
             try:
@@ -766,18 +1965,7 @@ def part_master_page(request):
             return redirect("part_master_page")
 
         # 🔹 List
-        parts = Specpartmaster.objects.filter(**master_filter).order_by("-id")
-
-        return render(
-            request,
-            "metallurgy/spec_partno_master.html",
-            {
-                "parts": parts,
-                "surface_scales": surface_scales,
-                "core_scales": core_scales,
-                "ecd_scales": ecd_scales,
-            },
-        )
+        return render_part_master()
 
     AssetLogs.log(request, "2", "Unauthorized access to part_master_page")
     logout(request)

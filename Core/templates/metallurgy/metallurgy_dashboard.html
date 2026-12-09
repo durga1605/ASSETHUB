@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block body %}
-<link rel="stylesheet" href="{% static 'internal/css/metallurgy/metallurgy_dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'internal/css/metallurgy/metallurgy_dashboard.css' %}?v=20261201-1931">
 <link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.css' %}">
 <link rel="stylesheet" href="{% static 'assets/plugins/tabulator/css/tabulator.min.css' %}">
 
@@ -13,9 +13,9 @@
             <div class="row mb-3">
                 <div class="col-md-12">
                     <div class="d-flex justify-content-end align-items-center">
-                        <i class="fas fa-filter fa-sm text-primary ms-3" id="filterToggleBtn" title="Show Filter" style="cursor:pointer;"></i>
+                        <i class="fas fa-filter fa-sm text-primary ms-3" id="filterToggleBtn" title="Show Filter"></i>
                     </div>
-                    <div id="filterSection" style="display:none;" class="mt-3">
+                    <div id="filterSection" class="mt-3" hidden>
                         <form method="GET" id="dateFilterForm" class="row g-3 align-items-end">
                             <div class="col-md-3">
                                 <label for="dashboard_start_date" class="form-label fw-bold">Start Date</label>
@@ -190,6 +190,11 @@
                             <div class="table-wrapper">
                                 <div id="ticketTable"></div>
                             </div>
+                            <input
+    type="hidden"
+    id="metallurgyTrendExcelUrl"
+    value="{% url 'metallurgy_trend_excel' %}"
+>
                             {{ reports_data|json_script:"reports-data" }}
                         </div>
                     </div>
@@ -215,7 +220,8 @@
 <script src="{% static 'assets/js/core/jquery-3.7.1.min.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts.js' %}"></script>
 <script src="{% static 'internal/js/highcharts/highcharts_exporting.js' %}"></script>
-<script src="{% static 'internal/js/metallurgy/metallurgy_dashboard.js' %}"></script>
+<script src="{% static 'internal/plugin/xlsx.full.min.js' %}"></script>
+<script src="{% static 'internal/js/metallurgy/metallurgy_dashboard.js' %}?v=20261201-1931"></script>
 <script src="{% static 'assets/plugins/tabulator/js/tabulator.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/js/tabulator.min.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
@@ -224,9 +230,5 @@
 <script src="{% static 'assets/plugins/tabulator/xlsx/tabulator-xlsx.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/tabulator-pdf.js' %}"></script>
 <script src="{% static 'assets/plugins/tabulator/tabulator-pdf/autotable.min.js' %}"></script>
-
-<script>
-    window.METALLURGY_REPORT_BASE = "{% url 'view_metallurgy_report' 'XXX' %}".replace('/XXX/', '/');
-</script>
 
 {% endblock body %}

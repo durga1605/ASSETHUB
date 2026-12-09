@@ -341,18 +341,19 @@
                                     <p class="sub-item fw-bolder">Report Prefix</p>
                                 </a>
                             </li>
-                            {% endif %}
-                            {% if user_role|in_list:'2,4b' %}
-                            <li>
-                                <a href="{% url 'select_plant' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'select_plant' %}active{% endif %}">
-                                    <p class="sub-item fw-bolder">Select Plant</p>
-                                </a>
-                            </li>
                             <li>
                                 <a href="{% url 'plant_mail_config_list' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'plant_mail_config_list' %}active{% endif %}">
                                     <p class="sub-item fw-bolder">Add Email</p>
                                 </a>
                             </li>
+                            {% endif %}
+                            {% if user_role|in_list:'2,4b,6' %}
+                            <li>
+                                <a href="{% url 'select_plant' %}" class="sidebar-link gap-3 {% if request.resolver_match.url_name == 'select_plant' %}active{% endif %}">
+                                    <p class="sub-item fw-bolder">Select Plant</p>
+                                </a>
+                            </li>
+
                             {% endif %}
                         </ul>
                     </div>

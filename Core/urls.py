@@ -15,7 +15,6 @@ from Core.views import (
     plant_selection,
     plantwise_menu,
     service,
-    test,
 )
 from Core.views.API import api
 from Core.views.Asset import asset_list, feedback, master, typemaster
@@ -40,6 +39,7 @@ from Core.views.metallurgy import (
     instrument_make_master,
     masters,
     met_lists,
+    rejected_reports,
     report,
     scale_master,
 )
@@ -196,7 +196,7 @@ urlpatterns = [
         name="generate_qr_page",
     ),
     path(
-        "metallurgy/edit/<str:reference_no>/",
+        "metallurgy/edit/<int:ticket_id>/",
         masters.edit_ticket,
         name="edit_ticket",
     ),
@@ -221,9 +221,24 @@ urlpatterns = [
         name="solve_metallurgy_ticket",
     ),
     path(
+        "metallurgy/rejected-reports/",
+        rejected_reports.metallurgy_operator_rejected_reports,
+        name="metallurgy_rejected_reports",
+    ),
+    path(
+        "metallurgy/rejected-reports/export/<str:export_format>/",
+        rejected_reports.export_metallurgy_rejected_reports,
+        name="metallurgy_rejected_reports_export",
+    ),
+    path(
         "metallurgy/all-tickets/",
         met_lists.metallurgy_all_tickets,
         name="metallurgy_all_tickets",
+    ),
+    path(
+        "metallurgy/delete-ticket/<int:ticket_id>/",
+        met_lists.delete_metallurgy_ticket,
+        name="delete_metallurgy_ticket",
     ),
     path(
         "scale-master/",
@@ -246,6 +261,11 @@ urlpatterns = [
         "process-master/delete/<uuid:process_id>/",
         masters.delete_process_master,
         name="delete_process_master",
+    ),
+    path(
+        "metallurgy/trend/export-excel/",
+        dashboard.export_metallurgy_trend_excel,
+        name="metallurgy_trend_excel",
     ),
     path("vendor-master/", masters.vendor_master_page, name="vendor_master_page"),
     path(
@@ -606,13 +626,6 @@ urlpatterns = [
     path("select-plant/", plant_selection.select_plant, name="select_plant"),
     path(
         "plant-menu-config/", plantwise_menu.plant_menu_config, name="plant_menu_config"
-    ),
-    path("test/", test.test, name="test"),
-    path("test-equipment/", test.test_equipment, name="test_equipment"),
-    path(
-        "test-equipment-details/",
-        test.get_equipment_details,
-        name="test_equipment_details",
     ),
     path(
         "plant-mail-config/",

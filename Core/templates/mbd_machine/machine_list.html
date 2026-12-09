@@ -39,7 +39,7 @@
                                     <td class="machine-actions-cell">
                                         <div class="row justify-content-between">
                                             <div class="col-md-5">
-                                                <button type="button" class="btn btn-sm btn-warning view-qr-btn" data-id="{{ row.id }}" data-uin="{{ row.uin }}" data-qr="{{ row.qr_url }}">
+                                                <button type="button" class="btn btn-sm btn-warning view-qr-btn" data-id="{{ row.id }}" data-machine-unique-id="{{ row.machine_unique_id }}" data-qr="{{ row.qr_url }}">
                                                     View QR
                                                 </button>
                                             </div>
@@ -90,8 +90,8 @@
                                     </div>
                                     <div class="modal-body">
                                         <p class="fw-bold">
-                                            UIN No :
-                                            <span id="modalUin" class="text-primary"></span>
+                                            Machine Unique ID :
+                                            <span id="modalMachineUniqueId" class="text-primary"></span>
                                         </p>
                                         <div id="modalQrBox" class="mb-3">
                                             <img id="modalQrImg" width="200" alt="Machine QR code">

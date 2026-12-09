@@ -1,0 +1,80 @@
+.swal2-popup.metallurgy-confirm-popup {
+    width: min(40rem, calc(100vw - 2rem));
+    padding: 1.4rem 1.5rem 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 18px;
+    background: #fff;
+    color: #212529;
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 16%);
+}
+
+.metallurgy-confirm-popup .metallurgy-confirm-icon.swal2-warning {
+    width: 3.8rem;
+    height: 3.8rem;
+    margin: 0 auto 1rem;
+    border-color: #f2ad3f;
+    color: #f2ad3f;
+}
+
+.metallurgy-confirm-popup .metallurgy-confirm-title {
+    margin: 0.25rem 0 0.55rem;
+    color: #212529;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.metallurgy-confirm-popup .metallurgy-confirm-message {
+    margin: 0.25rem 0 0;
+    color: #495057;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.metallurgy-confirm-popup .metallurgy-confirm-actions {
+    gap: 0.55rem;
+    margin: 1rem auto 0.25rem;
+}
+
+.metallurgy-confirm-popup .metallurgy-confirm-update-button,
+.metallurgy-confirm-popup .metallurgy-confirm-delete-button,
+.metallurgy-confirm-popup .metallurgy-cancel-button {
+    min-width: 6.8rem;
+    margin: 0;
+    padding: 0.48rem 0.9rem;
+    border: 0;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.metallurgy-confirm-popup .metallurgy-confirm-update-button {
+    background: #087c45;
+}
+
+.metallurgy-confirm-popup .metallurgy-confirm-delete-button {
+    background: #dc3545;
+}
+
+.metallurgy-confirm-popup .metallurgy-cancel-button {
+    background: #555;
+}
+
+.metallurgy-confirm-popup .metallurgy-confirm-footer {
+    margin-top: 0.7rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid #e9ecef;
+    color: #6c757d;
+    font-size: 0.8rem;
+}
+
+@media (max-width: 480px) {
+    .swal2-popup.metallurgy-confirm-popup {
+        padding: 1.25rem 1rem 0.9rem;
+    }
+
+    .metallurgy-confirm-popup .metallurgy-confirm-message {
+        font-size: 0.92rem;
+    }
+}

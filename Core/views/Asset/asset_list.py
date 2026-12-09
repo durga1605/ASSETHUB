@@ -1,26 +1,24 @@
 """Django views for machine master management, including creation"""
 
 from io import BytesIO
+
 import qrcode
-from django.core.files.base import ContentFile
-from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.core.files.base import ContentFile
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from django.shortcuts import render, redirect, get_object_or_404
 from Accounts.models import Employee
-from ...models.extra import AssetLogs
 
-from ...models.asset import (
-    MachineMaster,
-    MachineMasterDetail,
-)
+from ...models.asset import MachineMaster, MachineMasterDetail
+from ...models.extra import AssetLogs
 
 
 def _resolve_plant_filter(employee, user_role, selected_plant):
     """Return plant filter by role/session. Role 2 uses selected plant."""
-    if user_role == "2":
+    if user_role in ["2", "6"]:
         if not selected_plant:
             return None
         return {"plant__code": selected_plant}
@@ -28,38 +26,36 @@ def _resolve_plant_filter(employee, user_role, selected_plant):
 
 
 def machine_qr_view(request, pk):
-    """Display QR code view for a machine using its UIN."""
+    """Display QR code view for a machine using its machine_unique_id."""
     employee = Employee.objects.get(employee_code=request.user)
     user_role = employee.role.role_id
     selected_plant = request.session.get("selected_plant")
 
     if user_role in ["1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b", "6"]:
         plant_filter = _resolve_plant_filter(employee, user_role, selected_plant)
+
         if not plant_filter:
             return redirect("select_plant")
+
         master = get_object_or_404(MachineMaster, pk=pk)
 
-        # 🔑 Get UIN from details
-        uin_obj = (
-            master.details.filter(**plant_filter, key__iexact="uin")
-            .exclude(value__isnull=True)
-            .exclude(value="")
-            .first()
-        )
+        # Get machine_unique_id
+        machine_unique_id = master.machine_unique_id
 
-        if not uin_obj:
-            return HttpResponse("UIN not found", status=400)
+        if not machine_unique_id:
+            return HttpResponse("Machine Unique ID not found", status=400)
 
-        uin_no = uin_obj.value.strip()
+        machine_unique_id = machine_unique_id.strip()
 
-        # ✅ Generate QR only once (with UIN text)
+        # Generate QR only once using machine_unique_id
         if not master.qr_code:
-            qr = qrcode.make(uin_no)
+            qr = qrcode.make(machine_unique_id)
+
             buffer = BytesIO()
             qr.save(buffer, format="PNG")
 
             master.qr_code.save(
-                f"{uin_no}.png",
+                f"{machine_unique_id}.png",
                 ContentFile(buffer.getvalue()),
                 save=True,
             )
@@ -69,7 +65,7 @@ def machine_qr_view(request, pk):
             "mbd_machine/qr_view.html",
             {
                 "master": master,
-                "uin_no": uin_no,
+                "machine_unique_id": machine_unique_id,
             },
         )
 
@@ -135,7 +131,7 @@ def machine_master_list(request):
             {"data": data},
         )
 
-    AssetLogs.log(request, "2", "Unauthorized access to instrument_list")
+    AssetLogs.log(request, "2", "Unauthorized access to machine_list")
     logout(request)
     return redirect("signin")
 
