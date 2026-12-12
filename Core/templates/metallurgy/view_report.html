@@ -473,8 +473,8 @@
                             <td width="80%" id="dispositionCell">
                                 <div class="col-md-3">
                                     <select name="disposition" id="dispositionSelect" class="form-control form-control-sm" {% if not is_metallurgy_admin %}disabled{% endif %}>
-                                        <option class="bg-success" value="Accepted" {% if report.disposition=="Accepted" %}selected{% endif %}>Accepted</option>
-                                        <option class="bg-danger text-white" value="Rejected" {% if report.disposition=="Rejected" %}selected{% endif %}>Rejected</option>
+                                        <option class="bg-success" value="Accepted" '{% if report.disposition == "Accepted" %}' selected{% endif %}>Accepted</option>
+                                        <option class="bg-danger text-white" value="Rejected" '{% if report.disposition == "Rejected" %}' selected{% endif %}>Rejected</option>
                                     </select>
                                 </div>
 

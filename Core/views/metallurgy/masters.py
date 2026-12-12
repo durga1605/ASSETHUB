@@ -20,31 +20,23 @@ from django.utils import timezone
 
 from Accounts.models import Employee
 from Core.tasks import send_metallurgy_ticket_created_mail
-from Core.trigger import get_menu_mail_recipients, queue_metallurgy_notification
+from Core.trigger import (get_menu_mail_recipients,
+                          queue_metallurgy_notification)
 from Core.utils.createLog import CreateLog
 
 from ...models.extra import AssetLogs
-from ...models.metallurgy import (
-    InhouseMaster,
-    MetallurgyInstrument,
-    MetallurgyNotification,
-    MetallurgyReport,
-    MetallurgyTicket,
-    MetallurgyUserMaster,
-    ProcessMaster,
-    ScaleMaster,
-    Specpartmaster,
-    VendorMaster,
-)
-from ...views.metallurgy.met_extras import (
-    approval_users_qs_for_ticket,
-    build_filter,
-    can_manage_metallurgy_tickets,
-    employee_can_operate_metallurgy,
-    employee_in_ticket_scope,
-    employee_is_metallurgy_admin,
-    get_scope,
-)
+from ...models.metallurgy import (InhouseMaster, MetallurgyInstrument,
+                                  MetallurgyNotification, MetallurgyReport,
+                                  MetallurgyTicket, MetallurgyUserMaster,
+                                  ProcessMaster, ScaleMaster, Specpartmaster,
+                                  VendorMaster)
+from ...views.metallurgy.met_extras import (approval_users_qs_for_ticket,
+                                            build_filter,
+                                            can_manage_metallurgy_tickets,
+                                            employee_can_operate_metallurgy,
+                                            employee_in_ticket_scope,
+                                            employee_is_metallurgy_admin,
+                                            get_scope)
 
 logger = logging.getLogger(__name__)
 
